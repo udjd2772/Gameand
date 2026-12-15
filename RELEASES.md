@@ -1,26 +1,23 @@
 # Releases
 
-## v0.1.0-alpha.1 — Windows listening prototype
+## v0.1.0-alpha.1 — WITHDRAWN / acoustically rejected
 
 **Date:** 2026-12-15  
-**Channel:** Pre-release / test build  
-**Source commit:** [721823aef942a68ecea86401bf9f4962c62a766e](https://github.com/udjd2772/Gameand/commit/721823aef942a68ecea86401bf9f4962c62a766e)
+**Source commit:** [721823aef942a68ecea86401bf9f4962c62a766e](https://github.com/udjd2772/Gameand/commit/721823aef942a68ecea86401bf9f4962c62a766e)  
+**Build run:** [49528779208](https://github.com/udjd2772/Gameand/actions/runs/49528779208)
 
-### Downloads
+This artifact compiled on the Windows runner and passed its original limited physics test. After listening, the user reported only loud electronic noise and no recognizable string tone. The build is therefore **withdrawn as a listening prototype**. Compilation and the earlier finite/nonzero test were inadequate evidence of a valid piano model.
 
-- [Windows x64 test binaries (Standalone + VST3)](https://github.com/udjd2772/Gameand/actions/runs/49528779208) — open the run and download the `Gameand-Windows-x64` artifact.
-- [Build and test result](https://github.com/udjd2772/Gameand/actions/runs/49528779208)
+Do not present this artifact as a working piano or recommend it for musical use. The old Actions artifact may remain available until GitHub expires it, but its existence does not change this rejection.
 
-The artifact was produced by the Windows 2022 / MSVC workflow. Standalone and VST3 compilation succeeded, and the physics unit-test step passed. The Actions artifact is temporary and expires on **2026-12-29**; this is not yet a permanent GitHub Release asset.
+## Replacement release gate
 
-### Included
+A new listening build will not be published until all of the following are true:
 
-- Sample-free stiff-string FDTD prototype with nonlinear felt-hammer contact.
-- Adaptive spatial grid and internal substeps.
-- Implicit frequency-dependent string loss.
-- Six-voice MIDI-connected listening prototype.
-- Windows standalone application and VST3 plugin.
+- Windows Standalone and VST3 compile successfully in GitHub Actions.
+- Physics tests verify analytical modal frequencies across multiple string lengths/registers, hammer-force transfer, finite/stable output, and decay behavior.
+- Hammer excitation is spatially distributed and normalized rather than applied as an arbitrary point load.
+- The output path is driven by a physically meaningful bridge/soundboard model, not merely a near-bridge string-velocity monitor.
+- Listening confirms a recognizable pitched string tone, a controlled attack, stable decay/release, and no harsh electronic-noise failure.
 
-### Known limitations
-
-This is an early listening build, not a finished or acoustically validated piano. Bridge-proximal string velocity is currently mapped to audio with provisional gain/soft clipping. Soundboard/radiation, realistic damper and sustain-pedal mechanics, sympathetic coupling, multi-string courses, calibrated 88-key parameters, and full polyphony remain future work. Listen and report pitch, attack, release, velocity response, loudness, CPU use, and dropouts before treating this prototype as musically validated.
+No recorded piano samples, SoundFonts, prerecorded wavetables, or convolution impulse responses are permitted as tone sources.
