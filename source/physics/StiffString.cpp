@@ -218,50 +218,59 @@ void StiffString::advanceString(double hammerForceNewtons, double bridgeReaction
     next[0] = 0.0;
     next[activeNodeCount - 1] = 0.0;
 
-    for (std::size_t i = 1; i <= lastInterior; ++i)
+    const auto makeRhs = [&](std::size_t i, double d2, double d4, double previousD2)
     {
-        double d2 = 0.0, d4 = 0.0, previousD2 = 0.0;
-        if (lastInterior == 1)
-        {
-            // Three-node limiting grid: both outer ghost samples are odd
-            // reflections of the sole interior point.
-            d2 = -2.0 * current[1];
-            d4 = 4.0 * current[1];
-            previousD2 = -2.0 * previous[1];
-        }
-        else if (i == 1)
-        {
-            d2 = -2.0 * current[1] + current[2];
-            d4 = 5.0 * current[1] - 4.0 * current[2] + current[3];
-            previousD2 = -2.0 * previous[1] + previous[2];
-        }
-        else if (i == lastInterior)
-        {
-            d2 = current[i - 1] - 2.0 * current[i];
-            d4 = current[i - 2] - 4.0 * current[i - 1] + 5.0 * current[i];
-            previousD2 = previous[i - 1] - 2.0 * previous[i];
-        }
-        else
-        {
-            d2 = current[i - 1] - 2.0 * current[i] + current[i + 1];
-            d4 = current[i - 2] - 4.0 * current[i - 1] + 6.0 * current[i]
-               - 4.0 * current[i + 1] + current[i + 2];
-            previousD2 = previous[i - 1] - 2.0 * previous[i] + previous[i + 1];
-        }
+        return 2.0 * current[i] - (1.0 - effectiveSigma0dt) * previous[i]
+             + lambdaSquared * d2 - muSquared * d4 - r * previousD2
+             + (hammerForceScale * hammerWeights[i]
+                + bridgeForceScale * bridgeWeights[i]) * dtSquared;
+    };
 
-        const auto rhs = 2.0 * current[i] - (1.0 - effectiveSigma0dt) * previous[i]
-                       + lambdaSquared * d2 - muSquared * d4 - r * previousD2
-                       + (hammerForceScale * hammerWeights[i]
-                          + bridgeForceScale * bridgeWeights[i]) * dtSquared;
-
-        // Fuse RHS construction with the forward Thomas substitution. The
-        // old implementation traversed all interior nodes twice and called
-        // a bounds-checking ghost-sample lambda seven times per node.
-        tridiagonalRhs[i] = i == 1
-            ? rhs * inverseDiagonal[i]
-            : (rhs - offDiagonal * tridiagonalRhs[i - 1]) * inverseDiagonal[i];
+    if (lastInterior == 1)
+    {
+        const auto d2 = -2.0 * current[1];
+        const auto d4 = 4.0 * current[1];
+        const auto previousD2 = -2.0 * previous[1];
+        tridiagonalRhs[1] = makeRhs(1, d2, d4, previousD2)
+            * inverseDiagonal[1];
     }
+    else
+    {
+        // Boundary stencils are isolated from the hot interior loop. This
+        // removes four per-node branches from the normal case while retaining
+        // the exact same finite-difference boundary equations.
+        {
+            constexpr std::size_t i = 1;
+            const auto d2 = -2.0 * current[i] + current[i + 1];
+            const auto d4 = 5.0 * current[i] - 4.0 * current[i + 1]
+                          + current[i + 2];
+            const auto previousD2 = -2.0 * previous[i] + previous[i + 1];
+            const auto rhs = makeRhs(i, d2, d4, previousD2);
+            tridiagonalRhs[i] = rhs * inverseDiagonal[i];
+        }
 
+        for (std::size_t i = 2; i < lastInterior; ++i)
+        {
+            const auto d2 = current[i - 1] - 2.0 * current[i] + current[i + 1];
+            const auto d4 = current[i - 2] - 4.0 * current[i - 1]
+                          + 6.0 * current[i] - 4.0 * current[i + 1]
+                          + current[i + 2];
+            const auto previousD2 = previous[i - 1] - 2.0 * previous[i]
+                                   + previous[i + 1];
+            const auto rhs = makeRhs(i, d2, d4, previousD2);
+            tridiagonalRhs[i] = (rhs - offDiagonal * tridiagonalRhs[i - 1])
+                              * inverseDiagonal[i];
+        }
+
+        const auto i = lastInterior;
+        const auto d2 = current[i - 1] - 2.0 * current[i];
+        const auto d4 = current[i - 2] - 4.0 * current[i - 1]
+                      + 5.0 * current[i];
+        const auto previousD2 = previous[i - 1] - 2.0 * previous[i];
+        const auto rhs = makeRhs(i, d2, d4, previousD2);
+        tridiagonalRhs[i] = (rhs - offDiagonal * tridiagonalRhs[i - 1])
+                          * inverseDiagonal[i];
+    }
     next[lastInterior] = tridiagonalRhs[lastInterior];
     for (std::size_t i = lastInterior; i-- > 1;)
         next[i] = tridiagonalRhs[i] - upper[i] * next[i + 1];
@@ -313,9 +322,21 @@ double StiffString::renderOneSampleImpl(double fixedBridgeReactionForceNewtons,
                 const auto stringVelocity = (stringAtHammer
                     - interpolateHammer(previous)) * internalSampleRate;
                 const auto compressionRate = hammerVelocity - stringVelocity;
-                const auto compressionPower = std::pow(compression, p.feltExponent);
-                const auto compressionPowerRate = p.feltExponent
-                    * std::pow(compression, p.feltExponent - 1.0) * compressionRate;
+                double compressionPower = 0.0;
+                double compressionPowerRate = 0.0;
+                if (p.feltExponent == 2.5)
+                {
+                    const auto root = std::sqrt(compression);
+                    const auto compressionTimesRoot = compression * root;
+                    compressionPower = compression * compressionTimesRoot;
+                    compressionPowerRate = 2.5 * compressionTimesRoot * compressionRate;
+                }
+                else
+                {
+                    compressionPower = std::pow(compression, p.feltExponent);
+                    compressionPowerRate = p.feltExponent
+                        * std::pow(compression, p.feltExponent - 1.0) * compressionRate;
+                }
                 const auto hereditaryForce = p.feltStiffness
                     * (compressionPower + p.feltRelaxationSeconds * compressionPowerRate);
                 force = std::clamp(hereditaryForce, 0.0, 5000.0);
