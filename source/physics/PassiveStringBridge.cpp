@@ -10,29 +10,17 @@ bool PassiveStringBridge::prepare(const Parameters& parameters) noexcept
     const auto finite = [](double value) { return std::isfinite(value); };
     if (!finite(parameters.sampleRate) || parameters.sampleRate < 22050.0
         || parameters.sampleRate > 192000.0
-        || !finite(parameters.stringModalMassKg) || parameters.stringModalMassKg <= 0.0
-        || !finite(parameters.stringAngularFrequency) || parameters.stringAngularFrequency <= 0.0
-        || !finite(parameters.bridgeModalMassKg) || parameters.bridgeModalMassKg <= 0.0
-        || !finite(parameters.bridgeAngularFrequency) || parameters.bridgeAngularFrequency <= 0.0
+        || !finite(parameters.modalMassKg) || parameters.modalMassKg <= 0.0
+        || !finite(parameters.angularFrequency) || parameters.angularFrequency <= 0.0
         || !finite(parameters.couplingStiffnessNPerM) || parameters.couplingStiffnessNPerM < 0.0
         || !finite(parameters.couplingDampingNsPerM) || parameters.couplingDampingNsPerM < 0.0
-        || !finite(parameters.stringLossPerSecond) || parameters.stringLossPerSecond < 0.0
-        || !finite(parameters.bridgeLossPerSecond) || parameters.bridgeLossPerSecond < 0.0)
+        || !finite(parameters.lossPerSecond) || parameters.lossPerSecond < 0.0)
         return false;
 
-    // The semi-implicit update must resolve the highest eigenfrequency of the
-    // coupled 2x2 stiffness/mass system. Reject rather than silently clamp.
-    const auto a = parameters.stringAngularFrequency * parameters.stringAngularFrequency
-                 + parameters.couplingStiffnessNPerM / parameters.stringModalMassKg;
-    const auto d = parameters.bridgeAngularFrequency * parameters.bridgeAngularFrequency
-                 + parameters.couplingStiffnessNPerM / parameters.bridgeModalMassKg;
-    const auto b = -parameters.couplingStiffnessNPerM
-                 / std::sqrt(parameters.stringModalMassKg * parameters.bridgeModalMassKg);
-    const auto largestEigenvalue = 0.5 * (a + d
-        + std::sqrt((a - d) * (a - d) + 4.0 * b * b));
     const auto dt = 1.0 / parameters.sampleRate;
-    if (!finite(largestEigenvalue) || largestEigenvalue <= 0.0
-        || dt * std::sqrt(largestEigenvalue) >= 0.5)
+    const auto omegaSquared = parameters.angularFrequency * parameters.angularFrequency
+        + parameters.couplingStiffnessNPerM / parameters.modalMassKg;
+    if (!finite(omegaSquared) || dt * std::sqrt(omegaSquared) >= 0.5)
         return false;
 
     p = parameters;
@@ -43,60 +31,41 @@ bool PassiveStringBridge::prepare(const Parameters& parameters) noexcept
 
 void PassiveStringBridge::reset() noexcept
 {
-    stringDisplacement = 0.0;
-    stringVelocity = 0.0;
     bridgeDisplacement = 0.0;
     bridgeVelocity = 0.0;
+    lastCouplingForce = 0.0;
+    lastStringDisplacement = 0.0;
 }
 
-double PassiveStringBridge::renderOneSample(double stringExcitationForceNewtons) noexcept
+double PassiveStringBridge::reactionForce(double stringDisplacement,
+                                          double stringVelocity) noexcept
 {
-    if (!prepared || !std::isfinite(stringExcitationForceNewtons))
+    if (!prepared || !std::isfinite(stringDisplacement) || !std::isfinite(stringVelocity))
         return 0.0;
 
     const auto dt = 1.0 / p.sampleRate;
     const auto relativeDisplacement = stringDisplacement - bridgeDisplacement;
     const auto relativeVelocity = stringVelocity - bridgeVelocity;
-    const auto couplingForce = p.couplingStiffnessNPerM * relativeDisplacement
+    const auto forceOnBridge = p.couplingStiffnessNPerM * relativeDisplacement
                              + p.couplingDampingNsPerM * relativeVelocity;
-
-    // Equal-and-opposite coupling forces make the spring energy internal to
-    // the coupled system. Semi-implicit Euler is symplectic for the lossless
-    // case; non-negative damping terms can only remove mechanical energy.
-    const auto stringAcceleration = (stringExcitationForceNewtons - couplingForce)
-        / p.stringModalMassKg
-        - 2.0 * p.stringLossPerSecond * stringVelocity
-        - p.stringAngularFrequency * p.stringAngularFrequency * stringDisplacement;
-    const auto bridgeAcceleration = couplingForce / p.bridgeModalMassKg
-        - 2.0 * p.bridgeLossPerSecond * bridgeVelocity
-        - p.bridgeAngularFrequency * p.bridgeAngularFrequency * bridgeDisplacement;
-
-    stringVelocity += stringAcceleration * dt;
-    bridgeVelocity += bridgeAcceleration * dt;
-    stringDisplacement += stringVelocity * dt;
+    const auto acceleration = forceOnBridge / p.modalMassKg
+        - 2.0 * p.lossPerSecond * bridgeVelocity
+        - p.angularFrequency * p.angularFrequency * bridgeDisplacement;
+    bridgeVelocity += acceleration * dt;
     bridgeDisplacement += bridgeVelocity * dt;
-
-    if (!std::isfinite(stringDisplacement) || !std::isfinite(stringVelocity)
-        || !std::isfinite(bridgeDisplacement) || !std::isfinite(bridgeVelocity))
-    {
-        reset();
-        return 0.0;
-    }
-    return bridgeVelocity;
+    lastCouplingForce = forceOnBridge;
+    lastStringDisplacement = stringDisplacement;
+    return -forceOnBridge;
 }
 
-double PassiveStringBridge::storedEnergyJoules() const noexcept
+double PassiveStringBridge::storedBridgeEnergyJoules() const noexcept
 {
     if (!prepared)
         return 0.0;
-    const auto relativeDisplacement = stringDisplacement - bridgeDisplacement;
-    return 0.5 * p.stringModalMassKg * stringVelocity * stringVelocity
-         + 0.5 * p.stringModalMassKg * p.stringAngularFrequency
-             * p.stringAngularFrequency * stringDisplacement * stringDisplacement
-         + 0.5 * p.bridgeModalMassKg * bridgeVelocity * bridgeVelocity
-         + 0.5 * p.bridgeModalMassKg * p.bridgeAngularFrequency
-             * p.bridgeAngularFrequency * bridgeDisplacement * bridgeDisplacement
-         + 0.5 * p.couplingStiffnessNPerM
-             * relativeDisplacement * relativeDisplacement;
+    const auto relative = lastStringDisplacement - bridgeDisplacement;
+    return 0.5 * p.modalMassKg * bridgeVelocity * bridgeVelocity
+         + 0.5 * p.modalMassKg * p.angularFrequency * p.angularFrequency
+             * bridgeDisplacement * bridgeDisplacement
+         + 0.5 * p.couplingStiffnessNPerM * relative * relative;
 }
 } // namespace gameand::physics
