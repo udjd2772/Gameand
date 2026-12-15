@@ -66,7 +66,6 @@ private:
     double lambdaSquared = 0.0;
     double muSquared = 0.0;
     double sigma0dt = 0.0;
-    double sigma1Scale = 0.0;
     double hammerPosition = 0.0;
     double hammerVelocity = 0.0;
     double lastHammerForce = 0.0;
