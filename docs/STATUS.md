@@ -2,7 +2,7 @@
 
 ## Current verdict
 
-**All current listening builds are rejected.** The user reports that the latest build has reverted to electronic noise rather than a recognizable piano tone. Windows CI run [49546025733](https://github.com/udjd2772/Gameand/actions/runs/49546025733) succeeded, but this only proves compilation and the existing tests. It does not validate acoustic quality. The associated modal-engine build [49543144055](https://github.com/udjd2772/Gameand/actions/runs/49543144055) is withdrawn as an instrument build and must not be recommended for listening use.
+**All current listening builds are rejected.** The user reports that the latest build has reverted to electronic noise rather than a recognizable piano tone. Windows CI run [49546025733](https://github.com/udjd2772/Gameand/actions/runs/49546025733) completed its runner steps, but this is diagnostic metadata only and has no project acceptance value. It does not validate acoustic quality. The associated modal-engine build [49543144055](https://github.com/udjd2772/Gameand/actions/runs/49543144055) is withdrawn as an instrument build and must not be recommended for listening use.
 
 ## Reset decision — 2026-12-15
 
@@ -42,7 +42,7 @@ References and links are maintained in [RESEARCH.md](RESEARCH.md). They are desi
 - Windows x64 Standalone and VST3 only; build, tests, and packaging run on GitHub-hosted Windows Actions.
 - Preserve all previous build records. Mark rejected artifacts WITHDRAWN; do not erase history or silently replace releases.
 - Every new engine layer must have deterministic offline-render tests, frequency/spectrum/decay checks, stability and energy checks, and a Windows Actions build.
-- A successful compile or generic unit-test pass is never sufficient to label a build a piano listening release.
+- A runner-reported completionful compile or generic unit-test pass is never sufficient to label a build a piano listening release.
 - No recorded piano audio, multisamples, SoundFonts, prerecorded wavetables, or convolution impulse responses may be used as musical tone sources.
 
 
@@ -55,7 +55,7 @@ A source-level audit of commit `7ac0da0840485ef4d90c37933d5e26e09f340f23` found 
 - The felt contact uses a memoryless compression power law plus a one-sided damping term. It has no hysteresis state, measured force/compression fit, or complete hammer/string energy ledger.
 - The unit tests validate periodicity against the same model's analytical target and validate finite/nonzero output. They do not compare spectral envelopes, decay curves, hammer contact data, or radiated pressure against an independent acoustic reference. A passing test therefore cannot approve the sound.
 
-The Windows Actions run `49546025733` on this commit completed successfully (configure, MSVC build, physics tests, artifact collection and upload). This is an engineering build only. Its success is not evidence of piano timbre; the listening failure remains the controlling acceptance result.
+The Windows Actions run `49546025733` on this commit completed its runner steps (configure, MSVC build, physics tests, artifact collection and upload). This is an engineering build only. Its success is not evidence of piano timbre; the listening failure remains the controlling acceptance result.
 
 ### Next implementation gate — calibrated single-string scale
 
@@ -144,8 +144,17 @@ A cumulative project ledger has been added at [docs/DEVELOPMENT_LOG.md](DEVELOPM
 ### Listening-build verdict
 
 - Builds #138 and #141 are explicitly rejected by the user: only very quiet bouncing/ticking sound; intermittent noise also reported.
-- Build #142 passed Windows CI but changed only a test-code declaration and did not change the audio engine. It is not a listening-quality build and must not be recommended for acoustic evaluation.
+- Build #142 reported as passed by CI (not a project success) Windows CI but changed only a test-code declaration and did not change the audio engine. It is not a listening-quality build and must not be recommended for acoustic evaluation.
 - Build #143 passed its Windows build and five physics tests, but its passing-test stdout suppressed the numerical diagnostics. It is not a listening-quality build.
 - Build #144 adds a workflow step to print A4 hammer/bridge diagnostics. At the latest recorded check, Configure had completed and Standalone/VST3 build was in progress; no final conclusion is recorded yet. The run must be checked again before reporting its outcome.
 
 The log distinguishes test/compile success from acoustic acceptance and preserves failures rather than overwriting them. Every future implementation or research step must append its evidence, run ID, measurements, and unresolved issues to the ledger.
+
+
+## Absolute failure classification policy — 2026-12-16
+
+**Until the final version is complete and accepted by the user, every build, implementation attempt, test case, prototype, and intermediate engineering result is classified as FAILED. There are no successful intermediate cases.**
+
+GitHub Actions may report a job or test as completed/passed; that wording describes only the automation runner's local result and must never be used as the project's verdict. Record it as diagnostic telemetry under a failed build entry. A compile, test, package, artifact upload, or release publication has no standalone user value and does not earn a success label.
+
+Only the final Windows Standalone/VST3 product, after physical-model validation and explicit listening acceptance, may ever be marked successful. Until then, use FAILED / NOT ACCEPTED / DIAGNOSTIC ONLY labels consistently.
