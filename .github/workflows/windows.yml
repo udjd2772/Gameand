@@ -45,6 +45,10 @@ jobs:
       - name: Run physics unit tests
         run: ctest --test-dir build -C Release --output-on-failure
 
+      - name: Print shared-hammer coupled-course diagnostics
+        shell: pwsh
+        run: ./build/Release/gameand_coupled_piano_course_tests.exe
+
       - name: Print isolated moving-bridge mechanics diagnostics
         shell: pwsh
         run: ./build/Release/gameand_moving_bridge_string_tests.exe
