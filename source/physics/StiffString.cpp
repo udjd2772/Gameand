@@ -94,10 +94,20 @@ void StiffString::advanceString(double pointForceNewtons) noexcept
     for (std::size_t i = 1; i + 1 < nodeCount; ++i)
     {
         const auto d2 = current[i - 1] - 2.0 * current[i] + current[i + 1];
-        const auto d4 = (i >= 2 && i + 2 < nodeCount)
-            ? current[i - 2] - 4.0 * current[i - 1] + 6.0 * current[i]
-                - 4.0 * current[i + 1] + current[i + 2]
-            : 0.0;
+        // Clamped-end ghost values use an even extension (zero transverse
+        // displacement and zero slope at each termination). This avoids
+        // silently dropping bending stiffness in the two boundary-adjacent nodes.
+        const auto sample = [this](int index) noexcept
+        {
+            if (index < 0)
+                return current[static_cast<std::size_t>(-index)];
+            if (index >= static_cast<int>(nodeCount))
+                return current[nodeCount - 1 - static_cast<std::size_t>(index - static_cast<int>(nodeCount - 1))];
+            return current[static_cast<std::size_t>(index)];
+        };
+        const auto j = static_cast<int>(i);
+        const auto d4 = sample(j - 2) - 4.0 * sample(j - 1) + 6.0 * current[i]
+                      - 4.0 * sample(j + 1) + sample(j + 2);
         const auto previousD2 = previous[i - 1] - 2.0 * previous[i] + previous[i + 1];
         const auto stiffnessTerm = -muSquared * d4;
         const auto frequencyLoss = sigma1Scale * (d2 - previousD2);
