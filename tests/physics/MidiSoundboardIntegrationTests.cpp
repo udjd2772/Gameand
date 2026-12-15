@@ -55,12 +55,16 @@ int main()
     stringParameters.lengthMetres = 0.3993;
     const auto* a4Scale = PianoScale::find(69);
     require(a4Scale != nullptr, "A4 scale entry must exist");
+    stringParameters.linearDensityKgPerMetre = 0.0055;
+    // Match production noteOn(): assign physical core EI before solving tension.
+    // The previous order used the default EI (about 100x too small).
+    stringParameters.bendingStiffnessNm2 = steelYoungsModulusPa * coreSecondMoment;
+    require(std::abs(stringParameters.bendingStiffnessNm2 - steelYoungsModulusPa * coreSecondMoment) < 1.0e-12,
+            "A4 integration must use the steel-core bending stiffness");
     stringParameters.tensionNewtons = PianoScale::tensionForFundamental(
         *a4Scale, stringParameters.bendingStiffnessNm2);
     require(stringParameters.tensionNewtons > 0.0,
-            "A4 effective tension must be pitch-calibrated");
-    stringParameters.linearDensityKgPerMetre = 0.0055;
-    stringParameters.bendingStiffnessNm2 = steelYoungsModulusPa * coreSecondMoment;
+            "A4 effective tension must be pitch-calibrated using physical EI");
     stringParameters.sigma0PerSecond = 1.2;
     stringParameters.sigma1MetresSquaredPerSecond = 0.00002;
     stringParameters.hammerMassKg = 0.008;

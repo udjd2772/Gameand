@@ -89,12 +89,12 @@ jobs:
         with:
           tag_name: candidate-build-${{ github.run_number }}
           target_commitish: ${{ github.event.pull_request.head.sha }}
-          name: "Gameand candidate build #${{ github.run_number }} — FAILED / NOT APPROVED"
+          name: "Gameand candidate build #${{ github.run_number }} — NOT APPROVED FOR LISTENING"
           prerelease: true
           body: |
-            **Status: FAILED — NOT FINAL — NOT APPROVED FOR MUSICAL USE.**
+            **Status: ENGINEERING CANDIDATE — NOT APPROVED FOR LISTENING OR MUSICAL USE.**
 
-            This is a versioned Windows diagnostic build produced by a pull-request validation run. Runner build/test completion does not establish acoustic realism. The active piano engine remains subject to physical validation and explicit user listening approval. Do not treat this artifact as a successful or finished piano instrument.
+            This is a versioned Windows diagnostic build produced by a pull-request validation run. Runner build/test completion does not establish acoustic realism. The active piano engine remains subject to physical validation and explicit user listening approval. Do not treat this artifact as an approved or finished piano instrument.
           files: Gameand-${{ github.run_number }}-Windows-x64.zip
           fail_on_unmatched_files: true
 

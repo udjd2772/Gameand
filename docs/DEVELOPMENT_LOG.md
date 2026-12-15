@@ -401,3 +401,19 @@ This test observes the complete active string → bridge → soundboard → radi
 - Completed pull-request diagnostic builds are configured to publish a uniquely numbered prerelease tag `candidate-build-N`, with an explicit FAILED / NOT APPROVED label and no listening-quality claim. The release step runs only after the build, tests, diagnostics and artifact upload steps succeed.
 - This automated prerelease is a traceable engineering artifact, not user acceptance. User listening approval remains a separate mandatory gate. The release policy must never turn runner success into product success.
 
+
+
+### Windows candidate build #228 — completed runner diagnostics, 2026-12-16
+
+- Run: https://github.com/udjd2772/Gameand/actions/runs/49644829742
+- Branch/commit: physics/soundboard-modal-redesign / 330a0f93760286db3b0e7549b6b2c31128b7360c; PR #4.
+- Windows 2022 / MSVC Standalone and VST3 compilation completed. All 8 CTest suites passed; direct coupled-course, moving-bridge, MIDI/soundboard integration and actual JUCE processor render diagnostic steps completed. This is runner status only and not product success or acoustic approval.
+- Coupled-course mechanics: temporal error 1x 1.41749e-4, 2x 2.83538e-5; lossless energy range 3.58e-6; peak hammer force 23.52 N; peak bridge velocity 0.0691 m/s. Damped final energy 0.0152855 J from 0.016 J. The diagnostic labels the model failed pending soundboard/radiation and piano validation.
+- Moving-bridge string: fundamental 442.783 Hz, 34 modes, 5 substeps; energy range 3.76e-6; peak hammer force 15.03 N; peak bridge velocity 0.0342 m/s; damped final energy 0.01591 J. This remains an isolated mechanics test.
+- Active production A4 integration: bridge force peak 0.721653 N; 42 active spatial nodes; 1 internal string substep; bridge energy peak 8.14e-5 J; hammer force peak 29.69 N; zero force-clamp samples; provisional radiation pressure peak 0.036633 Pa and RMS 0.00279009 Pa at 1.5 m. These are uncalibrated model outputs, not SPL evidence.
+- Actual JUCE A4 render: peak 0.110356, RMS 0.00836665, adjacent-sample maximum delta 0.00875314, estimated pitch 440.367 Hz, periodicity 0.884274, elapsed 356.539 ms for nominal 1 s (single-note realtime factor 0.356539). This confirms periodic A4 output in the harness only; it does not establish piano timbre, calibrated loudness, polyphonic headroom or listening approval.
+- Versioned prerelease: https://github.com/udjd2772/Gameand/releases/tag/candidate-build-228 ; asset Gameand-228-Windows-x64.zip, SHA-256 51150887db077feec06b5fc99be758a797aeaf596bfc8f4dfe1b48923766dd67. Engineering candidate only.
+- The release metadata incorrectly used “FAILED” despite runner completion. The next workflow revision changes this to “ENGINEERING CANDIDATE — NOT APPROVED FOR LISTENING”; product verdict remains unchanged.
+- Source audit found the A4 integration test computed effective tension before assigning physical steel-core EI, so its setup differed from production. Corrected order: assign EI = E*pi*d^4/64 first, then calculate pitch-constrained tension.
+- Added a six-note real processBlock polyphony/performance gate: finite, non-clipping, non-silent output and render time below real time. First Windows result is pending.
+- No source change has integrated CoupledPianoCourse into production. The engine still lacks two-way bridge/soundboard feedback, measured hammer hysteresis, calibrated modal shapes and acoustic reference matching. Candidate #228 is NOT APPROVED FOR LISTENING.

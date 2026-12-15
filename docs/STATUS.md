@@ -405,3 +405,16 @@ These are numerical and regression improvements, not evidence of realistic timbr
 
 **Current verdict: NOT APPROVED.** No Windows build or sound quality claim has been accepted by the user.
 
+
+
+## Windows candidate #228 runner results and next verification — 2026-12-16
+
+- Actions run #228 (https://github.com/udjd2772/Gameand/actions/runs/49644829742), commit 330a0f93760286db3b0e7549b6b2c31128b7360c, completed on Windows 2022 / MSVC. Standalone/VST3 build and all eight CTest suites completed; direct diagnostics also completed. CI status only, not acoustic acceptance.
+- Actual JUCE A4 render measured peak 0.110356, RMS 0.00836665, estimated pitch 440.367 Hz, periodicity 0.884274, and 356.539 ms per nominal second of single-note rendering. No polyphonic real-time benchmark was present in this run.
+- Coupled-course and moving-bridge diagnostics remain mechanics-only. Production still does not use CoupledPianoCourse; its current path is one-way string/bridge-to-soundboard, with provisional and uncalibrated parameters.
+- Candidate release: https://github.com/udjd2772/Gameand/releases/tag/candidate-build-228 ; Windows ZIP SHA-256 51150887db077feec06b5fc99be758a797aeaf596bfc8f4dfe1b48923766dd67. Not approved for listening.
+- Corrected the A4 integration test EI/tension initialization order. Added a six-simultaneous-note processor render check requiring finite, non-clipping, non-silent output and real-time factor below 1.0. Awaiting next Windows run.
+- Added literature references and design implications for the Chabassier–Chaigne–Joly whole-piano model (2013/2014), numerical aspects (2016), and the ISMA 2014 real-time physical model. Two-way passive bridge/soundboard coupling and hysteretic felt are not yet implemented.
+- Future workflow release title wording is corrected; no existing release is silently rewritten.
+
+Current product status: NOT APPROVED FOR LISTENING. User listening approval remains mandatory.

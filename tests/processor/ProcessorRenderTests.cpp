@@ -140,5 +140,46 @@ int main()
             "actual processor output A4 fundamental must remain within 1 percent of 440 Hz");
 
     processor.releaseResources();
+
+    // Worst-case production voice-count check: six simultaneous notes.
+    GameandAudioProcessor chordProcessor;
+    chordProcessor.prepareToPlay(sampleRate, blockSize);
+    double chordPeak = 0.0, chordSquareSum = 0.0;
+    std::size_t chordSamples = 0;
+    const std::array<int, 6> chordNotes {{48, 55, 60, 64, 67, 72}};
+    const auto chordStart = std::chrono::steady_clock::now();
+    for (int block = 0; block < blockCount; ++block)
+    {
+        buffer.clear();
+        midi.clear();
+        if (block == 0)
+            for (std::size_t i = 0; i < chordNotes.size(); ++i)
+                midi.addEvent(juce::MidiMessage::noteOn(1, chordNotes[i], static_cast<juce::uint8>(88)),
+                              static_cast<int>(i * 8));
+        if (block == noteOffBlock)
+            for (const auto note : chordNotes)
+                midi.addEvent(juce::MidiMessage::noteOff(1, note), noteOffOffset);
+        chordProcessor.processBlock(buffer, midi);
+        for (int sample = 0; sample < blockSize; ++sample)
+        {
+            const auto left = buffer.getSample(0, sample);
+            const auto right = buffer.getSample(1, sample);
+            require(std::isfinite(left) && std::isfinite(right), "six-note output must remain finite");
+            require(std::abs(left) < 1.0f && std::abs(right) < 1.0f, "six-note output must not clip");
+            chordPeak = std::max(chordPeak, std::abs(static_cast<double>(left)));
+            chordSquareSum += static_cast<double>(left) * static_cast<double>(left);
+            ++chordSamples;
+        }
+    }
+    const auto chordEnd = std::chrono::steady_clock::now();
+    const auto chordMilliseconds = std::chrono::duration<double, std::milli>(chordEnd - chordStart).count();
+    const auto chordRms = std::sqrt(chordSquareSum / static_cast<double>(chordSamples));
+    const auto chordRealtimeFactor = chordMilliseconds / 1000.0;
+    std::cout << "SIX-NOTE JUCE processBlock polyphony diagnostic: peak=" << chordPeak
+              << ", RMS=" << chordRms << ", render-time-ms=" << chordMilliseconds
+              << ", realtime-factor=" << chordRealtimeFactor << "\\n";
+    require(chordPeak > 20.0e-6 && chordRms > 0.0, "six-note output must be non-silent");
+    require(chordRealtimeFactor < 1.0, "six-note render must complete faster than real time");
+    chordProcessor.releaseResources();
     return 0;
 }
