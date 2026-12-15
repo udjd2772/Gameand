@@ -124,6 +124,48 @@ int main()
     require(std::abs(board.modeShapeAt(0, 0.5, 0.0)) < 1.0e-10
             && std::abs(board.modeShapeAt(0, 0.5, 1.0)) < 1.0e-10,
             "clamped soundboard mode must have zero displacement at both y edges");
+    // The receiver is in the front half-space of a baffled board. Recompute
+    // the first mode's Rayleigh integral independently so an arbitrary
+    // rear-face cancellation term cannot silently attenuate the output.
+    const auto firstModeFrequency = board.modalFrequency(0);
+    const auto firstModeOmega = 2.0 * 3.14159265358979323846 * firstModeFrequency;
+    constexpr double boardLength = 1.70, boardWidth = 1.30;
+    constexpr double micX = 0.85, micY = 0.65, micZ = 1.50;
+    constexpr double rhoAir = 1.20, soundSpeed = 343.0;
+    const auto gridX = static_cast<std::size_t>(std::ceil(boardLength / 0.015));
+    const auto gridY = static_cast<std::size_t>(std::ceil(boardWidth / 0.015));
+    const auto dx = boardLength / static_cast<double>(gridX);
+    const auto dy = boardWidth / static_cast<double>(gridY);
+    const auto waveNumber = firstModeOmega / soundSpeed;
+    double expectedReal = 0.0, expectedImag = 0.0;
+    for (std::size_t iy = 0; iy < gridY; ++iy)
+    {
+        const auto y = (static_cast<double>(iy) + 0.5) * dy;
+        for (std::size_t ix = 0; ix < gridX; ++ix)
+        {
+            const auto x = (static_cast<double>(ix) + 0.5) * dx;
+            const auto radius = std::sqrt((x - micX) * (x - micX)
+                + (y - micY) * (y - micY) + micZ * micZ);
+            const auto phase = waveNumber * radius;
+            const auto shape = board.modeShapeAt(0, x / boardLength, y / boardWidth);
+            const auto scale = shape * dx * dy / radius;
+            expectedReal += scale * std::sin(phase);
+            expectedImag += scale * std::cos(phase);
+        }
+    }
+    // i * rho * omega / (2*pi) multiplies the complex outgoing-wave integral.
+    const auto radiationScale = rhoAir * firstModeOmega
+        / (2.0 * 3.14159265358979323846);
+    const Soundboard::RadiationTransfer expectedTransfer {
+        -radiationScale * expectedReal, radiationScale * expectedImag
+    };
+    const auto actualTransfer = board.radiationTransferForMode(0);
+    const auto transferError = std::hypot(actualTransfer.real - expectedTransfer.real,
+                                           actualTransfer.imag - expectedTransfer.imag);
+    const auto transferMagnitude = std::hypot(expectedTransfer.real, expectedTransfer.imag);
+    require(transferMagnitude > 0.0 && transferError < transferMagnitude * 1.0e-9,
+            "modal radiation transfer must equal the baffled front-face Rayleigh integral");
+
     const auto firstModeMobility = board.mobilityAt(0.5, 0.12, board.modalFrequency(0));
     require(firstModeMobility.conductanceSecondsPerKg > 0.0
             && std::isfinite(firstModeMobility.susceptanceSecondsPerKg),

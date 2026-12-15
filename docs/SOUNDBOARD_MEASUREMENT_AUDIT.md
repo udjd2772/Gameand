@@ -75,3 +75,18 @@ This is a consistency correction, **not acoustic calibration**. The separable be
 The Rayleigh surface integral no longer uses one fixed 114 × 87 midpoint grid for every mode. Each retained mode now receives at least eight spatial integration intervals per half-wave in each board direction, while preserving the 15 mm base grid for low modes. This avoids under-resolving the high-order modes that were previously represented by only a few samples per half-wave. The integration vectors are reused during preparation; no allocation is added to the audio render callback.
 
 This is a numerical quadrature correction, not a substitute for the missing ribbed-board/bridge geometry or measured radiation validation. Preparation cost must be profiled on Windows after the adaptive integration change.
+
+
+## Front-side Rayleigh radiation boundary condition — 2026-12-16
+
+The production receiver coordinate is in the front half-space above the soundboard. The previous implementation nevertheless subtracted a second, delayed, antiphase source with an invented rear-face depth (0.60 m) and amplitude (0.60). That construction is not the baffled-plate Rayleigh integral for a receiver in the front half-space: it mixes a rear-side contribution into a front-side transfer without modeling the case, enclosure, edge diffraction or the rear acoustic domain. It can create artificial cancellation and an arbitrary level reduction.
+
+The mode-to-microphone coefficient now uses the front-face integral only:
+
+p(r,ω) = i ρ₀ ω / (2π) ∫_S φₙ(x,y) exp(-ik|r-r'|) / |r-r'| dS.
+
+The exact source-to-receiver distance and phase are retained at each quadrature point. A separate test independently reconstructs the complex first-mode coefficient using the public mode-shape function and the same documented quadrature grid, then verifies the prepared transfer to 1e-9 relative error. The test does not infer correctness from output loudness.
+
+Research context: Chaigne, Cotté & Viggiano (2013) compare soundboard velocity fields and radiated pressure; Plath et al. (ISMA 2017) use microphone-array radiation measurements and excitation at 15 bridge termination positions. These sources motivate spatially resolved radiation, but do not provide a directly downloadable numerical dataset for this particular model. The current clamped Ritz board and baffled front-face approximation remain uncalibrated; rear radiation, rim/case scattering and room response are not modeled.
+
+References: https://doi.org/10.1121/1.4794387 ; https://isma2017.cirmmt.mcgill.ca/proceedings/ISMA2017_Proceedings.pdf#page=49

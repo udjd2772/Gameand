@@ -69,6 +69,11 @@ public:
         double conductanceSecondsPerKg = 0.0;
         double susceptanceSecondsPerKg = 0.0;
     };
+    struct RadiationTransfer
+    {
+        double real = 0.0;
+        double imag = 0.0;
+    };
     bool prepare(double sampleRate) noexcept;
     void reset() noexcept;
     // Each note applies force at its own position along the bridge.
@@ -78,6 +83,7 @@ public:
     double modeShapeAt(std::size_t index, double normalizedX, double normalizedY) const noexcept;
     std::size_t activeModeCount() const noexcept { return activeModes; }
     Mobility mobilityAt(double normalizedX, double normalizedY, double frequencyHz) const noexcept;
+    RadiationTransfer radiationTransferForMode(std::size_t index) const noexcept;
     // Kept for deterministic single-force tests and simple callers.
     double render(double bridgeForceNewtons) noexcept;
 

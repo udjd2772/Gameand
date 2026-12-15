@@ -269,8 +269,6 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     constexpr double microphoneX = 0.85;
     constexpr double microphoneY = 0.65;
     constexpr double microphoneHeight = 1.50;
-    constexpr double rearFaceDepth = 0.60;
-    constexpr double rearFaceGain = 0.60;
     constexpr double airDensity = 1.20;
     constexpr double soundSpeed = 343.0;
     constexpr double piLocal = 3.1415926535897932384626433832795;
@@ -359,10 +357,10 @@ bool Soundboard::prepare(double newSampleRate) noexcept
         }
     }
 
-    // Precompute the complex Rayleigh-integral transfer from each mode to a
-    // 1.5 m reference microphone. The rear face is included in antiphase to
-    // represent low-frequency acoustic short-circuiting; this is a measured-
-    // physics approximation, not a universal microphone/piano preset.
+    // Precompute the baffled-front-face Rayleigh-integral transfer from each
+    // mode to a 1.5 m reference microphone. The receiver is in the front
+    // half-space: rear-face radiation is not a second delayed negative source
+    // at an invented depth. The baffle boundary condition excludes it here.
     const auto baseGridX = static_cast<std::size_t>(std::ceil(length / radiationGridStep));
     const auto baseGridY = static_cast<std::size_t>(std::ceil(width / radiationGridStep));
     std::vector<double> shapeX, shapeY, xDistanceSquared, yDistanceSquared;
@@ -398,7 +396,6 @@ bool Soundboard::prepare(double newSampleRate) noexcept
 
         std::complex<double> integral {};
         const auto waveNumber = mode.angularFrequency / soundSpeed;
-        const auto rearZ = microphoneHeight + rearFaceDepth;
         const auto dArea = gridStepX * gridStepY;
         for (std::size_t iy = 0; iy < gridY; ++iy)
         {
@@ -411,13 +408,9 @@ bool Soundboard::prepare(double newSampleRate) noexcept
                     continue;
                 const auto x2 = xDistanceSquared[ix];
                 const auto rf = std::sqrt(x2 + y2 + microphoneHeight * microphoneHeight);
-                const auto rb = std::sqrt(x2 + y2 + rearZ * rearZ);
                 const auto frontPhase = waveNumber * rf;
-                const auto rearPhase = waveNumber * rb;
                 const std::complex<double> front(std::cos(frontPhase), -std::sin(frontPhase));
-                const std::complex<double> rear(std::cos(rearPhase), -std::sin(rearPhase));
-                integral += phi * dArea
-                    * (front / rf - rearFaceGain * rear / rb);
+                integral += phi * dArea * front / rf;
             }
         }
         const std::complex<double> radiationFactor(0.0,
@@ -561,6 +554,13 @@ Soundboard::Mobility Soundboard::mobilityAt(double normalizedX, double normalize
     result.conductanceSecondsPerKg = mobility.real();
     result.susceptanceSecondsPerKg = mobility.imag();
     return result;
+}
+
+Soundboard::RadiationTransfer Soundboard::radiationTransferForMode(std::size_t index) const noexcept
+{
+    if (index >= activeModes)
+        return {};
+    return { modes[index].radiationWeightReal, modes[index].radiationWeightImag };
 }
 
 double Soundboard::render(double bridgeForceNewtons) noexcept
