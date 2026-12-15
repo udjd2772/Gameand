@@ -290,3 +290,10 @@ Current Windows runs:
 - 49605101341, commit `f4ea75ceb9a1b359600fd51bf5927c8d2a10e2a2`: in progress, Configure still running at last poll; no build or test result yet.
 - 49605351842, commit `8bf02daa81d40d78835e21daa6812c18d1de859e`: pending; includes the direct processBlock diagnostic output step.
 Both are failed/diagnostic attempts until the final product is accepted. No interim artifact is suitable for listening.
+
+
+## Actions queue handoff — 2026-12-16 02:42 KST
+
+- Run 49605101341 (CMake dependency correction commit) was cancelled at Configure when the newer workflow run took the Windows runner slot. It never reached compilation or tests; classify FAILED.
+- Run 49605351842 (workflow adds direct processor-render metric output) is now active. Checkout completed; Configure is running. Build, CTest, A4 diagnostics and actual processBlock MIDI metrics are still pending.
+- Do not infer a build or test result from the run being active.
