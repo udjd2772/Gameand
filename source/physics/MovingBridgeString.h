@@ -25,7 +25,7 @@ public:
         double linearDensityKgPerMetre = 0.0055;
         double bendingStiffnessNm2 = 0.00012;
         double stringLossPerSecond = 0.35;
-        double frequencyDependentLoss = 1.0e-8;
+        double sigma1MetresSquaredPerSecond = 0.0;
         double hammerMassKg = 0.008;
         double feltStiffness = 2.0e8;
         double feltExponent = 2.5;
