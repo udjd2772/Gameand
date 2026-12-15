@@ -24,6 +24,22 @@ int main()
         p.strings[i].detuningRatio = 1.0 + (static_cast<double>(i) - 1.0) * 0.00035;
     }
 
+    // Exercise all valid piano-course cardinalities before the full unison case.
+    for (std::size_t count = 1; count <= CoupledPianoCourse::maximumStrings; ++count)
+    {
+        auto topology = p;
+        topology.stringCount = count;
+        CoupledPianoCourse topologyModel;
+        if (!topologyModel.prepare(topology) || topologyModel.activeModes(count - 1) < 4)
+        {
+            std::fprintf(stderr, "FAILED: valid course cardinality %zu was not prepared\\n", count);
+            return 9;
+        }
+        for (std::size_t unused = count; unused < CoupledPianoCourse::maximumStrings; ++unused)
+            if (topologyModel.activeModes(unused) != 0)
+                return 10;
+    }
+
     CoupledPianoCourse course;
     if (!course.prepare(p) || course.activeModes(0) < 4 || course.internalSubsteps() < 1)
     {
