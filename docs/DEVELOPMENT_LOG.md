@@ -377,3 +377,19 @@ Added a point-velocity damper approximation:
 - reset/strike disengages the damper for the next note.
 
 The default damper position and coefficient are provisional. Regression tests now require a finite nonzero bridge-drive force and demonstrate energy reduction after key release in a separate zero-baseline-loss fixture. This remains an isolated mechanics prototype: it is not yet connected to the active processor or global soundboard, and no acoustic claim is made.
+
+
+## 2026-12-16 — active MIDI path moved to shared-hammer coupled courses
+
+The active `GameandAudioProcessor` no longer renders three independent FDTD strings with three separately advanced passive bridge oscillators per note. It now instantiates one `CoupledPianoCourse` per voice:
+- one nonlinear hammer contacts the note's one, two, or three independent strings;
+- those strings share one moving bridge coordinate;
+- each course exports its substep-averaged generalized bridge drive force;
+- the course force drives the shared modal soundboard, once per output sample;
+- key release engages a spatial point-damper, while MIDI CC64 defers damper engagement until sustain pedal release;
+- the top register above MIDI 92 is left undamped as a provisional approximation;
+- modal count is bounded per note by an approximately 8 kHz partial budget, retaining more bass modes and fewer treble modes.
+
+The course model's modal capacity is 64 per string, but its active bandwidth remains capped at 0.30 of sample rate for temporal stability. The internal Verlet refinement threshold is 0.06 cycles/sample; convergence tests remain required. Acceleration scratch arrays are no longer zeroed on every render sample.
+
+The A4 integration test has been redirected from the legacy FDTD path to the active coupled-course → bridge-force → soundboard path. The real JUCE processor test also measures A4 periodicity. These changes are not yet Windows-validated. The global soundboard remains one-way coupled, its modal parameters are provisional, and the 6-voice limit/real-time CPU budget still require measurement.
