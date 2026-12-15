@@ -250,3 +250,12 @@ Engineering consequence: do not merely increase the current mode count or adjust
 - StiffString 양 끝은 여전히 고정 변위 경계(next[0] = 0, next[N-1] = 0)다.
 - 브리지 결합은 실제 현 끝 경계가 아니라 0.92L 내부 위치에 분포 힘으로 적용된다.
 - 따라서 이번 변경은 시간 간격만 동기화했을 뿐, 움직이는 브리지 종단 경계/어드미턴스 경계조건을 구현하지 않았다. 실제 브리지 종단 결합으로 다시 설계해야 한다.
+
+
+## Windows Actions 확인 — 2026-12-16 02:33 KST
+
+- Run: https://github.com/udjd2772/Gameand/actions/runs/49603835618
+- Head commit: 3bcdb1ea6968560a050f3894bba28dd61e3edec8
+- 최신 확인 시점: Checkout 완료, Configure 진행 중. 빌드·CTest·실제 MIDI 프로세서 렌더·A4 출력 진단·산출물 단계는 아직 시작하지 않았다.
+- 따라서 새 서브스텝 결합 코드와 실제 processBlock 테스트는 아직 Windows에서 컴파일/실행 검증되지 않았다.
+- 프로젝트 판정: **FAILED / 검증 대기**. 러너의 최종 결과가 나오더라도 중간 빌드 성공으로 기록하지 않는다.
