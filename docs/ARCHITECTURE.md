@@ -44,6 +44,6 @@ Each stage must have a passing GitHub Actions Windows build and automated tests 
 
 ## Current reduced modal experiment
 - Each string mode uses the stiff-string dispersion relation and frequency-dependent modal damping. A finite hammer footprint limits excitation of very high spatial modes.
-- The strike is represented as a momentum-conserving impact using hammer mass and the truncated string modal effective mass. It is intentionally an interim reduced contact law; felt hysteresis and shank flexibility are not yet represented.
+- The strike now uses a finite-duration unilateral felt contact. A nonlinear compression law (force proportional to compression^1.5) and velocity-dependent dissipative term act between a moving hammer mass and the modal string displacement at the strike point. The equal-and-opposite contact force excites the string modes. This is a reduced contact model, not yet a full hysteretic felt/shank model; its coefficients still require measurement-based calibration.
 - Bridge force is calculated from the modal endpoint slope/curvature terms. All notes drive a shared soundboard state, rather than each voice rendering an isolated output waveform.
 - The current 12 soundboard resonances and radiation weights are provisional, not fitted to measured grand-piano modal data. This path is a testable structural foundation, not yet a validated acoustic radiation model.
