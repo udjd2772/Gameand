@@ -61,7 +61,7 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
             const auto omega2 = (sp.tensionNewtons / sp.linearDensityKgPerMetre) * k * k
                 + (sp.bendingStiffnessNm2 / sp.linearDensityKgPerMetre) * k * k * k * k;
             const auto frequency = std::sqrt(omega2) * sp.detuningRatio / (2.0 * pi);
-            if (!finite(frequency) || frequency >= p.sampleRate * 0.45)
+            if (!finite(frequency) || frequency >= p.sampleRate * 0.30)
                 break;
             const auto i = modeCounts[s]++;
             const auto m = mass * 0.5;
