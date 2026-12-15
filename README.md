@@ -6,7 +6,7 @@
 
 ## Latest build announcement
 
-<badge>CI PASS · PRODUCT NOT APPROVED</badge>
+**CI PASS — PRODUCT NOT APPROVED**
 
 | Version | Date (UTC) | Build result | Download / record |
 |---|---|---|---|
