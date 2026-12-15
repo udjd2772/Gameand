@@ -25,3 +25,36 @@ A new listening build will not be published until all of the following are true:
 - Listening confirms a recognizable pitched string tone, a controlled attack, stable decay/release, and no harsh electronic-noise failure.
 
 No recorded piano samples, SoundFonts, prerecorded wavetables, or convolution impulse responses are permitted as tone sources.
+
+
+## candidate-build-247 — Windows x64 diagnostic build — NOT APPROVED — 2026-12-16
+
+- **Actions run:** [#247 / run ID 49677145339](https://github.com/udjd2772/Gameand/actions/runs/49677145339)
+- **Source commit:** [3fdf3d785d87bcdd7ae093beb0dddd0d149ba5dc](https://github.com/udjd2772/Gameand/commit/3fdf3d785d87bcdd7ae093beb0dddd0d149ba5dc)
+- **Branch:** `physics/soundboard-modal-redesign`
+- **Versioned release:** [candidate-build-247](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-247)
+- **Windows ZIP:** [Gameand-247-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-247/Gameand-247-Windows-x64.zip)
+- **ZIP size:** 71,064,250 bytes
+- **SHA-256:** `d9e8b3960da4066d75395e1ec252d83f3b30885f26b11f39e59352d45e39a692`
+- **Actions artifact:** `Gameand-Windows-x64`, 71,067,411 bytes, SHA-256 `bd53cd3679cade00fd4c70a8230c18753b149442625f190953c712ddd8a501f8`, expires 2026-12-29 unless retained elsewhere.
+
+### Runner result
+
+Windows 2022 / MSVC configured and compiled Standalone and VST3. CTest reported **8/8 passed**. The four subsequent diagnostic executables (coupled-course, moving-bridge, MIDI/soundboard integration, actual JUCE processor render) completed. Packaging, artifact upload and candidate Release publication completed.
+
+Important CTest/diagnostic outputs:
+- String diagnostic: target f1 120.762 Hz, measured 120.603 Hz, periodicity 0.999785, peak velocity 1.10853, RMS 0.260664.
+- Modal piano diagnostic: f1 110 Hz, periodicity 0.999099, hammer contact 229 samples, maximum compression 0.000771917 m, bridge peak 9.65375, soundboard peak 0.43296123662.
+- MIDI → string → bridge → soundboard: bridge-force peak 0.72194 N; 42 active string spatial nodes; bridge energy peak 8.145e-05 J; hammer-force peak 29.6788 N; pressure peak 0.0336644 Pa and RMS 0.00267748 Pa at 1.5 m; mean mobility 0.00103969 s/kg. The board geometry and radiation model remain provisional.
+- Actual JUCE 48 kHz A4 MIDI render: peak 0.101517, RMS 0.00807025, max adjacent-sample delta 0.00829064, estimated pitch 440.367 Hz, periodicity 0.927252. Render time approximately 192 ms per simulated second (real-time factor 0.192).
+- Six-note render: peak 0.433325, RMS 0.0737745, approximately 749 ms per simulated second (factor 0.749).
+- Twelve-note render: peak 0.17664, RMS 0.0311155, approximately 567 ms per simulated second (factor 0.567).
+- The diagnostic executables intentionally label coupled-course, moving-bridge and processor-render results as failed/pending full piano validation. CTest passing means their harness assertions passed; it does not promote these models to physically calibrated production subsystems.
+
+### Change and failure correction
+
+Candidate #246 compiled but failed 1/8 tests because the independent Rayleigh-transfer test oracle had the wrong sign for the real component under the production outgoing-wave convention. The implementation uses exp(-ikr) multiplied by +iρω/(2π); the expected real term is +K·sin(kr), not -K·sin(kr). Candidate #247 corrects that test-oracle sign and updates the MIDI diagnostic wording to describe the baffled front-face Rayleigh model.
+
+The production soundboard still uses a provisional clamped Ritz basis and ideal baffled-plate approximation. Rear-hemisphere radiation, case diffraction, room acoustics, measured grand-piano modal calibration, and independent acoustic validation are not established by this build.
+
+**Product verdict: FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE.** The runner result proves a successful Windows engineering build and the listed automated checks only. It does not prove a convincing acoustic piano, acceptable loudness, timbral realism, or user listening acceptance. Preserve this candidate for diagnostics only.
