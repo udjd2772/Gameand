@@ -113,3 +113,13 @@ The immediate work is not to polish the current sound. It is to prove the string
 - This mismatch is a verified implementation fact, but its contribution to the audible noise has not been isolated. It must be tested by energy accounting and convergence sweeps before being called the cause.
 - The current bridge update is not an energy-preserving coupled string/bridge scheme. Do not tune its arbitrary constants as if they were physical measurements.
 - The 2024 JASA study shows even a five-mode reduced soundboard can be meaningful when it is derived from a validated structural/mobility model. The number of modes alone is not the issue; measured/validated modal frequencies, mode shapes, damping and coupling are.
+
+
+## Moving bridge termination and boundary-condition references — 2026-12-16
+
+34. Kerem Ege and Antoine Chaigne, “End conditions of piano strings,” 2012 research paper/report. Treats piano-string end conditions through the bridge input admittance; the bridge force is related to the string-end slope and bridge velocity, and the string termination must be coupled to bridge motion. The paper emphasizes measuring/validating the admittance rather than assigning a generic interior spring. https://citeseerx.ist.psu.edu/document?doi=9c20717a9450c7d928c318597119420067694bc5&repid=rep1&type=pdf
+35. Chabassier, Chaigne and Joly, “Time domain simulation of a piano. Part 1: model description,” *ESAIM: M2AN* 48 (2014), DOI: 10.1051/m2an/2013136. The paper explicitly distinguishes the fixed agraffe-side Dirichlet condition from the moving bridge-side condition; the bridge-side string displacement is coupled to soundboard motion. https://www.numdam.org/articles/10.1051/m2an/2013136/
+
+### Boundary-model consequence
+
+The current Gameand string solver sets both endpoint displacements to zero and adds a distributed bridge load around 0.92L. This is not the moving bridge termination used by the cited piano models. A future boundary implementation must couple the string endpoint displacement/velocity and transmitted force to a passive bridge admittance, with a discrete energy balance. The current 0.92L pickup may remain only as a temporary diagnostic coordinate; it must not be represented as a physically correct bridge boundary.
