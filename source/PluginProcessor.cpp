@@ -81,7 +81,7 @@ void GameandAudioProcessor::noteOn(int note, float velocity) noexcept
     p.hammerMassKg = 0.008;
     p.feltStiffness = 2.0e8;
     p.feltExponent = 2.5;
-    p.feltDamping = 18.0;
+    p.feltRelaxationSeconds = 0.00025; // provisional Stulov model-II alpha; requires hammer calibration
     p.strikePosition = 0.125 + 0.015 * normalizedPitch;
 
     if (!selected->string.prepare(currentSampleRate, p))
