@@ -57,6 +57,8 @@ int main()
     bridgeParameters.lossPerSecond = 0.65;
     require(bridge.prepare(bridgeParameters), "bridge must prepare");
 
+    Soundboard invalidBoard;
+    require(!invalidBoard.prepare(1000.0), "soundboard must reject an unsupported sample rate");
     Soundboard board;
     require(board.prepare(sampleRate), "soundboard must prepare");
     require(Soundboard::modeCount == 1083, "soundboard must retain the measured-density modal bank");
