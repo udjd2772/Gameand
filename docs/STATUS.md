@@ -233,3 +233,18 @@ The diagnostic artifact is [build-169](https://github.com/udjd2772/Gameand/relea
 Correction: an earlier engineering estimate said A4 required six internal substeps assuming 129 spatial nodes. Actual run 49605351842 reports one substep because the solver dynamically reduces the spatial grid to meet its CFL criterion. Future logs must include both active node count and substep count; the previous estimate must not be used as a runtime fact.
 
 Next gate: correct the string/bridge boundary formulation, add spectral and decay diagnostics with independent physical expectations, and verify energy behavior. The current fixed-end string plus interior 0.92L coupling and provisional plate/radiation model remain rejected.
+
+
+## Latest engineering audit — 2026-12-16
+
+**Project verdict: FAILED / NOT ACCEPTED.** The latest built diagnostic is build 169; its runner metadata and measured output do not establish a piano tone.
+
+A source audit corrected an earlier grid assumption. `StiffString::prepare()` searches for the finest spatial grid satisfying its CFL bound and may reduce the active node count. Thus the six-substep estimate based on a full 129-node grid was not the actual A4 runtime setting; run 49605351842 reported one substep. The A4 diagnostic test was changed to print both active spatial nodes and internal substeps so future results identify the actual grid.
+
+The active boundary model remains physically incomplete:
+- fixed displacement at both ends;
+- bridge force distributed around 0.92 of speaking length instead of a moving bridge-side termination;
+- provisional explicit bridge oscillator without measured input-admittance fit;
+- no demonstrated discrete energy balance for the active coupled string/bridge update.
+
+The next implementation must derive the bridge-side boundary and bridge mobility as one coupled system, including discrete energy/work exchange, before changing the solver. Ege & Chaigne (2012) and Chabassier et al. (2014, 2016) are the principal references; see [RESEARCH.md](RESEARCH.md). The node-count diagnostic change is **FAILED / diagnostic-only / Windows Actions validation pending**. No intermediate binary is approved for listening.
