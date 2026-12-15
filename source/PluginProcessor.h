@@ -35,7 +35,8 @@ private:
     static constexpr std::size_t voiceCount = 6;
     struct Voice
     {
-        gameand::physics::StiffString string;
+        std::array<gameand::physics::StiffString, 3> strings;
+        int activeStringCount = 0;
         int note = -1;
         int samplesUntilRetire = 0;
         std::uint64_t age = 0;
