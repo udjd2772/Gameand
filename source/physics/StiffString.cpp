@@ -1,4 +1,5 @@
 #include "StiffString.h"
+#include "PassiveStringBridge.h"
 
 #include <algorithm>
 #include <cmath>
@@ -114,6 +115,7 @@ void StiffString::reset() noexcept
     hammerPosition = 0.0;
     hammerVelocity = 0.0;
     lastHammerForce = 0.0;
+    lastBridgeForceAverage = 0.0;
     hammerActive = false;
     released = false;
 }
@@ -212,11 +214,38 @@ void StiffString::advanceString(double hammerForceNewtons, double bridgeReaction
 
 double StiffString::renderOneSample(double bridgeReactionForceNewtons) noexcept
 {
+    return renderOneSampleImpl(bridgeReactionForceNewtons, nullptr);
+}
+
+double StiffString::renderOneSample(PassiveStringBridge& bridge) noexcept
+{
+    return renderOneSampleImpl(0.0, &bridge);
+}
+
+double StiffString::renderOneSampleImpl(double fixedBridgeReactionForceNewtons,
+                                        PassiveStringBridge* bridge) noexcept
+{
     if (!prepared)
         return 0.0;
 
+    lastBridgeForceAverage = 0.0;
+    double accumulatedBridgeForce = 0.0;
+    constexpr double pickupFraction = 0.92;
+    const auto pickupPosition = pickupFraction * p.lengthMetres;
+
     for (int step = 0; step < substeps; ++step)
     {
+        auto bridgeReactionForce = fixedBridgeReactionForceNewtons;
+        if (bridge != nullptr)
+        {
+            const auto pickupDisplacement = interpolate(current, pickupPosition);
+            const auto pickupVelocity = (pickupDisplacement
+                - interpolate(previous, pickupPosition)) * internalSampleRate;
+            bridgeReactionForce = bridge->reactionForce(
+                pickupDisplacement, pickupVelocity, dt);
+            accumulatedBridgeForce += bridge->forceOnBridgeNewtons();
+        }
+
         double force = 0.0;
         if (hammerActive)
         {
@@ -227,10 +256,6 @@ double StiffString::renderOneSample(double bridgeReactionForceNewtons) noexcept
                 const auto stringVelocity = (stringAtHammer
                     - interpolate(previous, p.strikePosition * p.lengthMetres)) * internalSampleRate;
                 const auto compressionRate = hammerVelocity - stringVelocity;
-                // Stulov's experimentally motivated model-II approximation:
-                // F = k * (delta^p + alpha * d(delta^p)/dt). The signed
-                // derivative creates distinct loading/unloading curves.
-                // Unilateral clamping prevents the felt pulling on the string.
                 const auto compressionPower = std::pow(compression, p.feltExponent);
                 const auto compressionPowerRate = p.feltExponent
                     * std::pow(compression, p.feltExponent - 1.0) * compressionRate;
@@ -251,11 +276,12 @@ double StiffString::renderOneSample(double bridgeReactionForceNewtons) noexcept
         }
 
         lastHammerForce = force;
-        advanceString(force, bridgeReactionForceNewtons);
+        advanceString(force, bridgeReactionForce);
     }
 
-    // Instantaneous bridge-proximal transverse velocity used as the mechanical coupling coordinate.
-    const auto pickupPosition = 0.92 * p.lengthMetres;
+    if (bridge != nullptr)
+        lastBridgeForceAverage = accumulatedBridgeForce / static_cast<double>(substeps);
+
     const auto velocity = (interpolate(current, pickupPosition)
                          - interpolate(previous, pickupPosition)) * internalSampleRate;
     return std::isfinite(velocity) ? velocity : 0.0;
