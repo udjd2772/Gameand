@@ -192,12 +192,12 @@ double StiffString::renderOneSample() noexcept
         double force = 0.0;
         if (hammerActive)
         {
-            const auto stringAtHammer = interpolate(current, p.strikePosition);
+            const auto stringAtHammer = interpolate(current, p.strikePosition * p.lengthMetres);
             const auto compression = hammerPosition - stringAtHammer;
             if (compression > 0.0)
             {
                 const auto stringVelocity = (stringAtHammer
-                    - interpolate(previous, p.strikePosition)) * internalSampleRate;
+                    - interpolate(previous, p.strikePosition * p.lengthMetres)) * internalSampleRate;
                 const auto compressionRate = hammerVelocity - stringVelocity;
                 const auto elastic = p.feltStiffness * std::pow(compression, p.feltExponent);
                 const auto dissipative = p.feltDamping * std::max(0.0, compressionRate);
