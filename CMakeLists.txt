@@ -106,4 +106,17 @@ if(BUILD_TESTING)
     target_compile_options(gameand_passive_bridge_tests PRIVATE /W4 /permissive-)
   endif()
   add_test(NAME gameand_passive_bridge_tests COMMAND gameand_passive_bridge_tests)
+
+  add_executable(gameand_midi_soundboard_integration_tests
+    source/physics/StiffString.cpp
+    source/physics/PassiveStringBridge.cpp
+    source/physics/ModalPiano.cpp
+    tests/physics/MidiSoundboardIntegrationTests.cpp
+  )
+  target_include_directories(gameand_midi_soundboard_integration_tests PRIVATE source/physics)
+  target_compile_features(gameand_midi_soundboard_integration_tests PRIVATE cxx_std_20)
+  if(MSVC)
+    target_compile_options(gameand_midi_soundboard_integration_tests PRIVATE /W4 /permissive-)
+  endif()
+  add_test(NAME gameand_midi_soundboard_integration_tests COMMAND gameand_midi_soundboard_integration_tests)
 endif()
