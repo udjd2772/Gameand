@@ -212,3 +212,21 @@ Actions 실행 번호와 앱의 릴리즈 버전 번호는 서로 다를 수 있
 - 테스트가 컴파일되거나 수치 조건을 만족하더라도 프로젝트 판정은 실패다.
 - 이 시험의 Windows Actions 실행 결과와 실제 수치는 아직 확보되지 않았다. 수치를 미리 추정하지 않는다.
 - 이번 변경은 출력 경로 검증 공백을 메우기 위한 진단 시도이며, 중간 빌드/테스트/구현은 사용자 지시에 따라 실패로 분류한다.
+
+
+## Bridge/string update-rate audit and new literature — 2026-12-16
+
+A source-level inspection of the active audio path establishes the following:
+- StiffString::renderOneSample() executes substeps internal updates, but accepts a single scalar bridge reaction force for the whole output sample.
+- PluginProcessor::renderVoiceMix() calls PassiveStringBridge::reactionForce() once per output sample before the string substeps are advanced.
+- Therefore, when StiffString::internalSubsteps() > 1, the bridge state is updated at the audio sample interval while the string state is updated at a smaller internal interval, and the bridge reaction is held constant across those substeps.
+- This is a concrete time-integration mismatch in the current coupling. It is a plausible instability/noise contributor, not yet a proven cause. No claim about audible root cause is made without energy and convergence measurements.
+- PassiveStringBridge uses provisional oscillator parameters, not a bridge-admittance fit from measured impulse response. Soundboard still uses provisional isotropic plate constants and a limited modal set.
+
+New research was added to docs/RESEARCH.md:
+- Miranda Valiente, Squicciarini & Thompson (2024), JASA 155: comparison of FE, five-mode, Kelvin–Voigt and rigid soundboard representations, including effects on string vibration and bridge force.
+- Girard et al. (2026), Proc. Meetings on Acoustics 61: measured bridge-admittance impulse response, filter-diagonalization modal extraction, FDTD moving boundary and energy balance.
+- Chaigne (2010): measured soundboard input admittance coupled bidirectionally to finite-difference strings.
+- Chabassier & Joly (2010): energy-preserving time schemes for nonlinear piano-string wave systems.
+
+Engineering consequence: do not merely increase the current mode count or adjust the bridge oscillator constants. First build a reproducible measured/derived bridge mobility model and a time integration that treats string and bridge at compatible substeps, with explicit energy accounting. Any proposed coupling change remains failed until numerical evidence and listening review are complete.
