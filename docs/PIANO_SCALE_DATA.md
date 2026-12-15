@@ -10,6 +10,19 @@ MIDI 21–108 map directly to table rows 1–88. The documented course transitio
 
 The solver's bending rigidity is currently estimated from the steel core diameter alone using a steel Young's modulus assumption. This is not a complete composite model for overspun bass strings; helical copper winding mass is represented by the published linear density, but its effective bending stiffness and winding contact mechanics are not. Hammer mass/felt parameters and damping remain provisional pending instrument-specific measurements.
 
+
+## Pitch-constrained effective tension in the active renderer
+
+The published table's nominal tension and its declared equal-tempered note frequency are not exactly self-consistent under the active stiff-string dispersion equation. For example, the A4 row (399.3 mm, 5.5 g/m, 687.7 N, 0.950 mm steel core) predicts approximately 442.78 Hz when its listed tension is used directly, although the row's declared frequency is 440 Hz.
+
+The active renderer now derives an **effective model tension** from the declared frequency, speaking length, linear density and the same steel-core bending rigidity used by the solver:
+
+`T_eff = μ ω₁² / k₁² − EI k₁²`, with `k₁ = π/L` and `ω₁ = 2πf₁`.
+
+The original table tension remains unchanged as source provenance. The derived tension is a model calibration parameter, not a claim that the original instrument's measured static tension was different. Across all 88 entries, the current effective values remain within 3% of the published nominal tensions. Regression tests check positivity, the 3% bound, and exact continuum fundamental reconstruction; the Windows A4 integration test additionally measures the rendered bridge-force periodicity against 440 Hz.
+
+This correction fixes the nominal pitch constraint only. FDTD grid dispersion, wound-string composite stiffness, per-string detuning, and measured inharmonicity still require separate validation.
+
 ## Sources to use
 
 1. A. Stulov, “Physical modelling of the piano string scale,” *Applied Acoustics* 69 (2008), 977–984. DOI: 10.1016/j.apacoust.2007.07.008. The paper describes a scale as a note-by-note collection of string lengths, diameters, bass winding dimensions, strike positions and tensions; it also treats one-, two- and three-string courses and discusses optimizing tension, linear density and strike position. The article's Estonia-Minion example is instrument-specific and must not be relabelled as a generic concert-grand scale.
@@ -50,4 +63,4 @@ Derived fields should include linear density, stiff-string inharmonicity coeffic
 - Preserve per-note course counts (bass unichord/bichord and treble trichord where applicable).
 - Record provenance and uncertainty for every measured or sourced value.
 
-The named Estonia-Minion scale is now imported, so the previous MIDI-derived pseudo-scale has been removed. The engine remains a research prototype, not a calibrated reproduction: core-only bending rigidity, idealized unison strings, provisional hammer parameters, and absent bridge/soundboard/radiation coupling are still major acoustic limitations.
+The named Estonia-Minion scale is now imported, so the previous MIDI-derived pseudo-scale has been removed. The engine remains a research prototype, not a calibrated reproduction: core-only bending rigidity, idealized unison strings, provisional hammer parameters, and provisional one-way bridge-to-soundboard/radiation coupling without soundboard feedback are still major acoustic limitations.
