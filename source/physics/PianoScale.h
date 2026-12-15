@@ -27,5 +27,11 @@ public:
     // Steinway/modern concert-grand scale and not per-string measured tolerances.
     static const std::array<PianoScaleEntry, noteCount>& entries() noexcept;
     static const PianoScaleEntry* find(int midiNote) noexcept;
+
+    // Return the effective tension that makes the stiff-string continuum
+    // fundamental equal the table's declared note frequency, while retaining
+    // the measured/fitted scale tension as provenance in PianoScaleEntry.
+    static double tensionForFundamental(const PianoScaleEntry& entry,
+                                        double bendingStiffnessNm2) noexcept;
 };
 } // namespace gameand::physics
