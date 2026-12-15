@@ -22,8 +22,8 @@ The current reduced modal-string / 12-mode plate signal path is no longer accept
 
 - [All versioned binary releases](https://github.com/udjd2772/Gameand/releases)
 - [Latest Windows GitHub Actions runs](https://github.com/udjd2772/Gameand/actions)
-- [Development status](docs/STATUS.md)
-- [Research review](docs/RESEARCH.md)
+- [통합 개발·연구·시행착오 기록](docs/DEVELOPMENT_LOG.md)\n- [Development status](docs/STATUS.md)
+- [Research review](docs/RESEARCH.md)\n- [Architecture and model details](docs/ARCHITECTURE.md)
 - [Release history and withdrawn builds](RELEASES.md)
 
 ## Targets
