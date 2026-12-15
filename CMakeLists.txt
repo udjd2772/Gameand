@@ -139,6 +139,7 @@ if(BUILD_TESTING)
     source/physics/StiffString.cpp
     source/physics/PassiveStringBridge.cpp
     source/physics/ModalPiano.cpp
+    source/physics/PianoScale.cpp
     tests/physics/MidiSoundboardIntegrationTests.cpp
   )
   target_include_directories(gameand_midi_soundboard_integration_tests PRIVATE source/physics)
