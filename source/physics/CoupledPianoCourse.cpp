@@ -231,4 +231,9 @@ std::size_t CoupledPianoCourse::activeModes(std::size_t s) const noexcept
 {
     return s < p.stringCount ? modeCounts[s] : 0;
 }
+
+double CoupledPianoCourse::modalFrequencyHz(std::size_t s, std::size_t n) const noexcept
+{
+    return prepared && s < p.stringCount && n < modeCounts[s] ? frequencies[s][n] : 0.0;
+}
 } // namespace gameand::physics
