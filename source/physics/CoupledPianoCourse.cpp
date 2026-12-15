@@ -214,20 +214,6 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
     }
 
     hammerAcceleration = -totalContactForce / p.hammerMassKg;
-    double boardAtBridge = 0.0;
-    for (std::size_t i = 0; i < p.boardModeCount; ++i)
-    {
-        const auto omega = boardOmega[i];
-        e += 0.5 * boardMass[i] * boardVelocity[i] * boardVelocity[i]
-            + 0.5 * boardMass[i] * omega * omega
-                * boardPosition[i] * boardPosition[i];
-        boardAtBridge += boardShape[i] * boardPosition[i];
-    }
-    if (p.boardModeCount > 0)
-    {
-        const auto relative = bridgePosition - boardAtBridge;
-        e += 0.5 * p.bridgeContactStiffnessNPerM * relative * relative;
-    }
     for (std::size_t s = 0; s < p.stringCount; ++s)
     {
         for (std::size_t n = 0; n < modeCounts[s]; ++n)
@@ -299,6 +285,20 @@ double CoupledPianoCourse::storedEnergyJoules() const noexcept
     double e = 0.5 * p.hammerMassKg * hammerVelocity * hammerVelocity
         + 0.5 * bridgeEffectiveMass * bridgeVelocity * bridgeVelocity
         + 0.5 * bridgeStiffness * bridgePosition * bridgePosition;
+    double boardAtBridge = 0.0;
+    for (std::size_t i = 0; i < p.boardModeCount; ++i)
+    {
+        const auto omega = boardOmega[i];
+        e += 0.5 * boardMass[i] * boardVelocity[i] * boardVelocity[i]
+            + 0.5 * boardMass[i] * omega * omega
+                * boardPosition[i] * boardPosition[i];
+        boardAtBridge += boardShape[i] * boardPosition[i];
+    }
+    if (p.boardModeCount > 0)
+    {
+        const auto relative = bridgePosition - boardAtBridge;
+        e += 0.5 * p.bridgeContactStiffnessNPerM * relative * relative;
+    }
     for (std::size_t s = 0; s < p.stringCount; ++s)
     {
         for (std::size_t n = 0; n < modeCounts[s]; ++n)
