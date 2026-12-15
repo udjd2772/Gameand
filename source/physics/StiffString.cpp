@@ -102,6 +102,57 @@ bool StiffString::prepare(double newSampleRate, const Parameters& parameters)
     if (!finite(sigma0dt))
         return false;
 
+    lastInteriorIndex = activeNodeCount - 2;
+    dtSquared = dt * dt;
+    inverseNodalMass = 1.0 / (p.linearDensityKgPerMetre * dx);
+    sigma1Coefficient = p.sigma1MetresSquaredPerSecond * dt / (dx * dx);
+    tridiagonalOffDiagonal = -sigma1Coefficient;
+    if (!finite(dtSquared) || !finite(inverseNodalMass)
+        || !finite(sigma1Coefficient) || !finite(tridiagonalOffDiagonal))
+        return false;
+
+    const auto prepareInterpolation = [this](double position,
+        std::size_t& left, std::size_t& right, double& fraction)
+    {
+        const auto grid = std::clamp(position / p.lengthMetres, 0.0, 1.0)
+            * static_cast<double>(activeNodeCount - 1);
+        left = static_cast<std::size_t>(grid);
+        right = std::min(left + 1, activeNodeCount - 1);
+        fraction = grid - static_cast<double>(left);
+    };
+    prepareInterpolation(0.92 * p.lengthMetres,
+        pickupLeft, pickupRight, pickupFraction);
+    prepareInterpolation(p.strikePosition * p.lengthMetres,
+        hammerLeft, hammerRight, hammerFraction);
+
+    const auto prepareThomasFactors = [this](double extraSigma0dt,
+        std::array<double, nodeCount>& upper,
+        std::array<double, nodeCount>& inverseDiagonal)
+    {
+        upper.fill(0.0);
+        inverseDiagonal.fill(0.0);
+        const auto diagonal = 1.0 + sigma0dt + extraSigma0dt
+            + 2.0 * sigma1Coefficient;
+        auto denominator = diagonal;
+        if (!finite(denominator) || denominator <= 1.0e-15)
+            return false;
+        upper[1] = tridiagonalOffDiagonal / denominator;
+        inverseDiagonal[1] = 1.0 / denominator;
+        for (std::size_t i = 2; i <= lastInteriorIndex; ++i)
+        {
+            denominator = diagonal - tridiagonalOffDiagonal * upper[i - 1];
+            if (!finite(denominator) || denominator <= 1.0e-15)
+                return false;
+            upper[i] = tridiagonalOffDiagonal / denominator;
+            inverseDiagonal[i] = 1.0 / denominator;
+        }
+        return true;
+    };
+    if (!prepareThomasFactors(0.0, tridiagonalUpperNormal, tridiagonalInverseNormal)
+        || !prepareThomasFactors(18.0 * dt, tridiagonalUpperReleased,
+                                 tridiagonalInverseReleased))
+        return false;
+
     reset();
     prepared = true;
     return true;
@@ -109,9 +160,12 @@ bool StiffString::prepare(double newSampleRate, const Parameters& parameters)
 
 void StiffString::reset() noexcept
 {
-    previous.fill(0.0);
-    current.fill(0.0);
-    next.fill(0.0);
+    bufferA.fill(0.0);
+    bufferB.fill(0.0);
+    bufferC.fill(0.0);
+    previous = bufferA.data();
+    current = bufferB.data();
+    next = bufferC.data();
     hammerPosition = 0.0;
     hammerVelocity = 0.0;
     lastHammerForce = 0.0;
@@ -137,32 +191,34 @@ void StiffString::release() noexcept
         released = true;
 }
 
-double StiffString::interpolate(const std::array<double, nodeCount>& values,
-                                double position) const noexcept
+double StiffString::interpolatePickup(const double* values) const noexcept
 {
-    const auto gridPosition = std::clamp(position / p.lengthMetres, 0.0, 1.0)
-                            * static_cast<double>(activeNodeCount - 1);
-    const auto left = static_cast<std::size_t>(gridPosition);
-    const auto right = std::min(left + 1, activeNodeCount - 1);
-    const auto fraction = gridPosition - static_cast<double>(left);
-    return values[left] + fraction * (values[right] - values[left]);
+    return values[pickupLeft] + pickupFraction
+        * (values[pickupRight] - values[pickupLeft]);
+}
+
+double StiffString::interpolateHammer(const double* values) const noexcept
+{
+    return values[hammerLeft] + hammerFraction
+        * (values[hammerRight] - values[hammerLeft]);
 }
 
 void StiffString::advanceString(double hammerForceNewtons, double bridgeReactionForceNewtons) noexcept
 {
     const auto effectiveSigma0dt = sigma0dt + (released ? 18.0 * dt : 0.0);
-    const auto hammerForceScale = hammerForceNewtons / (p.linearDensityKgPerMetre * dx);
-    const auto bridgeForceScale = bridgeReactionForceNewtons / (p.linearDensityKgPerMetre * dx);
-    const auto lastInterior = activeNodeCount - 2;
-    // Keep the contact load on dynamic nodes. On a very coarse high-note grid,
-    // distributing it to a fixed endpoint would otherwise discard most of the
-    // hammer impulse instead of transferring it into the string.
-    const auto r = p.sigma1MetresSquaredPerSecond * dt / (dx * dx);
+    const auto hammerForceScale = hammerForceNewtons * inverseNodalMass;
+    const auto bridgeForceScale = bridgeReactionForceNewtons * inverseNodalMass;
+    const auto lastInterior = lastInteriorIndex;
+    const auto r = sigma1Coefficient;
+    const auto offDiagonal = tridiagonalOffDiagonal;
+    const auto& upper = released ? tridiagonalUpperReleased : tridiagonalUpperNormal;
+    const auto& inverseDiagonal = released
+        ? tridiagonalInverseReleased : tridiagonalInverseNormal;
 
     next[0] = 0.0;
     next[activeNodeCount - 1] = 0.0;
 
-    const auto sample = [this](const auto& values, int index) noexcept
+    const auto sample = [this](const auto* values, int index) noexcept
     {
         if (index < 0)
             return -values[static_cast<std::size_t>(-index)];
@@ -171,12 +227,6 @@ void StiffString::advanceString(double hammerForceNewtons, double bridgeReaction
                 - static_cast<std::size_t>(index - static_cast<int>(activeNodeCount - 1))];
         return values[static_cast<std::size_t>(index)];
     };
-
-    // Implicit discretization of 2*sigma1*y_xxt:
-    // (1+sigma0*dt-r*D2)y(n+1)=RHS, r=sigma1*dt/dx^2.
-    // Solve the symmetric tridiagonal system with fixed preallocated scratch arrays.
-    const auto diagonal = 1.0 + effectiveSigma0dt + 2.0 * r;
-    const auto offDiagonal = -r;
 
     for (std::size_t i = 1; i + 1 < activeNodeCount; ++i)
     {
@@ -189,27 +239,23 @@ void StiffString::advanceString(double hammerForceNewtons, double bridgeReaction
         auto rhs = 2.0 * current[i] - (1.0 - effectiveSigma0dt) * previous[i]
                  + lambdaSquared * d2 - muSquared * d4 - r * previousD2;
         rhs += (hammerForceScale * hammerWeights[i]
-              + bridgeForceScale * bridgeWeights[i]) * dt * dt;
+              + bridgeForceScale * bridgeWeights[i]) * dtSquared;
         tridiagonalRhs[i] = rhs;
     }
 
-    auto denominator = diagonal;
-    tridiagonalUpper[1] = offDiagonal / denominator;
-    tridiagonalRhs[1] /= denominator;
+    tridiagonalRhs[1] *= inverseDiagonal[1];
     for (std::size_t i = 2; i <= lastInterior; ++i)
-    {
-        denominator = diagonal - offDiagonal * tridiagonalUpper[i - 1];
-        tridiagonalUpper[i] = offDiagonal / denominator;
         tridiagonalRhs[i] = (tridiagonalRhs[i] - offDiagonal * tridiagonalRhs[i - 1])
-                          / denominator;
-    }
+                          * inverseDiagonal[i];
 
     next[lastInterior] = tridiagonalRhs[lastInterior];
     for (std::size_t i = lastInterior; i-- > 1;)
-        next[i] = tridiagonalRhs[i] - tridiagonalUpper[i] * next[i + 1];
+        next[i] = tridiagonalRhs[i] - upper[i] * next[i + 1];
 
-    previous.swap(current);
-    current.swap(next);
+    auto* oldPrevious = previous;
+    previous = current;
+    current = next;
+    next = oldPrevious;
 }
 
 double StiffString::renderOneSample(double bridgeReactionForceNewtons) noexcept
@@ -230,17 +276,14 @@ double StiffString::renderOneSampleImpl(double fixedBridgeReactionForceNewtons,
 
     lastBridgeForceAverage = 0.0;
     double accumulatedBridgeForce = 0.0;
-    constexpr double pickupFraction = 0.92;
-    const auto pickupPosition = pickupFraction * p.lengthMetres;
-
     for (int step = 0; step < substeps; ++step)
     {
         auto bridgeReactionForce = fixedBridgeReactionForceNewtons;
         if (bridge != nullptr)
         {
-            const auto pickupDisplacement = interpolate(current, pickupPosition);
+            const auto pickupDisplacement = interpolatePickup(current);
             const auto pickupVelocity = (pickupDisplacement
-                - interpolate(previous, pickupPosition)) * internalSampleRate;
+                - interpolatePickup(previous)) * internalSampleRate;
             bridgeReactionForce = bridge->reactionForce(
                 pickupDisplacement, pickupVelocity, dt);
             accumulatedBridgeForce += bridge->forceOnBridgeNewtons();
@@ -249,12 +292,12 @@ double StiffString::renderOneSampleImpl(double fixedBridgeReactionForceNewtons,
         double force = 0.0;
         if (hammerActive)
         {
-            const auto stringAtHammer = interpolate(current, p.strikePosition * p.lengthMetres);
+            const auto stringAtHammer = interpolateHammer(current);
             const auto compression = hammerPosition - stringAtHammer;
             if (compression > 0.0)
             {
                 const auto stringVelocity = (stringAtHammer
-                    - interpolate(previous, p.strikePosition * p.lengthMetres)) * internalSampleRate;
+                    - interpolateHammer(previous)) * internalSampleRate;
                 const auto compressionRate = hammerVelocity - stringVelocity;
                 const auto compressionPower = std::pow(compression, p.feltExponent);
                 const auto compressionPowerRate = p.feltExponent
@@ -289,7 +332,7 @@ double StiffString::renderOneSampleImpl(double fixedBridgeReactionForceNewtons,
 
 double StiffString::bridgePickupDisplacementMetres() const noexcept
 {
-    return prepared ? interpolate(current, 0.92 * p.lengthMetres) : 0.0;
+    return prepared ? interpolatePickup(current) : 0.0;
 }
 
 double StiffString::bridgePickupVelocityMetresPerSecond() const noexcept
@@ -297,6 +340,6 @@ double StiffString::bridgePickupVelocityMetresPerSecond() const noexcept
     if (!prepared)
         return 0.0;
     return (interpolate(current, 0.92 * p.lengthMetres)
-          - interpolate(previous, 0.92 * p.lengthMetres)) * internalSampleRate;
+          - interpolatePickup(previous)) * internalSampleRate;
 }
 } // namespace gameand::physics

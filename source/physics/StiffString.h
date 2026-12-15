@@ -56,29 +56,41 @@ public:
     int internalSubsteps() const noexcept { return substeps; }
 
 private:
-    double interpolate(const std::array<double, nodeCount>& values,
-                       double position) const noexcept;
+    double interpolatePickup(const double* values) const noexcept;
+    double interpolateHammer(const double* values) const noexcept;
     void advanceString(double hammerForceNewtons, double bridgeReactionForceNewtons) noexcept;
     double renderOneSampleImpl(double fixedBridgeReactionForceNewtons,
                                PassiveStringBridge* bridge) noexcept;
 
     Parameters p {};
-    std::array<double, nodeCount> previous {};
-    std::array<double, nodeCount> current {};
-    std::array<double, nodeCount> next {};
+    std::array<double, nodeCount> bufferA {}, bufferB {}, bufferC {};
+    double* previous = nullptr;
+    double* current = nullptr;
+    double* next = nullptr;
     std::array<double, nodeCount> hammerWeights {};
     std::array<double, nodeCount> bridgeWeights {};
-    std::array<double, nodeCount> tridiagonalUpper {};
+    std::array<double, nodeCount> tridiagonalUpperNormal {};
+    std::array<double, nodeCount> tridiagonalUpperReleased {};
+    std::array<double, nodeCount> tridiagonalInverseNormal {};
+    std::array<double, nodeCount> tridiagonalInverseReleased {};
     std::array<double, nodeCount> tridiagonalRhs {};
     double sampleRate = 44100.0;
     double internalSampleRate = 44100.0;
     double dt = 1.0 / 44100.0;
     double dx = 1.0 / static_cast<double>(nodeCount - 1);
     std::size_t activeNodeCount = nodeCount;
+    std::size_t lastInteriorIndex = nodeCount - 2;
+    std::size_t pickupLeft = 0, pickupRight = 1;
+    std::size_t hammerLeft = 0, hammerRight = 1;
+    double pickupFraction = 0.0, hammerFraction = 0.0;
     int substeps = 1;
     double lambdaSquared = 0.0;
     double muSquared = 0.0;
     double sigma0dt = 0.0;
+    double sigma1Coefficient = 0.0;
+    double tridiagonalOffDiagonal = 0.0;
+    double inverseNodalMass = 0.0;
+    double dtSquared = 0.0;
     double hammerPosition = 0.0;
     double hammerVelocity = 0.0;
     double lastHammerForce = 0.0;
