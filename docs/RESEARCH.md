@@ -97,3 +97,19 @@ The more complete Chabassier–Chaigne–Joly model couples nonlinear strings an
 - Gate F — listening release: generate new Windows-only binaries only after the above gates have passed their automated checks. A human listening review remains mandatory.
 
 The immediate work is not to polish the current sound. It is to prove the string model makes a stable, correctly pitched, harmonic/inharmonic string vibration, then build a real bridge/soundboard path around it.
+
+
+## Additional bridge-mobility and energy-stability references — 2026-12-16
+
+30. Pablo Miranda Valiente, Giacomo Squicciarini, David J. Thompson, “Influence of soundboard modelling approaches on piano string vibration,” *JASA* 155(5), 3213–3232 (2024), DOI: 10.1121/10.0025925. Compares a soundboard FE model, a five-mode reduced modal model, a Kelvin–Voigt equivalent and a rigid boundary. The study explicitly tracks the influence on string vibration, bridge force, decay and radiating surface motion. It supports carefully validated reduced mobility models, not arbitrary resonator banks. https://pubmed.ncbi.nlm.nih.gov/38742965/ and https://eprints.soton.ac.uk/497574/2/3213_1_10.0025925.pdf
+31. Coline Girard et al., “Modal parameter extraction from measured bridge admittance towards finite-difference time-domain simulations,” *Proceedings of Meetings on Acoustics* 61, 035001 (2026), DOI: 10.1121/2.0002351. Extracts modal parameters from a measured bridge-admittance impulse response using filter diagonalization, then uses those parameters as a moving admittance boundary in a string FDTD model; stability is handled through energy-balance techniques. This is a direct reference for the next bridge-model redesign. https://doi.org/10.1121/2.0002351
+32. Antoine Chaigne, “Linear string-soundboard coupling in pianos,” ICA/ISMA 2010 proceedings. Uses measured input admittances from a strung upright soundboard, represents them as parallel oscillators, and couples them to detuned finite-difference strings with bridge reaction fed back into the string. https://www.acoustics.asn.au/conference_proceedings/ICA2010/cdrom-ISMA2010/papers/p5.pdf
+33. Juliette Chabassier and Patrick Joly, “Energy preserving schemes for nonlinear Hamiltonian systems of wave equations: Application to the vibrating piano string,” *Computer Methods in Applied Mechanics and Engineering* 199 (2010), 2779–2795, DOI: 10.1016/j.cma.2010.04.013. Develops energy-preserving time discretization; the paper explains why explicit or partially decoupled schemes generally cannot preserve the target energy for the nonlinear coupled systems, and presents a fully implicit second-order scheme. https://doi.org/10.1016/j.cma.2010.04.013
+
+### Immediate implications for the current source
+
+- The current PassiveStringBridge is a single provisional oscillator, not a measured bridge admittance. Its mass, resonance and coupling constants are not extracted from an impulse response.
+- StiffString::renderOneSample() advances the string using substeps, but receives one bridgeReactionForceNewtons value and holds it through every substep. PluginProcessor::renderVoiceMix() calls PassiveStringBridge::reactionForce() only once per audio sample. Thus the two coupled states use different update intervals whenever substeps > 1.
+- This mismatch is a verified implementation fact, but its contribution to the audible noise has not been isolated. It must be tested by energy accounting and convergence sweeps before being called the cause.
+- The current bridge update is not an energy-preserving coupled string/bridge scheme. Do not tune its arbitrary constants as if they were physical measurements.
+- The 2024 JASA study shows even a five-mode reduced soundboard can be meaningful when it is derived from a validated structural/mobility model. The number of modes alone is not the issue; measured/validated modal frequencies, mode shapes, damping and coupling are.
