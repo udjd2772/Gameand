@@ -146,8 +146,8 @@ int main()
     invalid.sigma0PerSecond = std::numeric_limits<double>::quiet_NaN();
     require(!string.prepare(48000.0, invalid), "NaN damping must be rejected");
     invalid = p;
-    invalid.feltDamping = std::numeric_limits<double>::infinity();
-    require(!string.prepare(48000.0, invalid), "infinite hammer damping must be rejected");
+    invalid.feltRelaxationSeconds = std::numeric_limits<double>::infinity();
+    require(!string.prepare(48000.0, invalid), "infinite hammer relaxation time must be rejected");
     invalid = p;
     invalid.sigma1MetresSquaredPerSecond = -1.0;
     require(!string.prepare(48000.0, invalid), "negative frequency-dependent loss must be rejected");
