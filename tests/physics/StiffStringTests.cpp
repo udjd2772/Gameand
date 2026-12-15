@@ -1,6 +1,7 @@
 #include "StiffString.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -17,6 +18,23 @@ void require(bool condition, const char* message)
         std::cerr << "FAIL: " << message << '\n';
         std::exit(1);
     }
+
+double normalizedAutocorrelation(const std::array<double, 48000>& signal,
+                                 std::size_t begin, std::size_t count, std::size_t lag)
+{
+    double cross = 0.0;
+    double leftEnergy = 0.0;
+    double rightEnergy = 0.0;
+    for (std::size_t i = begin; i < begin + count; ++i)
+    {
+        const auto a = signal[i];
+        const auto b = signal[i + lag];
+        cross += a * b;
+        leftEnergy += a * a;
+        rightEnergy += b * b;
+    }
+    const auto denominator = std::sqrt(leftEnergy * rightEnergy);
+    return denominator > 1.0e-30 ? cross / denominator : 0.0;
 }
 }
 
@@ -28,17 +46,51 @@ int main()
     require(string.stabilityMargin() > 0.0, "stability margin must be positive");
 
     string.strike(2.0);
+    std::array<double, 48000> signal {};
     double peak = 0.0;
+    double energy = 0.0;
     bool observedContact = false;
-    for (int i = 0; i < 48000; ++i)
+    for (std::size_t i = 0; i < signal.size(); ++i)
     {
-        const auto y = string.renderOneSample();
-        require(std::isfinite(y), "solver output must remain finite");
-        peak = std::max(peak, std::abs(y));
+        signal[i] = string.renderOneSample();
+        require(std::isfinite(signal[i]), "solver output must remain finite");
+        peak = std::max(peak, std::abs(signal[i]));
+        energy += signal[i] * signal[i];
         observedContact = observedContact || string.lastHammerForceNewtons() > 0.0;
     }
     require(observedContact, "hammer must transfer force to the string");
-    require(peak > 1.0e-8, "a strike must produce a non-zero bridge response");
+    require(peak > 1.0e-8, "a strike must produce a non-zero string response");
+    require(peak < 100.0, "string velocity must remain in a physically bounded range");
+
+    // A real struck string must ring periodically at its calculated modal
+    // frequencies. Finite output alone is not evidence of a valid string tone.
+    constexpr double pi = 3.14159265358979323846;
+    const auto k = pi / p.lengthMetres;
+    const auto expectedFundamental = std::sqrt((p.tensionNewtons * k * k
+        + p.bendingStiffnessNm2 * k * k * k * k) / p.linearDensityKgPerMetre) / (2.0 * pi);
+    const auto expectedLag = static_cast<std::size_t>(std::llround(48000.0 / expectedFundamental));
+    double bestPeriodicity = -1.0;
+    std::size_t bestLag = expectedLag;
+    for (std::size_t lag = expectedLag > 4 ? expectedLag - 4 : 1;
+         lag <= expectedLag + 4; ++lag)
+    {
+        const auto correlation = normalizedAutocorrelation(signal, 5000, 12000, lag);
+        if (correlation > bestPeriodicity)
+        {
+            bestPeriodicity = correlation;
+            bestLag = lag;
+        }
+    }
+    require(bestPeriodicity > 0.70,
+            "struck-string output must be periodic near its analytical fundamental");
+    const auto measuredFundamental = 48000.0 / static_cast<double>(bestLag);
+    require(std::abs(measuredFundamental - expectedFundamental) / expectedFundamental < 0.025,
+            "measured string period must agree with stiff-string modal frequency");
+    std::cout << "String tone diagnostic: f1=" << expectedFundamental
+              << " Hz, measured=" << measuredFundamental
+              << " Hz, periodicity=" << bestPeriodicity
+              << ", peak velocity=" << peak
+              << ", RMS=" << std::sqrt(energy / static_cast<double>(signal.size())) << '\n';
 
     string.reset();
     for (int i = 0; i < 1000; ++i)
@@ -57,16 +109,15 @@ int main()
     invalid.sigma1MetresSquaredPerSecond = -1.0;
     require(!string.prepare(48000.0, invalid), "negative frequency-dependent loss must be rejected");
 
-    // High-register case corresponding approximately to MIDI note 127.
     StiffString highString;
     StiffString::Parameters high = p;
     high.lengthMetres = 0.18;
     const auto highFrequency = 12543.85;
-    const auto waveNumber = 3.14159265358979323846 / high.lengthMetres;
-    const auto omega = 2.0 * 3.14159265358979323846 * highFrequency;
-    const auto waveNumberSquared = waveNumber * waveNumber;
-    high.linearDensityKgPerMetre = (high.tensionNewtons * waveNumberSquared
-        + high.bendingStiffnessNm2 * waveNumberSquared * waveNumberSquared) / (omega * omega);
+    const auto highWaveNumber = pi / high.lengthMetres;
+    const auto omega = 2.0 * pi * highFrequency;
+    const auto highWaveNumberSquared = highWaveNumber * highWaveNumber;
+    high.linearDensityKgPerMetre = (high.tensionNewtons * highWaveNumberSquared
+        + high.bendingStiffnessNm2 * highWaveNumberSquared * highWaveNumberSquared) / (omega * omega);
     require(highString.prepare(48000.0, high), "high-register string must find a stable adaptive grid");
     require(highString.activeSpatialNodes() >= 3
             && highString.activeSpatialNodes() <= StiffString::nodeCount,
@@ -88,6 +139,6 @@ int main()
     for (int i = 0; i < 10000; ++i)
         require(std::isfinite(string.renderOneSample()), "released string output must remain finite");
 
-    std::cout << "StiffString tests passed; peak bridge-velocity proxy = " << peak << '\n';
+    std::cout << "StiffString validation tests passed.\n";
     return 0;
 }
