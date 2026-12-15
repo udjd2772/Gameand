@@ -113,7 +113,9 @@ int main()
     require(bassPositionBoard.prepare(sr) && treblePositionBoard.prepare(sr),
             "spatial comparison soundboards must prepare");
     bassPositionBoard.addBridgeForce(100.0, 0.05);
-    treblePositionBoard.addBridgeForce(100.0, 0.95);
+    // Use a non-mirrored position: the plate model is symmetric, so x and
+    // 1-x are physically equivalent for its odd spatial modes.
+    treblePositionBoard.addBridgeForce(100.0, 0.70);
     double spatialDifference = 0.0;
     for (int i = 0; i < 6000; ++i)
     {
