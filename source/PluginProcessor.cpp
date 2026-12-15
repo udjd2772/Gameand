@@ -78,9 +78,17 @@ void GameandAudioProcessor::noteOn(int note, float velocity) noexcept
 
     gameand::physics::StiffString::Parameters p;
     p.lengthMetres = scale->speakingLengthMm * 0.001;
-    p.tensionNewtons = scale->tensionNewtons;
     p.linearDensityKgPerMetre = scale->linearDensityGramsPerMetre * 0.001;
     p.bendingStiffnessNm2 = steelYoungsModulusPa * coreSecondMoment;
+    // The published table's nominal tension is not exactly consistent with
+    // its declared note frequency (A4 would otherwise render at ~442.8 Hz).
+    // Solve for an effective tension using the table pitch and the same
+    // stiff-string dispersion term used by the model. The source table value
+    // remains intact as provenance; this is a pitch-constrained model value.
+    p.tensionNewtons = gameand::physics::PianoScale::tensionForFundamental(
+        *scale, p.bendingStiffnessNm2);
+    if (p.tensionNewtons <= 0.0)
+        return;
     p.sigma0PerSecond = 1.2;
     p.sigma1MetresSquaredPerSecond = 0.00002;
     p.hammerMassKg = 0.008;
