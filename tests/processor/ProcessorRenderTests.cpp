@@ -93,7 +93,8 @@ int main()
               << ", sample-rate=" << sampleRate
               << ", note-on-offset=" << noteOnOffset
               << ", note-off=" << noteOffBlock * blockSize + noteOffOffset
-              << " samples\n";
+              << " samples, render-time-ms=" << renderMilliseconds
+              << ", realtime-factor=" << renderMilliseconds / 1000.0 << "\n";
 
     require(peak > 20.0e-6,
             "actual MIDI processor output must exceed the 20 uPa diagnostic floor");
