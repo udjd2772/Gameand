@@ -158,3 +158,12 @@ The log distinguishes test/compile success from acoustic acceptance and preserve
 GitHub Actions may report a job or test as completed/passed; that wording describes only the automation runner's local result and must never be used as the project's verdict. Record it as diagnostic telemetry under a failed build entry. A compile, test, package, artifact upload, or release publication has no standalone user value and does not earn a success label.
 
 Only the final Windows Standalone/VST3 product, after physical-model validation and explicit listening acceptance, may ever be marked successful. Until then, use FAILED / NOT ACCEPTED / DIAGNOSTIC ONLY labels consistently.
+
+
+## 실제 MIDI 프로세서 경로 시험 — 2026-12-16
+
+기존 A4 통합 시험은 물리 객체를 직접 호출했으며, 실제 JUCE `GameandAudioProcessor::processBlock()`에 MIDI note-on/off를 넣지 않았다. 따라서 현재까지 실제 플러그인 MIDI 렌더 경로는 직접 검증되지 않았다.
+
+`tests/processor/ProcessorRenderTests.cpp`와 CMake 타깃 `gameand_processor_render_tests` 추가를 시도했다. 이 시험은 MIDI 이벤트 오프셋, note-on 이전 무음, 스테레오 채널 출력, 비정상 부동소수 값, peak/RMS 및 샘플 간 변화량을 계측한다. 20 µPa는 단순 진단 하한일 뿐 피아노 음질 기준이 아니다.
+
+상태: **FAILED / 검증 대기**. Windows Actions 결과와 계측치는 아직 없다. 이 테스트가 실행되더라도 최종 음질 승인으로 해석하지 않는다.
