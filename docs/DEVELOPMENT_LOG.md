@@ -507,3 +507,60 @@ This test observes the complete active string → bridge → soundboard → radi
 
 - MSVC compilation of Standalone/VST3 succeeded. The test phase completed with 7/8 suites passing; `gameand_modal_piano_tests` failed only in the new independent complex Rayleigh-transfer regression. The production implementation's outgoing-wave convention is `exp(-i k r)` multiplied by `+i ρ ω/(2π)`, so the expected real component is `+K·sin(kr)` and the imaginary component is `+K·cos(kr)`. The first test version incorrectly negated the real component. This is a test-oracle sign error, not a compiler error or a production numerical failure. All later diagnostics and artifact/release steps were skipped; no candidate was published.
 - Corrected the independent test's real-component sign and updated the MIDI integration diagnostic label from the retired two-face model to the new baffled front-face model. Candidate #247 must now run the complete Windows test suite and processor diagnostics.
+
+
+## Candidate #247 — corrected baffled Rayleigh regression; Windows diagnostic build — 2026-12-16
+
+**Identity and immutable provenance**
+- Candidate version/tag: `candidate-build-247`.
+- GitHub Actions run number: **247**; run ID: `49677145339`.
+- Workflow: Windows Build and Test; event: pull request.
+- Branch: `physics/soundboard-modal-redesign`.
+- Tested source commit: `3fdf3d785d87bcdd7ae093beb0dddd0d149ba5dc`.
+- Actions: https://github.com/udjd2772/Gameand/actions/runs/49677145339
+- Versioned diagnostic Release: https://github.com/udjd2772/Gameand/releases/tag/candidate-build-247
+- Windows package: https://github.com/udjd2772/Gameand/releases/download/candidate-build-247/Gameand-247-Windows-x64.zip
+- Package size 71,064,250 bytes; SHA-256 `d9e8b3960da4066d75395e1ec252d83f3b30885f26b11f39e59352d45e39a692`.
+- Uploaded Actions artifact size 71,067,411 bytes; SHA-256 `bd53cd3679cade00fd4c70a8230c18753b149442625f190953c712ddd8a501f8`.
+
+**Problem carried forward from #246**
+- The source correction in #246 removed an arbitrary delayed, antiphase rear-face term from a front-half-space baffled Rayleigh radiation integral. The test added to independently verify the complex transfer failed because its expected real component used the wrong sign.
+- With the production convention exp(-ikr) multiplied by +iρω/(2π), the expected real component is +K sin(kr), and the expected imaginary component is +K cos(kr). The test oracle had incorrectly used -K sin(kr). This was an independent-test sign error, not evidence that the source implementation itself failed to compile.
+- #247 corrects the test oracle sign and updates the MIDI integration diagnostic label to the baffled-front-face model. The regression still compares the complex transfer to an independently evaluated quadrature at 1e-9 relative tolerance.
+
+**Windows runner outcome**
+- Windows 2022 / MSVC: configure succeeded; Standalone and VST3 compilation succeeded.
+- CTest: **8/8 passed**, 0 failed; total test time 7.48 s.
+- Coupled-course, moving-bridge, MIDI/soundboard and actual JUCE processor diagnostics all completed.
+- Artifact collection, upload, and versioned candidate Release publication succeeded.
+- This is a diagnostic build. The test programs explicitly print that some coupled mechanical and processor render checks remain failed/pending full piano validation. A CTest pass is not a physical/acoustic product acceptance.
+
+**Recorded measurements**
+- Stiff string: target f1 120.762 Hz; measured 120.603 Hz; periodicity 0.999785; peak velocity 1.10853; RMS 0.260664.
+- Modal piano: f1 110 Hz; periodicity 0.999099; hammer contact 229 samples; maximum hammer compression 0.000771917 m; bridge peak 9.65375; soundboard peak 0.43296123662.
+- Coupled-course convergence diagnostic: relative error at 1x 0.000141748994; at 2x 0.0000283537826. Lossless diagnostic energy range 3.57998005e-6; initial energy 0.016 J; peak hammer force 23.5229668 N; peak bridge velocity 0.0691012724 m/s. Damped diagnostic final energy 0.0152855208 J from 0.016 J.
+- Synthetic two-way bridge/soundboard modal-port diagnostic: six modes, eight substeps, contact stiffness 4.8e6 N/m, energy range 3.58454072e-6, peak board velocity 0.0550538261 m/s, peak contact force 3.33299657 N; damped final energy 0.0157326542 J from 0.016 J. This is a mechanics fixture, not measured board data or proof of production coupling.
+- Moving bridge diagnostic: f1 442.783 Hz; 34 modes; five substeps; initial energy 0.016 J; energy range 3.75775e-6; peak hammer force 15.0286 N; peak bridge velocity 0.0342323 m/s; damped final energy 0.01591 J.
+- MIDI string → bridge → soundboard: bridge-force peak 0.72194 N; 42 active spatial string nodes; one internal string substep; bridge-energy peak 8.145e-05 J; hammer-force peak 29.6788 N; no force-clamp samples; pressure peak 0.0336644 Pa and RMS 0.00267748 Pa at 1.5 m; mean mobility 0.00103969 s/kg. Pressure is an uncalibrated model estimate from provisional board geometry and baffled-front-face modal radiation, not a measured SPL.
+- Actual JUCE processBlock MIDI render at 48 kHz: peak 0.101517; RMS 0.00807025; maximum adjacent-sample delta 0.00829064; note-on offset 32 samples; note-off at 35,936 samples; estimated A4 440.367 Hz; periodicity 0.927252; render approximately 192 ms per simulated second (real-time factor approximately 0.192).
+- Six-note processBlock render: peak 0.433325; RMS 0.0737745; approximately 749 ms per simulated second (factor 0.749).
+- Twelve-note processBlock render: peak 0.17664; RMS 0.0311155; approximately 567 ms per simulated second (factor 0.567).
+- The log contains both CTest output and separately printed diagnostic-executable output; small timing differences between repeated runs are expected. The values above are short synthetic tests, not sustained-performance guarantees.
+
+**Interpretation and remaining defects**
+- The build now passes its independent complex Rayleigh-transfer regression and all eight Windows test suites.
+- The 1.5 m pressure estimate is not calibrated against a named grand piano, a reference microphone recording, sound-power measurement, or standardized SPL procedure. It must not be interpreted as evidence of adequate user-perceived loudness.
+- The current 1,083-mode orthotropic/clamped Ritz soundboard remains a reduced approximation. It lacks measured mode shapes/residues for a named piano, full rib/bridge/crown/residual-stress representation, complete case/lid scattering, rear-hemisphere radiation, and room acoustics. The chosen clamped beam basis is a Ritz basis, not an exact solution of the full orthotropic plate.
+- The standalone synthetic two-way modal-port fixture is not equivalent to a measured bridge admittance or a validated full coupled piano. Production coupling/radiation calibration remains incomplete.
+- A4 pitch and short-render real-time factors are narrow diagnostics. They do not validate spectral envelope, attack, decay, unison beating, damper/pedal behavior, register balance, or convincing acoustic timbre.
+- User listening acceptance has not been obtained for candidate #247. Therefore the candidate remains **FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE** despite successful CI.
+
+**Next engineering actions**
+1. Preserve the independent Rayleigh quadrature test and verify its convergence against finer quadrature, not only a duplicated same-grid implementation.
+2. Compare the plate's low-order modal frequencies/damping/spatial shapes with the Suzuki (1986) measured Steinway Model L dataset while explicitly accounting for the different board/rim/brace boundary conditions.
+3. Obtain a provenance-tracked measured bridge admittance and soundboard modal/radiation dataset; do not substitute arbitrary synthetic residues for measurements.
+4. Validate pressure calibration and spectral/decay behavior across bass, middle, and treble registers with independent references.
+5. Profile sustained 88-key/polyphonic workloads and verify audio-thread safety.
+6. Keep all candidate builds rejected until physical evidence and user listening acceptance satisfy the release gates.
+
+The cumulative source bibliography and measurement provenance remain in [RESEARCH.md](RESEARCH.md), [SOUNDBOARD_MEASUREMENT_AUDIT.md](SOUNDBOARD_MEASUREMENT_AUDIT.md), and [RESEARCH_AUDIT_2026-12-16.md](RESEARCH_AUDIT_2026-12-16.md). The mandatory recording/build policy is [RECORDING_AND_BUILD_POLICY.md](RECORDING_AND_BUILD_POLICY.md).
