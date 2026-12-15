@@ -74,6 +74,7 @@ public:
     void addBridgeForce(double bridgeForceNewtons, double normalizedKeyPosition) noexcept;
     double render() noexcept;
     double modalFrequency(std::size_t index) const noexcept;
+    std::size_t activeModeCount() const noexcept { return activeModes; }
     Mobility mobilityAt(double normalizedX, double normalizedY, double frequencyHz) const noexcept;
     // Kept for deterministic single-force tests and simple callers.
     double render(double bridgeForceNewtons) noexcept;
@@ -96,6 +97,7 @@ private:
     std::array<Mode, modeCount> modes {};
     std::array<std::array<double, modeCount>, bridgeZoneCount> bridgeZoneShapes {};
     std::array<double, bridgeZoneCount> pendingZoneForces {};
+    std::size_t activeModes = 0;
     double sampleRate = 48000.0;
     bool prepared = false;
 };
