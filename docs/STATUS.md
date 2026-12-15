@@ -95,3 +95,10 @@ The user rejected the build: the output is extremely quiet and subjectively rese
 - `ModalPiano.cpp` is compiled into the project but is not used by the active processor. The editor had misleadingly claimed the 48-mode string/shared soundboard path was connected; the UI has been corrected to describe the actual active finite-difference string path and explicitly state that bridge feedback, soundboard and radiation are missing.
 
 Build-107 is rejected for listening. Do not describe it as a piano-quality release. Next gate: deterministic offline renders measuring peak/RMS, spectral partials, decay and hammer-contact duration for low/middle/high notes; then implement a passive bridge-admittance feedback path and a validated soundboard/radiation transfer. Do not add FM synthesis, artificial harmonic oscillators, or simply raise gain again as a substitute for those physical subsystems.
+
+
+## Physical redesign — passive bridge-coupling foundation (2026-12-16)
+
+The prior listening engine remains rejected. A new isolated mechanics primitive, `PassiveStringBridge`, has been added. It couples a string modal coordinate and a bridge modal coordinate through one shared spring/damper force with equal-and-opposite signs. Its stored-energy function includes both modal energies and the coupling spring energy. The new test checks bounded energy drift in the lossless case, dissipation with non-negative losses, finite bridge velocity, and rejection of negative damping.
+
+This is a foundation for a reduced coupled model, **not yet a calibrated piano bridge, not connected to the active MIDI output, and not an approved listening build**. Its provisional test parameters exist only to test the numerical coupling and energy bookkeeping. No acoustic tone or loudness claim is made. Next work must replace these test-only values with sourced/calibrated bridge mobility data, generalize coupling across the string's spatial modes and multiple strings, then connect a physically defensible soundboard/radiation model. A successful CI run will establish compilation and the new mechanical invariants only.
