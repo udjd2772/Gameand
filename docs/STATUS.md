@@ -340,3 +340,24 @@ A separate measured-soundboard audit was added in `docs/SOUNDBOARD_MEASUREMENT_A
 A Pianolib licensing/research note was added in `docs/RESEARCH_AUDIT_2026-12-16.md`. The cited Pianolib paper states GPLv3 for its C++ toolbox; no source code has been copied or linked into Gameand. The bridge redesign must be fitted to measured mobility/admittance data, not the current arbitrary mass/frequency/damping values. Girard and Chatziioannou (2026) describe extracting passive bridge modal parameters from measured impulse responses and using them as moving boundaries.
 
 Current verdict remains **FAILED / NOT ACCEPTED**. No listening binary is approved. The new mechanics prototype remains disconnected from the active processor until bridge passivity, felt hysteresis/energy balance, soundboard modes and radiation are independently validated.
+
+
+## 2026-12-16 — soundboard basis consistency and pitch-constrained active string scale
+
+The active development PR now includes two corrective changes:
+
+1. **Soundboard basis consistency**
+   - The previous implementation mixed half-integer frequency estimates with integer sine mode shapes. That meant the frequency, modal mass, bridge drive, mobility, and radiation did not describe the same spatial modes.
+   - The redesign uses numerically solved clamped-clamped beam roots and the corresponding clamped beam eigenfunctions as a separable Ritz basis for the orthotropic plate.
+   - The same shape functions now drive bridge-zone forcing, integrated modal mass, driving-point mobility, and Rayleigh radiation.
+   - Modal mass is computed from the squared shape integral. Regressions check edge displacement, edge slope, centre normalization, and passive modal mobility.
+
+2. **Pitch-constrained effective string tension**
+   - The published 88-note scale has small discrepancies between its nominal tension/linear-density/length values and its declared equal-tempered note frequencies. The A4 row predicted approximately 442.78 Hz when the nominal tension was used directly.
+   - The active FDTD processor now derives an effective model tension from the declared note frequency and the same stiff-string bending term used by the engine.
+   - The original table tension is retained as source provenance. The effective value remains within 3% of the nominal tension for all 88 keys.
+   - The Windows integration regression measures A4 bridge-force periodicity and requires it to remain within 0.5% of 440 Hz.
+
+The UI no longer claims that soundboard/radiation are missing; it correctly identifies the reduced-order soundboard, one-way bridge loading, and incomplete measured calibration. The microphone reference is corrected to 1.5 m.
+
+**Acceptance status: pending Windows MSVC build and all tests.** Even if CI passes, this only establishes compile/regression status. The current soundboard remains a separable reduced Ritz model, bridge-to-soundboard loading is still one-way, and there is no measured instrument calibration or user listening approval. No release is approved.
