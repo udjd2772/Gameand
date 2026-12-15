@@ -65,6 +65,7 @@ bool StiffString::prepare(double newSampleRate, const Parameters& parameters)
     // A hammer loads a finite region, not a mathematical point. Precompute
     // and normalize a smooth footprint so total nodal force equals hammer force.
     hammerWeights.fill(0.0);
+    bridgeWeights.fill(0.0);
     const auto hammerSigmaMetres = std::max(0.004, 1.5 * dx);
     double weightSum = 0.0;
     for (std::size_t i = 1; i + 1 < activeNodeCount; ++i)
@@ -79,6 +80,21 @@ bool StiffString::prepare(double newSampleRate, const Parameters& parameters)
         return false;
     for (std::size_t i = 1; i + 1 < activeNodeCount; ++i)
         hammerWeights[i] /= weightSum;
+
+    const auto bridgePosition = 0.92 * p.lengthMetres;
+    const auto bridgeSigmaMetres = std::max(0.002, 1.25 * dx);
+    double bridgeWeightSum = 0.0;
+    for (std::size_t i = 1; i + 1 < activeNodeCount; ++i)
+    {
+        const auto x = static_cast<double>(i) * dx;
+        const auto distance = (x - bridgePosition) / bridgeSigmaMetres;
+        bridgeWeights[i] = std::exp(-0.5 * distance * distance);
+        bridgeWeightSum += bridgeWeights[i];
+    }
+    if (!finite(bridgeWeightSum) || bridgeWeightSum <= 0.0)
+        return false;
+    for (std::size_t i = 1; i + 1 < activeNodeCount; ++i)
+        bridgeWeights[i] /= bridgeWeightSum;
 
     internalSampleRate = sampleRate * static_cast<double>(substeps);
     sigma0dt = p.sigma0PerSecond * dt;
@@ -130,10 +146,11 @@ double StiffString::interpolate(const std::array<double, nodeCount>& values,
     return values[left] + fraction * (values[right] - values[left]);
 }
 
-void StiffString::advanceString(double pointForceNewtons) noexcept
+void StiffString::advanceString(double hammerForceNewtons, double bridgeReactionForceNewtons) noexcept
 {
     const auto effectiveSigma0dt = sigma0dt + (released ? 18.0 * dt : 0.0);
-    const auto forceScale = pointForceNewtons / (p.linearDensityKgPerMetre * dx);
+    const auto hammerForceScale = hammerForceNewtons / (p.linearDensityKgPerMetre * dx);
+    const auto bridgeForceScale = bridgeReactionForceNewtons / (p.linearDensityKgPerMetre * dx);
     const auto lastInterior = activeNodeCount - 2;
     // Keep the contact load on dynamic nodes. On a very coarse high-note grid,
     // distributing it to a fixed endpoint would otherwise discard most of the
@@ -169,7 +186,8 @@ void StiffString::advanceString(double pointForceNewtons) noexcept
                               + sample(previous, j + 1);
         auto rhs = 2.0 * current[i] - (1.0 - effectiveSigma0dt) * previous[i]
                  + lambdaSquared * d2 - muSquared * d4 - r * previousD2;
-        rhs += forceScale * hammerWeights[i] * dt * dt;
+        rhs += (hammerForceScale * hammerWeights[i]
+              + bridgeForceScale * bridgeWeights[i]) * dt * dt;
         tridiagonalRhs[i] = rhs;
     }
 
@@ -192,7 +210,7 @@ void StiffString::advanceString(double pointForceNewtons) noexcept
     current.swap(next);
 }
 
-double StiffString::renderOneSample() noexcept
+double StiffString::renderOneSample(double bridgeReactionForceNewtons) noexcept
 {
     if (!prepared)
         return 0.0;
@@ -233,10 +251,10 @@ double StiffString::renderOneSample() noexcept
         }
 
         lastHammerForce = force;
-        advanceString(force);
+        advanceString(force, bridgeReactionForceNewtons);
     }
 
-    // Instantaneous bridge-proximal transverse velocity proxy.
+    // Instantaneous bridge-proximal transverse velocity used as the mechanical coupling coordinate.
     const auto pickupPosition = 0.92 * p.lengthMetres;
     const auto velocity = (interpolate(current, pickupPosition)
                          - interpolate(previous, pickupPosition)) * internalSampleRate;
