@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "physics/PianoScale.h"
 
 #include <algorithm>
 #include <cmath>
@@ -37,7 +38,11 @@ bool GameandAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) c
 
 void GameandAudioProcessor::noteOn(int note, float velocity) noexcept
 {
-    if (note < 0 || note > 127 || velocity <= 0.0f || !std::isfinite(velocity))
+    if (velocity <= 0.0f || !std::isfinite(velocity))
+        return;
+
+    const auto* scale = gameand::physics::PianoScale::find(note);
+    if (scale == nullptr)
         return;
 
     Voice* selected = nullptr;
@@ -53,42 +58,42 @@ void GameandAudioProcessor::noteOn(int note, float velocity) noexcept
         selected = &*std::min_element(voices.begin(), voices.end(),
             [](const Voice& a, const Voice& b) { return a.age < b.age; });
 
-    // This first rebuild gate deliberately isolates one physical speaking
-    // string per MIDI note. No provisional soundboard, resonator bank, EQ,
-    // sampled tone, or synthetic harmonic layer is allowed in this path.
+    // Use the published Estonia-Minion string mensura instead of inventing
+    // length and density from the MIDI equal-tempered target pitch.
+    // Wound-string bending stiffness is approximated from the steel core only;
+    // the winding's composite stiffness and per-string tuning offsets remain
+    // explicit calibration work rather than fabricated measurements.
     constexpr double pi = 3.1415926535897932384626433832795;
-    constexpr double tension = 700.0;
-    constexpr double bendingStiffness = 0.0003; // provisional until scale calibration
-    const auto targetFrequency = 440.0 * std::pow(
-        2.0, (static_cast<double>(note) - 69.0) / 12.0);
-    const auto normalizedPitch = std::clamp((static_cast<double>(note) - 21.0) / 87.0,
-                                            0.0, 1.0);
-    const auto length = std::clamp(
-        1.75 * std::pow(2.0, (48.0 - static_cast<double>(note)) / 36.0),
-        0.18, 1.75);
-    const auto waveNumber = pi / length;
-    const auto k2 = waveNumber * waveNumber;
-    const auto omega = 2.0 * pi * targetFrequency;
+    constexpr double steelYoungsModulusPa = 2.0e11;
+    const auto coreDiameterMetres = scale->steelCoreDiameterMm * 0.001;
+    const auto coreSecondMoment = pi * std::pow(coreDiameterMetres, 4.0) / 64.0;
 
     gameand::physics::StiffString::Parameters p;
-    p.lengthMetres = length;
-    p.tensionNewtons = tension;
-    p.bendingStiffnessNm2 = bendingStiffness;
-    p.linearDensityKgPerMetre = (tension * k2
-        + bendingStiffness * k2 * k2) / (omega * omega);
+    p.lengthMetres = scale->speakingLengthMm * 0.001;
+    p.tensionNewtons = scale->tensionNewtons;
+    p.linearDensityKgPerMetre = scale->linearDensityGramsPerMetre * 0.001;
+    p.bendingStiffnessNm2 = steelYoungsModulusPa * coreSecondMoment;
     p.sigma0PerSecond = 1.2;
     p.sigma1MetresSquaredPerSecond = 0.00002;
     p.hammerMassKg = 0.008;
     p.feltStiffness = 2.0e8;
     p.feltExponent = 2.5;
-    p.feltRelaxationSeconds = 0.00025; // provisional Stulov model-II alpha; requires hammer calibration
-    p.strikePosition = 0.125 + 0.015 * normalizedPitch;
+    p.feltRelaxationSeconds = 0.00025; // provisional; requires hammer force/compression fitting
+    p.strikePosition = scale->hammerDistanceMm / scale->speakingLengthMm;
 
-    if (!selected->string.prepare(currentSampleRate, p))
-        return;
+    selected->activeStringCount = scale->stringsPerNote;
+    for (int i = 0; i < selected->activeStringCount; ++i)
+    {
+        if (!selected->strings[static_cast<std::size_t>(i)].prepare(currentSampleRate, p))
+        {
+            selected->activeStringCount = 0;
+            return;
+        }
+    }
 
     const auto hammerVelocity = 0.55 + 4.0 * static_cast<double>(velocity);
-    selected->string.strike(hammerVelocity);
+    for (int i = 0; i < selected->activeStringCount; ++i)
+        selected->strings[static_cast<std::size_t>(i)].strike(hammerVelocity);
     selected->note = note;
     selected->samplesUntilRetire = 0;
     selected->age = ++voiceAge;
@@ -101,7 +106,8 @@ void GameandAudioProcessor::noteOff(int note) noexcept
     {
         if (voice.active && voice.note == note && voice.samplesUntilRetire == 0)
         {
-            voice.string.release();
+            for (int i = 0; i < voice.activeStringCount; ++i)
+                voice.strings[static_cast<std::size_t>(i)].release();
             voice.samplesUntilRetire = static_cast<int>(currentSampleRate * 5.0);
         }
     }
@@ -115,7 +121,8 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
         if (!voice.active)
             continue;
 
-        sum += voice.string.renderOneSample();
+        for (int i = 0; i < voice.activeStringCount; ++i)
+            sum += voice.strings[static_cast<std::size_t>(i)].renderOneSample();
 
         if (voice.samplesUntilRetire > 0)
         {
@@ -124,6 +131,7 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
             {
                 voice.active = false;
                 voice.note = -1;
+                voice.activeStringCount = 0;
             }
         }
     }
