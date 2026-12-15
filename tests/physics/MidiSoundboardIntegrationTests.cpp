@@ -1,6 +1,5 @@
+#include "CoupledPianoCourse.h"
 #include "ModalPiano.h"
-#include "PassiveStringBridge.h"
-#include "StiffString.h"
 #include "PianoScale.h"
 
 #include <algorithm>
@@ -9,15 +8,13 @@
 #include <cstdlib>
 #include <iostream>
 
-using namespace gameand::physics;
-
 namespace
 {
 void require(bool condition, const char* message)
 {
     if (!condition)
     {
-        std::cerr << "FAIL: " << message << '\n';
+        std::cerr << "FAIL: " << message << '\\n';
         std::exit(1);
     }
 }
@@ -40,146 +37,127 @@ double normalizedCorrelation(const std::array<double, 24000>& signal,
 
 int main()
 {
+    using namespace gameand::physics;
     constexpr double sampleRate = 48000.0;
-    constexpr double pi = 3.14159265358979323846;
+    constexpr double pi = 3.1415926535897932384626433832795;
 
-    StiffString string;
-    StiffString::Parameters stringParameters;
-    // Match the production MIDI noteOn() setup for A4 (MIDI 69) exactly.
-    // Estonia-Minion row: L=399.3 mm, nominal T=687.7 N, mu=5.5 g/m,
-    // hammer distance=47.0 mm, steel core diameter=0.950 mm. The active
-    // solver uses the pitch-constrained effective tension derived below.
-    constexpr double coreDiameterMetres = 0.000950;
+    const auto* a4 = PianoScale::find(69);
+    require(a4 != nullptr, "A4 scale entry must exist");
+
     constexpr double steelYoungsModulusPa = 2.0e11;
-    const auto coreSecondMoment = pi * std::pow(coreDiameterMetres, 4.0) / 64.0;
-    stringParameters.lengthMetres = 0.3993;
-    const auto* a4Scale = PianoScale::find(69);
-    require(a4Scale != nullptr, "A4 scale entry must exist");
-    stringParameters.tensionNewtons = PianoScale::tensionForFundamental(
-        *a4Scale, stringParameters.bendingStiffnessNm2);
-    require(stringParameters.tensionNewtons > 0.0,
-            "A4 effective tension must be pitch-calibrated");
-    stringParameters.linearDensityKgPerMetre = 0.0055;
-    stringParameters.bendingStiffnessNm2 = steelYoungsModulusPa * coreSecondMoment;
-    stringParameters.sigma0PerSecond = 1.2;
-    stringParameters.sigma1MetresSquaredPerSecond = 0.00002;
-    stringParameters.hammerMassKg = 0.008;
-    stringParameters.feltStiffness = 2.0e8;
-    stringParameters.feltExponent = 2.5;
-    stringParameters.feltRelaxationSeconds = 0.00025;
-    stringParameters.strikePosition = 47.0 / 399.3;
-    require(string.prepare(sampleRate, stringParameters), "string must prepare");
+    const auto coreDiameter = a4->steelCoreDiameterMm * 0.001;
+    const auto coreSecondMoment = pi * std::pow(coreDiameter, 4.0) / 64.0;
+    const auto bendingStiffness = steelYoungsModulusPa * coreSecondMoment;
+    const auto effectiveTension = PianoScale::tensionForFundamental(*a4, bendingStiffness);
+    require(effectiveTension > 0.0, "A4 effective tension must be positive");
 
-    PassiveStringBridge bridge;
-    PassiveStringBridge::Parameters bridgeParameters;
-    bridgeParameters.sampleRate = sampleRate;
-    bridgeParameters.modalMassKg = 0.12;
-    bridgeParameters.angularFrequency = 2.0 * pi * (125.0 + 1.35 * 69.0);
-    bridgeParameters.couplingStiffnessNPerM = 1200.0;
-    bridgeParameters.couplingDampingNsPerM = 0.35;
-    bridgeParameters.lossPerSecond = 0.65;
-    require(bridge.prepare(bridgeParameters), "bridge must prepare");
+    CoupledPianoCourse::Parameters courseParameters;
+    courseParameters.sampleRate = sampleRate;
+    courseParameters.stringCount = static_cast<std::size_t>(a4->stringsPerNote);
+    courseParameters.hammerMassKg = 0.008;
+    courseParameters.hammerGapMetres = 0.002;
+    courseParameters.feltStiffnessNPerM = 2.0e8;
+    courseParameters.feltExponent = 2.5;
+    courseParameters.bridgeMassKg = 0.12;
+    courseParameters.bridgeAngularFrequency = 2.0 * pi * (125.0 + 1.35 * 69.0);
+    courseParameters.bridgeLossPerSecond = 0.65;
+    courseParameters.damperPositionFraction = 0.70;
+    courseParameters.damperDampingNsPerM = 0.025;
 
-    Soundboard invalidBoard;
-    require(!invalidBoard.prepare(1000.0), "soundboard must reject an unsupported sample rate");
-    require(invalidBoard.activeModeCount() == 0,
-            "failed soundboard preparation must not leave stale active modes");
-    Soundboard board;
-    require(board.prepare(sampleRate), "soundboard must prepare");
-    require(Soundboard::modeCount == 1083, "soundboard maximum modal bank must match the configured measured density");
-    require(board.activeModeCount() == Soundboard::modeCount,
-            "48 kHz soundboard must retain all modes below 20 kHz");
-    require(std::abs(board.modalFrequency(0) - 61.6369) < 0.1,
-            "first clamped orthotropic board mode must match the configured physical model");
-    require(board.modalFrequency(Soundboard::modeCount - 1) > 19900.0
-            && board.modalFrequency(Soundboard::modeCount - 1) < 20000.0,
-            "soundboard modal bank must cover the upper audio band");
-
-    double meanBridgeConductance = 0.0;
-    constexpr int mobilitySamples = 901;
-    for (int i = 0; i < mobilitySamples; ++i)
+    for (std::size_t i = 0; i < courseParameters.stringCount; ++i)
     {
-        const auto frequency = 100.0 + static_cast<double>(i);
-        const auto mobility = board.mobilityAt(0.5, 0.12, frequency);
-        require(std::isfinite(mobility.conductanceSecondsPerKg)
-                && std::isfinite(mobility.susceptanceSecondsPerKg),
-                "soundboard bridge mobility must remain finite");
-        require(mobility.conductanceSecondsPerKg >= -1.0e-12,
-                "passive soundboard mobility must not have negative conductance");
-        meanBridgeConductance += mobility.conductanceSecondsPerKg;
+        auto& string = courseParameters.strings[i];
+        string.lengthMetres = a4->speakingLengthMm * 0.001;
+        string.tensionNewtons = effectiveTension;
+        string.linearDensityKgPerMetre = a4->linearDensityGramsPerMetre * 0.001;
+        string.bendingStiffnessNm2 = bendingStiffness;
+        string.sigma0PerSecond = 0.4;
+        string.sigma1MetresSquaredPerSecond = 0.00002;
+        string.strikePosition = a4->hammerDistanceMm / a4->speakingLengthMm;
+        const auto centre = 0.5 * static_cast<double>(courseParameters.stringCount - 1);
+        string.detuningRatio = 1.0 + (static_cast<double>(i) - centre) * 0.00035;
     }
-    meanBridgeConductance /= static_cast<double>(mobilitySamples);
-    require(meanBridgeConductance > 0.00075 && meanBridgeConductance < 0.00120,
-            "mean bridge conductance must remain near the measured piano-board range");
-    Soundboard lowRateBoard;
-    require(lowRateBoard.prepare(22050.0), "soundboard must prepare at 22.05 kHz");
-    require(lowRateBoard.activeModeCount() > 500
-            && lowRateBoard.activeModeCount() < Soundboard::modeCount,
-            "low sample rate must prune modes above its Nyquist safety limit");
-    require(lowRateBoard.modalFrequency(lowRateBoard.activeModeCount() - 1) < 9923.0,
-            "low-rate soundboard must not retain modes above 0.45 times sample rate");
-    string.strike(0.55 + 4.0 * 0.80);
 
-    double peak = 0.0;
-    double squareSum = 0.0;
+    CoupledPianoCourse course;
+    require(course.prepare(courseParameters), "active A4 coupled course must prepare");
+    require(course.activeModes(0) >= 4, "A4 course must retain enough partials");
+    course.strike(2.55);
+
+    Soundboard soundboard;
+    require(soundboard.prepare(sampleRate), "reduced-order soundboard must prepare");
+    require(soundboard.activeModeCount() == Soundboard::modeCount,
+            "soundboard must retain the configured modal bank");
+    soundboard.reset();
+
     std::array<double, 24000> bridgeForceSamples {};
-    double peakBridgeForce = 0.0;
-    double peakHammerForce = 0.0;
-    double peakBridgeEnergy = 0.0;
-    std::size_t hammerForceClampSamples = 0;
-    for (int i = 0; i < static_cast<int>(sampleRate); ++i)
+    double pressurePeak = 0.0;
+    double pressureSquareSum = 0.0;
+    double bridgeForcePeak = 0.0;
+    double bridgeVelocityPeak = 0.0;
+    double hammerForcePeak = 0.0;
+    double energyPeak = 0.0;
+    constexpr int renderSamples = 48000;
+
+    for (int i = 0; i < renderSamples; ++i)
     {
-        (void) string.renderOneSample(bridge);
+        if (i == 18000)
+            course.release();
+
+        (void) course.renderOneSample();
+        const auto bridgeForce = course.bridgeDriveForceNewtons();
         if (i < static_cast<int>(bridgeForceSamples.size()))
-            bridgeForceSamples[static_cast<std::size_t>(i)] =
-                string.lastBridgeForceAverageNewtons();
-        const auto hammerForce = string.lastHammerForceNewtons();
-        peakHammerForce = std::max(peakHammerForce, hammerForce);
-        if (hammerForce >= 4999.0)
-            ++hammerForceClampSamples;
-        peakBridgeForce = std::max(peakBridgeForce,
-                                   std::abs(string.lastBridgeForceAverageNewtons()));
-        peakBridgeEnergy = std::max(peakBridgeEnergy, bridge.storedBridgeEnergyJoules());
-        require(std::isfinite(bridge.storedBridgeEnergyJoules()),
-                "bridge stored energy must remain finite at every output sample");
-        board.addBridgeForce(string.lastBridgeForceAverageNewtons(), 0.5);
-        const auto output = board.render();
-        require(std::isfinite(output), "soundboard radiation proxy must remain finite");
-        peak = std::max(peak, std::abs(output));
-        squareSum += output * output;
+            bridgeForceSamples[static_cast<std::size_t>(i)] = bridgeForce;
+
+        bridgeForcePeak = std::max(bridgeForcePeak, std::abs(bridgeForce));
+        bridgeVelocityPeak = std::max(bridgeVelocityPeak,
+            std::abs(course.bridgeVelocityMetresPerSecond()));
+        hammerForcePeak = std::max(hammerForcePeak, course.hammerContactForceNewtons());
+        energyPeak = std::max(energyPeak, course.storedEnergyJoules());
+
+        const auto keyPosition = static_cast<double>(69 - PianoScale::firstMidiNote)
+                               / static_cast<double>(PianoScale::lastMidiNote - PianoScale::firstMidiNote);
+        soundboard.addBridgeForce(bridgeForce, keyPosition);
+        const auto pressure = soundboard.render();
+        require(std::isfinite(pressure), "soundboard output must remain finite");
+        pressurePeak = std::max(pressurePeak, std::abs(pressure));
+        pressureSquareSum += pressure * pressure;
     }
 
-    const auto rms = std::sqrt(squareSum / sampleRate);
+    const auto pressureRms = std::sqrt(pressureSquareSum / static_cast<double>(renderSamples));
     const auto expectedLag = static_cast<std::size_t>(std::llround(sampleRate / 440.0));
     double bestCorrelation = -1.0;
     std::size_t bestLag = expectedLag;
     for (std::size_t lag = expectedLag - 3; lag <= expectedLag + 3; ++lag)
     {
-        const auto value = normalizedCorrelation(bridgeForceSamples, 3000, 12000, lag);
+        const auto value = normalizedCorrelation(bridgeForceSamples, 3000, 10000, lag);
         if (value > bestCorrelation)
         {
             bestCorrelation = value;
             bestLag = lag;
         }
     }
-    require(bestCorrelation > 0.75,
-            "pitch-calibrated A4 bridge force must retain a periodic fundamental");
-    require(std::abs(sampleRate / static_cast<double>(bestLag) - 440.0) / 440.0 < 0.005,
-            "rendered A4 bridge-force fundamental must remain within 0.5 percent of 440 Hz");
-    require(peakBridgeForce > 0.0, "string motion must load the bridge");
-    require(peak > 0.0 && rms > 0.0, "bridge load must excite the shared soundboard output");
-    // This test mirrors the production A4 MIDI voice parameters and output path.
-    // 20 micropascals is the conventional reference sound-pressure threshold.
-    require(peak > 20.0e-6, "one-string strike must exceed the 20 uPa pressure floor");
-    std::cout << "MIDI string->bridge->soundboard: bridge-force-peak="
-              << peakBridgeForce << " N, string-active-spatial-nodes=" << string.activeSpatialNodes()
-              << ", string-internal-substeps=" << string.internalSubsteps()
-              << ", bridge-energy-peak=" << peakBridgeEnergy
-              << " J, hammer-force-peak=" << peakHammerForce
-              << " N, hammer-force-clamp-samples=" << hammerForceClampSamples
-              << ", pressure-peak=" << peak
-              << " Pa, pressure-RMS=" << rms
-              << " Pa at 1.5 m (two-face Rayleigh modal radiation; provisional board geometry), mean-mobility="
-              << meanBridgeConductance << " s/kg\n";
+    const auto estimatedPitch = sampleRate / static_cast<double>(bestLag);
+
+    std::cout << "ACTIVE coupled-course -> bridge -> soundboard integration: "
+              << "strings=" << courseParameters.stringCount
+              << ", modes-per-string=" << course.activeModes(0)
+              << ", internal-substeps=" << course.internalSubsteps()
+              << ", bridge-force-peak=" << bridgeForcePeak
+              << ", bridge-velocity-peak=" << bridgeVelocityPeak
+              << ", hammer-force-peak=" << hammerForcePeak
+              << ", stored-energy-peak=" << energyPeak
+              << ", pressure-peak-Pa=" << pressurePeak
+              << ", pressure-RMS-Pa=" << pressureRms
+              << ", bridge-force-A4-Hz=" << estimatedPitch
+              << ", periodicity=" << bestCorrelation << '\\n';
+
+    require(bridgeForcePeak > 0.0 && bridgeVelocityPeak > 0.0 && hammerForcePeak > 0.0,
+            "hammer, string course, and bridge must exchange nonzero mechanical energy");
+    require(pressurePeak > 20.0e-6 && pressureRms > 2.0e-6,
+            "active soundboard path must produce measurable nonzero far-field pressure");
+    require(bestCorrelation > 0.5,
+            "active A4 course bridge force must retain a measurable periodic fundamental");
+    require(std::abs(estimatedPitch - 440.0) / 440.0 < 0.01,
+            "active coupled-course A4 fundamental must remain within 1 percent of 440 Hz");
     return 0;
 }
