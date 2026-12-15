@@ -55,6 +55,7 @@ private:
     std::array<double, nodeCount> previous {};
     std::array<double, nodeCount> current {};
     std::array<double, nodeCount> next {};
+    std::array<double, nodeCount> hammerWeights {};
     std::array<double, nodeCount> tridiagonalUpper {};
     std::array<double, nodeCount> tridiagonalRhs {};
     double sampleRate = 44100.0;
