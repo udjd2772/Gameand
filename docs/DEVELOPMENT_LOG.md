@@ -230,3 +230,23 @@ New research was added to docs/RESEARCH.md:
 - Chabassier & Joly (2010): energy-preserving time schemes for nonlinear piano-string wave systems.
 
 Engineering consequence: do not merely increase the current mode count or adjust the bridge oscillator constants. First build a reproducible measured/derived bridge mobility model and a time integration that treats string and bridge at compatible substeps, with explicit energy accounting. Any proposed coupling change remains failed until numerical evidence and listening review are complete.
+
+
+## 현-브리지 내부 서브스텝 동기화 수정 시도 — 2026-12-16
+
+기준: 앞서 기록한 시간 간격 불일치 감사. A4(48 kHz, 129개 격자점, Estonia-Minion 표 파라미터)의 현재 CFL 계산은 최소 6개 내부 서브스텝을 요구한다. 계산된 안정성 항은 5 substeps에서 1.2892로 0.90 기준을 초과하고, 6 substeps에서 0.8953으로 기준 안에 들어온다. 따라서 종전 활성 경로는 현을 오디오 샘플당 6회, 브리지를 1회 갱신했다.
+
+수정 시도:
+- StiffString에 PassiveStringBridge 참조를 받는 renderOneSample 오버로드를 추가했다.
+- 현의 각 내부 서브스텝마다 현재 브리지 픽업 변위/속도를 계산하고, 동일한 내부 dt로 브리지 반작용력을 계산하도록 변경했다.
+- 브리지 상태도 각 현 서브스텝마다 같은 dt로 전진시킨다.
+- 서브스텝별 현→브리지 힘을 평균해 공유 향판에 전달한다.
+- 기존 고정 반작용력 API는 별도 테스트/호환을 위해 유지했다.
+- 활성 PluginProcessor와 A4 진단 시험이 새 동기화 경로를 사용하도록 변경했다.
+
+이 수정은 시간 간격 불일치를 줄이기 위한 **실패한 중간 구현 시도**다. 에너지 보존/수렴성은 아직 입증되지 않았으며, explicit staggered coupling 특성상 별도의 에너지 수지 검증이 필요하다. 실제 MIDI 프로세서 렌더 시험과 Windows Actions 수치가 아직 없다.
+
+추가로 확인된 구조적 결함:
+- StiffString 양 끝은 여전히 고정 변위 경계(next[0] = 0, next[N-1] = 0)다.
+- 브리지 결합은 실제 현 끝 경계가 아니라 0.92L 내부 위치에 분포 힘으로 적용된다.
+- 따라서 이번 변경은 시간 간격만 동기화했을 뿐, 움직이는 브리지 종단 경계/어드미턴스 경계조건을 구현하지 않았다. 실제 브리지 종단 결합으로 다시 설계해야 한다.
