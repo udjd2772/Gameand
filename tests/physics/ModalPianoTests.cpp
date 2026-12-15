@@ -107,6 +107,24 @@ int main()
     require(board.modalFrequency(11) > board.modalFrequency(0),
             "soundboard plate modes must increase in frequency");
 
+    // The clamped Ritz basis must satisfy zero displacement at both board
+    // edges, and the same spatial function is used by bridge drive, mobility
+    // and Rayleigh radiation.
+    const auto leftEdge = board.modeShapeAt(0, 0.0, 0.5);
+    const auto rightEdge = board.modeShapeAt(0, 1.0, 0.5);
+    const auto centreShape = board.modeShapeAt(0, 0.5, 0.5);
+    require(std::abs(leftEdge) < 1.0e-10 && std::abs(rightEdge) < 1.0e-10,
+            "clamped soundboard mode must have zero displacement at both x edges");
+    require(centreShape > 0.9,
+            "peak-normalized first clamped mode must be present at the board centre");
+    require(std::abs(board.modeShapeAt(0, 0.5, 0.0)) < 1.0e-10
+            && std::abs(board.modeShapeAt(0, 0.5, 1.0)) < 1.0e-10,
+            "clamped soundboard mode must have zero displacement at both y edges");
+    const auto firstModeMobility = board.mobilityAt(0.5, 0.12, board.modalFrequency(0));
+    require(firstModeMobility.conductanceSecondsPerKg > 0.0
+            && std::isfinite(firstModeMobility.susceptanceSecondsPerKg),
+            "driving-point mobility at a retained mode must be passive and finite");
+
     // The same bridge force at two different key positions must excite different
     // spatial mode mixtures; a position-independent bell bank cannot pass this.
     Soundboard bassPositionBoard, treblePositionBoard;
