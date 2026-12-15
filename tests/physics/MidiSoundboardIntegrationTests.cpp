@@ -45,9 +45,10 @@ int main()
 
     StiffString string;
     StiffString::Parameters stringParameters;
-    // Match the production MIDI noteOn() setup for A4 (MIDI 69) exactly:
-    // Estonia-Minion mensura row: L=399.3 mm, T=687.7 N, mu=5.5 g/m,
-    // hammer distance=47.0 mm, steel core diameter=0.950 mm.
+    // Match the production MIDI noteOn() setup for A4 (MIDI 69) exactly.
+    // Estonia-Minion row: L=399.3 mm, nominal T=687.7 N, mu=5.5 g/m,
+    // hammer distance=47.0 mm, steel core diameter=0.950 mm. The active
+    // solver uses the pitch-constrained effective tension derived below.
     constexpr double coreDiameterMetres = 0.000950;
     constexpr double steelYoungsModulusPa = 2.0e11;
     const auto coreSecondMoment = pi * std::pow(coreDiameterMetres, 4.0) / 64.0;
