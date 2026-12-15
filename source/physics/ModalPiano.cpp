@@ -262,6 +262,8 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     // physics approximation, not a universal microphone/piano preset.
     const auto gridX = static_cast<std::size_t>(std::ceil(length / radiationGridStep));
     const auto gridY = static_cast<std::size_t>(std::ceil(width / radiationGridStep));
+    const auto gridStepX = length / static_cast<double>(gridX);
+    const auto gridStepY = width / static_cast<double>(gridY);
     std::array<std::array<double, 114>, 101> sineX {};
     std::array<std::array<double, 87>, 101> sineY {};
     if (gridX > sineX[0].size() || gridY > sineY[0].size())
@@ -270,13 +272,13 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     for (unsigned int m = 1; m <= 100; ++m)
         for (std::size_t ix = 0; ix < gridX; ++ix)
         {
-            const auto x = (static_cast<double>(ix) + 0.5) * radiationGridStep;
+            const auto x = (static_cast<double>(ix) + 0.5) * gridStepX;
             sineX[m][ix] = std::sin(piLocal * static_cast<double>(m) * x / length);
         }
     for (unsigned int n = 1; n <= 100; ++n)
         for (std::size_t iy = 0; iy < gridY; ++iy)
         {
-            const auto y = (static_cast<double>(iy) + 0.5) * radiationGridStep;
+            const auto y = (static_cast<double>(iy) + 0.5) * gridStepY;
             sineY[n][iy] = std::sin(piLocal * static_cast<double>(n) * y / width);
         }
 
@@ -293,7 +295,7 @@ bool Soundboard::prepare(double newSampleRate) noexcept
         yDistanceSquared[iy] = (y - microphoneY) * (y - microphoneY);
     }
 
-    const auto dArea = radiationGridStep * radiationGridStep;
+    const auto dArea = gridStepX * gridStepY;
     for (auto& mode : modes)
     {
         std::complex<double> integral {};
