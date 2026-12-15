@@ -242,4 +242,17 @@ double StiffString::renderOneSample() noexcept
                          - interpolate(previous, pickupPosition)) * internalSampleRate;
     return std::isfinite(velocity) ? velocity : 0.0;
 }
+
+double StiffString::bridgePickupDisplacementMetres() const noexcept
+{
+    return prepared ? interpolate(current, 0.92 * p.lengthMetres) : 0.0;
+}
+
+double StiffString::bridgePickupVelocityMetresPerSecond() const noexcept
+{
+    if (!prepared)
+        return 0.0;
+    return (interpolate(current, 0.92 * p.lengthMetres)
+          - interpolate(previous, 0.92 * p.lengthMetres)) * internalSampleRate;
+}
 } // namespace gameand::physics
