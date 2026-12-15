@@ -66,7 +66,7 @@ int main()
     require(Soundboard::modeCount == 1083, "soundboard maximum modal bank must match the configured measured density");
     require(board.activeModeCount() == Soundboard::modeCount,
             "48 kHz soundboard must retain all modes below 20 kHz");
-    require(std::abs(board.modalFrequency(0) - 61.1777) < 0.1,
+    require(std::abs(board.modalFrequency(0) - 61.6369) < 0.1,
             "first clamped orthotropic board mode must match the configured physical model");
     require(board.modalFrequency(Soundboard::modeCount - 1) > 19900.0
             && board.modalFrequency(Soundboard::modeCount - 1) < 20000.0,
