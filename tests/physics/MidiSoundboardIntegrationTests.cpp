@@ -1,8 +1,10 @@
 #include "ModalPiano.h"
 #include "PassiveStringBridge.h"
 #include "StiffString.h"
+#include "PianoScale.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -18,6 +20,21 @@ void require(bool condition, const char* message)
         std::cerr << "FAIL: " << message << '\n';
         std::exit(1);
     }
+}
+
+double normalizedCorrelation(const std::array<double, 24000>& signal,
+                             std::size_t start, std::size_t count,
+                             std::size_t lag)
+{
+    double xy = 0.0, xx = 0.0, yy = 0.0;
+    for (std::size_t i = start; i < start + count; ++i)
+    {
+        xy += signal[i] * signal[i + lag];
+        xx += signal[i] * signal[i];
+        yy += signal[i + lag] * signal[i + lag];
+    }
+    const auto denominator = std::sqrt(xx * yy);
+    return denominator > 1.0e-30 ? xy / denominator : 0.0;
 }
 }
 
@@ -35,7 +52,12 @@ int main()
     constexpr double steelYoungsModulusPa = 2.0e11;
     const auto coreSecondMoment = pi * std::pow(coreDiameterMetres, 4.0) / 64.0;
     stringParameters.lengthMetres = 0.3993;
-    stringParameters.tensionNewtons = 687.7;
+    const auto* a4Scale = PianoScale::find(69);
+    require(a4Scale != nullptr, "A4 scale entry must exist");
+    stringParameters.tensionNewtons = PianoScale::tensionForFundamental(
+        *a4Scale, stringParameters.bendingStiffnessNm2);
+    require(stringParameters.tensionNewtons > 0.0,
+            "A4 effective tension must be pitch-calibrated");
     stringParameters.linearDensityKgPerMetre = 0.0055;
     stringParameters.bendingStiffnessNm2 = steelYoungsModulusPa * coreSecondMoment;
     stringParameters.sigma0PerSecond = 1.2;
@@ -99,6 +121,7 @@ int main()
 
     double peak = 0.0;
     double squareSum = 0.0;
+    std::array<double, 24000> bridgeForceSamples {};
     double peakBridgeForce = 0.0;
     double peakHammerForce = 0.0;
     double peakBridgeEnergy = 0.0;
@@ -106,6 +129,9 @@ int main()
     for (int i = 0; i < static_cast<int>(sampleRate); ++i)
     {
         (void) string.renderOneSample(bridge);
+        if (i < static_cast<int>(bridgeForceSamples.size()))
+            bridgeForceSamples[static_cast<std::size_t>(i)] =
+                string.lastBridgeForceAverageNewtons();
         const auto hammerForce = string.lastHammerForceNewtons();
         peakHammerForce = std::max(peakHammerForce, hammerForce);
         if (hammerForce >= 4999.0)
@@ -123,6 +149,22 @@ int main()
     }
 
     const auto rms = std::sqrt(squareSum / sampleRate);
+    const auto expectedLag = static_cast<std::size_t>(std::llround(sampleRate / 440.0));
+    double bestCorrelation = -1.0;
+    std::size_t bestLag = expectedLag;
+    for (std::size_t lag = expectedLag - 3; lag <= expectedLag + 3; ++lag)
+    {
+        const auto value = normalizedCorrelation(bridgeForceSamples, 3000, 12000, lag);
+        if (value > bestCorrelation)
+        {
+            bestCorrelation = value;
+            bestLag = lag;
+        }
+    }
+    require(bestCorrelation > 0.75,
+            "pitch-calibrated A4 bridge force must retain a periodic fundamental");
+    require(std::abs(sampleRate / static_cast<double>(bestLag) - 440.0) / 440.0 < 0.005,
+            "rendered A4 bridge-force fundamental must remain within 0.5 percent of 440 Hz");
     require(peakBridgeForce > 0.0, "string motion must load the bridge");
     require(peak > 0.0 && rms > 0.0, "bridge load must excite the shared soundboard output");
     // This test mirrors the production A4 MIDI voice parameters and output path.
