@@ -160,3 +160,8 @@ The production StiffString implicit sigma1 scheme has a constant tridiagonal mat
 ## StiffString boundary-stencil and Thomas-pass optimization — 2026-12-16
 
 The implicit solver now precomputes both sustain and release tridiagonal factorizations, reciprocal nodal mass, dt squared, and hammer/pickup interpolation taps. The three state arrays are rotated by pointer instead of element-wise std::array swaps. The next pass specializes the first/last interior-node ghost-point formulas and computes each RHS entry directly into its forward-substituted value, eliminating the per-node sample lambda and a second traversal. Boundary equations remain the same; a dedicated three-node branch handles the minimum grid.
+
+
+## Candidate #241 performance status and polyphony target — 2026-12-16
+
+The production finite-difference string solver now precomputes its sustain/release Thomas factors, rotates fixed state buffers by pointer, precomputes interpolation taps, specializes clamped-boundary stencils, and fuses RHS formation with forward substitution. Candidate #241 passed all Windows tests and rendered the six-note chord in 675.443 ms per nominal second on the recorded runner. A 12-note low-to-high register chord is now added as the next hard real-time gate. No acoustic calibration or listening approval is implied by the timing result.

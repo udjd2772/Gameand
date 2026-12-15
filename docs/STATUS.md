@@ -453,3 +453,10 @@ Current product status: NOT APPROVED FOR LISTENING. User listening approval rema
 - Windows standalone/VST3 compilation passed; seven physics/regression suites passed. Actual JUCE A4: 222.981 ms per nominal second; six-note chord: 1023.38 ms (real-time factor 1.02338). No candidate artifact/release.
 - Precomputed tridiagonal factors, pointer buffer rotation and prepared interpolation taps improved six-note time about 7.5% versus #237, but remain 2.3% over the hard gate. The next change specializes boundary stencils and fuses RHS generation with forward substitution.
 - Product verdict remains NOT APPROVED pending a repeatable real-time margin and user listening.
+
+
+## Candidate #241 — first six-note real-time candidate — 2026-12-16
+
+- Windows standalone/VST3 build and all 8 CTest suites passed. Six-note chord processBlock time: 675.443 ms per simulated second (real-time factor 0.675443); A4: 168.249 ms, estimated 440.367 Hz and periodicity 0.884274.
+- Candidate release: https://github.com/udjd2772/Gameand/releases/tag/candidate-build-241. Windows ZIP SHA-256: f77230c1d373a36996465381bf22b09e7140d34bd33a6e06394581667f6557b4. Release is NOT APPROVED FOR LISTENING OR MUSICAL USE.
+- This is a promising engineering candidate, not a finished piano. The next test adds a 12-note real-time gate. Physical modal parameters remain uncalibrated and explicit user listening approval is still required.

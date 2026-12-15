@@ -177,10 +177,60 @@ int main()
     const auto chordRealtimeFactor = chordMilliseconds / 1000.0;
     std::cout << "SIX-NOTE JUCE processBlock polyphony diagnostic: peak=" << chordPeak
               << ", RMS=" << chordRms << ", render-time-ms=" << chordMilliseconds
-              << ", realtime-factor=" << chordRealtimeFactor << "\\n";
+              << ", realtime-factor=" << chordRealtimeFactor << "\n";
     require(chordPeak > 20.0e-6 && chordRms > 0.0, "six-note output must be non-silent");
     require(chordRealtimeFactor < 1.0, "six-note render must complete faster than real time");
     chordProcessor.releaseResources();
+
+    // Twelve simultaneous notes are a more realistic keyboard polyphony
+    // stress case. Keep this as a hard real-time gate, not merely a log line.
+    GameandAudioProcessor twelveNoteProcessor;
+    twelveNoteProcessor.prepareToPlay(sampleRate, blockSize);
+    double twelvePeak = 0.0, twelveSquareSum = 0.0;
+    std::size_t twelveSamples = 0;
+    const std::array<int, 12> twelveNotes {{
+        36, 40, 43, 48, 52, 55, 60, 64, 67, 72, 76, 79
+    }};
+    const auto twelveStart = std::chrono::steady_clock::now();
+    for (int block = 0; block < blockCount; ++block)
+    {
+        buffer.clear();
+        midi.clear();
+        if (block == 0)
+            for (std::size_t i = 0; i < twelveNotes.size(); ++i)
+                midi.addEvent(juce::MidiMessage::noteOn(1, twelveNotes[i],
+                    static_cast<juce::uint8>(88)), static_cast<int>(i * 4));
+        if (block == noteOffBlock)
+            for (const auto note : twelveNotes)
+                midi.addEvent(juce::MidiMessage::noteOff(1, note), noteOffOffset);
+        twelveNoteProcessor.processBlock(buffer, midi);
+        require(midi.isEmpty(), "processor must consume twelve-note MIDI events");
+        for (int sample = 0; sample < blockSize; ++sample)
+        {
+            const auto left = buffer.getSample(0, sample);
+            const auto right = buffer.getSample(1, sample);
+            require(std::isfinite(left) && std::isfinite(right),
+                "twelve-note output must remain finite");
+            require(std::abs(left) < 1.0f && std::abs(right) < 1.0f,
+                "twelve-note output must not clip");
+            twelvePeak = std::max(twelvePeak, std::abs(static_cast<double>(left)));
+            twelveSquareSum += static_cast<double>(left) * static_cast<double>(left);
+            ++twelveSamples;
+        }
+    }
+    const auto twelveEnd = std::chrono::steady_clock::now();
+    const auto twelveMilliseconds = std::chrono::duration<double, std::milli>(
+        twelveEnd - twelveStart).count();
+    const auto twelveRms = std::sqrt(twelveSquareSum / static_cast<double>(twelveSamples));
+    const auto twelveRealtimeFactor = twelveMilliseconds / 1000.0;
+    std::cout << "TWELVE-NOTE JUCE processBlock polyphony diagnostic: peak=" << twelvePeak
+              << ", RMS=" << twelveRms << ", render-time-ms=" << twelveMilliseconds
+              << ", realtime-factor=" << twelveRealtimeFactor << "\n";
+    require(twelvePeak > 20.0e-6 && twelveRms > 0.0,
+        "twelve-note output must be non-silent");
+    require(twelveRealtimeFactor < 1.0,
+        "twelve-note render must complete faster than real time");
+    twelveNoteProcessor.releaseResources();
     return 0;
 }
 

@@ -457,3 +457,13 @@ This test observes the complete active string → bridge → soundboard → radi
 - Actual JUCE A4 render: peak 0.110356, RMS 0.00836665, pitch estimate 440.367 Hz, periodicity 0.884274, 222.981 ms per nominal second (factor 0.222981). Six-note chord peak 0.601709, RMS 0.0962997, 1023.38 ms per nominal second (factor 1.02338). No artifact or release was published.
 - The precomputed Thomas factors, pointer-rotated state buffers and prepared interpolation taps reduced the six-note measurement from #237's 1106.18 ms to 1023.38 ms (about 7.5%); A4 improved from 245.496 ms to 222.981 ms (about 9.2%). It is still 2.3% above the hard real-time gate.
 - Next optimization specializes the two clamped-boundary finite-difference stencils and fuses RHS generation with the forward Thomas substitution. This removes repeated ghost-sample bounds checks and a second interior-node traversal while preserving the same discrete boundary equations. The three-node limiting grid has a separate explicit branch.
+
+
+## Windows candidate #241 — real-time six-note gate achieved; extend polyphony gate — 2026-12-16
+
+- Windows 2022 / MSVC standalone and VST3 build passed; all 8 CTest suites passed. The PR diagnostic release and Windows x64 ZIP were published.
+- Actual JUCE A4 processBlock: peak 0.110356, RMS 0.00836665, estimated pitch 440.367 Hz, periodicity 0.884274, 168.249 ms per nominal second (factor 0.168249).
+- Six-note chord (MIDI 48,55,60,64,67,72): peak 0.601709, RMS 0.0962997, 675.443 ms per nominal second (factor 0.675443). This clears the real-time gate with 32.5% nominal headroom on this runner. It is a single short chord, not a sustained-polyphony guarantee.
+- Release: https://github.com/udjd2772/Gameand/releases/tag/candidate-build-241 ; asset Gameand-241-Windows-x64.zip, 71,060,914 bytes, SHA-256 f77230c1d373a36996465381bf22b09e7140d34bd33a6e06394581667f6557b4. The release remains explicitly NOT APPROVED FOR LISTENING OR MUSICAL USE.
+- The specialized clamped-boundary stencils and fused forward Thomas pass improved six-note wall time from #240's 1023.38 ms to #241's 675.443 ms. Runner variability remains; repeated benchmarks are required.
+- Next acceptance step adds a 12-note chord stress gate across low/middle/high registers. A six-note pass alone is insufficient to claim useful piano polyphony.
