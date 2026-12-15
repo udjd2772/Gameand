@@ -8,7 +8,7 @@
 
 ## Signal path
 
-MIDI/key action -> action/hammer model -> nonlinear hammer/string contact -> stiff-string course -> bridge force/velocity -> soundboard modal bank -> cabinet/air radiation -> stereo output.
+MIDI/key action -> reduced hammer impact -> 48-mode stiff string per voice -> bridge endpoint force -> shared 12-mode soundboard -> provisional radiation-velocity output.
 
 ## Physical subsystems
 
@@ -41,3 +41,9 @@ A synthetic tone is not “accurate” merely because it sounds piano-like. Acce
 - Stage 8: Windows installer/package, DAW compatibility, release validation.
 
 Each stage must have a passing GitHub Actions Windows build and automated tests before proceeding.
+
+## Current reduced modal experiment
+- Each string mode uses the stiff-string dispersion relation and frequency-dependent modal damping. A finite hammer footprint limits excitation of very high spatial modes.
+- The strike is represented as a momentum-conserving impact using hammer mass and the truncated string modal effective mass. It is intentionally an interim reduced contact law; felt hysteresis and shank flexibility are not yet represented.
+- Bridge force is calculated from the modal endpoint slope/curvature terms. All notes drive a shared soundboard state, rather than each voice rendering an isolated output waveform.
+- The current 12 soundboard resonances and radiation weights are provisional, not fitted to measured grand-piano modal data. This path is a testable structural foundation, not yet a validated acoustic radiation model.
