@@ -143,9 +143,11 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
         }
     }
 
-    // Fixed output calibration only. It does not create partials or alter
-    // the string spectrum; level calibration will follow measured renders.
-    return sum * 0.01;
+    // Do not attenuate the physical string-velocity signal by an arbitrary
+    // -40 dB factor. The previous 0.01 multiplier made an already uncalibrated
+    // bridge-proximal pickup extremely quiet. This unity mapping is a temporary
+    // electrical output reference, NOT a calibrated soundboard/radiation model.
+    return sum;
 }
 
 void GameandAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
