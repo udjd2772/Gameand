@@ -172,6 +172,7 @@ double ModalString::modalFrequency(std::size_t index) const noexcept
 bool Soundboard::prepare(double newSampleRate) noexcept
 {
     prepared = false;
+    activeModes = 0;
     if (!std::isfinite(newSampleRate) || newSampleRate < 22050.0 || newSampleRate > 192000.0)
         return false;
 
