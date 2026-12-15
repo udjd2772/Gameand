@@ -1,0 +1,106 @@
+#include "ModalPiano.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdlib>
+#include <iostream>
+
+using namespace gameand::physics;
+
+namespace
+{
+void require(bool condition, const char* message)
+{
+    if (!condition)
+    {
+        std::cerr << "FAIL: " << message << '\n';
+        std::exit(1);
+    }
+}
+
+double correlation(const std::array<double, 24000>& x, std::size_t start,
+                   std::size_t count, std::size_t lag)
+{
+    double xy = 0.0, xx = 0.0, yy = 0.0;
+    for (std::size_t i = start; i < start + count; ++i)
+    {
+        xy += x[i] * x[i + lag];
+        xx += x[i] * x[i];
+        yy += x[i + lag] * x[i + lag];
+    }
+    const auto denominator = std::sqrt(xx * yy);
+    return denominator > 1.0e-30 ? xy / denominator : 0.0;
+}
+}
+
+int main()
+{
+    constexpr double sr = 48000.0;
+    ModalString string;
+    ModalString::Parameters p;
+    p.sampleRate = sr;
+    p.lengthMetres = 1.18;
+    p.fundamentalHz = 110.0;
+    p.inharmonicity = 0.00035;
+    p.tensionNewtons = 700.0;
+    p.linearDensityKgPerMetre = 0.01;
+    p.strikePosition = 0.137;
+    p.hammerWidthMetres = 0.009;
+    require(string.prepare(p), "modal string must prepare from physical parameters");
+    require(std::abs(string.modalFrequency(0) - 110.0) < 1.0e-9,
+            "fundamental mode must match the requested pitch");
+    require(string.modalFrequency(1) > 220.0,
+            "stiff-string inharmonicity must raise upper partials");
+
+    string.strike(2.2);
+    std::array<double, 24000> bridgeForce {};
+    double peak = 0.0;
+    for (auto& sample : bridgeForce)
+    {
+        sample = string.renderBridgeForce();
+        require(std::isfinite(sample), "bridge force must remain finite");
+        peak = std::max(peak, std::abs(sample));
+    }
+    require(peak > 1.0e-8, "hammer impulse must excite measurable bridge force");
+    const auto expectedLag = static_cast<std::size_t>(std::llround(sr / p.fundamentalHz));
+    double best = -1.0;
+    std::size_t bestLag = expectedLag;
+    for (std::size_t lag = expectedLag - 3; lag <= expectedLag + 3; ++lag)
+    {
+        const auto value = correlation(bridgeForce, 3000, 12000, lag);
+        if (value > best)
+        {
+            best = value;
+            bestLag = lag;
+        }
+    }
+    require(best > 0.75, "bridge force must retain a periodic string fundamental");
+    require(std::abs(sr / static_cast<double>(bestLag) - p.fundamentalHz)
+                / p.fundamentalHz < 0.01,
+            "measured bridge-force period must match the string fundamental");
+
+    Soundboard board;
+    require(board.prepare(sr), "shared soundboard modal bank must prepare");
+    double boardPeak = 0.0;
+    for (const auto force : bridgeForce)
+    {
+        const auto out = board.render(force);
+        require(std::isfinite(out), "soundboard radiation proxy must remain finite");
+        boardPeak = std::max(boardPeak, std::abs(out));
+    }
+    require(boardPeak > 1.0e-12, "bridge force must excite soundboard modes");
+
+    board.reset();
+    for (int i = 0; i < 2048; ++i)
+        require(std::abs(board.render(0.0)) < 1.0e-15,
+                "reset soundboard must return to silence");
+
+    ModalString invalid;
+    p.inharmonicity = -0.1;
+    require(!invalid.prepare(p), "negative inharmonicity must be rejected");
+    std::cout << "Modal piano validation passed: f1=" << string.fundamentalHz()
+              << " Hz, periodicity=" << best << ", bridge peak=" << peak
+              << ", soundboard peak=" << boardPeak << '\n';
+    return 0;
+}
