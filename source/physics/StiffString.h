@@ -6,7 +6,7 @@
 namespace gameand::physics
 {
 /**
- * One clamped, damped stiff piano string with a nonlinear felt-hammer contact.
+ * One simply-supported, damped stiff piano string with nonlinear felt-hammer contact.
  *
  * The transverse string state is advanced with a centered finite-difference
  * scheme for y_tt = c^2 y_xx - kappa^2 y_xxxx - 2*sigma0*y_t
