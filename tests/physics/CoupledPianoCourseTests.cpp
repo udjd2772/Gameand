@@ -10,14 +10,20 @@ int main()
     CoupledPianoCourse::Parameters p;
     p.sampleRate = 48000.0;
     p.stringCount = 3;
+    // This regression is deliberately lossless: energy drift must not be
+    // confused with the physically expected decay caused by damping.
+    p.bridgeLossPerSecond = 0.0;
     for (std::size_t i = 0; i < 3; ++i)
     {
         p.strings[i].lengthMetres = 0.3993;
         p.strings[i].tensionNewtons = 687.7;
         p.strings[i].linearDensityKgPerMetre = 0.0055;
         p.strings[i].bendingStiffnessNm2 = 0.00012;
+        p.strings[i].sigma0PerSecond = 0.0;
+        p.strings[i].sigma1MetresSquaredPerSecond = 0.0;
         p.strings[i].detuningRatio = 1.0 + (static_cast<double>(i) - 1.0) * 0.00035;
     }
+
     CoupledPianoCourse course;
     if (!course.prepare(p) || course.activeModes(0) < 4 || course.internalSubsteps() < 1)
     {
@@ -32,20 +38,55 @@ int main()
         course.renderOneSample();
         const auto e = course.storedEnergyJoules();
         if (!std::isfinite(e) || e < 0.0)
+        {
+            std::fprintf(stderr, "FAILED: non-finite or negative stored energy at sample %d\n", i);
             return 2;
+        }
         minEnergy = std::min(minEnergy, e);
         maxEnergy = std::max(maxEnergy, e);
         peakForce = std::max(peakForce, course.hammerContactForceNewtons());
         peakBridge = std::max(peakBridge, std::abs(course.bridgeVelocityMetresPerSecond()));
     }
     const auto range = (maxEnergy - minEnergy) / std::max(initial, 1.0e-12);
-    std::printf("Coupled course diagnostic (FAILED pending soundboard/radiation and piano validation): strings=3 modes=%zu/%zu/%zu substeps=%d initial-energy=%.9g range=%.9g peak-hammer-force=%.9g peak-bridge-velocity=%.9g\n",
+    std::printf("Lossless coupled-course diagnostic (FAILED pending soundboard/radiation and piano validation): strings=3 modes=%zu/%zu/%zu substeps=%d initial-energy=%.9g range=%.9g peak-hammer-force=%.9g peak-bridge-velocity=%.9g\n",
         course.activeModes(0), course.activeModes(1), course.activeModes(2),
         course.internalSubsteps(), initial, range, peakForce, peakBridge);
     if (peakForce <= 0.0 || peakBridge <= 0.0 || range > 0.02)
     {
-        std::fprintf(stderr, "FAILED: contact, bridge motion, or energy regression\n");
+        std::fprintf(stderr, "FAILED: contact, bridge motion, or lossless energy-convergence regression\n");
         return 3;
+    }
+
+    // A separate damped regression checks that positive losses remove energy;
+    // it does not impose a lossless energy-range threshold on a damped system.
+    p.bridgeLossPerSecond = 0.5;
+    for (auto& string : p.strings)
+        string.sigma0PerSecond = 0.2;
+    CoupledPianoCourse damped;
+    if (!damped.prepare(p))
+    {
+        std::fprintf(stderr, "FAILED: damped model prepare\n");
+        return 4;
+    }
+    damped.strike(2.0);
+    const auto dampedInitial = damped.storedEnergyJoules();
+    for (int i = 0; i < 24000; ++i)
+    {
+        damped.renderOneSample();
+        const auto e = damped.storedEnergyJoules();
+        if (!std::isfinite(e) || e < 0.0 || e > dampedInitial * 1.02)
+        {
+            std::fprintf(stderr, "FAILED: damped energy became invalid or grew beyond tolerance at sample %d\n", i);
+            return 5;
+        }
+    }
+    const auto dampedFinal = damped.storedEnergyJoules();
+    std::printf("Damped coupled-course diagnostic (FAILED pending physical calibration): initial-energy=%.9g final-energy=%.9g\n",
+        dampedInitial, dampedFinal);
+    if (dampedFinal >= dampedInitial)
+    {
+        std::fprintf(stderr, "FAILED: positive damping did not remove net energy\n");
+        return 6;
     }
     return 0;
 }
