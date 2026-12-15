@@ -10,6 +10,7 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
     prepared = false;
     const auto finite = [](double x) { return std::isfinite(x); };
     if (!finite(parameters.sampleRate) || parameters.sampleRate < 22050.0 || parameters.sampleRate > 192000.0
+        || parameters.integrationOversampling < 1 || parameters.integrationOversampling > 16
         || parameters.stringCount < 1 || parameters.stringCount > maximumStrings
         || !finite(parameters.hammerMassKg) || parameters.hammerMassKg <= 0.0
         || !finite(parameters.hammerGapMetres) || parameters.hammerGapMetres <= 0.0
@@ -93,6 +94,7 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
         ++substeps;
     if (highestFrequency / (p.sampleRate * static_cast<double>(substeps)) > 0.04)
         return false;
+    substeps *= p.integrationOversampling;
     stepSeconds = 1.0 / (p.sampleRate * static_cast<double>(substeps));
     prepared = true;
     reset();
