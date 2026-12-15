@@ -43,12 +43,18 @@ All compilation, testing, and packaging are performed on GitHub-hosted Windows r
 No recorded piano audio, multisamples, SoundFonts, prerecorded wavetables, or convolution impulse responses may be used as musical tone sources.
 
 
-## Modal-engine redesign (2026-12-15; awaiting Windows validation)
+## Modal-engine redesign (2026-12-15; next Windows build pending)
 
-A new reduced-order path has been committed to replace the old noisy output route:
-- `source/physics/ModalPiano.h/.cpp` implements 48 analytic stiff-string modes per voice, finite-width strike spatial filtering, a momentum-based hammer/string impact, and bridge-end force calculation from string tension and bending stiffness.
-- One shared 12-mode soundboard bank is driven by the sum of all active string bridge forces. The processor no longer outputs the old 0.92L string-velocity pickup.
-- The first regression test checks target fundamental, stiff-string inharmonicity, periodic bridge force, finite values, and non-zero shared soundboard response.
-- Modal soundboard frequencies, damping, coupling, radiation weights, hammer restitution, and register scaling are provisional engineering values, not measured/calibrated piano data.
-- The impact model is a reduced instantaneous momentum transfer, not the full nonlinear felt/shank/hysteresis contact model. Dampers, sustain pedal, coupled string courses, longitudinal waves, and measured spatial soundboard radiation remain absent.
-- This is a major architectural experiment, not an approved listening build. Windows Actions and user listening must decide whether it improves the sound. The old FDTD code remains available for comparison and should not be represented as the active audio path.
+The first modal-engine branch replaced the old near-bridge velocity pickup with analytic stiff-string modes and a shared soundboard modal bank. The next iteration now improves the attack mechanism:
+- Each voice has 48 analytic stiff-string modes with frequency-dependent modal damping and a finite-width strike footprint.
+- The hammer is a moving point mass. Contact is unilateral and finite in duration: felt force combines a compression^1.5 elastic law with a velocity-dependent dissipative term.
+- The equal-and-opposite felt force drives the string modes at the hammer location; the hammer responds to the same force. This is a coupled hammer/string contact approximation, not an instantaneous modal impulse.
+- Contact duration, maximum felt compression, velocity response, modal periodicity, and soundboard excitation are covered by the expanded physics test.
+- All active strings still feed a shared 12-mode soundboard bank. Its frequencies, damping, coupling, and radiation weights remain provisional and need calibration against measured grand-piano data.
+- This model still omits measured felt hysteresis/shank flex, three-string courses, dynamic bridge impedance, full spatial soundboard modes, dampers/pedals, longitudinal waves, and acoustic radiation directivity. It must not yet be described as a validated piano model.
+
+## Latest verified build
+
+- Windows Actions run [49537894067](https://github.com/udjd2772/Gameand/actions/runs/49537894067) succeeded for commit `0ef3f0c`. That run validated the test-target separation only; it predates the nonlinear hammer changes.
+- The nonlinear hammer changes are committed after that run. A fresh Windows x64 build and both physics test executables are required before producing a test artifact.
+- A successful CI build is not proof of piano sound quality. The next artifact, if tests pass, will be labelled experimental and not a release-ready listening version.
