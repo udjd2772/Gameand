@@ -14,7 +14,7 @@ void require(bool condition, const char* message)
 {
     if (!condition)
     {
-        std::cerr << "FAIL: " << message << '\n';
+        std::cerr << "FAIL: " << message << '\\n';
         std::exit(1);
     }
 }
@@ -47,6 +47,8 @@ int main()
     p.linearDensityKgPerMetre = 0.01;
     p.strikePosition = 0.137;
     p.hammerWidthMetres = 0.009;
+    p.feltStiffnessNPerM15 = 500000.0;
+    p.feltDampingNsPerM15 = 12.0;
     require(string.prepare(p), "modal string must prepare from physical parameters");
     require(std::abs(string.modalFrequency(0) - 110.0) < 1.0e-9,
             "fundamental mode must match the requested pitch");
@@ -54,6 +56,7 @@ int main()
             "stiff-string inharmonicity must raise upper partials");
 
     string.strike(2.2);
+    require(string.hammerContactActive(), "strike must start a hammer contact event");
     std::array<double, 24000> bridgeForce {};
     double peak = 0.0;
     for (auto& sample : bridgeForce)
@@ -62,7 +65,24 @@ int main()
         require(std::isfinite(sample), "bridge force must remain finite");
         peak = std::max(peak, std::abs(sample));
     }
-    require(peak > 1.0e-8, "hammer impulse must excite measurable bridge force");
+    require(!string.hammerContactActive(), "felt contact must end after rebound");
+    require(string.hammerContactSamples() >= 10 && string.hammerContactSamples() < 1000,
+            "felt contact must have a finite, physically bounded duration");
+    require(string.maximumHammerCompressionMetres() > 0.0001
+            && string.maximumHammerCompressionMetres() < 0.01,
+            "hammer compression must remain within a plausible millimetre scale");
+    require(peak > 1.0e-8, "nonlinear hammer contact must excite measurable bridge force");
+
+    // Faster hammer motion should compress the nonlinear felt further.
+    ModalString harderStrike;
+    require(harderStrike.prepare(p), "second hammer test string must prepare");
+    harderStrike.strike(3.5);
+    for (int i = 0; i < 24000; ++i)
+        (void) harderStrike.renderBridgeForce();
+    require(harderStrike.maximumHammerCompressionMetres()
+                > string.maximumHammerCompressionMetres(),
+            "higher hammer velocity must increase felt compression");
+
     const auto expectedLag = static_cast<std::size_t>(std::llround(sr / p.fundamentalHz));
     double best = -1.0;
     std::size_t bestLag = expectedLag;
@@ -99,8 +119,14 @@ int main()
     ModalString invalid;
     p.inharmonicity = -0.1;
     require(!invalid.prepare(p), "negative inharmonicity must be rejected");
+    p.inharmonicity = 0.00035;
+    p.feltStiffnessNPerM15 = 0.0;
+    require(!invalid.prepare(p), "non-positive felt stiffness must be rejected");
+
     std::cout << "Modal piano validation passed: f1=" << string.fundamentalHz()
-              << " Hz, periodicity=" << best << ", bridge peak=" << peak
-              << ", soundboard peak=" << boardPeak << '\n';
+              << " Hz, periodicity=" << best << ", contactSamples="
+              << string.hammerContactSamples() << ", maxCompression="
+              << string.maximumHammerCompressionMetres() << " m, bridge peak="
+              << peak << ", soundboard peak=" << boardPeak << '\\n';
     return 0;
 }
