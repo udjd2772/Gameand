@@ -48,8 +48,8 @@ jobs:
               Copy-Item $_.FullName -Destination dist -Recurse -Force
             }
           }
-          if ("$${{ github.ref_type }}" -eq "tag") {
-            Compress-Archive -Path "dist\\*" -DestinationPath "Gameand-$${{ github.ref_name }}-Windows-x64.zip" -Force
+          if ("${{ github.ref_type }}" -eq "tag") {
+            Compress-Archive -Path "dist/*" -DestinationPath "Gameand-${{ github.ref_name }}-Windows-x64.zip" -Force
           }
 
       - name: Upload Windows build artifact
