@@ -193,7 +193,7 @@ double CoupledPianoCourse::renderOneSample() noexcept
 {
     if (!prepared)
         return 0.0;
-    ModeArray a0 {}, a1 {};
+    ModeArray a0, a1;
     double h0 = 0.0, h1 = 0.0, b0 = 0.0, b1 = 0.0, f0 = 0.0, f1 = 0.0;
     double drive0 = 0.0, drive1 = 0.0, accumulatedDrive = 0.0;
     for (int step = 0; step < substeps; ++step)
