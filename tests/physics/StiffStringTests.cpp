@@ -102,6 +102,44 @@ int main()
         observedContact = observedContact || string.lastHammerForceNewtons() > 0.0;
     }
     require(observedContact, "hammer must transfer force to the string");
+
+    // Verify that the signed rate-dependent felt term is active rather than
+    // silently behaving like the old compression-only dashpot.
+    StiffString elasticOnly;
+    StiffString rateDependent;
+    auto elasticParameters = p;
+    elasticParameters.feltRelaxationSeconds = 0.0;
+    auto rateParameters = p;
+    rateParameters.feltRelaxationSeconds = 0.00025;
+    require(elasticOnly.prepare(48000.0, elasticParameters),
+            "elastic-only hammer reference must prepare");
+    require(rateDependent.prepare(48000.0, rateParameters),
+            "rate-dependent hammer must prepare");
+    elasticOnly.strike(2.0);
+    rateDependent.strike(2.0);
+    double elasticImpulse = 0.0;
+    double rateDependentImpulse = 0.0;
+    double elasticPeakForce = 0.0;
+    double rateDependentPeakForce = 0.0;
+    for (int i = 0; i < 2400; ++i)
+    {
+        (void) elasticOnly.renderOneSample();
+        (void) rateDependent.renderOneSample();
+        const auto elasticForce = elasticOnly.lastHammerForceNewtons();
+        const auto rateForce = rateDependent.lastHammerForceNewtons();
+        require(std::isfinite(elasticForce) && std::isfinite(rateForce),
+                "hammer contact forces must remain finite");
+        elasticImpulse += elasticForce / 48000.0;
+        rateDependentImpulse += rateForce / 48000.0;
+        elasticPeakForce = std::max(elasticPeakForce, elasticForce);
+        rateDependentPeakForce = std::max(rateDependentPeakForce, rateForce);
+    }
+    require(elasticImpulse > 0.0 && rateDependentImpulse > 0.0,
+            "both hammer models must transfer positive impulse");
+    require(std::abs(rateDependentImpulse - elasticImpulse) > 1.0e-8
+            || std::abs(rateDependentPeakForce - elasticPeakForce) > 1.0e-5,
+            "rate-dependent felt parameter must measurably alter contact dynamics");
+
     require(peak > 1.0e-8, "a strike must produce a non-zero string response");
     require(peak < 100.0, "string velocity must remain in a physically bounded range");
 
