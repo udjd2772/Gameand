@@ -370,3 +370,16 @@ A separate follow-on branch adds:
 - a processor-level A4 periodicity diagnostic that captures the real JUCE `processBlock()` output and estimates its fundamental after the attack transient.
 
 These changes are not yet on the active PR head and have not been Windows-compiled. The processor pitch gate is intentionally not treated as a timbre or loudness test. The adaptive quadrature is a numerical accuracy improvement only; it does not replace measured soundboard mode shapes, bridge mobility, or acoustic calibration.
+
+
+## Processor-level pitch gate and adaptive radiation quadrature — 2026-12-16
+
+The active PR now also contains:
+- mode-adaptive Rayleigh quadrature, using at least eight spatial integration intervals per half-wave for each soundboard mode instead of applying the fixed 114 × 87 grid to every high-order mode;
+- a new processor-level A4 regression that captures the real JUCE `processBlock()` output, estimates its steady-state periodicity and pitch, and requires a measurable A4 fundamental within 1% of 440 Hz.
+
+The adaptive integration runs only during `Soundboard::prepare`; vectors are reused per mode and no allocation is added to the audio callback. The total midpoint integration work is estimated at approximately 23.4 million surface points across the 1,083 retained modes, compared with about 10.7 million for the previous fixed grid. Windows preparation-time profiling is still required.
+
+These are numerical and regression improvements, not evidence of realistic timbre or loudness. The processor pitch test is a minimal fundamental-frequency gate. The board remains a reduced separable Ritz approximation with one-way bridge loading and no measured instrument-specific calibration.
+
+**Acceptance remains pending Windows MSVC build, all physics tests, processor pitch regression, and subsequent listening validation.**
