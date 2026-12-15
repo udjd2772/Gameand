@@ -212,3 +212,8 @@ Windows workflow now runs the processor test executable directly after CTest to 
 Latest run state:
 - [49605101341](https://github.com/udjd2772/Gameand/actions/runs/49605101341), commit `f4ea75ceb9a1b359600fd51bf5927c8d2a10e2a2`: in progress at Configure; no build/test result.
 - [49605351842](https://github.com/udjd2772/Gameand/actions/runs/49605351842), commit `8bf02daa81d40d78835e21daa6812c18d1de859e`: pending; adds direct processor-render diagnostic output.
+
+
+## Actions queue handoff — 2026-12-16 02:42 KST
+
+Run 49605101341 was cancelled during Configure before compilation/tests; FAILED. The newer [run 49605351842](https://github.com/udjd2772/Gameand/actions/runs/49605351842) has completed Checkout and is currently at Configure. Build, CTest, A4 diagnostics and actual JUCE processBlock MIDI metrics have not run yet. All intermediate attempts remain FAILED.
