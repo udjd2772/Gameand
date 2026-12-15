@@ -30,6 +30,26 @@ int main()
         std::fprintf(stderr, "FAILED: prepare or mode allocation\n");
         return 1;
     }
+    // Verify the implementation's modal frequencies against the independent
+    // stiff-string dispersion relation for every unison string and first modes.
+    for (std::size_t s = 0; s < 3; ++s)
+        for (std::size_t n = 1; n <= 8; ++n)
+        {
+            const auto& sp = p.strings[s];
+            const auto k = static_cast<double>(n) * 3.14159265358979323846 / sp.lengthMetres;
+            const auto expected = std::sqrt((sp.tensionNewtons / sp.linearDensityKgPerMetre) * k * k
+                + (sp.bendingStiffnessNm2 / sp.linearDensityKgPerMetre) * k * k * k * k)
+                * sp.detuningRatio / (2.0 * 3.14159265358979323846);
+            const auto actual = course.modalFrequencyHz(s, n - 1);
+            if (std::abs(actual - expected) > expected * 1.0e-12)
+            {
+                std::fprintf(stderr, "FAILED: modal frequency mismatch string=%zu mode=%zu expected=%.12g actual=%.12g\\n", s, n, expected, actual);
+                return 7;
+            }
+        }
+    if (course.modalFrequencyHz(3, 0) != 0.0 || course.modalFrequencyHz(0, 99) != 0.0)
+        return 8;
+
     course.strike(2.0);
     const auto initial = course.storedEnergyJoules();
     double minEnergy = initial, maxEnergy = initial, peakForce = 0.0, peakBridge = 0.0;
