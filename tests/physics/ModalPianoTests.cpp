@@ -102,6 +102,27 @@ int main()
 
     Soundboard board;
     require(board.prepare(sr), "shared soundboard modal bank must prepare");
+    require(board.modalFrequency(0) > 40.0 && board.modalFrequency(0) < 70.0,
+            "lowest soundboard mode must come from the plate eigenfrequency model");
+    require(board.modalFrequency(11) > board.modalFrequency(0),
+            "soundboard plate modes must increase in frequency");
+
+    // The same bridge force at two different key positions must excite different
+    // spatial mode mixtures; a position-independent bell bank cannot pass this.
+    Soundboard bassPositionBoard, treblePositionBoard;
+    require(bassPositionBoard.prepare(sr) && treblePositionBoard.prepare(sr),
+            "spatial comparison soundboards must prepare");
+    bassPositionBoard.addBridgeForce(100.0, 0.05);
+    treblePositionBoard.addBridgeForce(100.0, 0.95);
+    double spatialDifference = 0.0;
+    for (int i = 0; i < 6000; ++i)
+    {
+        const auto bassOut = bassPositionBoard.render();
+        const auto trebleOut = treblePositionBoard.render();
+        spatialDifference = std::max(spatialDifference, std::abs(bassOut - trebleOut));
+    }
+    require(spatialDifference > 1.0e-10,
+            "bridge position must change the radiated soundboard modal mixture");
     double boardPeak = 0.0;
     for (const auto force : bridgeForce)
     {
