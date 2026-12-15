@@ -41,7 +41,7 @@ bool ModalString::prepare(const Parameters& parameters) noexcept
     const auto ei = p.inharmonicity * p.tensionNewtons * p.lengthMetres * p.lengthMetres
                   / (pi * pi);
 
-    for (std::size_t i = 0; i < modeCount; ++i)
+    for (std::size_t i = 0; i < activeModes; ++i)
     {
         auto& mode = modes[i];
         const auto n = static_cast<double>(i + 1);
@@ -84,8 +84,8 @@ bool ModalString::prepare(const Parameters& parameters) noexcept
 
 void ModalString::reset() noexcept
 {
-    for (auto& mode : modes)
-        mode.previous = mode.current = 0.0;
+    for (std::size_t i = 0; i < activeModes; ++i)
+        modes[i].previous = modes[i].current = 0.0;
     hammerDisplacement = 0.0;
     hammerVelocity = 0.0;
     maximumCompression = 0.0;
@@ -166,7 +166,7 @@ double ModalString::renderBridgeForce() noexcept
 
 double ModalString::modalFrequency(std::size_t index) const noexcept
 {
-    return index < modeCount ? modes[index].frequency : 0.0;
+    return index < activeModes ? modes[index].frequency : 0.0;
 }
 
 bool Soundboard::prepare(double newSampleRate) noexcept
@@ -186,7 +186,7 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     constexpr double rigidityY = 1700.0;       // N m
     const auto rigidityCross = std::sqrt(rigidityX * rigidityY);
     constexpr double lossFactor = 0.02;
-    constexpr double maximumFrequency = 20000.0;
+    const auto maximumFrequency = std::min(20000.0, 0.45 * newSampleRate);
     constexpr double microphoneX = 0.85;
     constexpr double microphoneY = 0.65;
     constexpr double microphoneHeight = 1.50;
@@ -198,6 +198,11 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     constexpr double twoPiLocal = 2.0 * piLocal;
     constexpr double radiationGridStep = 0.015;
 
+    modes.fill(Mode {});
+    for (auto& zone : bridgeZoneShapes)
+        zone.fill(0.0);
+    pendingZoneForces.fill(0.0);
+    activeModes = 0;
     std::size_t generated = 0;
     for (unsigned int m = 1; m <= 100; ++m)
     {
@@ -233,10 +238,11 @@ bool Soundboard::prepare(double newSampleRate) noexcept
             mode.radiationWeightImag = 0.0;
         }
     }
-    if (generated != modeCount)
+    if (generated == 0)
         return false;
+    activeModes = generated;
 
-    std::sort(modes.begin(), modes.end(),
+    std::sort(modes.begin(), modes.begin() + static_cast<std::ptrdiff_t>(activeModes),
         [](const Mode& a, const Mode& b) { return a.frequency < b.frequency; });
 
     // Precompute a small set of spatial bridge drive zones. The audio thread
@@ -296,8 +302,9 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     }
 
     const auto dArea = gridStepX * gridStepY;
-    for (auto& mode : modes)
+    for (std::size_t modeIndex = 0; modeIndex < activeModes; ++modeIndex)
     {
+        auto& mode = modes[modeIndex];
         std::complex<double> integral {};
         const auto waveNumber = mode.angularFrequency / soundSpeed;
         const auto rearZ = microphoneHeight + rearFaceDepth;
@@ -407,8 +414,9 @@ Soundboard::Mobility Soundboard::mobilityAt(double normalizedX, double normalize
     const auto y = std::clamp(normalizedY, 0.0, 1.0) * width;
     const auto omega = 2.0 * piLocal * frequencyHz;
     std::complex<double> mobility {};
-    for (const auto& mode : modes)
+    for (std::size_t i = 0; i < activeModes; ++i)
     {
+        const auto& mode = modes[i];
         const auto shape = std::sin(piLocal * static_cast<double>(mode.bridgeModeX) * x / length)
                          * std::sin(piLocal * static_cast<double>(mode.bridgeModeY) * y / width);
         const auto denominator = std::complex<double>(
