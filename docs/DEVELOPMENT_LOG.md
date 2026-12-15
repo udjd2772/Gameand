@@ -357,3 +357,10 @@ Engineering limits:
 - The A4 periodicity regression and Windows MSVC build must pass before this change is accepted. Passing them will not establish perceptual piano quality.
 
 No release is approved by this entry. CI and acoustic validation remain separate gates.
+
+
+## 2026-12-16 — processor-level A4 periodicity gate
+
+Added an additional regression to `gameand_processor_render_tests`. It now retains the actual JUCE `processBlock()` output after MIDI note-on, estimates the A4 period from a steady-state window, and prints estimated pitch plus normalized periodicity. The test requires measurable periodicity and a pitch error below 1% from 440 Hz.
+
+This test observes the complete active string → bridge → soundboard → radiation path rather than only a standalone string solver. It is intentionally a basic pitch gate, not a timbre/decay/acoustic-level acceptance test. Windows CI has not yet executed this change; do not lower its thresholds simply to obtain a passing build.
