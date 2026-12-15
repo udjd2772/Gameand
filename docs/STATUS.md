@@ -392,3 +392,16 @@ These are numerical and regression improvements, not evidence of realistic timbr
 - No artifact from run 49640781848 exists. No release is approved by this run.
 - Product verdict remains **FAILED / not approved for listening**. The user's listening approval remains mandatory regardless of future CI status.
 
+
+
+## Active engine audit and candidate build #227 — 2026-12-16
+
+- Production `PluginProcessor.cpp` still uses `StiffString + PassiveStringBridge + Soundboard`. It does **not** use the new `CoupledPianoCourse` prototype. The latter is isolated for mechanics testing only; no claim that the new course engine is already in the plugin is valid.
+- Production path remains one-way at the bridge/soundboard boundary, with provisional bridge parameters and an uncalibrated reduced soundboard/radiation model. It is not approved as a piano-quality instrument.
+- `CoupledPianoCourse` adds a shared hammer, 1/2/3 string course, and moving bridge generalized coordinate. Its contact law, physical parameters, independent energy validation, and soundboard/radiation interface remain incomplete. Do not integrate until its mechanics and convergence gates are satisfied.
+- Latest observed candidate workflow: [run #227](https://github.com/udjd2772/Gameand/actions/runs/49643824250), commit `d1b3d5bc0229063aa6e34e4bf591cf5a758a9abf`. Configure completed; Windows Standalone/VST3 build was in progress at last observation. Tests and artifact/release steps had not started. No artifact verified.
+- Previous run #222 failed MSVC compilation due to a missing `<vector>`; corrective include was added in commit `459c8059841171ce5177902c7530299008c24aa6`. Superseded concurrent runs were cancelled. Do not treat the compile correction as acoustic improvement.
+- Workflow versioning now provides uniquely numbered candidate prereleases after all runner stages complete. Candidate releases are explicitly marked FAILED / NOT APPROVED. User listening approval is still required before any product-success verdict.
+
+**Current verdict: NOT APPROVED.** No Windows build or sound quality claim has been accepted by the user.
+
