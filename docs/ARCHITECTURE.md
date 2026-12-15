@@ -137,3 +137,14 @@ The 2024 Miranda Valiente, Squicciarini & Thompson comparison is important: a re
 ## Audio-thread modal-drive optimization gate — 2026-12-16
 
 The 1083-mode board has eight precomputed bridge drive zones. The processor usually excites only a small subset per sample, but the previous renderer still evaluated all eight zone products for every mode. The active-zone bitmask optimization now evaluates only zones that received force in the current sample, preserving the same mathematical sum and avoiding allocations or locks in the audio callback. It must be verified against the unoptimized output within floating-point tolerance and rebenchmarked on Windows; it does not improve physical fidelity or address the missing two-way board/bridge coupling.
+
+
+## Reciprocal bridge–soundboard modal port prototype — 2026-12-16
+
+The published time-domain formulation uses F_b = k_c(y_string - y_board) and applies equal-and-opposite forces to string and board modal coordinates. The optional CoupledPianoCourse modal-port path now models this exchange: contact displacement is bridge generalized coordinate minus board modal displacement at the bridge point; contact force includes a dashpot term from relative velocity; the bridge receives -F_b and each board mode receives its point-shape-weighted +F_b; contact spring potential is included in stored energy; and board states advance on the same internal substeps as the course.
+
+This prototype remains isolated. Its six test resonance frequencies/damping ratios are literature-informed from Miranda Valiente et al. (2024), but its modal masses and point-shape residues are synthetic test values. It does not yet use a measured modal fit, a shared board across simultaneous notes, spatial radiation transfer, or production MIDI routing. It passed the physics unit-test suite in #233 and #234, but this is not evidence of calibrated piano tone.
+
+## Modal renderer hot-path optimization — 2026-12-16
+
+The soundboard renderer decodes the active bridge-zone mask once per sample and reuses the resulting zone list for every mode. It also precomputes each mode's force-to-displacement coefficient (dt squared divided by modal mass) during preparation, replacing a per-mode division in the audio callback with a multiplication. These are performance-only changes; Windows render benchmarks are required and neither change resolves missing two-way coupling in the production processor.

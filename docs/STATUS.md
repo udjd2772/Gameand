@@ -428,3 +428,13 @@ Current product status: NOT APPROVED FOR LISTENING. User listening approval rema
 - Active engine audit remains unchanged: production uses fixed-endpoint FDTD `StiffString`, independently advanced provisional `PassiveStringBridge`, and one-way-loaded 1083-mode approximate board. No measured soundboard calibration, two-way board mobility feedback, fitted felt hysteresis, or acoustic reference comparison exists. The course mechanics prototype is not connected to production.
 - Immediate engineering action: reduce needless per-sample modal work without altering the physical force sum. The renderer previously multiplied all eight bridge-zone force slots for every active mode even when only a few zones were nonzero. A set-bit iteration optimization is committed separately and must pass Windows regression/performance comparison before being retained.
 - **Current product verdict: NOT APPROVED.** CI completion and performance diagnostics do not prove an audible or realistic piano.
+
+
+## Candidates #233–#234 — physics tests pass; six-note render gate remains failed — 2026-12-16
+
+- #233 Windows build compiled, but CTest failed at the actual six-note processor render gate: A4 312.173 ms per simulated second; six-note chord 1393.37 ms (real-time factor 1.39337). Seven physics suites passed.
+- #234 Windows build compiled; all seven physics suites passed, including reciprocal bridge/soundboard contact-energy tests. The actual JUCE render gate still failed: A4 279.025 ms; six-note 1207.77 ms (real-time factor 1.20777). No candidate ZIP or Release was published for either failed run.
+- The active-zone-index-list optimization improved #234 versus #233 by about 10.6% for A4 and 13.3% for the six-note chord, but did not meet the six-note real-time threshold.
+- A further hot-path change precomputes each soundboard mode's force-to-displacement scale to eliminate a per-mode division on every sample. Its Windows result is pending.
+- The reciprocal bridge/board modal-port prototype passes its physics suite, but modal masses and spatial point residues are synthetic. It is not integrated into the production processor and does not establish realistic piano tone.
+- Product verdict remains NOT APPROVED. Production string/bridge/soundboard remains one-way and acoustically uncalibrated.

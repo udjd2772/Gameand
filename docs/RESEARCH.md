@@ -236,3 +236,25 @@ For the reduced moving-endpoint prototype, the coordinate decomposition y(x,t)=�
 - The current ModalPiano orthotropic Ritz bank is a reduced approximation, not an experimentally identified grand-piano board. Frequency coverage and positive conductance do not validate modal shapes, bridge mobility, damping, radiation, or timbre.
 - The next physical-engine milestone must establish a common passive bridge/soundboard state with two-way power-consistent coupling. Before real-time integration, derive the discrete energy balance and verify that string-to-bridge and bridge-to-board power terms cancel pairwise, with only physical damping/radiation as sinks.
 - Stulov's hysteretic felt model (JASA 97, 2577–2585, DOI 10.1121/1.411912) remains the relevant correction to the current memoryless power-law contact. The contact state needs internal memory and fitting against measured force/compression/time data; arbitrary exponent changes are not a substitute.
+
+
+## Reciprocal bridge–soundboard contact and modal data — 2026-12-16
+
+Primary source: P. Miranda Valiente, G. Squicciarini, and D. J. Thompson, “Influence of soundboard modelling approaches on piano string vibration,” JASA 155(5), 3213–3232 (2024), DOI 10.1121/10.0025925. Open-access author copy: https://eprints.soton.ac.uk/497574/2/3213_1_10.0025925.pdf
+
+Implementation-relevant findings:
+- The paper couples string and board using a contact force proportional to relative displacement, F_b = k_c(y_string - y_board), and applies equal-and-opposite generalized forces to string and board modes. Sending string force to the board without returning board motion is not equivalent.
+- A 1 cm contact length gives an example contact stiffness near 4.8e6 N/m. This is study-specific, not a universal piano constant.
+- The reference FE model has about 1000 soundboard modes over 50–4000 Hz and is compared with measured D4 driving-point mobility. A five-mode reduced model is fitted to the FE mobility; modal residues and spatial shapes are not tabulated as universal parameters.
+- The first six measured board resonances/damping ratios in Table II are 75.0 Hz/0.040, 118.8 Hz/0.034, 145.3 Hz/0.019, 182.8 Hz/0.024, 242.2 Hz/0.025, and 260.9 Hz/0.018.
+- The study reports that soundboard coupling changes string decay, transmitted bridge force, and radiating-surface vibration; a reduced modal model follows the FE response more closely than a Kelvin–Voigt approximation at low frequencies.
+
+Second source: C. Girard and V. Chatziioannou, “Modal parameter extraction from measured bridge admittance towards finite-difference time-domain simulations,” Proceedings of Meetings on Acoustics 61, 035001 (2026), DOI 10.1121/2.0002351. https://pubs.aip.org/asa/poma/article/61/1/035001/3412315/Modal-parameter-extraction-from-measured-bridge
+
+This work extracts bridge modal parameters from measured impulse responses using filter diagonalization, then uses the fitted admittance as a moving boundary in a string FDTD simulation and applies energy-balance techniques for stability.
+
+Engineering decision: the optional CoupledPianoCourse modal-port prototype applies equal-and-opposite contact forces, includes contact-spring potential energy, and advances board modal states on the same internal substeps. The six resonance frequencies and damping ratios are literature-informed, but the modal masses and point residues in the synthetic regression are deliberately provisional. This is a coupling-mechanics test fixture, not a measured board model and not the production engine.
+
+## Modal renderer hot-path optimization — 2026-12-16
+
+Each prepared soundboard mode has constant modal mass and sample-rate scaling. The renderer now precomputes the force-to-displacement coefficient (sample interval squared divided by modal mass) and multiplies by it in the per-sample recurrence. This is algebraically identical and removes a per-mode division from the audio callback. The active bridge-zone bitmask is decoded once per sample and reused across all modes. Windows timing is required to confirm any speedup; no performance improvement is claimed before that run.

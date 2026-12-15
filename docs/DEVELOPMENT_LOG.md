@@ -431,3 +431,13 @@ This test observes the complete active string → bridge → soundboard → radi
 - Candidate #230 release text explicitly says NOT APPROVED FOR LISTENING OR MUSICAL USE. This remains the product verdict.
 - Follow-up code audit found the 1083-mode soundboard renderer performed eight zone multiplications per mode even when only one to three zones carried force. A bitmask-based active-zone iteration is now added in the next source commit: it preserves the same modal force sum while skipping zero-force zones. Windows re-benchmark and all regression tests are required before accepting the optimization.
 - The six-note performance gate currently measures one short fixed chord; future acceptance must include sustained notes, repeated note-on/off, dense MIDI, all three string-course counts, and enough headroom for host/audio callback jitter.
+
+
+## Windows candidates #232–#234 — reciprocal modal-port tests and render performance — 2026-12-16
+
+- #232 was superseded/cancelled during Configure by the correction to the modal-port stored-energy accounting; no artifact was produced.
+- #233 built successfully. Seven of eight CTest suites passed, including the new reciprocal bridge/soundboard modal-port regression. The full gate failed only at the six-note wall-clock performance assertion. Actual A4: 312.173 ms per nominal second (factor 0.312173); six-note chord: 1393.37 ms (factor 1.39337).
+- #234 also built successfully; all seven physics suites passed, including reciprocal bridge/board lossless bounded-energy and positive-damping energy-removal tests. The processor-render suite again failed only on the six-note wall-clock gate. A4: 279.025 ms per nominal second (factor 0.279025); six-note chord: 1207.77 ms (factor 1.20777). Neither run published a candidate ZIP or release.
+- The active-zone-index-list optimization improved #234 versus #233 by about 13.3% for the six-note wall time and 10.6% for A4, but the six-note measurement remained slower than real time. Runner wall-time varied; both host scheduling and the real per-sample compute cost must be considered.
+- The next hot-path optimization precomputes each soundboard mode's force-to-displacement scale in Soundboard preparation. This removes a constant modal-mass division from every mode on every audio sample. The recurrence remains algebraically identical; Windows measurement is still pending.
+- The reciprocal modal-port test uses six published board resonance frequencies/damping ratios, but synthetic modal masses and point residues. It remains an isolated mechanics prototype, not the production soundboard, and no acoustic realism is claimed.
