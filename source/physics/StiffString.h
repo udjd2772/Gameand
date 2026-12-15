@@ -31,9 +31,9 @@ public:
         double hammerMassKg = 0.008;
         double feltStiffness = 2.0e8;
         double feltExponent = 2.5;
-        // Nonlinear Kelvin-Voigt coefficient: N*s/m^feltExponent.
-        // Signed relative velocity makes the dashpot resist loading and unloading.
-        double feltDamping = 18.0;
+        // Stulov model-II hereditary approximation: relaxation time alpha (s).
+        // Force = k * (delta^p + alpha * d(delta^p)/dt).
+        double feltRelaxationSeconds = 0.00025;
         double strikePosition = 0.13; // measured from the speaking-length end
     };
 
