@@ -119,4 +119,22 @@ if(BUILD_TESTING)
     target_compile_options(gameand_midi_soundboard_integration_tests PRIVATE /W4 /permissive-)
   endif()
   add_test(NAME gameand_midi_soundboard_integration_tests COMMAND gameand_midi_soundboard_integration_tests)
+
+  # Exercise the actual JUCE AudioProcessor MIDI event path, not just the
+  # underlying physics classes. This is diagnostic and remains a failed
+  # project case until the final piano model is accepted.
+  add_executable(gameand_processor_render_tests
+    tests/processor/ProcessorRenderTests.cpp
+  )
+  target_include_directories(gameand_processor_render_tests PRIVATE source)
+  target_compile_features(gameand_processor_render_tests PRIVATE cxx_std_20)
+  target_link_libraries(gameand_processor_render_tests PRIVATE
+    Gameand
+    juce::juce_audio_utils
+    juce::juce_dsp
+  )
+  if(MSVC)
+    target_compile_options(gameand_processor_render_tests PRIVATE /W4 /permissive-)
+  endif()
+  add_test(NAME gameand_processor_render_tests COMMAND gameand_processor_render_tests)
 endif()
