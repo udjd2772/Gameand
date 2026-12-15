@@ -48,6 +48,9 @@ jobs:
       - name: Print deterministic A4 contact and bridge diagnostics
         shell: pwsh
         run: ./build/Release/gameand_midi_soundboard_integration_tests.exe
+      - name: Print actual JUCE processor MIDI render diagnostics
+        shell: pwsh
+        run: ./build/Release/gameand_processor_render_tests.exe
 
       - name: Collect artifacts
         shell: pwsh
