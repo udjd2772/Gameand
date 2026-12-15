@@ -32,6 +32,8 @@ target_sources(Gameand PRIVATE
   source/PluginProcessor.h
   source/PluginEditor.cpp
   source/PluginEditor.h
+  source/physics/StiffString.cpp
+  source/physics/StiffString.h
 )
 
 target_compile_definitions(Gameand PUBLIC
