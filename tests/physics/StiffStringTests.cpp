@@ -18,6 +18,7 @@ void require(bool condition, const char* message)
         std::cerr << "FAIL: " << message << '\n';
         std::exit(1);
     }
+}
 
 double normalizedAutocorrelation(const std::array<double, 48000>& signal,
                                  std::size_t begin, std::size_t count, std::size_t lag)
