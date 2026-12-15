@@ -37,6 +37,48 @@ double normalizedAutocorrelation(const std::array<double, 48000>& signal,
     const auto denominator = std::sqrt(leftEnergy * rightEnergy);
     return denominator > 1.0e-30 ? cross / denominator : 0.0;
 }
+
+void validateRegister(double lengthMetres, double targetHz)
+{
+    constexpr double sampleRate = 48000.0;
+    constexpr double pi = 3.14159265358979323846;
+    StiffString model;
+    StiffString::Parameters p;
+    p.lengthMetres = lengthMetres;
+    const auto waveNumber = pi / lengthMetres;
+    const auto omega = 2.0 * pi * targetHz;
+    const auto k2 = waveNumber * waveNumber;
+    p.tensionNewtons = (omega * omega * p.linearDensityKgPerMetre
+        - p.bendingStiffnessNm2 * k2 * k2) / k2;
+    require(p.tensionNewtons > 0.0, "register test must produce positive string tension");
+    require(model.prepare(sampleRate, p), "non-unit string length must prepare successfully");
+    model.strike(2.0);
+
+    std::array<double, 48000> samples {};
+    for (auto& sample : samples)
+    {
+        sample = model.renderOneSample();
+        require(std::isfinite(sample), "multi-register output must remain finite");
+    }
+
+    const auto expectedLag = static_cast<std::size_t>(std::llround(sampleRate / targetHz));
+    double best = -1.0;
+    std::size_t bestLag = expectedLag;
+    for (std::size_t lag = expectedLag > 5 ? expectedLag - 5 : 1;
+         lag <= expectedLag + 5; ++lag)
+    {
+        const auto correlation = normalizedAutocorrelation(samples, 5000, 12000, lag);
+        if (correlation > best)
+        {
+            best = correlation;
+            bestLag = lag;
+        }
+    }
+    const auto measuredHz = sampleRate / static_cast<double>(bestLag);
+    require(best > 0.65, "non-unit string must ring periodically");
+    require(std::abs(measuredHz - targetHz) / targetHz < 0.03,
+            "non-unit string fundamental must match its analytical target");
+}
 }
 
 int main()
@@ -109,6 +151,12 @@ int main()
     invalid = p;
     invalid.sigma1MetresSquaredPerSecond = -1.0;
     require(!string.prepare(48000.0, invalid), "negative frequency-dependent loss must be rejected");
+
+    // Exercise different speaking lengths and registers. The first test above
+    // alone used a 1 m string and could hide coordinate/grid scaling defects.
+    validateRegister(0.62, 110.0);
+    validateRegister(1.18, 55.0);
+    validateRegister(0.34, 220.0);
 
     StiffString highString;
     StiffString::Parameters high = p;
