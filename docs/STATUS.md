@@ -167,3 +167,14 @@ Only the final Windows Standalone/VST3 product, after physical-model validation 
 `tests/processor/ProcessorRenderTests.cpp`와 CMake 타깃 `gameand_processor_render_tests` 추가를 시도했다. 이 시험은 MIDI 이벤트 오프셋, note-on 이전 무음, 스테레오 채널 출력, 비정상 부동소수 값, peak/RMS 및 샘플 간 변화량을 계측한다. 20 µPa는 단순 진단 하한일 뿐 피아노 음질 기준이 아니다.
 
 상태: **FAILED / 검증 대기**. Windows Actions 결과와 계측치는 아직 없다. 이 테스트가 실행되더라도 최종 음질 승인으로 해석하지 않는다.
+
+
+## Bridge/string time-integration audit — 2026-12-16
+
+**Verified source fact:** the string may run multiple internal substeps per output sample, while PassiveStringBridge::reactionForce() is called once per output sample and its returned force is held over all string substeps. This is a coupling update-rate mismatch whenever the string's selected substep count exceeds one.
+
+**Not established:** that this mismatch alone caused the user's ticking/noise. It remains a testable hypothesis, not a diagnosis.
+
+The current bridge oscillator parameters and the 12-mode plate parameters are provisional and not fitted to measured bridge admittance or soundboard modal data. Newly added references in docs/RESEARCH.md identify measured-admittance extraction (Girard et al., 2026), measured mobility coupling (Chaigne, 2010), energy-preserving piano-string discretization (Chabassier & Joly, 2010), and reduced soundboard comparisons (Miranda Valiente et al., 2024).
+
+Next engineering gate: implement an offline coupled-string/bridge energy and convergence sweep across sample rates and internal substep counts; then replace the provisional bridge oscillator with a passive mobility fit derived from measured or published admittance. Do not change gain or add artificial tone sources.
