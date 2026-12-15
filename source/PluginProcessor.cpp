@@ -114,10 +114,11 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
         }
     }
 
-    // Bridge velocity is a physical intermediate quantity, not pressure.
-    // This provisional gain/soft clip is intentionally exposed for listening
-    // review and must be calibrated against a bridge/soundboard radiation model.
-    return std::tanh(mix * 300.0) * 0.18;
+    // This is still a temporary string-velocity monitor, not radiated
+    // sound pressure. Keep the mapping linear: a saturating waveshaper here
+    // creates harmonics and can turn solver faults into harsh electronic noise.
+    // Calibrate this gain only after the dynamic bridge/soundboard is connected.
+    return mix * 0.02;
 }
 
 void GameandAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
