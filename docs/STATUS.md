@@ -102,3 +102,15 @@ Build-107 is rejected for listening. Do not describe it as a piano-quality relea
 The prior listening engine remains rejected. A new isolated mechanics primitive, `PassiveStringBridge`, has been added. It couples a string modal coordinate and a bridge modal coordinate through one shared spring/damper force with equal-and-opposite signs. Its stored-energy function includes both modal energies and the coupling spring energy. The new test checks bounded energy drift in the lossless case, dissipation with non-negative losses, finite bridge velocity, and rejection of negative damping.
 
 This is a foundation for a reduced coupled model, **not yet a calibrated piano bridge, not connected to the active MIDI output, and not an approved listening build**. Its provisional test parameters exist only to test the numerical coupling and energy bookkeeping. No acoustic tone or loudness claim is made. Next work must replace these test-only values with sourced/calibrated bridge mobility data, generalize coupling across the string's spatial modes and multiple strings, then connect a physically defensible soundboard/radiation model. A successful CI run will establish compilation and the new mechanical invariants only.
+
+
+## MIDI-path bridge-coupling integration — 2026-12-16
+
+The passive bridge primitive has now been refactored into a bridge modal subsystem that accepts the active FDTD string's pickup displacement and velocity. Each active MIDI string course owns a bridge mode. At each audio sample, the processor:
+
+1. Reads the string displacement and velocity near the bridge coordinate.
+2. Computes the spring/damper interaction force from relative string/bridge motion.
+3. Applies the equal-and-opposite reaction force back into the distributed string solver through a normalized spatial force footprint.
+4. Uses bridge modal velocity as the current mechanical diagnostic output.
+
+This is a genuine two-way mechanical connection in the active MIDI path, rather than mixing independent oscillators. However, the modal mass, frequency, coupling stiffness and losses are provisional stability/test values, not fitted measurements from a piano. The output is bridge-mode velocity, not soundboard surface velocity or calibrated acoustic pressure. The soundboard, ribs, spatial bridge mobility, radiation, unison detuning, damper and pedal models remain absent. Do not advertise this as a piano-quality listening release. The next gate is Windows CI plus deterministic MIDI renders measuring stability, peak/RMS, spectra, decay, and CPU load; listening acceptance remains separate.
