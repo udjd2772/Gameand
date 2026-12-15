@@ -223,15 +223,13 @@ bool Soundboard::prepare(double newSampleRate) noexcept
         mode.radiusSquared = radius * radius;
         mode.previous = mode.current = 0.0;
 
-        // Far-field monopole radiation is proportional to the spatial average
-        // of the mode shape. Even-index modes partially cancel; a small finite-
-        // wavelength residual keeps their near-field contribution represented.
+        // Exact spatial integral of the simply-supported mode shape (m^2).
+        // Even modes have zero monopole volume displacement and therefore do
+        // not contribute to this far-field monopole term.
         const auto mn = static_cast<double>(m * n);
-        const auto averageShape = ((m % 2U) != 0U && (n % 2U) != 0U)
-            ? 4.0 / (mn * pi * pi)
-            : 0.025 / mn;
-        mode.radiationWeight = averageShape
-            / (1.0 + (mode.frequency / 900.0) * (mode.frequency / 900.0));
+        mode.radiationAreaIntegral = ((m % 2U) != 0U && (n % 2U) != 0U)
+            ? 4.0 * length * width / (mn * pi * pi)
+            : 0.0;
     }
 
     pendingModalForces.fill(0.0);
@@ -275,8 +273,13 @@ double Soundboard::render() noexcept
     if (!prepared)
         return 0.0;
 
-    const auto dt2 = 1.0 / (sampleRate * sampleRate);
-    double radiatedVolumeVelocity = 0.0;
+    const auto dt = 1.0 / sampleRate;
+    const auto dt2 = dt * dt;
+    constexpr double airDensityKgPerCubicMetre = 1.20;
+    constexpr double referenceMicrophoneDistanceMetres = 1.0;
+    const auto farFieldPressureFactor = airDensityKgPerCubicMetre
+        / (4.0 * pi * referenceMicrophoneDistanceMetres);
+    double radiatedPressurePascals = 0.0;
     for (std::size_t i = 0; i < modeCount; ++i)
     {
         auto& mode = modes[i];
@@ -284,13 +287,20 @@ double Soundboard::render() noexcept
         const auto next = mode.recurrence * mode.current
                         - mode.radiusSquared * mode.previous
                         + modalAcceleration * dt2;
+        // The far-field monopole pressure is rho/(4*pi*r) times the time
+        // derivative of soundboard volume velocity. The mode's exact area
+        // integral converts modal acceleration (m/s^2) to volume acceleration
+        // (m^3/s^2), yielding pressure in pascals rather than an arbitrary
+        // dimensionless/velocity output.
+        const auto modalAccelerationFromState =
+            (next - 2.0 * mode.current + mode.previous) / dt2;
+        radiatedPressurePascals += farFieldPressureFactor
+            * mode.radiationAreaIntegral * modalAccelerationFromState;
         mode.previous = mode.current;
         mode.current = next;
-        radiatedVolumeVelocity += (mode.current - mode.previous) * sampleRate
-                                * mode.radiationWeight;
         pendingModalForces[i] = 0.0;
     }
-    return std::isfinite(radiatedVolumeVelocity) ? radiatedVolumeVelocity : 0.0;
+    return std::isfinite(radiatedPressurePascals) ? radiatedPressurePascals : 0.0;
 }
 
 double Soundboard::modalFrequency(std::size_t index) const noexcept
