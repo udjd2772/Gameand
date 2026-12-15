@@ -230,7 +230,8 @@ double MovingBridgeString::bridgeReactionForceNewtons() const noexcept
     Vector acceleration {};
     double force = 0.0;
     evaluateAcceleration(position, velocity, acceleration, force);
-    double inertial = 0.0;
+    const auto stringMass = p.linearDensityKgPerMetre * p.lengthMetres;
+    double inertial = (stringMass / 3.0) * acceleration[bridgeIndex];
     for (std::size_t n = 0; n < modeCount; ++n)
         inertial += massCouplings[n] * acceleration[n + 1];
     return -(inertial + p.tensionNewtons / p.lengthMetres * position[bridgeIndex]);
