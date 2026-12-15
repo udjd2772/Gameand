@@ -84,3 +84,14 @@ An independent calculation across all 88 Estonia-Minion scale rows used only spe
 - A4 predicts 442.94 Hz against 440 Hz; C8 predicts 4229.90 Hz against 4186 Hz.
 
 The residual includes table rounding and the limitation that wound-string composite bending stiffness is represented by steel-core EI only. The all-note regression now enforces a 1.6% per-note tolerance. This is a scale-consistency test, not proof of a finished acoustic piano tone.
+
+
+## Listening failure — build-107 (2026-12-15)
+
+The user rejected the build: the output is extremely quiet and subjectively resembles an old FM synthesizer rather than an acoustic piano. This is a valid acoustic rejection despite successful CI. Source audit of the exact active processor path confirms:
+
+- `PluginProcessor::noteOn` prepares `StiffString` instances from the 88-key scale and triggers their nonlinear hammer contact. It does not call `ModalString`, `Soundboard`, an FM oscillator, or an FM operator bank. The FM-like impression is therefore not evidence that FM synthesis is active; it indicates that the current physical-string output lacks the coupled body/radiation behavior and has an incorrect/unfinished output transfer.
+- `renderVoiceMix()` was multiplying the sum of string velocity outputs by `0.01` (an arbitrary -40 dB attenuation). This has been removed in commit `9a6ac156a51172124d650661794fff6b5a251e02`. Unity mapping is only a temporary electrical reference; it is not claimed as calibrated acoustic loudness and must be measured for clipping/peak/RMS before a listening build is approved.
+- `ModalPiano.cpp` is compiled into the project but is not used by the active processor. The editor had misleadingly claimed the 48-mode string/shared soundboard path was connected; the UI has been corrected to describe the actual active finite-difference string path and explicitly state that bridge feedback, soundboard and radiation are missing.
+
+Build-107 is rejected for listening. Do not describe it as a piano-quality release. Next gate: deterministic offline renders measuring peak/RMS, spectral partials, decay and hammer-contact duration for low/middle/high notes; then implement a passive bridge-admittance feedback path and a validated soundboard/radiation transfer. Do not add FM synthesis, artificial harmonic oscillators, or simply raise gain again as a substitute for those physical subsystems.
