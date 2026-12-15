@@ -114,3 +114,24 @@ The passive bridge primitive has now been refactored into a bridge modal subsyst
 4. Uses bridge modal velocity as the current mechanical diagnostic output.
 
 This is a genuine two-way mechanical connection in the active MIDI path, rather than mixing independent oscillators. However, the modal mass, frequency, coupling stiffness and losses are provisional stability/test values, not fitted measurements from a piano. The output is bridge-mode velocity, not soundboard surface velocity or calibrated acoustic pressure. The soundboard, ribs, spatial bridge mobility, radiation, unison detuning, damper and pedal models remain absent. Do not advertise this as a piano-quality listening release. The next gate is Windows CI plus deterministic MIDI renders measuring stability, peak/RMS, spectra, decay, and CPU load; listening acceptance remains separate.
+
+
+## MIDI output-path correction — 2026-12-16
+
+The listening rejection exposed a structural output error: the previous processor sent the velocity of a single provisional bridge oscillator directly to the audio output. That signal is a mechanical coordinate, not soundboard radiation, and its arbitrary modal frequency could dominate the perceived pitch. This path is withdrawn.
+
+The active processor has now been changed so that all active MIDI string courses:
+1. compute the string/bridge coupling force,
+2. apply the equal-and-opposite force back into the FDTD string,
+3. transfer the string-on-bridge load to one shared spatial soundboard modal model, and
+4. render the shared soundboard once per output sample.
+
+A new MidiSoundboardIntegrationTests target exercises the string → bridge → soundboard path and records bridge-force peak, output peak, and RMS. It is an integration/connectivity regression, not a timbre or loudness acceptance test.
+
+Important limitations remain:
+- the current bridge is still only one provisional mode per string, and the soundboard model still uses 12 provisional rectangular-plate modes;
+- soundboard mobility is not yet fed back into the bridge, so the complete string/bridge/soundboard system is not bidirectionally coupled;
+- the radiation weighting is a relative modal proxy, not calibrated acoustic pressure/SPL at a defined microphone position;
+- no measured piano bridge/soundboard mobility dataset has yet been fitted.
+
+The new Windows build must pass before this source change is considered build-verified. Even after CI passes, do not issue a listening-quality release until the output spectrum, register balance, decay, velocity response and energy transfer are independently validated against a reference piano recording/measurement set. No gain multiplier is to be used as a substitute for missing physical radiation calibration.
