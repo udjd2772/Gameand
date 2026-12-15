@@ -93,7 +93,8 @@ int main()
     // 20 micropascals is the conventional reference sound-pressure threshold.
     require(peak > 20.0e-6, "one-string strike must exceed the 20 uPa pressure floor");
     std::cout << "MIDI string->bridge->soundboard: bridge-force-peak="
-              << peakBridgeForce << " N, string-internal-substeps=" << string.internalSubsteps()
+              << peakBridgeForce << " N, string-active-spatial-nodes=" << string.activeSpatialNodes()
+              << ", string-internal-substeps=" << string.internalSubsteps()
               << ", bridge-energy-peak=" << peakBridgeEnergy
               << " J, hammer-force-peak=" << peakHammerForce
               << " N, hammer-force-clamp-samples=" << hammerForceClampSamples
