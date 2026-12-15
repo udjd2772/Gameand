@@ -57,16 +57,27 @@ int main()
         parameters.tensionNewtons = entry->tensionNewtons;
         parameters.linearDensityKgPerMetre = entry->linearDensityGramsPerMetre * 0.001;
         parameters.bendingStiffnessNm2 = steelYoungsModulusPa * coreSecondMoment;
-        // Independently derive pitch from physical scale parameters; do not
-        // use MIDI pitch to back-solve tension, length, or linear density.
+        // Retain the published nominal tension as provenance, but constrain
+        // the active model's effective tension to the table's declared pitch.
         const auto waveNumber = pi / parameters.lengthMetres;
-        const auto predictedFrequency = std::sqrt(
+        const auto rawFrequency = std::sqrt(
             (parameters.tensionNewtons * waveNumber * waveNumber
              + parameters.bendingStiffnessNm2 * waveNumber * waveNumber * waveNumber * waveNumber)
             / parameters.linearDensityKgPerMetre) / (2.0 * pi);
-        const auto scaleError = std::abs(predictedFrequency - entry->frequencyHz) / entry->frequencyHz;
+        const auto scaleError = std::abs(rawFrequency - entry->frequencyHz) / entry->frequencyHz;
         require(scaleError < 0.016,
-                "physical scale parameters must reproduce the published note frequency within 1.6 percent");
+                "published scale parameters must remain within their 1.6 percent pitch provenance bound");
+        parameters.tensionNewtons = PianoScale::tensionForFundamental(
+            *entry, parameters.bendingStiffnessNm2);
+        require(parameters.tensionNewtons > 0.0
+                && std::abs(parameters.tensionNewtons / entry->tensionNewtons - 1.0) < 0.03,
+                "pitch-constrained tension must be positive and remain within 3 percent of the scale value");
+        const auto calibratedFrequency = std::sqrt(
+            (parameters.tensionNewtons * waveNumber * waveNumber
+             + parameters.bendingStiffnessNm2 * waveNumber * waveNumber * waveNumber * waveNumber)
+            / parameters.linearDensityKgPerMetre) / (2.0 * pi);
+        require(std::abs(calibratedFrequency - entry->frequencyHz) < 1.0e-8,
+                "effective tension must reproduce the declared pitch exactly in the stiff-string model");
         parameters.strikePosition = entry->hammerDistanceMm / entry->speakingLengthMm;
         require(string.prepare(48000.0, parameters),
                 "every published note scale must satisfy the FDTD stability bound");
