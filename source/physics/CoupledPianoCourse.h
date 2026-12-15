@@ -51,6 +51,7 @@ public:
     double bridgeDisplacementMetres() const noexcept { return bridgePosition; }
     double bridgeVelocityMetresPerSecond() const noexcept { return bridgeVelocity; }
     std::size_t activeModes(std::size_t stringIndex) const noexcept;
+    double modalFrequencyHz(std::size_t stringIndex, std::size_t modeIndex) const noexcept;
     int internalSubsteps() const noexcept { return substeps; }
     bool isPrepared() const noexcept { return prepared; }
 
