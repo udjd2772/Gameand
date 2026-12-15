@@ -29,7 +29,7 @@ int main()
     p.linearDensityKgPerMetre = 0.0055;
     p.bendingStiffnessNm2 = 0.00012;
     p.stringLossPerSecond = 0.0;
-    p.frequencyDependentLoss = 0.0;
+    p.sigma1MetresSquaredPerSecond = 0.0;
     p.bridgeLossPerSecond = 0.0;
     require(model.prepare(p), "moving-endpoint string must prepare");
     require(model.activeModes() >= 4, "multiple physical string modes must be retained");
