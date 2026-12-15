@@ -206,3 +206,14 @@ Boutillon & Ege (2013), “Vibroacoustics of the piano soundboard: Reduced model
 Chaigne, Cotté & Viggiano (2013), “Dynamical properties of piano soundboards,” JASA 133, 2456–2466, DOI 10.1121/1.4794387, shows rib-spacing irregularity localizes vibration and bridge spatial filtering changes effective radiating area/directivity. https://pubmed.ncbi.nlm.nih.gov/23556610/
 
 Stulov (1995), “Hysteretic model of the grand piano hammer felt,” JASA 97, 2577–2585, DOI 10.1121/1.411912, derives a history-dependent exponential-kernel felt model fitted to measured force/deformation curves. https://doi.org/10.1121/1.411912
+
+
+### Bridge termination detail from Ege & Chaigne (2012)
+
+The paper explicitly defines the bridge-side transmitted force and velocity for a transverse string as
+
+`v(L,t) = ∂t ξ(L,t)`, `F(L,t) = -T ∂x ξ(L,t)`
+
+and the bridge input admittance as `Y(ω) = V(L,ω)/F(L,ω) = G(ω)+jB(ω)`. Its real part controls average power flow from the string into the bridge, while the reactive part shifts the string partial frequencies. The paper derives this admittance from measured changes in string partial frequencies and decay rates and compares it with direct shaker measurements. This reinforces that the boundary is not an arbitrary spring/damper at an interior point: it is a measured force/velocity relation at the termination. Source: Ege & Chaigne, “End conditions of piano strings,” arXiv:1101.4511, https://arxiv.org/abs/1101.4511 and https://citeseerx.ist.psu.edu/document?doi=9c20717a9450c7d928c318597119420067694bc5&repid=rep1&type=pdf
+
+For the reduced moving-endpoint prototype, the coordinate decomposition y(x,t)=Σq_n sin(nπx/L)+b(t)x/L gives a Lagrangian mass matrix with cross terms μL(-1)^(n+1)/(nπ). The current implementation includes those terms and the string's distributed endpoint mass μL/3 in the bridge coordinate. The bridge reaction diagnostic must include both the modal inertial reaction and μL/3 times endpoint acceleration, as well as the string tension term T b/L. This is a derived model boundary reaction; it must still be compared with the Ege–Chaigne force/velocity convention and validated against a passive measured admittance before production use.
