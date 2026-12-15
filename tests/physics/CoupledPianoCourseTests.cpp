@@ -133,6 +133,7 @@ int main()
     course.strike(2.0);
     const auto initial = course.storedEnergyJoules();
     double minEnergy = initial, maxEnergy = initial, peakForce = 0.0, peakBridge = 0.0;
+    double peakBridgeDrive = 0.0;
     for (int i = 0; i < 24000; ++i)
     {
         course.renderOneSample();
@@ -146,12 +147,13 @@ int main()
         maxEnergy = std::max(maxEnergy, e);
         peakForce = std::max(peakForce, course.hammerContactForceNewtons());
         peakBridge = std::max(peakBridge, std::abs(course.bridgeVelocityMetresPerSecond()));
+        peakBridgeDrive = std::max(peakBridgeDrive, std::abs(course.bridgeDriveForceNewtons()));
     }
     const auto range = (maxEnergy - minEnergy) / std::max(initial, 1.0e-12);
-    std::printf("Lossless coupled-course diagnostic (FAILED pending soundboard/radiation and piano validation): strings=3 modes=%zu/%zu/%zu substeps=%d initial-energy=%.9g range=%.9g peak-hammer-force=%.9g peak-bridge-velocity=%.9g\n",
+    std::printf("Lossless coupled-course diagnostic (FAILED pending soundboard/radiation and piano validation): strings=3 modes=%zu/%zu/%zu substeps=%d initial-energy=%.9g range=%.9g peak-hammer-force=%.9g peak-bridge-velocity=%.9g peak-bridge-drive=%.9g\n",
         course.activeModes(0), course.activeModes(1), course.activeModes(2),
-        course.internalSubsteps(), initial, range, peakForce, peakBridge);
-    if (peakForce <= 0.0 || peakBridge <= 0.0 || range > 0.02)
+        course.internalSubsteps(), initial, range, peakForce, peakBridge, peakBridgeDrive);
+    if (peakForce <= 0.0 || peakBridge <= 0.0 || peakBridgeDrive <= 0.0 || range > 0.02)
     {
         std::fprintf(stderr, "FAILED: contact, bridge motion, or lossless energy-convergence regression\n");
         return 3;
@@ -187,6 +189,37 @@ int main()
     {
         std::fprintf(stderr, "FAILED: positive damping did not remove net energy\n");
         return 6;
+    }
+
+    // A key release must engage a point damper and remove energy even when
+    // baseline string and bridge losses are zero.
+    auto damperParameters = p;
+    damperParameters.bridgeLossPerSecond = 0.0;
+    damperParameters.damperDampingNsPerM = 0.05;
+    for (auto& string : damperParameters.strings)
+        string.sigma0PerSecond = 0.0;
+    CoupledPianoCourse dampedByKeyRelease;
+    if (!dampedByKeyRelease.prepare(damperParameters))
+        return 14;
+    dampedByKeyRelease.strike(2.0);
+    for (int i = 0; i < 2400; ++i)
+        dampedByKeyRelease.renderOneSample();
+    const auto beforeRelease = dampedByKeyRelease.storedEnergyJoules();
+    dampedByKeyRelease.release();
+    for (int i = 0; i < 24000; ++i)
+    {
+        dampedByKeyRelease.renderOneSample();
+        const auto energy = dampedByKeyRelease.storedEnergyJoules();
+        if (!std::isfinite(energy) || energy < 0.0)
+            return 15;
+    }
+    const auto afterRelease = dampedByKeyRelease.storedEnergyJoules();
+    std::printf("Course damper release diagnostic (mechanics only): before=%.9g after=%.9g bridge-drive=%.9g\n",
+        beforeRelease, afterRelease, dampedByKeyRelease.bridgeDriveForceNewtons());
+    if (afterRelease >= beforeRelease * 0.5)
+    {
+        std::fprintf(stderr, "FAILED: key release damper did not sufficiently reduce course energy\n");
+        return 16;
     }
     return 0;
 }
