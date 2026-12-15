@@ -90,3 +90,8 @@ The exact source-to-receiver distance and phase are retained at each quadrature 
 Research context: Chaigne, Cotté & Viggiano (2013) compare soundboard velocity fields and radiated pressure; Plath et al. (ISMA 2017) use microphone-array radiation measurements and excitation at 15 bridge termination positions. These sources motivate spatially resolved radiation, but do not provide a directly downloadable numerical dataset for this particular model. The current clamped Ritz board and baffled front-face approximation remain uncalibrated; rear radiation, rim/case scattering and room response are not modeled.
 
 References: https://doi.org/10.1121/1.4794387 ; https://isma2017.cirmmt.mcgill.ca/proceedings/ISMA2017_Proceedings.pdf#page=49
+
+
+## Candidate #246 regression correction
+
+The first Windows run after the baffled-front-face change compiled successfully but failed the new complex-transfer regression. Inspection of the exact convention in the production source showed that the test oracle had incorrectly negated the real component: `i K (cos(kr) - i sin(kr)) = K sin(kr) + i K cos(kr)`. The expected real term was corrected to positive `K sin(kr)`. This was a test expectation defect; it did not require changing the production Rayleigh transfer. The MIDI integration diagnostic label was also updated to remove the obsolete 'two-face' wording. The corrected oracle awaits the next Windows run.

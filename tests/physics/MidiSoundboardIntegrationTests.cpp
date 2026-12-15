@@ -183,7 +183,7 @@ int main()
               << " N, hammer-force-clamp-samples=" << hammerForceClampSamples
               << ", pressure-peak=" << peak
               << " Pa, pressure-RMS=" << rms
-              << " Pa at 1.5 m (two-face Rayleigh modal radiation; provisional board geometry), mean-mobility="
+              << " Pa at 1.5 m (baffled front-face Rayleigh modal radiation; provisional board geometry), mean-mobility="
               << meanBridgeConductance << " s/kg\n";
     return 0;
 }

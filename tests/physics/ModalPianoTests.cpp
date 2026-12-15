@@ -157,7 +157,7 @@ int main()
     const auto radiationScale = rhoAir * firstModeOmega
         / (2.0 * 3.14159265358979323846);
     const Soundboard::RadiationTransfer expectedTransfer {
-        -radiationScale * expectedReal, radiationScale * expectedImag
+        radiationScale * expectedReal, radiationScale * expectedImag
     };
     const auto actualTransfer = board.radiationTransferForMode(0);
     const auto transferError = std::hypot(actualTransfer.real - expectedTransfer.real,

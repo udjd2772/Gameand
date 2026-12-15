@@ -482,3 +482,9 @@ Current product status: NOT APPROVED FOR LISTENING. User listening approval rema
 - The previous rear-face antiphase subtraction used an arbitrary rear depth and amplitude in the front-side Rayleigh integral. This has been removed. The receiver is in the front half-space, so the mode-to-microphone calculation now uses the baffled-front-face Rayleigh integral only.
 - An independent complex-transfer regression reconstructs the first-mode Rayleigh quadrature and checks it against the prepared coefficient at 1e-9 relative tolerance.
 - This is a boundary-condition correction, not a gain boost. Rear-hemisphere radiation, piano case diffraction, room acoustics and measured grand-piano calibration remain unmodeled. Candidate #246 is not approved pending Windows validation and listening.
+
+
+## Candidate #246 validation result
+
+- Windows Standalone/VST3 compilation passed. CTest: 7/8 passed; the modal-piano suite failed because the new independent Rayleigh-integral test oracle had the wrong sign for the real component under the existing outgoing-wave convention. The production source compiled. No artifact or Release was published.
+- Candidate #247 corrects the test oracle and the stale diagnostic label. The radiation correction remains unapproved pending a full Windows rerun and listening validation.
