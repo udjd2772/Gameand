@@ -24,6 +24,17 @@ int main()
         p.strings[i].detuningRatio = 1.0 + (static_cast<double>(i) - 1.0) * 0.00035;
     }
 
+    // Reject invalid integration-refinement settings rather than silently
+    // falling back to a different numerical scheme.
+    auto invalidOversampling = p;
+    invalidOversampling.integrationOversampling = 17;
+    CoupledPianoCourse invalidOversamplingModel;
+    if (invalidOversamplingModel.prepare(invalidOversampling))
+    {
+        std::fprintf(stderr, "FAILED: out-of-range integration oversampling was accepted\n");
+        return 12;
+    }
+
     // Exercise all valid piano-course cardinalities before the full unison case.
     for (std::size_t count = 1; count <= CoupledPianoCourse::maximumStrings; ++count)
     {
@@ -32,7 +43,7 @@ int main()
         CoupledPianoCourse topologyModel;
         if (!topologyModel.prepare(topology) || topologyModel.activeModes(count - 1) < 4)
         {
-            std::fprintf(stderr, "FAILED: valid course cardinality %zu was not prepared\\n", count);
+            std::fprintf(stderr, "FAILED: valid course cardinality %zu was not prepared\n", count);
             return 9;
         }
         for (std::size_t unused = count; unused < CoupledPianoCourse::maximumStrings; ++unused)
@@ -46,6 +57,19 @@ int main()
         std::fprintf(stderr, "FAILED: prepare or mode allocation\n");
         return 1;
     }
+    for (int factor = 2; factor <= 4; factor *= 2)
+    {
+        auto refined = p;
+        refined.integrationOversampling = factor;
+        CoupledPianoCourse refinedModel;
+        if (!refinedModel.prepare(refined)
+            || refinedModel.internalSubsteps() != course.internalSubsteps() * factor)
+        {
+            std::fprintf(stderr, "FAILED: internal substep count did not scale by %d\n", factor);
+            return 13;
+        }
+    }
+
     // Verify the implementation's modal frequencies against the independent
     // stiff-string dispersion relation for every unison string and first modes.
     for (std::size_t s = 0; s < 3; ++s)
@@ -65,6 +89,46 @@ int main()
         }
     if (course.modalFrequencyHz(3, 0) != 0.0 || course.modalFrequencyHz(0, 99) != 0.0)
         return 8;
+
+    // Compare the same physical initial-value problem at 1x, 2x and 4x
+    // internal integration rates. The 4x trajectory is the numerical
+    // reference; refinement must reduce the complete bridge-velocity error.
+    constexpr std::size_t convergenceSamples = 2400;
+    const auto renderTrajectory = [&](int oversampling)
+    {
+        auto parameters = p;
+        parameters.integrationOversampling = oversampling;
+        CoupledPianoCourse model;
+        if (!model.prepare(parameters))
+            return std::array<double, convergenceSamples> {};
+        model.strike(2.0);
+        std::array<double, convergenceSamples> trajectory {};
+        for (std::size_t i = 0; i < convergenceSamples; ++i)
+            trajectory[i] = model.renderOneSample();
+        return trajectory;
+    };
+    const auto trajectory1x = renderTrajectory(1);
+    const auto trajectory2x = renderTrajectory(2);
+    const auto trajectory4x = renderTrajectory(4);
+    double error1x = 0.0, error2x = 0.0, referenceNorm = 0.0;
+    for (std::size_t i = 0; i < convergenceSamples; ++i)
+    {
+        const auto d1 = trajectory1x[i] - trajectory4x[i];
+        const auto d2 = trajectory2x[i] - trajectory4x[i];
+        error1x += d1 * d1;
+        error2x += d2 * d2;
+        referenceNorm += trajectory4x[i] * trajectory4x[i];
+    }
+    error1x = std::sqrt(error1x / std::max(referenceNorm, 1.0e-24));
+    error2x = std::sqrt(error2x / std::max(referenceNorm, 1.0e-24));
+    std::printf("Coupled-course temporal convergence (mechanics only): relative-error-1x=%.9g relative-error-2x=%.9g\n",
+        error1x, error2x);
+    if (!std::isfinite(error1x) || !std::isfinite(error2x)
+        || error1x <= 1.0e-10 || error2x >= error1x * 0.8)
+    {
+        std::fprintf(stderr, "FAILED: refining the coupled-course time step did not converge\\n");
+        return 11;
+    }
 
     course.strike(2.0);
     const auto initial = course.storedEnergyJoules();

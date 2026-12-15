@@ -321,3 +321,22 @@ The corrected regression is committed in `51284bdd4524144234e0355f83dbd6145aab13
 The course mechanics API now exposes read-only modal frequencies for diagnostics. The Windows physics test independently recomputes the stiff-string dispersion relation from each string's length, tension, linear density, bending stiffness, and detuning ratio, then compares the first eight modes of all three strings at a tight numerical tolerance. Invalid string/mode indices must return zero. This prevents the model from silently returning MIDI-tuned or incorrectly indexed modal frequencies while the mechanics test only checks finite output.
 
 Source commits: `00908d162ac2ff6088f55a928a2d4d181755ae5e` (header), `7e36f4213a0a63ec3efa4319c0130d584495eb31` (implementation), `4d2a6e0544ef257fd427f9fcce6a76cd81d0d6c2` and `537153e2e5103a09e29f1ec0c6dabee819fe94ee` (test). The GitHub connector currently reports no Actions run or status check for these commits, so no Windows compile/test result is claimed. The new checks remain unverified until Windows Actions actually executes them.
+
+
+## Windows course regression and independent source audit — 2026-12-16
+
+Run [49628295290](https://github.com/udjd2772/Gameand/actions/runs/49628295290) built Windows x64 Standalone/VST3 and executed all eight CTest targets, including the corrected coupled-course energy test, modal-frequency regression, and one/two/three-string topology checks. The Actions job and tests returned runner-level success; this remains **FAILED / NOT ACCEPTED** as a project build. The diagnostic explicitly reports the new course as mechanics-only and the active JUCE MIDI render still uses the legacy FDTD string → provisional bridge → 12-mode soundboard path. The processor diagnostic remains peak 0.0613265, RMS 0.00511013, max adjacent-sample delta 0.00527895 at 48 kHz; the pressure diagnostic remains 0.0211509 Pa peak and 0.00175845 Pa RMS at a provisional 1 m reference. No acoustic improvement or listening readiness is established.
+
+The test log confirms:
+- lossless coupled-course energy range: 3.57998005e-06 relative to initial stored energy;
+- damped coupled-course final energy: 0.0152855208 J from 0.016 J initial;
+- isolated moving-bridge diagnostic: f1=442.783 Hz, 34 modes, 5 substeps, energy range 3.75775e-06;
+- active MIDI output metrics remain unchanged from the previously rejected engine.
+
+A new temporal-refinement control and trajectory-convergence regression were added on branch `physics/course-time-convergence`. It compares bridge-velocity trajectories at 1x and 2x internal integration rates against a 4x reference. The latest PR run is still pending/in progress and has not produced a Windows test result. This regression is intended to catch time-discretization error; it does not validate the physical parameters or timbre.
+
+A separate measured-soundboard audit was added in `docs/SOUNDBOARD_MEASUREMENT_AUDIT.md`. Suzuki (1986) reports low-order resonances at 49.7, 76.5, 85.3, 116.1, 135.6, and 161.1 Hz, and strongly frequency-/position-dependent radiation efficiency. The current provisional rectangular-plate formula yields approximately 46.2, 86.2, 144.9, 152.8, 184.9, and 309.5 Hz for its first six retained mode shapes. This is not a direct apples-to-apples validation because geometry and boundary conditions differ, but it demonstrates that the generic 12-mode plate is not a fitted representation of the measured board. Its highest retained mode is only about 540 Hz, leaving almost all upper piano partials without explicit board modes. The current monopole radiation proxy is therefore not suitable for acoustic acceptance.
+
+A Pianolib licensing/research note was added in `docs/RESEARCH_AUDIT_2026-12-16.md`. The cited Pianolib paper states GPLv3 for its C++ toolbox; no source code has been copied or linked into Gameand. The bridge redesign must be fitted to measured mobility/admittance data, not the current arbitrary mass/frequency/damping values. Girard and Chatziioannou (2026) describe extracting passive bridge modal parameters from measured impulse responses and using them as moving boundaries.
+
+Current verdict remains **FAILED / NOT ACCEPTED**. No listening binary is approved. The new mechanics prototype remains disconnected from the active processor until bridge passivity, felt hysteresis/energy balance, soundboard modes and radiation are independently validated.
