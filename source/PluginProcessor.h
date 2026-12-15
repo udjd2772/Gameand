@@ -1,6 +1,6 @@
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
-#include "physics/StiffString.h"
+#include "physics/ModalPiano.h"
 
 #include <array>
 #include <cstdint>
@@ -35,7 +35,7 @@ private:
     static constexpr std::size_t voiceCount = 6;
     struct Voice
     {
-        gameand::physics::StiffString string;
+        gameand::physics::ModalString string;
         int note = -1;
         int samplesUntilRetire = 0;
         std::uint64_t age = 0;
