@@ -62,6 +62,24 @@ bool StiffString::prepare(double newSampleRate, const Parameters& parameters)
     if (!stableGridFound)
         return false;
 
+    // A hammer loads a finite region, not a mathematical point. Precompute
+    // and normalize a smooth footprint so total nodal force equals hammer force.
+    hammerWeights.fill(0.0);
+    const auto hammerSigmaMetres = std::max(0.004, 1.5 * dx);
+    double weightSum = 0.0;
+    for (std::size_t i = 1; i + 1 < activeNodeCount; ++i)
+    {
+        const auto x = static_cast<double>(i) * dx;
+        const auto distance = (x - p.strikePosition * p.lengthMetres) / hammerSigmaMetres;
+        const auto weight = std::exp(-0.5 * distance * distance);
+        hammerWeights[i] = weight;
+        weightSum += weight;
+    }
+    if (!finite(weightSum) || weightSum <= 0.0)
+        return false;
+    for (std::size_t i = 1; i + 1 < activeNodeCount; ++i)
+        hammerWeights[i] /= weightSum;
+
     internalSampleRate = sampleRate * static_cast<double>(substeps);
     sigma0dt = p.sigma0PerSecond * dt;
     if (!finite(sigma0dt))
@@ -120,11 +138,6 @@ void StiffString::advanceString(double pointForceNewtons) noexcept
     // Keep the contact load on dynamic nodes. On a very coarse high-note grid,
     // distributing it to a fixed endpoint would otherwise discard most of the
     // hammer impulse instead of transferring it into the string.
-    const auto strikeGrid = std::clamp(p.strikePosition
-        * static_cast<double>(activeNodeCount - 1), 1.0, static_cast<double>(lastInterior));
-    const auto forceLeft = static_cast<std::size_t>(strikeGrid);
-    const auto forceRight = std::min(forceLeft + 1, lastInterior);
-    const auto forceFraction = strikeGrid - static_cast<double>(forceLeft);
     const auto r = p.sigma1MetresSquaredPerSecond * dt / (dx * dx);
 
     next[0] = 0.0;
@@ -156,10 +169,7 @@ void StiffString::advanceString(double pointForceNewtons) noexcept
                               + sample(previous, j + 1);
         auto rhs = 2.0 * current[i] - (1.0 - effectiveSigma0dt) * previous[i]
                  + lambdaSquared * d2 - muSquared * d4 - r * previousD2;
-        if (i == forceLeft)
-            rhs += forceScale * (1.0 - forceFraction) * dt * dt;
-        if (i == forceRight)
-            rhs += forceScale * forceFraction * dt * dt;
+        rhs += forceScale * hammerWeights[i] * dt * dt;
         tridiagonalRhs[i] = rhs;
     }
 
