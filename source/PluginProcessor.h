@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "physics/StiffString.h"
+#include "physics/PassiveStringBridge.h"
 
 #include <array>
 #include <cstdint>
@@ -36,6 +37,7 @@ private:
     struct Voice
     {
         std::array<gameand::physics::StiffString, 3> strings;
+        std::array<gameand::physics::PassiveStringBridge, 3> bridges;
         int activeStringCount = 0;
         int note = -1;
         int samplesUntilRetire = 0;
