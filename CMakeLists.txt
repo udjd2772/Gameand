@@ -136,8 +136,7 @@ if(BUILD_TESTING)
   add_test(NAME gameand_moving_bridge_string_tests COMMAND gameand_moving_bridge_string_tests)
 
   add_executable(gameand_midi_soundboard_integration_tests
-    source/physics/StiffString.cpp
-    source/physics/PassiveStringBridge.cpp
+    source/physics/CoupledPianoCourse.cpp
     source/physics/ModalPiano.cpp
     source/physics/PianoScale.cpp
     tests/physics/MidiSoundboardIntegrationTests.cpp
