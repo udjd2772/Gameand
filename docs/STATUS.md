@@ -446,3 +446,10 @@ Current product status: NOT APPROVED FOR LISTENING. User listening approval rema
 - #237: Windows compile passed; seven physics suites passed. The reciprocal modal-port energy test reported relative energy range 3.58454072e-6, peak board-point velocity 0.0550538261 m/s and peak contact force 3.33299657 N; damped energy fell from 0.016 to 0.0157326542 J. Actual JUCE A4 was 245.496 ms and six-note was 1106.18 ms per simulated second. No release/artifact.
 - Zone-major soundboard drive accumulation improved six-note wall time by about 7.3%, but it remains 10.6% slower than real time. The production string solver is now the main optimization target.
 - Product verdict remains NOT APPROVED. Reciprocal board-port tests are synthetic and not integrated; the production acoustic model is not calibrated.
+
+
+## Candidate #240 — build passes, six-note timing narrowly fails — 2026-12-16
+
+- Windows standalone/VST3 compilation passed; seven physics/regression suites passed. Actual JUCE A4: 222.981 ms per nominal second; six-note chord: 1023.38 ms (real-time factor 1.02338). No candidate artifact/release.
+- Precomputed tridiagonal factors, pointer buffer rotation and prepared interpolation taps improved six-note time about 7.5% versus #237, but remain 2.3% over the hard gate. The next change specializes boundary stencils and fuses RHS generation with forward substitution.
+- Product verdict remains NOT APPROVED pending a repeatable real-time margin and user listening.
