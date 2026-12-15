@@ -2,59 +2,45 @@
 
 ## Current verdict
 
-**The v0.1.0-alpha.1 listening prototype is rejected and withdrawn.** The user heard loud electronic noise rather than a recognizable string tone. The earlier build and its finite/nonzero-output test did not validate an acoustic string sound. No replacement listening build is currently approved.
+**All current listening builds are rejected.** The user reports that the latest build has reverted to electronic noise rather than a recognizable piano tone. Windows CI run [49546025733](https://github.com/udjd2772/Gameand/actions/runs/49546025733) succeeded, but this only proves compilation and the existing tests. It does not validate acoustic quality. The associated modal-engine build [49543144055](https://github.com/udjd2772/Gameand/actions/runs/49543144055) is withdrawn as an instrument build and must not be recommended for listening use.
 
-## Completed engineering work
-- [x] JUCE Windows standalone and VST3 project structure.
-- [x] GitHub-hosted Windows 2022 / MSVC build workflow.
-- [x] Fixed-size string state and scratch storage; solver render path avoids allocation and locking.
-- [x] Stiff-string transverse finite-difference prototype with tension, bending stiffness, and frequency-dependent loss.
-- [x] Corrected normalized hammer strike coordinate conversion to metres.
-- [x] Removed arbitrary nonlinear tanh saturation from the provisional string-velocity output.
-- [x] Added a normalized finite-width Gaussian hammer-force footprint, precomputed during prepare.
-- [x] Corrected a missing closing brace in the physics test helper after Windows Actions exposed it.
+## Reset decision — 2026-12-15
 
-## Latest Windows Actions findings
-- Run [49532181008](https://github.com/udjd2772/Gameand/actions/runs/49532181008) failed during physics-test compilation. The exact MSVC error was C2601: normalizedAutocorrelation was parsed as a local function definition. The cause was a missing closing brace in require().
-- The Standalone and VST3 targets did compile in that run; the physics test target did not.
-- The test helper has since been corrected. The new finite-width hammer implementation is committed, but the newest complete Windows Actions result must be checked before claiming it builds or passes.
-- Older run [49531951209](https://github.com/udjd2772/Gameand/actions/runs/49531951209) was cancelled when newer commits superseded it.
+The existing 48-mode analytic string plus 12-mode rectangular-plate prototype is no longer the accepted engine architecture. Do not attempt to fix its sound by raising gain, applying EQ, adding artificial harmonics, or increasing the number of arbitrary resonators.
 
-## Known physical-model limitations — still substantial
-- The string ends are simplified fixed boundaries.
-- Hammer felt is still a crude nonlinear spring/dashpot, not a calibrated hysteretic felt/shank model.
-- The finite-width force kernel is a first improvement, not a validated hammer-contact model.
-- Output is still a bridge-proximal string-velocity proxy, not bridge force, soundboard velocity, or radiated acoustic pressure.
-- There is no dynamic bridge impedance, soundboard modal/radiation model, multi-string course coupling, sympathetic coupling, longitudinal-string modes, or physically complete damper/pedal mechanics.
-- Per-note parameters are provisional and are not calibrated across all 88 keys.
-- No evidence yet demonstrates convincing acoustic piano quality or acceptable real-time CPU load.
+Rebuild in physically testable layers:
 
-## Next gates
-1. Confirm the latest Windows Actions build and tests. Fix any compiler/test failures before further modeling.
-2. Expand modal-frequency and periodicity tests across multiple non-unit string lengths and registers.
-3. Verify normalized hammer-force distribution and grid-convergence behavior.
-4. Replace the output proxy with coupled bridge mobility and a reduced soundboard modal/radiation model.
-5. Improve hammer felt hysteresis and energy-consistent string/hammer coupling.
-6. Add coupled courses, dampers/pedals, longitudinal modes, and calibration only after the single-string/bridge path is quantitatively sound.
+1. **Single speaking string:** derive modal frequencies and damping from physical tension, linear density, bending stiffness, and length. Validate the actual string displacement/velocity waveform, frequency spectrum, inharmonicity, decay, and numerical energy behavior across bass, middle, and treble registers.
+2. **Hammer/felt contact:** use a measured or literature-grounded nonlinear viscoelastic contact law, including contact separation and energy dissipation. Check momentum and energy exchange, not merely contact duration.
+3. **Bridge coupling:** connect string termination to a dynamic bridge mobility/impedance. The bridge must feed motion/force back into the string; a one-way force injection into an unrelated resonator bank is insufficient.
+4. **Soundboard:** use an orthotropic, spatially distributed model or a reduced model derived from measured/validated plate dynamics. Do not assign arbitrary plate constants and call them piano parameters.
+5. **Radiation:** calculate or approximate radiated acoustic pressure from the soundboard velocity field with physically defensible frequency and spatial behavior. Output gain is calibration only, never a tone-generation mechanism.
+6. **Piano structure:** only after the single-string path is credible, add unison string courses, detuning, longitudinal coupling, dampers, sustain/una-corda pedals, and sympathetic resonance.
 
-## Acceptance and release policy
-All compilation, testing, and packaging are performed on GitHub-hosted Windows runners. A successful build proves compilation only; a successful test proves only its explicit assertions. A listening build requires quantitative model tests and user confirmation of a recognizable pitched string tone with plausible attack and decay.
+## Known defects and reasons for rejecting the current modal prototype
 
-No recorded piano audio, multisamples, SoundFonts, prerecorded wavetables, or convolution impulse responses may be used as musical tone sources.
+- The current string frequencies are imposed from the requested MIDI pitch and only indirectly related to provisional physical parameters; this is not yet a complete per-key calibrated scale model.
+- The hammer is a simplified compression-power/dashpot contact, without measured felt hysteresis, shank flexibility, or an energy audit.
+- The string drives the soundboard one-way. There is no dynamic bridge mobility feedback, so the coupled decay and impedance interaction are absent.
+- The soundboard is represented by only 12 simply-supported isotropic plate modes with provisional dimensions, material values, damping, and radiation weights. It omits rib/bridge heterogeneity, orthotropy, crown, residual stress, and measured modal shapes.
+- The returned soundboard quantity is a radiation proxy multiplied by a provisional scalar. It is not a calibrated acoustic pressure at a microphone position.
+- Existing tests mostly check finite values, nonzero response, approximate periodicity, and that different key positions produce different outputs. Those assertions can pass while the instrument sounds like electronic noise.
+- The six-voice limit and lack of proper piano string courses are not acceptable for a final 88-key instrument.
 
+## Research basis to follow
 
-## Modal-engine redesign (2026-12-15; next Windows build pending)
+- Chaigne and Askenfelt (1994), *Numerical simulations of piano strings I & II*: derive the struck-string model and compare simulations with measured piano tones.
+- Chabassier, Chaigne and Joly (2013/2014), *Modeling and simulation of a grand piano* / *Time domain simulation of a piano*: coupled nonlinear hammer/string, bridge, orthotropic Reissner–Mindlin soundboard, and acoustic field with energy-aware numerical schemes.
+- Boutillon (1988) and Stulov (1995): experimental nonlinear and hysteretic hammer-felt models.
+- Miranda Valiente et al. (2024): soundboard dynamics affect string vibration, bridge force, and decay; even reduced soundboard models must preserve coupling behavior.
+- Chaigne, Cotté and Viggiano (2013): soundboard mode localization, bridge spatial filtering, and radiation directivity are strongly geometry-dependent.
 
-The first modal-engine branch replaced the old near-bridge velocity pickup with analytic stiff-string modes and a shared soundboard modal bank. The next iteration now improves the attack mechanism:
-- Each voice has 48 analytic stiff-string modes with frequency-dependent modal damping and a finite-width strike footprint.
-- The hammer is a moving point mass. Contact is unilateral and finite in duration: felt force combines a compression^1.5 elastic law with a velocity-dependent dissipative term.
-- The equal-and-opposite felt force drives the string modes at the hammer location; the hammer responds to the same force. This is a coupled hammer/string contact approximation, not an instantaneous modal impulse.
-- Contact duration, maximum felt compression, velocity response, modal periodicity, and soundboard excitation are covered by the expanded physics test.
-- All active strings still feed a shared 12-mode soundboard bank. Its frequencies, damping, coupling, and radiation weights remain provisional and need calibration against measured grand-piano data.
-- This model still omits measured felt hysteresis/shank flex, three-string courses, dynamic bridge impedance, full spatial soundboard modes, dampers/pedals, longitudinal waves, and acoustic radiation directivity. It must not yet be described as a validated piano model.
+References and links are maintained in [RESEARCH.md](RESEARCH.md). They are design evidence, not proof that this implementation already matches a piano.
 
-## Latest verified build
+## CI and release policy
 
-- Windows Actions run [49537894067](https://github.com/udjd2772/Gameand/actions/runs/49537894067) succeeded for commit `0ef3f0c`. That run validated the test-target separation only; it predates the nonlinear hammer changes.
-- The nonlinear hammer changes are committed after that run. A fresh Windows x64 build and both physics test executables are required before producing a test artifact.
-- A successful CI build is not proof of piano sound quality. The next artifact, if tests pass, will be labelled experimental and not a release-ready listening version.
+- Windows x64 Standalone and VST3 only; build, tests, and packaging run on GitHub-hosted Windows Actions.
+- Preserve all previous build records. Mark rejected artifacts WITHDRAWN; do not erase history or silently replace releases.
+- Every new engine layer must have deterministic offline-render tests, frequency/spectrum/decay checks, stability and energy checks, and a Windows Actions build.
+- A successful compile or generic unit-test pass is never sufficient to label a build a piano listening release.
+- No recorded piano audio, multisamples, SoundFonts, prerecorded wavetables, or convolution impulse responses may be used as musical tone sources.
