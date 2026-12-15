@@ -334,3 +334,26 @@ Research review:
 Engineering decision: do not convert the existing 0.92L spring/damper into an endpoint by a superficial coordinate change. The next physical change must formulate the string's bridge-side boundary degree of freedom and bridge mobility together, derive the discrete work/energy exchange, and only then implement and test the coupled update. Until that formulation is derived, retain the current implementation only as a failed diagnostic baseline.
 
 Project verdict for the node-count instrumentation: **FAILED / diagnostic-only / Windows Actions validation pending**. No acoustic claim is made.
+
+
+## 2026-12-16 — soundboard mode basis and pitch-constrained scale pass
+
+Development branch: `physics/pitch-calibrated-scale`, based on the soundboard redesign.
+
+Changes prepared:
+- Replaced the mismatch between half-integer clamped-frequency estimates and integer sine spatial shapes with a single clamped-clamped Euler–Bernoulli beam Ritz basis.
+- Solved the clamped beam characteristic roots `cosh(β) cos(β) = 1` and used those same roots for both modal frequencies and spatial shapes.
+- Replaced the fixed one-quarter-area modal mass with numerical integration of each peak-normalized mode shape.
+- Reused the same spatial shape in bridge-zone forcing, soundboard mobility, and Rayleigh radiation.
+- Added boundary displacement, boundary slope, and modal mobility regressions.
+- Added a pitch-constrained effective tension calculation for the active FDTD string engine. The source scale tension remains preserved as provenance; the active model solves the tension required to reproduce each row's declared frequency under the stiff-string dispersion equation.
+- Added all-88-note effective-tension checks and an A4 bridge-force periodicity test against 440 Hz.
+- Corrected the prototype UI text to acknowledge the existing reduced-order soundboard/radiation path and its missing bridge feedback; corrected the microphone reference distance to 1.5 m.
+
+Engineering limits:
+- The clamped beam product remains a reduced Ritz approximation, not a measured piano soundboard eigenbasis.
+- The current processor still uses provisional one-way bridge-to-soundboard loading; soundboard mobility feedback into the string/course is not yet solved.
+- The scale tension is an effective pitch constraint, not a replacement claim for the published static tension.
+- The A4 periodicity regression and Windows MSVC build must pass before this change is accepted. Passing them will not establish perceptual piano quality.
+
+No release is approved by this entry. CI and acoustic validation remain separate gates.
