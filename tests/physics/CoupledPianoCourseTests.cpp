@@ -97,7 +97,7 @@ int main()
     }
     error1x = std::sqrt(error1x / std::max(referenceNorm, 1.0e-24));
     error2x = std::sqrt(error2x / std::max(referenceNorm, 1.0e-24));
-    std::printf("Coupled-course temporal convergence (mechanics only): relative-error-1x=%.9g relative-error-2x=%.9g\\n",
+    std::printf("Coupled-course temporal convergence (mechanics only): relative-error-1x=%.9g relative-error-2x=%.9g\n",
         error1x, error2x);
     if (!std::isfinite(error1x) || !std::isfinite(error2x)
         || error1x <= 1.0e-10 || error2x >= error1x * 0.8)
