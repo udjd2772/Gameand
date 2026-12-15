@@ -312,3 +312,25 @@ Both are failed/diagnostic attempts until the final product is accepted. No inte
 - Next required work: replace the interior pickup-force approximation with a mathematically consistent moving-endpoint/bridge-admittance boundary and derive a discrete energy balance; add runtime spatial-node count and spectral/decay diagnostics; do not relax tests to treat nonzero pressure as timbre validation.
 
 Run URL: https://github.com/udjd2772/Gameand/actions/runs/49605351842
+
+
+
+## Runtime grid audit and moving-termination redesign — 2026-12-16
+
+Source review of `StiffString::prepare()` confirmed that the solver searches candidate grid sizes from 129 down to 3 and selects the finest grid satisfying `lambdaSquared + 4*muSquared < 0.90`. Therefore, a statement that the production A4 path uses six substeps merely because a 129-node grid would need six was incorrect: the actual grid can be coarsened and use one substep. Run 49605351842 reported one substep, but did not print the selected node count. The A4 integration diagnostic was modified to print both `activeSpatialNodes()` and `internalSubsteps()`; this is an observability-only change, not a solver correction.
+
+The source audit also confirms:
+- Both string endpoints remain fixed displacement boundaries (`next[0] = next[N-1] = 0`).
+- The bridge is coupled through a normalized distributed force footprint centered at 0.92L, not through a moving endpoint.
+- The bridge state uses an explicit acceleration/velocity/displacement update; the string and bridge do not share a proven discrete energy identity.
+- The bridge mode remains a provisional oscillator with no measured input-admittance fit.
+
+Research review:
+- Ege & Chaigne, “End conditions of piano strings” (2012), identifies bridge input admittance as the relevant termination description and validates it against string/beam measurements: https://arxiv.org/abs/1101.4511
+- Chabassier, Chaigne & Joly (2014), Part 1, describes a moving bridge-side string condition coupled to the soundboard: https://www.numdam.org/articles/10.1051/m2an/2013136/
+- Chabassier, Duruflé & Joly (2016), Part 2, treats time discretization and stability through energy methods: https://www.numdam.org/item/M2AN_2016__50_1_93_0/
+- Chabassier & Joly (2010) develops energy-preserving schemes for the nonlinear vibrating piano string: https://doi.org/10.1016/j.cma.2010.04.013
+
+Engineering decision: do not convert the existing 0.92L spring/damper into an endpoint by a superficial coordinate change. The next physical change must formulate the string's bridge-side boundary degree of freedom and bridge mobility together, derive the discrete work/energy exchange, and only then implement and test the coupled update. Until that formulation is derived, retain the current implementation only as a failed diagnostic baseline.
+
+Project verdict for the node-count instrumentation: **FAILED / diagnostic-only / Windows Actions validation pending**. No acoustic claim is made.
