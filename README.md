@@ -8,6 +8,7 @@
 > |---|---:|---|---|
 > | `v0.1.0-alpha.1` | 2026-12-15 | **WITHDRAWN** — produced loud electronic noise, not a recognizable piano tone; do not use | [Release history](RELEASES.md) · [original build run](https://github.com/udjd2772/Gameand/actions/runs/49528779208) |
 > | Windows CI build `#48` | 2026-12-15 | **Build and tests passed; engineering test artifact only, not an approved listening release** | [Actions run and artifact](https://github.com/udjd2772/Gameand/actions/runs/49534549086) |
+> | Windows CI build `#49543144055` | 2026-12-15 | **Build and physics tests passed; spatial soundboard/bridge-position test build; NOT an approved listening release** | [Actions run and Windows ZIP artifact](https://github.com/udjd2772/Gameand/actions/runs/49543144055) |
 >
 > **Release policy:** every approved binary gets its own immutable versioned GitHub Release with its Windows ZIP attached. The README board and [full release history](RELEASES.md) are cumulative; never replace or silently remove older entries. Withdrawn builds remain visible with a warning.
 
@@ -15,7 +16,7 @@ A Windows-first, sample-free acoustic piano research synthesizer. Audible tones 
 
 ## Current status — prototype rejected
 
-**No approved listening build is currently available.** The only previously tagged prototype, `v0.1.0-alpha.1`, is withdrawn because it produced loud electronic noise rather than a recognizable string tone. The latest successful CI artifact validates compilation and its explicit numerical tests only; it is not a user-ready piano release.
+**No approved listening build is currently available.** The only previously tagged prototype, `v0.1.0-alpha.1`, is withdrawn because it produced loud electronic noise rather than a recognizable string tone. The latest successful CI artifact (`#49543144055`, source `e19ab01da319980a61fa5c6729367954d62a84f6`) validates Windows compilation and the current explicit numerical tests only. It adds a spatial plate-mode approximation and key-position-dependent bridge excitation, but it is **not a user-ready piano or approved listening release**. Download it from the linked Actions run's Artifacts section; the artifact expires 2026-12-29.
 
 - [All versioned binary releases](https://github.com/udjd2772/Gameand/releases)
 - [Latest Windows GitHub Actions runs](https://github.com/udjd2772/Gameand/actions)
