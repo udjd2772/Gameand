@@ -293,6 +293,11 @@ double Soundboard::render() noexcept
     return std::isfinite(radiatedVolumeVelocity) ? radiatedVolumeVelocity : 0.0;
 }
 
+double Soundboard::modalFrequency(std::size_t index) const noexcept
+{
+    return index < modeCount ? modes[index].frequency : 0.0;
+}
+
 double Soundboard::render(double bridgeForceNewtons) noexcept
 {
     addBridgeForce(bridgeForceNewtons, 0.5);
