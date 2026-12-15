@@ -73,8 +73,13 @@ int main()
             "adaptive spatial node count must stay within fixed storage");
     require(highString.internalSubsteps() >= 1, "internal substep count must be valid");
     highString.strike(4.0);
+    bool observedHighContact = false;
     for (int i = 0; i < 48000; ++i)
+    {
         require(std::isfinite(highString.renderOneSample()), "high-register output must remain finite");
+        observedHighContact = observedHighContact || highString.lastHammerForceNewtons() > 0.0;
+    }
+    require(observedHighContact, "coarse high-register grid must still receive hammer contact force");
 
     string.strike(1.5);
     for (int i = 0; i < 1000; ++i)
