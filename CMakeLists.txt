@@ -52,3 +52,17 @@ target_link_libraries(Gameand PRIVATE
 if(MSVC)
   target_compile_options(Gameand PRIVATE /W4 /permissive-)
 endif()
+
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(gameand_physics_tests
+    source/physics/StiffString.cpp
+    tests/physics/StiffStringTests.cpp
+  )
+  target_include_directories(gameand_physics_tests PRIVATE source/physics)
+  target_compile_features(gameand_physics_tests PRIVATE cxx_std_20)
+  if(MSVC)
+    target_compile_options(gameand_physics_tests PRIVATE /W4 /permissive-)
+  endif()
+  add_test(NAME gameand_physics_tests COMMAND gameand_physics_tests)
+endif()
