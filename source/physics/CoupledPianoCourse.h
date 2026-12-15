@@ -34,6 +34,7 @@ public:
         // deterministic temporal-convergence tests; keep at 1 for normal use.
         int integrationOversampling = 1;
         std::size_t stringCount = 3;
+        std::size_t modeLimit = maximumModesPerString;
         std::array<StringParameters, maximumStrings> strings {};
         double hammerMassKg = 0.008;
         double hammerGapMetres = 0.002;
