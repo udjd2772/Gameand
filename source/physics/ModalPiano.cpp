@@ -184,7 +184,7 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     constexpr double arealMass = 7.0;          // kg/m^2, board plus ribs
     constexpr double rigidityX = 3825.0;       // N m
     constexpr double rigidityY = 1700.0;       // N m
-    constexpr double rigidityCross = std::sqrt(rigidityX * rigidityY);
+    const auto rigidityCross = std::sqrt(rigidityX * rigidityY);
     constexpr double lossFactor = 0.02;
     constexpr double maximumFrequency = 20000.0;
     constexpr double microphoneX = 0.85;
@@ -262,8 +262,6 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     // physics approximation, not a universal microphone/piano preset.
     const auto gridX = static_cast<std::size_t>(std::ceil(length / radiationGridStep));
     const auto gridY = static_cast<std::size_t>(std::ceil(width / radiationGridStep));
-    std::array<double, 101> unused {};
-    (void) unused;
     std::array<std::array<double, 114>, 101> sineX {};
     std::array<std::array<double, 87>, 101> sineY {};
     if (gridX > sineX[0].size() || gridY > sineY[0].size())
@@ -282,8 +280,6 @@ bool Soundboard::prepare(double newSampleRate) noexcept
             sineY[n][iy] = std::sin(piLocal * static_cast<double>(n) * y / width);
         }
 
-    std::array<double, 114> frontDistance {};
-    std::array<double, 114> rearDistance {};
     std::array<double, 114> xDistanceSquared {};
     std::array<double, 87> yDistanceSquared {};
     for (std::size_t ix = 0; ix < gridX; ++ix)
