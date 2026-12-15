@@ -1,0 +1,54 @@
+# Soundboard measurement audit — 2026-12-16
+
+## Primary experimental reference
+
+Hideo Suzuki, “Vibration and sound radiation of a piano soundboard,” *Journal of the Acoustical Society of America*, 80(6), December 1986, pp. 1573–1582.
+
+PDF: https://suzukihideo.cool.coocan.jp/suzuki_image/1986.12_Vibration%20and%20sound%20radiation%20of%20a%20piano%20soundboard.pdf
+
+The experiment examined a Steinway Model L (6-ft) grand soundboard with rim and brace, but without strings and cast-iron plate. It measured acceleration and pressure transfer functions at multiple surface points, extracted modal frequencies/damping, and evaluated surface intensity, radiated power, radiation efficiency, and normalized radiation resistance.
+
+Reported low-order board resonances:
+- 49.7 Hz: first (0,0) mode;
+- 76.5 Hz: first length-direction breakup mode;
+- 85.3 Hz: mode strongly associated with a rim resonance (it disappeared when the rim was damped);
+- 116.1 Hz: first width-direction breakup mode;
+- 135.6 Hz: another length-direction pattern;
+- 161.1 Hz: (1,1) mode.
+
+The paper reports loss factors around 0.064 for the first mode and approximately 0.02–0.03 for higher modes. It reports that radiation is very inefficient below roughly 80–90 Hz, fairly efficient from about 100 Hz to 1 kHz, and very efficient above about 1.4 kHz. In the 100–600 Hz range, the measured radiation efficiency varies substantially with driving point and measurement area (roughly 0.1–0.4 for the full top-surface measurement and 0.05–0.2 for the partial-area measurement). The normalized radiation resistance rises through roughly 1–1.4 kHz and approaches 1 above about 1.4 kHz in the reported setup.
+
+This is not a universal piano transfer function. The test board, rim, brace, measurement area, excitation point, and incomplete assembly all matter. The measured data should constrain model structure and plausible ranges, not be transplanted as a universal soundboard preset.
+
+## Audit of the current Gameand 12-mode plate
+
+The current Soundboard implementation uses a simply-supported isotropic rectangular plate with provisional dimensions 1.65 m × 1.05 m, thickness 10 mm, Young's modulus 12 GPa, density 450 kg/m³, and a single rib-stiffness multiplier. Its twelve retained mode frequencies, calculated from those code parameters, are approximately:
+
+| Mode shape index | Current model (Hz) | Suzuki measurement (Hz) | Relative difference |
+|---|---:|---:|---:|
+| 1 | 46.2 | 49.7 | -7.0% |
+| 2 | 86.2 | 76.5 | +12.7% |
+| 3 | 144.9 | 85.3 | +69.9% |
+| 4 | 152.8 | 116.1 | +31.6% |
+| 5 | 184.9 | 135.6 | +36.4% |
+| 6 | 309.5 | 161.1 | +92.1% |
+
+This comparison is a model-structure warning, not a direct validation test: the current rectangle's boundary conditions and mode ordering are not the measured Steinway board's geometry and mode shapes. It nevertheless demonstrates that the current generic plate constants do not reproduce even the reported low-order modal sequence. A scalar gain or a global frequency multiplier cannot repair the differing modal spacings and the missing rim-related mode.
+
+The current implementation also retains only twelve modes, with its highest mode near 540 Hz. It therefore has no explicit soundboard degrees of freedom across most of the piano's upper partial range. Its far-field output uses only the spatial integral of each simply-supported mode as a monopole term. That approximation omits measured frequency-dependent radiation efficiency, the complex surface-intensity patterns, dipole cancellation between the two board faces, modal directivity, lid/rim scattering, and the bridge-position dependence documented in the experiment.
+
+## Consequences for the redesign
+
+1. Do not increase output gain to compensate for missing radiating modes.
+2. Replace the twelve-mode isotropic plate with a reduced-order model whose frequencies, damping, mode shapes, and bridge-point residues are fitted to a named measured board dataset.
+3. Preserve spatial bridge drive points; a single averaged force cannot reproduce the measured dependence on where the string drives the board.
+4. Include a radiation transfer for each retained mode that is consistent with its spatial shape and the measurement direction. Do not assign a universal radiation-efficiency scalar.
+5. Use the published low-order measurements as a regression target only after the corresponding geometry and boundary conditions are represented.
+6. Obtain or digitize higher-frequency mobility/radiation data before claiming full-band acoustic calibration. Any digitized values must retain source figure, measurement type, frequency range, and uncertainty.
+7. Keep the current board output marked provisional and keep all listening builds rejected until an independent reference comparison and user listening approval.
+
+## Related primary references
+
+- Chaigne, Cotté and Viggiano (2013), “Dynamical properties of piano soundboards,” JASA 133, 2456–2466, DOI 10.1121/1.4794387. Rib spacing and bridge spatial filtering localize board motion and alter radiated directivity.
+- Plath, Pfeifle, Koehn and Bader (2017), “Radiation Characteristics of Grand Piano Soundboards in Different Stages of Production,” ISMA 2017. Reports near-field microphone-array measurements across the soundboard and excitation at multiple bridge termination positions.
+- Chabassier, Chaigne and Joly (2014), “Time domain simulation of a piano. Part 1: model description,” ESAIM M2AN 48, 1241–1278, DOI 10.1051/m2an/2013136. Uses a heterogeneous, orthotropic Reissner–Mindlin board coupled to strings and the acoustic field.
