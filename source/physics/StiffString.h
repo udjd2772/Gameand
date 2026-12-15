@@ -41,7 +41,9 @@ public:
     void reset() noexcept;
     void strike(double velocityMetresPerSecond) noexcept;
     void release() noexcept;
-    double renderOneSample() noexcept;
+    double renderOneSample(double bridgeReactionForceNewtons = 0.0) noexcept;
+    double bridgePickupDisplacementMetres() const noexcept;
+    double bridgePickupVelocityMetresPerSecond() const noexcept;
 
     bool isPrepared() const noexcept { return prepared; }
     double stabilityMargin() const noexcept { return 1.0 - lambdaSquared - 4.0 * muSquared; }
@@ -51,13 +53,14 @@ public:
 
 private:
     double interpolate(const std::array<double, nodeCount>& values, double position) const noexcept;
-    void advanceString(double pointForceNewtons) noexcept;
+    void advanceString(double hammerForceNewtons, double bridgeReactionForceNewtons) noexcept;
 
     Parameters p {};
     std::array<double, nodeCount> previous {};
     std::array<double, nodeCount> current {};
     std::array<double, nodeCount> next {};
     std::array<double, nodeCount> hammerWeights {};
+    std::array<double, nodeCount> bridgeWeights {};
     std::array<double, nodeCount> tridiagonalUpper {};
     std::array<double, nodeCount> tridiagonalRhs {};
     double sampleRate = 44100.0;
