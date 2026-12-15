@@ -188,5 +188,96 @@ int main()
         std::fprintf(stderr, "FAILED: positive damping did not remove net energy\n");
         return 6;
     }
+
+    // Six measured soundboard resonance frequencies/damping ratios inform
+    // this test. Modal masses and point residues are synthetic fixtures, not
+    // fitted values for a particular piano.
+    auto coupled = p;
+    coupled.bridgeLossPerSecond = 0.0;
+    for (auto& string : coupled.strings)
+    {
+        string.sigma0PerSecond = 0.0;
+        string.sigma1MetresSquaredPerSecond = 0.0;
+    }
+    coupled.bridgeContactStiffnessNPerM = 4.8e6;
+    coupled.bridgeContactDampingNsPerM = 0.0;
+    coupled.boardModeCount = 6;
+    constexpr double boardFrequencies[6] = {75.0, 118.8, 145.3, 182.8, 242.2, 260.9};
+    constexpr double boardShapes[6] = {0.72, -0.48, 0.61, -0.35, 0.28, 0.19};
+    for (std::size_t i = 0; i < coupled.boardModeCount; ++i)
+    {
+        coupled.boardModes[i].frequencyHz = boardFrequencies[i];
+        coupled.boardModes[i].dampingRatio = 0.0;
+        coupled.boardModes[i].modalMassKg = 0.04;
+        coupled.boardModes[i].bridgeShape = boardShapes[i];
+    }
+    CoupledPianoCourse coupledBoard;
+    if (!coupledBoard.prepare(coupled))
+    {
+        std::fprintf(stderr, "FAILED: coupled bridge/board prepare\n");
+        return 14;
+    }
+    coupledBoard.strike(2.0);
+    const auto coupledInitial = coupledBoard.storedEnergyJoules();
+    double coupledMin = coupledInitial, coupledMax = coupledInitial;
+    double peakBoardVelocity = 0.0, peakContactForce = 0.0;
+    for (int i = 0; i < 24000; ++i)
+    {
+        coupledBoard.renderOneSample();
+        const auto energy = coupledBoard.storedEnergyJoules();
+        if (!std::isfinite(energy) || energy < 0.0)
+        {
+            std::fprintf(stderr, "FAILED: coupled board energy invalid at sample %d\n", i);
+            return 15;
+        }
+        coupledMin = std::min(coupledMin, energy);
+        coupledMax = std::max(coupledMax, energy);
+        peakBoardVelocity = std::max(peakBoardVelocity,
+            std::abs(coupledBoard.boardPointVelocityMetresPerSecond()));
+        peakContactForce = std::max(peakContactForce,
+            std::abs(coupledBoard.bridgeContactForceNewtons()));
+    }
+    const auto coupledRange = (coupledMax - coupledMin) / std::max(coupledInitial, 1.0e-12);
+    std::printf("Two-way bridge/soundboard modal-port diagnostic (FAILED pending measured modal residues and full piano validation): modes=%zu substeps=%d contact-stiffness=%.6g N/m energy-range=%.9g peak-board-velocity=%.9g m/s peak-contact-force=%.9g N\n",
+        coupled.boardModeCount, coupledBoard.internalSubsteps(),
+        coupled.bridgeContactStiffnessNPerM, coupledRange, peakBoardVelocity, peakContactForce);
+    if (!std::isfinite(coupledRange) || coupledRange > 0.02
+        || peakBoardVelocity <= 0.0 || peakContactForce <= 0.0)
+    {
+        std::fprintf(stderr, "FAILED: two-way bridge/board energy or transfer regression\n");
+        return 16;
+    }
+
+    coupled.bridgeContactDampingNsPerM = 0.25;
+    constexpr double measuredBoardDamping[6] = {0.04, 0.034, 0.019, 0.024, 0.025, 0.018};
+    for (std::size_t i = 0; i < coupled.boardModeCount; ++i)
+        coupled.boardModes[i].dampingRatio = measuredBoardDamping[i];
+    CoupledPianoCourse coupledDamped;
+    if (!coupledDamped.prepare(coupled))
+    {
+        std::fprintf(stderr, "FAILED: damped coupled board prepare\n");
+        return 17;
+    }
+    coupledDamped.strike(2.0);
+    const auto coupledDampedInitial = coupledDamped.storedEnergyJoules();
+    for (int i = 0; i < 24000; ++i)
+    {
+        coupledDamped.renderOneSample();
+        const auto energy = coupledDamped.storedEnergyJoules();
+        if (!std::isfinite(energy) || energy < 0.0
+            || energy > coupledDampedInitial * 1.02)
+        {
+            std::fprintf(stderr, "FAILED: damped coupled bridge/board energy grew at sample %d\n", i);
+            return 18;
+        }
+    }
+    const auto coupledDampedFinal = coupledDamped.storedEnergyJoules();
+    std::printf("Damped two-way bridge/soundboard diagnostic (FAILED pending physical calibration): initial-energy=%.9g final-energy=%.9g\n",
+        coupledDampedInitial, coupledDampedFinal);
+    if (coupledDampedFinal >= coupledDampedInitial)
+    {
+        std::fprintf(stderr, "FAILED: coupled bridge/board damping did not remove energy\n");
+        return 19;
+    }
     return 0;
 }

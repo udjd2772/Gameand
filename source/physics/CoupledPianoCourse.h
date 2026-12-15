@@ -14,6 +14,7 @@ class CoupledPianoCourse
 public:
     static constexpr std::size_t maximumStrings = 3;
     static constexpr std::size_t maximumModesPerString = 32;
+    static constexpr std::size_t maximumBoardModes = 8;
 
     struct StringParameters
     {
@@ -25,6 +26,14 @@ public:
         double sigma1MetresSquaredPerSecond = 0.0;
         double strikePosition = 0.13;
         double detuningRatio = 1.0;
+    };
+
+    struct BoardModeParameters
+    {
+        double frequencyHz = 75.0;
+        double dampingRatio = 0.0;
+        double modalMassKg = 0.05;
+        double bridgeShape = 1.0;
     };
 
     struct Parameters
@@ -42,6 +51,13 @@ public:
         double bridgeMassKg = 0.12;
         double bridgeAngularFrequency = 2.0 * 3.14159265358979323846 * 180.0;
         double bridgeLossPerSecond = 0.5;
+        // Optional reciprocal bridge-to-soundboard modal coupling.
+        // Frequencies/damping can be literature-informed; modal masses and
+        // point residues must be fitted to a specific board before use.
+        std::size_t boardModeCount = 0;
+        std::array<BoardModeParameters, maximumBoardModes> boardModes {};
+        double bridgeContactStiffnessNPerM = 0.0;
+        double bridgeContactDampingNsPerM = 0.0;
     };
 
     bool prepare(const Parameters& parameters) noexcept;
@@ -53,6 +69,9 @@ public:
     double hammerContactForceNewtons() const noexcept { return lastTotalHammerForce; }
     double bridgeDisplacementMetres() const noexcept { return bridgePosition; }
     double bridgeVelocityMetresPerSecond() const noexcept { return bridgeVelocity; }
+    double boardPointDisplacementMetres() const noexcept;
+    double boardPointVelocityMetresPerSecond() const noexcept;
+    double bridgeContactForceNewtons() const noexcept { return lastBridgeContactForce; }
     std::size_t activeModes(std::size_t stringIndex) const noexcept;
     double modalFrequencyHz(std::size_t stringIndex, std::size_t modeIndex) const noexcept;
     int internalSubsteps() const noexcept { return substeps; }
@@ -64,18 +83,25 @@ private:
 
     void evaluate(const ModeArray& q, const ModeArray& qv,
                   double hammerX, double hammerV, double bridgeX, double bridgeV,
+                  const std::array<double, maximumBoardModes>& boardX,
+                  const std::array<double, maximumBoardModes>& boardV,
                   ModeArray& qAcceleration, double& hammerAcceleration,
-                  double& bridgeAcceleration, double& totalContactForce) const noexcept;
+                  double& bridgeAcceleration,
+                  std::array<double, maximumBoardModes>& boardAcceleration,
+                  double& totalContactForce, double& bridgeContactForce) const noexcept;
     double stringAtStrike(const ModeArray& q, std::size_t stringIndex) const noexcept;
 
     Parameters p {};
     ModeArray position {}, velocity {}, stiffness {}, damping {}, modalMass {}, coupling {}, strikeShape {}, frequencies {};
     std::array<std::size_t, maximumStrings> modeCounts {};
+    std::array<double, maximumBoardModes> boardPosition {}, boardVelocity {};
+    std::array<double, maximumBoardModes> boardOmega {}, boardDamping {}, boardMass {}, boardShape {};
     double hammerPosition = 0.0, hammerVelocity = 0.0;
     double bridgePosition = 0.0, bridgeVelocity = 0.0;
     double bridgeEffectiveMass = 0.0, bridgeStiffness = 0.0, bridgeDamping = 0.0;
     double schurComplement = 0.0;
     double lastTotalHammerForce = 0.0;
+    double lastBridgeContactForce = 0.0;
     double stepSeconds = 1.0 / 48000.0;
     int substeps = 1;
     bool hammerActive = false, prepared = false;
