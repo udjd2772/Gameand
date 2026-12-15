@@ -1,8 +1,10 @@
 #include "PianoScale.h"
+#include "StiffString.h"
 
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <algorithm>
 
 using gameand::physics::PianoScale;
 
@@ -44,6 +46,31 @@ int main()
                 "steel core diameter must be positive");
         require(entry->stringsPerNote >= 1 && entry->stringsPerNote <= 3,
                 "piano course must contain one to three strings");
+
+        constexpr double pi = 3.14159265358979323846;
+        constexpr double steelYoungsModulusPa = 2.0e11;
+        const auto coreDiameter = entry->steelCoreDiameterMm * 0.001;
+        const auto coreSecondMoment = pi * std::pow(coreDiameter, 4.0) / 64.0;
+        gameand::physics::StiffString string;
+        gameand::physics::StiffString::Parameters parameters;
+        parameters.lengthMetres = entry->speakingLengthMm * 0.001;
+        parameters.tensionNewtons = entry->tensionNewtons;
+        parameters.linearDensityKgPerMetre = entry->linearDensityGramsPerMetre * 0.001;
+        parameters.bendingStiffnessNm2 = steelYoungsModulusPa * coreSecondMoment;
+        parameters.strikePosition = entry->hammerDistanceMm / entry->speakingLengthMm;
+        require(string.prepare(48000.0, parameters),
+                "every published note scale must satisfy the FDTD stability bound");
+        require(string.stabilityMargin() > 0.0,
+                "every note must have a positive solver stability margin");
+        string.strike(2.0);
+        bool contactObserved = false;
+        for (int sample = 0; sample < 128; ++sample)
+        {
+            const auto output = string.renderOneSample();
+            require(std::isfinite(output), "every note must render finite string output");
+            contactObserved = contactObserved || string.lastHammerForceNewtons() > 0.0;
+        }
+        require(contactObserved, "every note must receive a non-zero hammer impulse");
     }
 
     require(PianoScale::find(21)->stringsPerNote == 1,
