@@ -52,3 +52,19 @@ The current implementation also retains only twelve modes, with its highest mode
 - Chaigne, Cotté and Viggiano (2013), “Dynamical properties of piano soundboards,” JASA 133, 2456–2466, DOI 10.1121/1.4794387. Rib spacing and bridge spatial filtering localize board motion and alter radiated directivity.
 - Plath, Pfeifle, Koehn and Bader (2017), “Radiation Characteristics of Grand Piano Soundboards in Different Stages of Production,” ISMA 2017. Reports near-field microphone-array measurements across the soundboard and excitation at multiple bridge termination positions.
 - Chabassier, Chaigne and Joly (2014), “Time domain simulation of a piano. Part 1: model description,” ESAIM M2AN 48, 1241–1278, DOI 10.1051/m2an/2013136. Uses a heterogeneous, orthotropic Reissner–Mindlin board coupled to strings and the acoustic field.
+
+
+## 2026-12-16 correction: one consistent clamped Ritz basis
+
+The 1,083-mode redesign initially used half-integer wavenumbers to estimate clamped-edge frequencies, but integer-index sine functions for bridge drive, mobility, and radiation. Those were not the same spatial eigenfunctions, so the computed modal frequencies, residues, and radiation weights were internally inconsistent.
+
+The development branch `physics/clamped-mode-shape-consistency` replaces that mixture with a separable clamped-clamped Euler–Bernoulli beam basis used as a Ritz basis for the orthotropic plate. The same peak-normalized shape function is now used for:
+- bridge-zone force interpolation;
+- modal mass integration;
+- the Rayleigh radiation surface integral;
+- driving-point mobility;
+- explicit boundary-shape regression tests.
+
+The modal mass is computed from the surface integral of the squared spatial shape instead of assuming a constant one-quarter-area mass for every mode. The frequency estimate retains the half-integer wavenumber approximation, now paired with its corresponding clamped-beam spatial basis.
+
+This is a consistency correction, **not acoustic calibration**. The separable beam-product basis is still a reduced Ritz approximation to an orthotropic plate, not a measured Steinway/Estonia board mode set. It does not yet represent the real rim, ribs, bridge impedance, or board feedback into the strings. The next validation must compare modal frequencies, driving-point mobility, mode shapes, and radiated pressure against the Suzuki and Plath measurement data before the model can be accepted.
