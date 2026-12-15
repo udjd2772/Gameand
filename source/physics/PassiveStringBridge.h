@@ -21,6 +21,9 @@ public:
     void reset() noexcept;
     double reactionForce(double stringDisplacementMetres,
                          double stringVelocityMetresPerSecond) noexcept;
+    double reactionForce(double stringDisplacementMetres,
+                         double stringVelocityMetresPerSecond,
+                         double timeStepSeconds) noexcept;
     double bridgeVelocityMetresPerSecond() const noexcept { return bridgeVelocity; }
     // Force exerted by the string on this bridge mode (N); suitable as the
     // bridge-side load for a downstream soundboard model.
