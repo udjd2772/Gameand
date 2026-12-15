@@ -33,7 +33,7 @@ void GameandAudioProcessorEditor::paint(juce::Graphics& g)
     g.drawText("ENGINE TEST ONLY: bridge parameters are provisional; soundboard and radiation are missing.",
                52, 300, 760, 48, juce::Justification::left);
     g.setColour(juce::Colour(0xffaeb8c6));
-    g.drawText("Mechanical bridge-mode velocity is output; it is NOT calibrated acoustic pressure.", 52, 370, 760, 24,
+    g.drawText("Output: reduced far-field sound pressure at 1 m; piano calibration is still pending.", 52, 370, 790, 24,
                juce::Justification::left);
 }
 
