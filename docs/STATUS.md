@@ -72,3 +72,15 @@ The active `StiffString` audio path no longer uses a compression-only damping te
 with unilateral contact clamping, so the felt resists both loading and unloading instead of adding damping only while the hammer moves inward. The processor supplies a provisional `alpha = 0.25 ms`. This follows Stulov's experimentally motivated model-II approximation (A. Stulov, *Two Nonlinear Hysteretic Models of Piano Hammer*, ISNA 2016, pp. 1–3; https://www.ioc.ee/~stulov/ISNA16.pdf). The cited work reports that model parameters are fitted against measured hammer force/compression histories; our current alpha and stiffness are not yet fitted to a specific piano hammer.
 
 This is a meaningful correction to the active contact force law, but it is **not** the full hereditary convolution model and does not yet establish a calibrated piano tone. The single-string scale, bridge feedback, soundboard and radiation remain separate acceptance gates. The existing unit tests were updated to validate the renamed relaxation-time parameter, but no Windows Actions run has yet been returned for commit `80f5adf11900fee18fb28aa80da491b80cc5e3cb`; do not claim CI success until a run is visible.
+
+
+## Independent scale-to-pitch audit — 2026-12-15
+
+An independent calculation across all 88 Estonia-Minion scale rows used only speaking length, per-string tension, published linear density, and the steel-core bending-stiffness approximation (`E = 200 GPa`). Fundamental frequency was derived from the stiff-string dispersion relation; MIDI pitch was not used to back-solve physical parameters.
+
+- All 88 notes produce a finite positive predicted fundamental.
+- RMS relative error against the published frequency column: **0.554%**.
+- Worst absolute error: **1.318%** (MIDI 103).
+- A4 predicts 442.94 Hz against 440 Hz; C8 predicts 4229.90 Hz against 4186 Hz.
+
+The residual includes table rounding and the limitation that wound-string composite bending stiffness is represented by steel-core EI only. The all-note regression now enforces a 1.6% per-note tolerance. This is a scale-consistency test, not proof of a finished acoustic piano tone.
