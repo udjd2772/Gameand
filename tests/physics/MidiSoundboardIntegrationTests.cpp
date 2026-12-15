@@ -69,16 +69,13 @@ int main()
     std::size_t hammerForceClampSamples = 0;
     for (int i = 0; i < static_cast<int>(sampleRate); ++i)
     {
-        const auto reaction = bridge.reactionForce(
-            string.bridgePickupDisplacementMetres(),
-            string.bridgePickupVelocityMetresPerSecond());
-        (void) string.renderOneSample(reaction);
+        (void) string.renderOneSample(bridge);
         const auto hammerForce = string.lastHammerForceNewtons();
         peakHammerForce = std::max(peakHammerForce, hammerForce);
         if (hammerForce >= 4999.0)
             ++hammerForceClampSamples;
         peakBridgeForce = std::max(peakBridgeForce,
-                                   std::abs(bridge.forceOnBridgeNewtons()));
+                                   std::abs(string.lastBridgeForceAverageNewtons()));
         peakBridgeEnergy = std::max(peakBridgeEnergy, bridge.storedBridgeEnergyJoules());
         board.addBridgeForce(bridge.forceOnBridgeNewtons(), 0.5);
         const auto output = board.render();
@@ -94,7 +91,8 @@ int main()
     // 20 micropascals is the conventional reference sound-pressure threshold.
     require(peak > 20.0e-6, "one-string strike must exceed the 20 uPa pressure floor");
     std::cout << "MIDI string->bridge->soundboard: bridge-force-peak="
-              << peakBridgeForce << " N, bridge-energy-peak=" << peakBridgeEnergy
+              << peakBridgeForce << " N, string-internal-substeps=" << string.internalSubsteps()
+              << ", bridge-energy-peak=" << peakBridgeEnergy
               << " J, hammer-force-peak=" << peakHammerForce
               << " N, hammer-force-clamp-samples=" << hammerForceClampSamples
               << ", pressure-peak=" << peak
