@@ -10,6 +10,50 @@ namespace
 {
 constexpr double pi = 3.1415926535897932384626433832795;
 constexpr double twoPi = 2.0 * pi;
+
+// Clamped-clamped Euler-Bernoulli beam basis used as a separable Ritz basis
+// for the orthotropic plate. The frequency and every spatial transfer use
+// this same basis; unlike the previous half-integer-frequency/integer-sine
+// mixture, the shape satisfies zero displacement and slope at both edges.
+double clampedBeamShapeRaw(unsigned int mode, double x) noexcept
+{
+    const auto beta = (static_cast<double>(mode) + 0.5) * pi;
+    const auto expBeta = std::exp(beta);
+    const auto expMinusBeta = std::exp(-beta);
+    const auto denominator = 0.5 * (expBeta - expMinusBeta) - std::sin(beta);
+    const auto delta = (-expMinusBeta + std::cos(beta) - std::sin(beta)) / denominator;
+    const auto bx = beta * x;
+    return 0.5 * (delta * std::exp(bx) + (2.0 - delta) * std::exp(-bx))
+         - std::cos(bx) + (1.0 - delta) * std::sin(bx);
+}
+
+double clampedBeamShapeScale(unsigned int mode) noexcept
+{
+    double peak = 0.0;
+    constexpr int intervals = 1024;
+    for (int i = 0; i <= intervals; ++i)
+        peak = std::max(peak, std::abs(clampedBeamShapeRaw(
+            mode, static_cast<double>(i) / static_cast<double>(intervals))));
+    return peak > 0.0 ? 1.0 / peak : 1.0;
+}
+
+double clampedBeamShapeNorm(unsigned int mode, double scale, double length) noexcept
+{
+    constexpr int intervals = 1024;
+    double sum = 0.0;
+    for (int i = 0; i <= intervals; ++i)
+    {
+        const auto x = static_cast<double>(i) / static_cast<double>(intervals);
+        const auto value = clampedBeamShapeRaw(mode, x) * scale;
+        sum += (i == 0 || i == intervals ? 0.5 : 1.0) * value * value;
+    }
+    return length * sum / static_cast<double>(intervals);
+}
+
+double clampedBeamShape(unsigned int mode, double x, double scale) noexcept
+{
+    return clampedBeamShapeRaw(mode, std::clamp(x, 0.0, 1.0)) * scale;
+}
 }
 
 bool ModalString::prepare(const Parameters& parameters) noexcept
@@ -198,6 +242,17 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     constexpr double piLocal = 3.1415926535897932384626433832795;
     constexpr double twoPiLocal = 2.0 * piLocal;
     constexpr double radiationGridStep = 0.015;
+    std::array<double, 101> shapeScaleX {};
+    std::array<double, 101> shapeScaleY {};
+    std::array<double, 101> shapeNormX {};
+    std::array<double, 101> shapeNormY {};
+    for (unsigned int i = 1; i <= 100; ++i)
+    {
+        shapeScaleX[i] = clampedBeamShapeScale(i);
+        shapeScaleY[i] = clampedBeamShapeScale(i);
+        shapeNormX[i] = clampedBeamShapeNorm(i, shapeScaleX[i], length);
+        shapeNormY[i] = clampedBeamShapeNorm(i, shapeScaleY[i], width);
+    }
 
     modes.fill(Mode {});
     for (auto& zone : bridgeZoneShapes)
@@ -228,7 +283,11 @@ bool Soundboard::prepare(double newSampleRate) noexcept
             mode.angularFrequency = omega;
             mode.bridgeModeX = m;
             mode.bridgeModeY = n;
-            mode.modalMass = arealMass * length * width * 0.25;
+            mode.shapeScaleX = shapeScaleX[m];
+            mode.shapeScaleY = shapeScaleY[n];
+            // Modal mass is the integral of the squared, peak-normalized
+            // separable mode shape over the physical board surface.
+            mode.modalMass = arealMass * shapeNormX[m] * shapeNormY[n];
             const auto sigma = 0.5 * lossFactor * omega;
             const auto dampedOmega = std::sqrt(std::max(0.0, omega * omega - sigma * sigma));
             const auto radius = std::exp(-sigma / newSampleRate);
@@ -258,8 +317,8 @@ bool Soundboard::prepare(double newSampleRate) noexcept
             const auto bridgeX = (0.10 + 0.80 * keyPosition) * length;
             const auto bridgeY = 0.12 * width;
             bridgeZoneShapes[i][zone] =
-                std::sin(piLocal * static_cast<double>(mode.bridgeModeX) * bridgeX / length)
-              * std::sin(piLocal * static_cast<double>(mode.bridgeModeY) * bridgeY / width);
+                clampedBeamShape(mode.bridgeModeX, bridgeX / length, mode.shapeScaleX)
+              * clampedBeamShape(mode.bridgeModeY, bridgeY / width, mode.shapeScaleY);
         }
     }
 
@@ -271,22 +330,22 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     const auto gridY = static_cast<std::size_t>(std::ceil(width / radiationGridStep));
     const auto gridStepX = length / static_cast<double>(gridX);
     const auto gridStepY = width / static_cast<double>(gridY);
-    std::array<std::array<double, 114>, 101> sineX {};
-    std::array<std::array<double, 87>, 101> sineY {};
-    if (gridX > sineX[0].size() || gridY > sineY[0].size())
+    std::array<std::array<double, 114>, 101> shapeX {};
+    std::array<std::array<double, 87>, 101> shapeY {};
+    if (gridX > shapeX[0].size() || gridY > shapeY[0].size())
         return false;
 
     for (unsigned int m = 1; m <= 100; ++m)
         for (std::size_t ix = 0; ix < gridX; ++ix)
         {
             const auto x = (static_cast<double>(ix) + 0.5) * gridStepX;
-            sineX[m][ix] = std::sin(piLocal * static_cast<double>(m) * x / length);
+            shapeX[m][ix] = clampedBeamShape(m, x / length, shapeScaleX[m]);
         }
     for (unsigned int n = 1; n <= 100; ++n)
         for (std::size_t iy = 0; iy < gridY; ++iy)
         {
             const auto y = (static_cast<double>(iy) + 0.5) * gridStepY;
-            sineY[n][iy] = std::sin(piLocal * static_cast<double>(n) * y / width);
+            shapeY[n][iy] = clampedBeamShape(n, y / width, shapeScaleY[n]);
         }
 
     std::array<double, 114> xDistanceSquared {};
@@ -312,10 +371,10 @@ bool Soundboard::prepare(double newSampleRate) noexcept
         for (std::size_t iy = 0; iy < gridY; ++iy)
         {
             const auto y2 = yDistanceSquared[iy];
-            const auto sy = sineY[mode.bridgeModeY][iy];
+            const auto sy = shapeY[mode.bridgeModeY][iy];
             for (std::size_t ix = 0; ix < gridX; ++ix)
             {
-                const auto phi = sineX[mode.bridgeModeX][ix] * sy;
+                const auto phi = shapeX[mode.bridgeModeX][ix] * sy;
                 if (std::abs(phi) < 1.0e-12)
                     continue;
                 const auto x2 = xDistanceSquared[ix];
@@ -399,6 +458,16 @@ double Soundboard::modalFrequency(std::size_t index) const noexcept
     return index < activeModes ? modes[index].frequency : 0.0;
 }
 
+double Soundboard::modeShapeAt(std::size_t index, double normalizedX,
+                               double normalizedY) const noexcept
+{
+    if (index >= activeModes || !std::isfinite(normalizedX) || !std::isfinite(normalizedY))
+        return 0.0;
+    const auto& mode = modes[index];
+    return clampedBeamShape(mode.bridgeModeX, normalizedX, mode.shapeScaleX)
+         * clampedBeamShape(mode.bridgeModeY, normalizedY, mode.shapeScaleY);
+}
+
 Soundboard::Mobility Soundboard::mobilityAt(double normalizedX, double normalizedY,
                                              double frequencyHz) const noexcept
 {
@@ -418,8 +487,8 @@ Soundboard::Mobility Soundboard::mobilityAt(double normalizedX, double normalize
     for (std::size_t i = 0; i < activeModes; ++i)
     {
         const auto& mode = modes[i];
-        const auto shape = std::sin(piLocal * static_cast<double>(mode.bridgeModeX) * x / length)
-                         * std::sin(piLocal * static_cast<double>(mode.bridgeModeY) * y / width);
+        const auto shape = clampedBeamShape(mode.bridgeModeX, x / length, mode.shapeScaleX)
+                         * clampedBeamShape(mode.bridgeModeY, y / width, mode.shapeScaleY);
         const auto denominator = std::complex<double>(
             mode.angularFrequency * mode.angularFrequency - omega * omega,
             lossFactor * mode.angularFrequency * omega);
