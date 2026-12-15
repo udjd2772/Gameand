@@ -488,3 +488,35 @@ Current product status: NOT APPROVED FOR LISTENING. User listening approval rema
 
 - Windows Standalone/VST3 compilation passed. CTest: 7/8 passed; the modal-piano suite failed because the new independent Rayleigh-integral test oracle had the wrong sign for the real component under the existing outgoing-wave convention. The production source compiled. No artifact or Release was published.
 - Candidate #247 corrects the test oracle and the stale diagnostic label. The radiation correction remains unapproved pending a full Windows rerun and listening validation.
+
+
+## Latest candidate #247 — 2026-12-16
+
+**Engineering CI: PASS. Product/acoustic acceptance: FAIL / NOT APPROVED.**
+
+- Actions run #247 (run ID 49677145339): https://github.com/udjd2772/Gameand/actions/runs/49677145339
+- Tested source commit: `3fdf3d785d87bcdd7ae093beb0dddd0d149ba5dc`, branch `physics/soundboard-modal-redesign`.
+- Versioned candidate release: https://github.com/udjd2772/Gameand/releases/tag/candidate-build-247
+- Package: [Gameand-247-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-247/Gameand-247-Windows-x64.zip)
+- SHA-256: `d9e8b3960da4066d75395e1ec252d83f3b30885f26b11f39e59352d45e39a692`.
+- Windows 2022 / MSVC Standalone and VST3 compile succeeded; CTest 8/8 passed; four diagnostic executables completed; package upload and versioned release succeeded.
+- Actual JUCE 48 kHz A4 render: peak 0.101517, RMS 0.00807025, estimated pitch 440.367 Hz, periodicity 0.927252, render factor approximately 0.192.
+- Six-note render factor approximately 0.749; twelve-note render factor approximately 0.567.
+- MIDI→soundboard diagnostic pressure at 1.5 m: peak 0.0336644 Pa, RMS 0.00267748 Pa. These are model estimates with provisional geometry, not calibrated SPL or microphone measurements.
+
+**Important interpretation:** the successful CI result verifies the current compiler/build and test harness only. Several diagnostic executables explicitly label their mechanics/render measurements as pending full piano validation. The soundboard's modal/radiation parameters are not fitted to a named piano, pressure is not calibrated, and the model has not passed user listening review. No claim of realistic piano tone or acceptable loudness is made.
+
+### Correction carried by #247
+
+Candidate #246 failed 1/8 tests because the independent Rayleigh-integral test oracle had the wrong sign for its real component. #247 corrects the expected sign under the outgoing-wave convention and passes the regression. This fixes the test oracle; it does not certify the entire soundboard model.
+
+### Next required work
+
+1. Check the Rayleigh quadrature by grid refinement and against an independent reference implementation.
+2. Fit or validate modal frequencies, damping and spatial residues against a provenance-tracked soundboard dataset with matched boundary conditions.
+3. Obtain measured bridge admittance and validate the complete string/bridge/soundboard transfer.
+4. Calibrate radiated pressure against independent microphone/sound-power data and measure bass/mid/treble spectrum and decay.
+5. Run sustained polyphony and audio-thread safety tests.
+6. Keep the candidate rejected until physical validation and user listening acceptance.
+
+Full immutable measurements and source provenance: [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md), [RESEARCH.md](RESEARCH.md), [SOUNDBOARD_MEASUREMENT_AUDIT.md](SOUNDBOARD_MEASUREMENT_AUDIT.md), [RESEARCH_AUDIT_2026-12-16.md](RESEARCH_AUDIT_2026-12-16.md), [RECORDING_AND_BUILD_POLICY.md](RECORDING_AND_BUILD_POLICY.md).
