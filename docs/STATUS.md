@@ -248,3 +248,26 @@ The active boundary model remains physically incomplete:
 - no demonstrated discrete energy balance for the active coupled string/bridge update.
 
 The next implementation must derive the bridge-side boundary and bridge mobility as one coupled system, including discrete energy/work exchange, before changing the solver. Ege & Chaigne (2012) and Chabassier et al. (2014, 2016) are the principal references; see [RESEARCH.md](RESEARCH.md). The node-count diagnostic change is **FAILED / diagnostic-only / Windows Actions validation pending**. No intermediate binary is approved for listening.
+
+
+## Full acoustic rejection and engine redesign — 2026-12-16
+
+The user again rejected the audible result: an extremely weak bouncing/ticking sound, almost inaudible. **The active engine is a complete failure and is not an acceptable starting point for further gain/EQ adjustment.** Build 170 is only diagnostic instrumentation; it repeats the build-169 output measurements.
+
+The source/research audit found the structural defects listed in RESEARCH.md:
+- fixed-fixed string with a distributed interior spring near 0.92L instead of a moving bridge endpoint;
+- unmeasured provisional bridge oscillator and one-way board loading;
+- arbitrary 12-mode isotropic plate and uncalibrated monopole radiation;
+- cloned hammer state per string rather than one shared hammer for a string course;
+- no complete discrete energy balance or acoustic spectral/decay acceptance tests.
+
+A replacement mechanics prototype has been created in MovingBridgeString.h and MovingBridgeString.cpp. It uses a sine modal basis plus a moving bridge endpoint coordinate, with the string/bridge inertial cross terms derived from the reduced Lagrangian. It includes a hammer coordinate and a structured Schur mass solve. It is isolated from the active processor until energy regression and Windows compilation are examined. Its one-mode bridge impedance and felt stiffness remain provisional test values, so it is not yet a piano sound generator.
+
+Research basis:
+- Chabassier, Chaigne & Joly 2014 full coupled PDE model, including moving endpoint and string/soundboard kinematic continuity.
+- Chabassier, Duruflé & Joly 2016 energy-aware numerical scheme and complete system discrete energy identity.
+- Boutillon & Ege 2013 measured/reduced soundboard point mobility and frequency-dependent radiation regimes.
+- Chaigne, Cotté & Viggiano 2013 measured board localization and bridge spatial filtering.
+- Stulov 1995 history-dependent hammer felt model.
+
+Current project verdict: **FAILED / NOT ACCEPTED**. The replacement prototype's energy and Windows build results are pending. No intermediate artifact is approved for listening.
