@@ -11,7 +11,7 @@ void require(bool condition, const char* message)
 {
     if (!condition)
     {
-        std::cerr << "FAILED: " << message << '\\n';
+        std::cerr << "FAILED: " << message << '\n';
         std::exit(1);
     }
 }
@@ -49,6 +49,7 @@ int main()
             midi.addEvent(juce::MidiMessage::noteOff(1, 69), noteOffOffset);
 
         processor.processBlock(buffer, midi);
+        require(midi.isEmpty(), "processor must consume the supplied MIDI events");
 
         for (int sample = 0; sample < blockSize; ++sample)
         {
@@ -87,7 +88,7 @@ int main()
               << ", sample-rate=" << sampleRate
               << ", note-on-offset=" << noteOnOffset
               << ", note-off=" << noteOffBlock * blockSize + noteOffOffset
-              << " samples\\n";
+              << " samples\n";
 
     require(peak > 20.0e-6,
             "actual MIDI processor output must exceed the 20 uPa diagnostic floor");
