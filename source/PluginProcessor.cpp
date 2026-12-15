@@ -82,6 +82,13 @@ void GameandAudioProcessor::noteOn(int note, float velocity) noexcept
     gameand::physics::CoupledPianoCourse::Parameters parameters;
     parameters.sampleRate = currentSampleRate;
     parameters.stringCount = static_cast<std::size_t>(scale->stringsPerNote);
+    // Budget modal partials to an approximately 8 kHz course bandwidth. Bass
+    // notes retain more modes; treble notes retain fewer. This keeps the
+    // coupled solver's per-sample work bounded while the soundboard handles
+    // the radiated spectrum.
+    parameters.modeLimit = static_cast<std::size_t>(std::clamp(
+        static_cast<int>(std::floor(8000.0 / scale->frequencyHz)), 2,
+        static_cast<int>(gameand::physics::CoupledPianoCourse::maximumModesPerString)));
     parameters.hammerMassKg = 0.008;
     parameters.hammerGapMetres = 0.002;
     parameters.feltStiffnessNPerM = 2.0e8;
