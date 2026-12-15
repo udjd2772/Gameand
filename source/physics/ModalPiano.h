@@ -74,6 +74,7 @@ public:
     void addBridgeForce(double bridgeForceNewtons, double normalizedKeyPosition) noexcept;
     double render() noexcept;
     double modalFrequency(std::size_t index) const noexcept;
+    double modeShapeAt(std::size_t index, double normalizedX, double normalizedY) const noexcept;
     std::size_t activeModeCount() const noexcept { return activeModes; }
     Mobility mobilityAt(double normalizedX, double normalizedY, double frequencyHz) const noexcept;
     // Kept for deterministic single-force tests and simple callers.
@@ -91,6 +92,8 @@ private:
         double radiationWeightReal = 0.0;
         double radiationWeightImag = 0.0;
         double angularFrequency = 0.0;
+        double shapeScaleX = 1.0;
+        double shapeScaleY = 1.0;
         unsigned int bridgeModeX = 1;
         unsigned int bridgeModeY = 1;
     };
