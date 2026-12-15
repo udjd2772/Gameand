@@ -71,6 +71,7 @@ if(BUILD_TESTING)
 
   add_executable(gameand_piano_scale_tests
     source/physics/PianoScale.cpp
+    source/physics/StiffString.cpp
     tests/physics/PianoScaleTests.cpp
   )
   target_include_directories(gameand_piano_scale_tests PRIVATE source/physics)
