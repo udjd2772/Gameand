@@ -15,7 +15,7 @@ bool MovingBridgeString::prepare(const Parameters& parameters) noexcept
         || !finite(parameters.linearDensityKgPerMetre) || parameters.linearDensityKgPerMetre <= 0.0
         || !finite(parameters.bendingStiffnessNm2) || parameters.bendingStiffnessNm2 < 0.0
         || !finite(parameters.stringLossPerSecond) || parameters.stringLossPerSecond < 0.0
-        || !finite(parameters.sigma1MetresSquaredPerSecond) || parameters.frequencyDependentLoss < 0.0
+        || !finite(parameters.sigma1MetresSquaredPerSecond) || parameters.sigma1MetresSquaredPerSecond < 0.0
         || !finite(parameters.hammerMassKg) || parameters.hammerMassKg <= 0.0
         || !finite(parameters.feltStiffness) || parameters.feltStiffness <= 0.0
         || !finite(parameters.feltExponent) || parameters.feltExponent < 1.0 || parameters.feltExponent > 4.0
