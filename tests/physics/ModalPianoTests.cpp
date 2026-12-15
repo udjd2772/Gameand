@@ -115,6 +115,10 @@ int main()
     const auto centreShape = board.modeShapeAt(0, 0.5, 0.5);
     require(std::abs(leftEdge) < 1.0e-10 && std::abs(rightEdge) < 1.0e-10,
             "clamped soundboard mode must have zero displacement at both x edges");
+    const auto leftSlope = std::abs(board.modeShapeAt(0, 1.0e-4, 0.5)) / 1.0e-4;
+    const auto rightSlope = std::abs(board.modeShapeAt(0, 1.0 - 1.0e-4, 0.5)) / 1.0e-4;
+    require(leftSlope < 0.01 && rightSlope < 0.01,
+            "clamped soundboard mode must have near-zero slope at both x edges");
     require(centreShape > 0.9,
             "peak-normalized first clamped mode must be present at the board centre");
     require(std::abs(board.modeShapeAt(0, 0.5, 0.0)) < 1.0e-10
