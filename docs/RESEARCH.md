@@ -123,3 +123,86 @@ The immediate work is not to polish the current sound. It is to prove the string
 ### Boundary-model consequence
 
 The current Gameand string solver sets both endpoint displacements to zero and adds a distributed bridge load around 0.92L. This is not the moving bridge termination used by the cited piano models. A future boundary implementation must couple the string endpoint displacement/velocity and transmitted force to a passive bridge admittance, with a discrete energy balance. The current 0.92L pickup may remain only as a temporary diagnostic coordinate; it must not be represented as a physically correct bridge boundary.
+
+## Deep redesign review — 2026-12-16
+
+### Primary equations and requirements
+
+The full Chabassier–Chaigne–Joly model is not a string oscillator followed by an unrelated resonator. Its global equations contain:
+- One shared hammer mass interacting unilaterally with a one-, two-, or three-string course through nonlinear compression force.
+- A vector string model with transverse and longitudinal displacement and rotation/shear variables; geometrical nonlinearity couples transverse and longitudinal motion.
+- A moving bridge-side kinematic boundary. The string endpoint's vertical motion is constrained to soundboard attachment-point motion (Part 1 Eq. 5.23 / global Eq. 6.7c), not a force applied to a fixed string at 0.92L.
+- A dissipative orthotropic Reissner–Mindlin soundboard with ribs/bridges represented as spatial heterogeneities.
+- Soundboard/air coupling through normal-velocity continuity and pressure traction, not an arbitrary output waveshaper.
+
+Primary source: Chabassier, Chaigne & Joly, “Time domain simulation of a piano. Part 1: model description,” ESAIM M2AN 48 (2014), DOI 10.1051/m2an/2013136. Relevant equations: hammer/string interaction (4.3–4.5), coupled soundboard boundary conditions (5.23), global system (6.7a–g), and energy identities. PDF: https://www.numdam.org/item/10.1051/m2an/2013136.pdf
+
+The second paper is mandatory for implementation. Chabassier, Duruflé & Joly, “Time domain simulation of a piano. Part 2: numerical aspects,” ESAIM M2AN 50 (2016), 93–133, DOI 10.1051/m2an/2015007. It derives variational discretization and energy identities. The discrete string energy (Eq. 5.27), string/soundboard work cancellation and complete-system energy identity (Eq. 5.69) show why a loosely staggered explicit force update is inadequate. PDF: https://www.numdam.org/item/10.1051/m2an/2015007.pdf
+
+### What the latest diagnostic establishes
+
+Windows Actions run 49611613594, build 170, reported:
+- A4 FDTD grid: 42 active spatial nodes, one internal substep at 48 kHz.
+- Bridge force peak: 0.715946 N.
+- Bridge stored-energy peak: 7.97337e-05 J.
+- Hammer force peak: 29.8144 N.
+- Provisional soundboard radiation: 0.0211509 Pa peak, 0.00175845 Pa RMS at the 1 m model reference.
+- Actual JUCE processor output: peak 0.0613265, RMS 0.00511013.
+
+These measurements repeat build 169 because build 170 only adds node-count instrumentation. They do not demonstrate a changed tone. The pressure RMS mathematically corresponds to about 38.9 dB SPL relative to 20 µPa, but this is not calibrated acoustic SPL because the board and radiation parameters are provisional. The PCM RMS is about -45.8 dBFS. The user's near-inaudible bouncing/ticking report remains the controlling rejection.
+
+### Root-cause findings from source inspection
+
+1. Active StiffString has 42 A4 grid nodes, but both ends remain fixed at zero. The bridge is not the moving string endpoint.
+2. A Gaussian force is applied around 0.92L and the pickup is sampled there. This is an interior spring/damper coupling point, not the physical termination in the research model.
+3. Bridge modal mass, frequency, coupling stiffness and damping are provisional and not fitted from measured input admittance.
+4. Bridge state is updated explicitly from sampled string displacement/velocity; string and board are not advanced as one variational/energy-consistent coupled system.
+5. The board is a 12-mode isotropic simply-supported rectangle with arbitrary dimensions, uniform material and estimated Q. Only three odd-odd modes have nonzero area-integral monopole radiation. This is a poor representation of a ribbed orthotropic piano board and its spatial filtering.
+6. Processor sends this reduced pressure directly into normalized floating-point audio. There is no verified microphone/room convention or calibrated output sensitivity. Do not hide this with gain.
+7. Hammer mass/contact state is duplicated per string object. A real course has one hammer interacting with multiple strings; each string must not have an independent clone of the hammer.
+8. Processor regression checks finite output, MIDI consumption, channel equality and nonzero RMS only. It does not test pitch, partial amplitudes, attack envelope, decay, velocity response or energy conservation.
+
+### Redesigned engine architecture
+
+The current StiffString + PassiveStringBridge + 12-mode Soundboard path is retired as the production architecture. Keep it only as a failed historical baseline and diagnostic fixture.
+
+The replacement should be a reduced-order, physically parameterized coupled model suitable for real-time Windows rendering:
+
+**A. Per-string physical modal/wave model**
+- Derive stiff-string dispersion from each scale row's speaking length, tension, linear density, core geometry and wound/unwound status. Never back-solve physical parameters from MIDI pitch.
+- Preserve independent unison string states, with documented tuning offsets, damping and polarization where data exists.
+- Modal or digital-waveguide methods are allowed only as computational reductions of the physical equations, preserving dispersion and losses. Keep high-resolution FDTD as an offline reference oracle.
+- Validate mode frequencies, inharmonicity, decay and convergence against analytical equations and independent measurements.
+
+**B. Shared nonlinear hammer/course contact**
+- One hammer mass and velocity per played key/course, not one cloned hammer per string.
+- Unilateral contact with all strings in the course; summed contact force acts on the common hammer and equal/opposite forces act on each string.
+- Use a history-dependent felt model (Stulov 1995 exponential-kernel hysteresis or a justified reduced state-space approximation) fitted to force/compression data. A guessed rate-dependent relaxation constant is not calibrated felt.
+- Enforce nonnegative dissipation and account for hammer kinetic energy, felt stored energy, string energy and dissipated work.
+
+**C. Moving bridge boundary / passive mobility**
+- String bridge-end displacement must equal bridge/soundboard attachment displacement, including string/bridge angle and transverse/longitudinal projection where represented.
+- Represent bridge/soundboard point mobility as a passive rational state-space/modal admittance fitted from measured or published impulse/admittance data. Parallel damped modes are acceptable only when poles, residues and passivity are verified.
+- Feed bridge reaction back into each string at every solver substep. No interior 0.92L spring.
+- Couple each complete string course to shared bridge/soundboard states so sympathetic transfer and unison beating emerge mechanically.
+
+**D. Spatially valid soundboard and radiation**
+- Replace the 12-mode isotropic rectangle with a reduced orthotropic/ribbed plate basis or measured modal basis. Each mode needs frequency, damping, modal mass, spatial shape at bridge excitation points, and radiating-area/velocity information.
+- Fit bridge-point mobility and radiation separately; a mode can be strongly excited at the bridge yet radiate weakly in a given direction.
+- Compute pressure from modal surface velocity and explicit radiation transfer/observation geometry. If uncalibrated, label output arbitrary units, not SPL.
+- Real-time target can use tens/hundreds of modal states plus precomputed radiation transfer; full 3D air FDTD is not required initially.
+
+**E. Numerical integration and validation**
+- Derive one discrete energy ledger for hammer, strings, bridge, board and radiation. Coupling work terms must cancel pairwise; damping/radiation must be nonnegative sinks.
+- Use energy-consistent implicit/discrete-gradient or proven passive state-space coupling. Naive explicit oscillator updates are not acceptable.
+- Test grid/time-step convergence against an offline high-resolution reference. Benchmark worst-case polyphony and CPU on Windows; no allocation/locks in the audio callback.
+- Add deterministic processor-level renders for A0, C4, A4, C8 and multiple velocities. Report pitch error, partial frequencies/amplitudes, spectral envelope, attack time, per-partial decay, beating, noise floor, output level and energy residual.
+- No test passes merely because output is finite/nonzero. Until reference data and tolerances are defined, project verdict remains FAILED.
+
+### New soundboard and hammer references
+
+Boutillon & Ege (2013), “Vibroacoustics of the piano soundboard: Reduced models, mobility synthesis, and acoustical radiation regime,” JSV, DOI 10.1016/j.jsv.2013.03.015, demonstrates low-frequency sub-plate behavior and high-frequency rib-bay waveguide behavior and compares predicted point mobility/modal density with measurements. https://www.sciencedirect.com/science/article/pii/S0022460X13002472
+
+Chaigne, Cotté & Viggiano (2013), “Dynamical properties of piano soundboards,” JASA 133, 2456–2466, DOI 10.1121/1.4794387, shows rib-spacing irregularity localizes vibration and bridge spatial filtering changes effective radiating area/directivity. https://pubmed.ncbi.nlm.nih.gov/23556610/
+
+Stulov (1995), “Hysteretic model of the grand piano hammer felt,” JASA 97, 2577–2585, DOI 10.1121/1.411912, derives a history-dependent exponential-kernel felt model fitted to measured force/deformation curves. https://doi.org/10.1121/1.411912
