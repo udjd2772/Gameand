@@ -370,3 +370,12 @@ A separate follow-on branch adds:
 - a processor-level A4 periodicity diagnostic that captures the real JUCE `processBlock()` output and estimates its fundamental after the attack transient.
 
 These changes are not yet on the active PR head and have not been Windows-compiled. The processor pitch gate is intentionally not treated as a timbre or loudness test. The adaptive quadrature is a numerical accuracy improvement only; it does not replace measured soundboard mode shapes, bridge mobility, or acoustic calibration.
+
+
+## Active processor architecture — pending Windows validation
+
+The active MIDI voice implementation has been switched to the shared-hammer `CoupledPianoCourse` model. One voice now contains a single nonlinear hammer, a one/two/three-string course, and one shared moving bridge coordinate. Its substep-averaged bridge drive force is sent to the global modal soundboard.
+
+MIDI note-off engages a spatial point damper; CC64 defers the release until sustain pedal-up. The top register above MIDI 92 remains undamped. The course has up to 64 modes per string, while the processor selects a per-note modal budget targeting roughly 8 kHz and the solver caps its retained bandwidth at 0.30 of sample rate. The soundboard still receives one-way bridge force only; board mobility is not yet fed back into the bridge.
+
+The MIDI/soundboard integration test now exercises this active course path, not the superseded independent-FDTD-string path. The processor render test additionally estimates A4 periodicity from actual JUCE output. These are pending MSVC build/test checks. The six-voice CPU budget and perceptual sound remain unapproved until measured.
