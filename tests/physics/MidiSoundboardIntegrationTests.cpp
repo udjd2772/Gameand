@@ -28,18 +28,31 @@ int main()
 
     StiffString string;
     StiffString::Parameters stringParameters;
+    // Match the production MIDI noteOn() setup for A4 (MIDI 69) exactly:
+    // Estonia-Minion mensura row: L=399.3 mm, T=687.7 N, mu=5.5 g/m,
+    // hammer distance=47.0 mm, steel core diameter=0.950 mm.
+    constexpr double pi = 3.14159265358979323846;
+    constexpr double coreDiameterMetres = 0.000950;
+    constexpr double steelYoungsModulusPa = 2.0e11;
+    const auto coreSecondMoment = pi * std::pow(coreDiameterMetres, 4.0) / 64.0;
     stringParameters.lengthMetres = 0.3993;
     stringParameters.tensionNewtons = 687.7;
     stringParameters.linearDensityKgPerMetre = 0.0055;
-    stringParameters.bendingStiffnessNm2 = 1.0e-5;
-    stringParameters.strikePosition = 0.13;
+    stringParameters.bendingStiffnessNm2 = steelYoungsModulusPa * coreSecondMoment;
+    stringParameters.sigma0PerSecond = 1.2;
+    stringParameters.sigma1MetresSquaredPerSecond = 0.00002;
+    stringParameters.hammerMassKg = 0.008;
+    stringParameters.feltStiffness = 2.0e8;
+    stringParameters.feltExponent = 2.5;
+    stringParameters.feltRelaxationSeconds = 0.00025;
+    stringParameters.strikePosition = 47.0 / 399.3;
     require(string.prepare(sampleRate, stringParameters), "string must prepare");
 
     PassiveStringBridge bridge;
     PassiveStringBridge::Parameters bridgeParameters;
     bridgeParameters.sampleRate = sampleRate;
     bridgeParameters.modalMassKg = 0.12;
-    bridgeParameters.angularFrequency = 2.0 * pi * 206.0;
+    bridgeParameters.angularFrequency = 2.0 * pi * (125.0 + 1.35 * 69.0);
     bridgeParameters.couplingStiffnessNPerM = 1200.0;
     bridgeParameters.couplingDampingNsPerM = 0.35;
     bridgeParameters.lossPerSecond = 0.65;
@@ -47,7 +60,7 @@ int main()
 
     Soundboard board;
     require(board.prepare(sampleRate), "soundboard must prepare");
-    string.strike(2.0);
+    string.strike(0.55 + 4.0 * 0.80);
 
     double peak = 0.0;
     double squareSum = 0.0;
@@ -70,7 +83,7 @@ int main()
     const auto rms = std::sqrt(squareSum / sampleRate);
     require(peakBridgeForce > 0.0, "string motion must load the bridge");
     require(peak > 0.0 && rms > 0.0, "bridge load must excite the shared soundboard output");
-    // Output is now far-field acoustic pressure at a 1 m reference distance.
+    // This test mirrors the production A4 MIDI voice parameters and output path.
     // 20 micropascals is the conventional reference sound-pressure threshold.
     require(peak > 20.0e-6, "one-string strike must exceed the 20 uPa pressure floor");
     std::cout << "MIDI string->bridge->soundboard: bridge-force-peak="
