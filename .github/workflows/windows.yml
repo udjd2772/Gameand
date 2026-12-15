@@ -27,7 +27,10 @@ jobs:
       - name: Build standalone and VST3
         run: cmake --build build --config Release --parallel
 
-      - name: Run physics unit tests\n        run: ctest --test-dir build -C Release --output-on-failure\n\n      - name: Collect artifacts
+      - name: Run physics unit tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Collect artifacts
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
