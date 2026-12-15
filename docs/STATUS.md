@@ -280,3 +280,28 @@ Run [49620606801](https://github.com/udjd2772/Gameand/actions/runs/49620606801),
 The actual active JUCE MIDI render diagnostic remains peak 0.0613265, RMS 0.00511013, maximum adjacent-sample delta 0.00527895 at 48 kHz. The existing integration diagnostic still reports pressure peak 0.0211509 Pa and RMS 0.00175845 Pa at 1 m using the provisional reduced far-field monopole model. These values do not demonstrate a realistic acoustic piano output and are consistent with the user's continued report of nearly inaudible sound. The new `MovingBridgeString` model is compiled and its CTest target passes, but it is **not connected to the active processor**. No listening release is approved.
 
 The previous workflow only ran this mechanics test through CTest, which suppresses its stdout when passing. Add an explicit Windows step to execute `gameand_moving_bridge_string_tests.exe` so the next run records the modal count, integration substeps, lossless energy range, hammer contact peak, bridge velocity and damped final energy in the Actions log. This is diagnostic visibility only; it does not upgrade the acceptance verdict.
+
+
+## Build-182 diagnostic and redesign reset — 2026-12-15
+
+Run [49622335382](https://github.com/udjd2772/Gameand/actions/runs/49622335382), commit `82ac516908084bfc2440c06c8d41f14da36df1a2`, produced [build-182](https://github.com/udjd2772/Gameand/releases/tag/build-182) and Windows x64 artifact [16919233051](https://github.com/udjd2772/Gameand/actions/runs/49622335382/artifacts/16919233051), SHA-256 `f7f876b417de81a75e024ec717aa3c8c8f76e291853a6cdb8d32eaf55c3f6920`, 70,529,014 bytes. MSVC Standalone/VST3 compilation and 7 CTest targets completed at runner level. This build still uses the rejected legacy processor path and is **FAILED / NOT ACCEPTED**.
+
+The explicit diagnostics prove why it must not be treated as a new instrument:
+- Isolated one-string moving-boundary mechanics: f1=442.783 Hz, 34 modes, 5 substeps, lossless energy range (3.75775\times10^{-6}), peak hammer force 15.0286 N, peak bridge velocity 0.0342323 m/s, damped final energy 0.01591 J. This only validates a small isolated numerical fixture.
+- Existing active MIDI-to-board diagnostic remains bridge force peak 0.715946 N, pressure peak 0.0211509 Pa, pressure RMS 0.00175845 Pa at the provisional 1 m monopole reference.
+- Actual JUCE processor MIDI output remains peak 0.0613265, RMS 0.00511013, maximum adjacent-sample delta 0.00527895 at 48 kHz.
+
+The crucial mistake is confirmed in source: `PluginProcessor.cpp` still constructs `StiffString` and `PassiveStringBridge`, then drives the legacy 12-mode `Soundboard`. `MovingBridgeString` is only compiled and tested; it is not used by the audio processor. Therefore build 182 repeats the same active audio engine as build 181. No more build will be represented as a redesigned engine until the new course model is actually connected to the active processor and the processor-level tests exercise that exact path.
+
+### New course-level foundation — 2026-12-15
+
+Added `CoupledPianoCourse` as a new independent mechanics implementation:
+- One hammer coordinate is shared by the whole one/two/three-string course.
+- Each string has its own physical length, tension, linear density, bending stiffness, damping and detuning ratio.
+- All strings share a moving bridge coordinate with a coupled generalized mass matrix and Schur-complement acceleration solve.
+- Hammer contact force is distributed to each string and the common bridge; string/bridge inertial cross terms are included.
+- A stored-energy diagnostic includes hammer kinetic energy, string modal kinetic/potential energy, cross kinetic energy, bridge energy and conservative felt compression energy.
+
+This is not yet a complete piano engine: the hammer contact is currently conservative power-law felt (no calibrated hysteresis), bridge is still a single provisional coordinate, and no soundboard/radiation is present. It must pass Windows energy, pitch/inharmonicity and convergence tests before processor integration. The previous isolated `MovingBridgeString` is not a production engine and must not be wired directly into the processor as a shortcut.
+
+The next required architectural layers are a shared measured/validated bridge/soundboard mobility state-space, physically spatial radiation transfer, then processor integration and deterministic A0/C4/A4/C8 MIDI tests. The active processor must never fall back to the retired StiffString/PassiveStringBridge/12-mode-plate chain.
