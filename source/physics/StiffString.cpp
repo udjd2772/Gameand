@@ -116,9 +116,14 @@ void StiffString::advanceString(double pointForceNewtons) noexcept
 {
     const auto effectiveSigma0dt = sigma0dt + (released ? 18.0 * dt : 0.0);
     const auto forceScale = pointForceNewtons / (p.linearDensityKgPerMetre * dx);
-    const auto strikeGrid = p.strikePosition * static_cast<double>(activeNodeCount - 1);
+    const auto lastInterior = activeNodeCount - 2;
+    // Keep the contact load on dynamic nodes. On a very coarse high-note grid,
+    // distributing it to a fixed endpoint would otherwise discard most of the
+    // hammer impulse instead of transferring it into the string.
+    const auto strikeGrid = std::clamp(p.strikePosition
+        * static_cast<double>(activeNodeCount - 1), 1.0, static_cast<double>(lastInterior));
     const auto forceLeft = static_cast<std::size_t>(strikeGrid);
-    const auto forceRight = std::min(forceLeft + 1, activeNodeCount - 1);
+    const auto forceRight = std::min(forceLeft + 1, lastInterior);
     const auto forceFraction = strikeGrid - static_cast<double>(forceLeft);
     const auto r = p.sigma1MetresSquaredPerSecond * dt / (dx * dx);
 
@@ -158,7 +163,6 @@ void StiffString::advanceString(double pointForceNewtons) noexcept
         tridiagonalRhs[i] = rhs;
     }
 
-    const auto lastInterior = activeNodeCount - 2;
     auto denominator = diagonal;
     tridiagonalUpper[1] = offDiagonal / denominator;
     tridiagonalRhs[1] /= denominator;
