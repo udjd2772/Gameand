@@ -296,8 +296,8 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     {
         for (unsigned int n = 1; n <= 100; ++n)
         {
-            const auto mp = static_cast<double>(m) + 0.5;
-            const auto np = static_cast<double>(n) + 0.5;
+            const auto mp = clampedBeamBeta(m) / piLocal;
+            const auto np = clampedBeamBeta(n) / piLocal;
             const auto mx = mp / length;
             const auto ny = np / width;
             const auto omega = piLocal * piLocal / std::sqrt(arealMass)
