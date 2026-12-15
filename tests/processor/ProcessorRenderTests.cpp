@@ -183,3 +183,5 @@ int main()
     chordProcessor.releaseResources();
     return 0;
 }
+
+// CI trigger commit: ensure the six-note realtime gate is exercised on Windows.
