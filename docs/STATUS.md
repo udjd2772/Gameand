@@ -383,3 +383,12 @@ The adaptive integration runs only during `Soundboard::prepare`; vectors are reu
 These are numerical and regression improvements, not evidence of realistic timbre or loudness. The processor pitch test is a minimal fundamental-frequency gate. The board remains a reduced separable Ritz approximation with one-way bridge loading and no measured instrument-specific calibration.
 
 **Acceptance remains pending Windows MSVC build, all physics tests, processor pitch regression, and subsequent listening validation.**
+
+
+## Latest Windows build status — 2026-12-16
+
+- Run 49640781848 (PR #4, build sequence 171): **FAILED** at MSVC compilation. The first actionable error was missing `<vector>` in `source/physics/ModalPiano.cpp`; all tests and artifact/release steps were skipped.
+- Corrective commit: `459c8059841171ce5177902c7530299008c24aa6` adds the missing include. Its Windows verification is pending; do not infer that it compiles until a subsequent Actions result is observed.
+- No artifact from run 49640781848 exists. No release is approved by this run.
+- Product verdict remains **FAILED / not approved for listening**. The user's listening approval remains mandatory regardless of future CI status.
+
