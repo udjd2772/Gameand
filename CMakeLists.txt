@@ -42,6 +42,8 @@ target_sources(Gameand PRIVATE
   source/physics/PassiveStringBridge.h
   source/physics/MovingBridgeString.cpp
   source/physics/MovingBridgeString.h
+  source/physics/CoupledPianoCourse.cpp
+  source/physics/CoupledPianoCourse.h
 )
 
 target_compile_definitions(Gameand PUBLIC
@@ -110,6 +112,17 @@ if(BUILD_TESTING)
     target_compile_options(gameand_passive_bridge_tests PRIVATE /W4 /permissive-)
   endif()
   add_test(NAME gameand_passive_bridge_tests COMMAND gameand_passive_bridge_tests)
+
+  add_executable(gameand_coupled_piano_course_tests
+    source/physics/CoupledPianoCourse.cpp
+    tests/physics/CoupledPianoCourseTests.cpp
+  )
+  target_include_directories(gameand_coupled_piano_course_tests PRIVATE source/physics)
+  target_compile_features(gameand_coupled_piano_course_tests PRIVATE cxx_std_20)
+  if(MSVC)
+    target_compile_options(gameand_coupled_piano_course_tests PRIVATE /W4 /permissive-)
+  endif()
+  add_test(NAME gameand_coupled_piano_course_tests COMMAND gameand_coupled_piano_course_tests)
 
   add_executable(gameand_moving_bridge_string_tests
     source/physics/MovingBridgeString.cpp
