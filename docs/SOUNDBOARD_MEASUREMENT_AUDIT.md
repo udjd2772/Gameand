@@ -65,6 +65,6 @@ The development branch `physics/clamped-mode-shape-consistency` replaces that mi
 - driving-point mobility;
 - explicit boundary-shape regression tests.
 
-The modal mass is computed from the surface integral of the squared spatial shape instead of assuming a constant one-quarter-area mass for every mode. The frequency estimate retains the half-integer wavenumber approximation, now paired with its corresponding clamped-beam spatial basis.
+The modal mass is computed from the surface integral of the squared spatial shape instead of assuming a constant one-quarter-area mass for every mode. The frequency estimate now uses the same numerically solved clamped-beam roots as the spatial basis, rather than a separate half-integer wavenumber approximation.
 
 This is a consistency correction, **not acoustic calibration**. The separable beam-product basis is still a reduced Ritz approximation to an orthotropic plate, not a measured Steinway/Estonia board mode set. It does not yet represent the real rim, ribs, bridge impedance, or board feedback into the strings. The next validation must compare modal frequencies, driving-point mobility, mode shapes, and radiated pressure against the Suzuki and Plath measurement data before the model can be accepted.
