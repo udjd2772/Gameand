@@ -195,7 +195,7 @@ int main()
     // baseline string and bridge losses are zero.
     auto damperParameters = p;
     damperParameters.bridgeLossPerSecond = 0.0;
-    damperParameters.damperDampingNsPerM = 0.05;
+    damperParameters.damperDampingNsPerM = 0.5;
     for (auto& string : damperParameters.strings)
         string.sigma0PerSecond = 0.0;
     CoupledPianoCourse dampedByKeyRelease;
