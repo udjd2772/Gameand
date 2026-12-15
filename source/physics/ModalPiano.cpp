@@ -41,7 +41,7 @@ bool ModalString::prepare(const Parameters& parameters) noexcept
     const auto ei = p.inharmonicity * p.tensionNewtons * p.lengthMetres * p.lengthMetres
                   / (pi * pi);
 
-    for (std::size_t i = 0; i < activeModes; ++i)
+    for (std::size_t i = 0; i < modeCount; ++i)
     {
         auto& mode = modes[i];
         const auto n = static_cast<double>(i + 1);
@@ -84,8 +84,8 @@ bool ModalString::prepare(const Parameters& parameters) noexcept
 
 void ModalString::reset() noexcept
 {
-    for (std::size_t i = 0; i < activeModes; ++i)
-        modes[i].previous = modes[i].current = 0.0;
+    for (auto& mode : modes)
+        mode.previous = mode.current = 0.0;
     hammerDisplacement = 0.0;
     hammerVelocity = 0.0;
     maximumCompression = 0.0;
@@ -166,7 +166,7 @@ double ModalString::renderBridgeForce() noexcept
 
 double ModalString::modalFrequency(std::size_t index) const noexcept
 {
-    return index < activeModes ? modes[index].frequency : 0.0;
+    return index < modeCount ? modes[index].frequency : 0.0;
 }
 
 bool Soundboard::prepare(double newSampleRate) noexcept
@@ -253,7 +253,7 @@ bool Soundboard::prepare(double newSampleRate) noexcept
                                / static_cast<double>(bridgeZoneCount);
         const auto bridgeX = (0.10 + 0.80 * keyPosition) * length;
         const auto bridgeY = 0.12 * width;
-        for (std::size_t i = 0; i < modeCount; ++i)
+        for (std::size_t i = 0; i < activeModes; ++i)
         {
             const auto& mode = modes[i];
             bridgeZoneShapes[zone][i] =
@@ -343,8 +343,8 @@ bool Soundboard::prepare(double newSampleRate) noexcept
 
 void Soundboard::reset() noexcept
 {
-    for (auto& mode : modes)
-        mode.previous = mode.current = 0.0;
+    for (std::size_t i = 0; i < activeModes; ++i)
+        modes[i].previous = modes[i].current = 0.0;
     pendingZoneForces.fill(0.0);
 }
 
@@ -369,7 +369,7 @@ double Soundboard::render() noexcept
     const auto dt = 1.0 / sampleRate;
     const auto dt2 = dt * dt;
     double pressurePascals = 0.0;
-    for (std::size_t i = 0; i < modeCount; ++i)
+    for (std::size_t i = 0; i < activeModes; ++i)
     {
         auto& mode = modes[i];
         double modalForce = 0.0;
@@ -395,7 +395,7 @@ double Soundboard::render() noexcept
 
 double Soundboard::modalFrequency(std::size_t index) const noexcept
 {
-    return index < modeCount ? modes[index].frequency : 0.0;
+    return index < activeModes ? modes[index].frequency : 0.0;
 }
 
 Soundboard::Mobility Soundboard::mobilityAt(double normalizedX, double normalizedY,
