@@ -135,3 +135,17 @@ Important limitations remain:
 - no measured piano bridge/soundboard mobility dataset has yet been fitted.
 
 The new Windows build must pass before this source change is considered build-verified. Even after CI passes, do not issue a listening-quality release until the output spectrum, register balance, decay, velocity response and energy transfer are independently validated against a reference piano recording/measurement set. No gain multiplier is to be used as a substitute for missing physical radiation calibration.
+
+
+## Continuous engineering log — 2026-12-16
+
+A cumulative project ledger has been added at [docs/DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md). It records the project constraints, staged physical-model acceptance gates, core research references, implementation decisions, rejected approaches, known numerical risks, and the Windows Actions/listening history through build #144.
+
+### Listening-build verdict
+
+- Builds #138 and #141 are explicitly rejected by the user: only very quiet bouncing/ticking sound; intermittent noise also reported.
+- Build #142 passed Windows CI but changed only a test-code declaration and did not change the audio engine. It is not a listening-quality build and must not be recommended for acoustic evaluation.
+- Build #143 passed its Windows build and five physics tests, but its passing-test stdout suppressed the numerical diagnostics. It is not a listening-quality build.
+- Build #144 adds a workflow step to print A4 hammer/bridge diagnostics. At the latest recorded check, Configure had completed and Standalone/VST3 build was in progress; no final conclusion is recorded yet. The run must be checked again before reporting its outcome.
+
+The log distinguishes test/compile success from acoustic acceptance and preserves failures rather than overwriting them. Every future implementation or research step must append its evidence, run ID, measurements, and unresolved issues to the ledger.
