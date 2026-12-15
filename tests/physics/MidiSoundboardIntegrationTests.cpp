@@ -59,6 +59,29 @@ int main()
 
     Soundboard board;
     require(board.prepare(sampleRate), "soundboard must prepare");
+    require(Soundboard::modeCount == 1083, "soundboard must retain the measured-density modal bank");
+    require(std::abs(board.modalFrequency(0) - 61.1777) < 0.1,
+            "first clamped orthotropic board mode must match the configured physical model");
+    require(board.modalFrequency(Soundboard::modeCount - 1) > 19900.0
+            && board.modalFrequency(Soundboard::modeCount - 1) < 20000.0,
+            "soundboard modal bank must cover the upper audio band");
+
+    double meanBridgeConductance = 0.0;
+    constexpr int mobilitySamples = 901;
+    for (int i = 0; i < mobilitySamples; ++i)
+    {
+        const auto frequency = 100.0 + static_cast<double>(i);
+        const auto mobility = board.mobilityAt(0.5, 0.12, frequency);
+        require(std::isfinite(mobility.conductanceSecondsPerKg)
+                && std::isfinite(mobility.susceptanceSecondsPerKg),
+                "soundboard bridge mobility must remain finite");
+        require(mobility.conductanceSecondsPerKg >= -1.0e-12,
+                "passive soundboard mobility must not have negative conductance");
+        meanBridgeConductance += mobility.conductanceSecondsPerKg;
+    }
+    meanBridgeConductance /= static_cast<double>(mobilitySamples);
+    require(meanBridgeConductance > 0.00075 && meanBridgeConductance < 0.00120,
+            "mean bridge conductance must remain near the measured piano-board range");
     string.strike(0.55 + 4.0 * 0.80);
 
     double peak = 0.0;
