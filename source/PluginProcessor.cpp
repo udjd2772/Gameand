@@ -149,16 +149,13 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
         {
             auto& string = voice.strings[static_cast<std::size_t>(i)];
             auto& bridge = voice.bridges[static_cast<std::size_t>(i)];
-            const auto reaction = bridge.reactionForce(
-                string.bridgePickupDisplacementMetres(),
-                string.bridgePickupVelocityMetresPerSecond());
-            (void) string.renderOneSample(reaction);
+            (void) string.renderOneSample(bridge);
             // Transfer the actual string-to-bridge interaction load into the
             // spatial soundboard model. This is still a one-way board load:
             // soundboard mobility feedback into the bridge remains a required
             // next stage and the board constants are provisional.
             const auto keyPosition = static_cast<double>(voice.note - 21) / 87.0;
-            soundboard.addBridgeForce(bridge.forceOnBridgeNewtons(), keyPosition);
+            soundboard.addBridgeForce(string.lastBridgeForceAverageNewtons(), keyPosition);
         }
 
         if (voice.samplesUntilRetire > 0)
