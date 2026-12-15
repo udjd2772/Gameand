@@ -14,6 +14,8 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
 {
     currentSampleRate = sampleRate;
     voiceAge = 0;
+    soundboard.prepare(sampleRate);
+    soundboard.reset();
     for (auto& voice : voices)
     {
         voice.active = false;
@@ -28,6 +30,7 @@ void GameandAudioProcessor::releaseResources()
 {
     for (auto& voice : voices)
         voice.active = false;
+    soundboard.reset();
 }
 
 bool GameandAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
@@ -54,25 +57,36 @@ void GameandAudioProcessor::noteOn(int note, float velocity) noexcept
         selected = &*std::min_element(voices.begin(), voices.end(),
             [](const Voice& a, const Voice& b) { return a.age < b.age; });
 
-    // A first-order piano scale: speaking length shortens with pitch. The
-    // linear density is solved from the stiff-string dispersion relation so
-    // the first inharmonic partial remains close to the requested MIDI pitch.
-    gameand::physics::StiffString::Parameters p;
-    p.lengthMetres = std::clamp(1.75 * std::pow(2.0, (48.0 - static_cast<double>(note)) / 36.0),
-                                0.18, 1.75);
-    p.tensionNewtons = 700.0;
-    p.bendingStiffnessNm2 = 8.0e-5;
-    const auto targetFrequency = 440.0 * std::pow(2.0, (static_cast<double>(note) - 69.0) / 12.0);
-    const auto waveNumber = juce::MathConstants<double>::pi / p.lengthMetres;
-    const auto omega = juce::MathConstants<double>::twoPi * targetFrequency;
-    const auto k2 = waveNumber * waveNumber;
-    p.linearDensityKgPerMetre = (p.tensionNewtons * k2
-        + p.bendingStiffnessNm2 * k2 * k2) / (omega * omega);
-    p.strikePosition = 0.13;
-    p.sigma0PerSecond = 0.9;
-    p.sigma1MetresSquaredPerSecond = 1.5e-5;
+    const auto targetFrequency = 440.0 * std::pow(
+        2.0, (static_cast<double>(note) - 69.0) / 12.0);
+    const auto normalizedPitch = std::clamp((static_cast<double>(note) - 21.0) / 87.0,
+                                            0.0, 1.0);
 
-    if (!selected->string.prepare(currentSampleRate, p))
+    gameand::physics::ModalString::Parameters p;
+    p.sampleRate = currentSampleRate;
+    p.lengthMetres = std::clamp(
+        1.75 * std::pow(2.0, (48.0 - static_cast<double>(note)) / 36.0),
+        0.18, 1.75);
+    p.fundamentalHz = targetFrequency;
+    p.tensionNewtons = 700.0;
+    p.inharmonicity = 0.00008 + 0.00042 * normalizedPitch * normalizedPitch;
+    p.strikePosition = 0.13;
+    p.hammerWidthMetres = 0.006 + 0.003 * normalizedPitch;
+    p.hammerMassKg = 0.008;
+    p.restitution = 0.12;
+    p.sigma0PerSecond = 0.42 + 0.18 * normalizedPitch;
+    p.sigma1Seconds = 1.2e-7;
+
+    const auto waveNumber = juce::MathConstants<double>::pi / p.lengthMetres;
+    const auto k2 = waveNumber * waveNumber;
+    const auto omega = juce::MathConstants<double>::twoPi * targetFrequency;
+    const auto ei = p.inharmonicity * p.tensionNewtons
+                  * p.lengthMetres * p.lengthMetres
+                  / (juce::MathConstants<double>::pi * juce::MathConstants<double>::pi);
+    p.linearDensityKgPerMetre = (p.tensionNewtons * k2 + ei * k2 * k2)
+                              / (omega * omega);
+
+    if (!selected->string.prepare(p))
         return;
 
     selected->string.strike(0.55 + 4.0 * static_cast<double>(velocity));
@@ -87,22 +101,19 @@ void GameandAudioProcessor::noteOff(int note) noexcept
     for (auto& voice : voices)
     {
         if (voice.active && voice.note == note && voice.samplesUntilRetire == 0)
-        {
-            voice.string.release();
             voice.samplesUntilRetire = static_cast<int>(currentSampleRate * 5.0);
-        }
     }
 }
 
 double GameandAudioProcessor::renderVoiceMix() noexcept
 {
-    double mix = 0.0;
+    double bridgeForce = 0.0;
     for (auto& voice : voices)
     {
         if (!voice.active)
             continue;
 
-        mix += voice.string.renderOneSample();
+        bridgeForce += voice.string.renderBridgeForce();
         if (voice.samplesUntilRetire > 0)
         {
             --voice.samplesUntilRetire;
@@ -114,11 +125,10 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
         }
     }
 
-    // This is still a temporary string-velocity monitor, not radiated
-    // sound pressure. Keep the mapping linear: a saturating waveshaper here
-    // creates harmonics and can turn solver faults into harsh electronic noise.
-    // Calibrate this gain only after the dynamic bridge/soundboard is connected.
-    return mix * 0.02;
+    // All active strings excite one shared soundboard. This replaces the old
+    // near-bridge string-velocity pickup with a force-driven modal radiator.
+    // The final scalar is output calibration only; it does not generate tone.
+    return soundboard.render(bridgeForce) * 20.0;
 }
 
 void GameandAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
