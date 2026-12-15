@@ -376,3 +376,28 @@ This test observes the complete active string → bridge → soundboard → radi
 - Corrective source commit: `459c8059841171ce5177902c7530299008c24aa6`, adding the explicit `#include <vector>` to `ModalPiano.cpp`. This is a compile correction only; no physical model or acoustic quality claim follows from it.
 - Required next evidence: a new Windows Actions run must compile all targets, execute every physics and processor regression, and report diagnostic metrics. Even if all runner steps pass, the resulting artifact remains a rejected diagnostic build until independent physical/acoustic checks and the user's listening approval.
 
+
+
+### Active processor vs. isolated course prototype — source audit, 2026-12-16
+
+- Audited `source/PluginProcessor.cpp` at branch head `d1b3d5bc0229063aa6e34e4bf591cf5a758a9abf`.
+- **Important separation:** the production MIDI processor still instantiates `StiffString`, `PassiveStringBridge`, and `Soundboard`. It does not instantiate `CoupledPianoCourse`. Therefore the shared-hammer course model currently under test is an isolated mechanics prototype, not the active instrument engine and not the sound source in the Windows plugin binary.
+- The production processor still uses a per-string bridge oscillator with provisional mass/frequency/coupling values, sends its force one-way into the soundboard, and omits soundboard mobility feedback into the string/bridge system. It also emits the reduced soundboard radiation proxy directly as the stereo output. These are explicit reasons not to infer piano-quality audio from the processor pitch test.
+- `CoupledPianoCourse` does implement a shared hammer over 1/2/3 unison strings and a moving bridge generalized coordinate. Its current contact potential is a conservative power law, not yet a fitted hysteretic felt model. It returns bridge velocity but has no calibrated soundboard/radiation connection. Its role is a mechanics research branch only until independent energy, convergence, and spectral tests are convincing.
+- Code review of the course equations: the bridge coordinate includes endpoint kinetic coupling to the sine-string modes and uses a Schur complement to solve the coupled acceleration; this is structurally closer to a moving-endpoint course than the withdrawn near-bridge force-spring approximation. It still requires independent derivation/unit checks of mass coupling signs, energy terms, contact energy transfer, and convergence before production integration.
+- This audit changes the development gate: do not wire `CoupledPianoCourse` into the production processor until the course mechanics tests pass, the energy balance is independently verified, and the course output has a defensible bridge force/velocity interface for a coupled soundboard.
+
+### Windows PR candidate build #227 — current observation
+
+- Workflow run: https://github.com/udjd2772/Gameand/actions/runs/49643824250
+- Branch/commit: `physics/soundboard-modal-redesign` / `d1b3d5bc0229063aa6e34e4bf591cf5a758a9abf`; PR #4.
+- Last observed run state: Configure completed; `Build standalone and VST3` in progress; physics tests, coupled-course diagnostics, moving-bridge diagnostics, actual JUCE MIDI render diagnostics, artifact collection and versioned candidate release had not yet started.
+- No build artifact or release from this run was verified at this observation. The run is **IN PROGRESS / NOT APPROVED**; no claim about acoustic quality is made.
+- A separate older run #225 was also observed in progress on an earlier commit and is not evidence for the current head. Earlier superseded runs #223/#224/#226 were cancelled; run #222 failed MSVC compilation before the missing `<vector>` correction.
+
+### CI workflow versioning policy implementation
+
+- `.github/workflows/windows.yml` now uses a distinct `windows-validation-v2` concurrency group to avoid collisions with the earlier workflow group.
+- Completed pull-request diagnostic builds are configured to publish a uniquely numbered prerelease tag `candidate-build-N`, with an explicit FAILED / NOT APPROVED label and no listening-quality claim. The release step runs only after the build, tests, diagnostics and artifact upload steps succeed.
+- This automated prerelease is a traceable engineering artifact, not user acceptance. User listening approval remains a separate mandatory gate. The release policy must never turn runner success into product success.
+
