@@ -217,3 +217,19 @@ Latest run state:
 ## Actions queue handoff — 2026-12-16 02:42 KST
 
 Run 49605101341 was cancelled during Configure before compilation/tests; FAILED. The newer [run 49605351842](https://github.com/udjd2772/Gameand/actions/runs/49605351842) has completed Checkout and is currently at Configure. Build, CTest, A4 diagnostics and actual JUCE processBlock MIDI metrics have not run yet. All intermediate attempts remain FAILED.
+
+
+## Latest Windows test build — 169 — 2026-12-16
+
+[Actions run 49605351842](https://github.com/udjd2772/Gameand/actions/runs/49605351842), commit `8bf02daa81d40d78835e21daa6812c18d1de859e`: the runner reported Windows x64 Configure/build, six CTest targets, direct A4 diagnostics, actual JUCE processor MIDI render, artifact upload and Release publication as technically completed. **Project verdict: FAILED / NOT ACCEPTED.** CI completion and generic tests do not establish a piano instrument.
+
+Measured diagnostics from the runner:
+- A4 integration: bridge-force peak 0.715946 N; internal string substeps 1; bridge-energy peak 7.97337e-05 J; hammer-force peak 29.8144 N; pressure peak 0.0211509 Pa and RMS 0.00175845 Pa from the provisional radiation model.
+- Actual `processBlock()` MIDI render: peak 0.0613265, RMS 0.00511013, max adjacent-sample delta 0.00527895 at 48 kHz.
+- The current processor test still validates only finite/nonzero output, event consumption and channel equality. It has no spectral, pitch, decay-envelope or listening-identity acceptance criteria.
+
+The diagnostic artifact is [build-169](https://github.com/udjd2772/Gameand/releases/tag/build-169) (70,414,747-byte ZIP). It is not an approved listening build and must not be recommended as a finished instrument.
+
+Correction: an earlier engineering estimate said A4 required six internal substeps assuming 129 spatial nodes. Actual run 49605351842 reports one substep because the solver dynamically reduces the spatial grid to meet its CFL criterion. Future logs must include both active node count and substep count; the previous estimate must not be used as a runtime fact.
+
+Next gate: correct the string/bridge boundary formulation, add spectral and decay diagnostics with independent physical expectations, and verify energy behavior. The current fixed-end string plus interior 0.92L coupling and provisional plate/radiation model remain rejected.
