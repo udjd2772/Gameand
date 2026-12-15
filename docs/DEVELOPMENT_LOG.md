@@ -259,3 +259,22 @@ Engineering consequence: do not merely increase the current mode count or adjust
 - 최신 확인 시점: Checkout 완료, Configure 진행 중. 빌드·CTest·실제 MIDI 프로세서 렌더·A4 출력 진단·산출물 단계는 아직 시작하지 않았다.
 - 따라서 새 서브스텝 결합 코드와 실제 processBlock 테스트는 아직 Windows에서 컴파일/실행 검증되지 않았다.
 - 프로젝트 판정: **FAILED / 검증 대기**. 러너의 최종 결과가 나오더라도 중간 빌드 성공으로 기록하지 않는다.
+
+
+## Windows run 49603835618 — compile/link failure and correction — 2026-12-16
+
+Run: https://github.com/udjd2772/Gameand/actions/runs/49603835618
+Head: 3bcdb1ea6968560a050f3894bba28dd61e3edec8
+Configure completed. The Standalone and VST3 plugin sources compiled and the plugin binaries were emitted in the runner workspace, but the overall build step failed while linking two standalone physics-test executables.
+
+Exact linker defect:
+- `StiffString.cpp` now calls the new three-argument `PassiveStringBridge::reactionForce(displacement, velocity, dt)`.
+- `gameand_stiff_string_tests` and `gameand_piano_scale_tests` each compile `StiffString.cpp` but did not include `PassiveStringBridge.cpp`.
+- MSVC reported LNK2019 unresolved external for that overload, followed by LNK1120. CTest, processor MIDI render test execution, A4 diagnostics and artifact/release steps were skipped.
+- This run is **FAILED**. The fact that some plugin targets emitted intermediate binaries does not change the project failure classification; no artifact was uploaded or validated.
+
+Correction committed in CMakeLists.txt: add `source/physics/PassiveStringBridge.cpp` to both dependent test targets. A new Windows run is pending for commit `f4ea75ceb9a1b359600fd51bf5927c8d2a10e2a2`.
+
+Additional test-audit correction:
+- The A4 string/bridge/soundboard test measured the average substep bridge force but passed the final substep force to the soundboard. It now passes `lastBridgeForceAverageNewtons()`, matching the production processor load path, and checks bridge stored energy remains finite at every sample.
+- This correction is diagnostic only; it does not validate physical sound quality or energy conservation.
