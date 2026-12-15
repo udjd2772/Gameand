@@ -361,3 +361,12 @@ The active development PR now includes two corrective changes:
 The UI no longer claims that soundboard/radiation are missing; it correctly identifies the reduced-order soundboard, one-way bridge loading, and incomplete measured calibration. The microphone reference is corrected to 1.5 m.
 
 **Acceptance status: pending Windows MSVC build and all tests.** Even if CI passes, this only establishes compile/regression status. The current soundboard remains a separable reduced Ritz model, bridge-to-soundboard loading is still one-way, and there is no measured instrument calibration or user listening approval. No release is approved.
+
+
+## Pending processor-output and radiation quadrature validation — 2026-12-16
+
+A separate follow-on branch adds:
+- an adaptive Rayleigh-integral grid with at least eight integration intervals per modal half-wave, rather than reusing the fixed 114 × 87 grid for every high-order mode;
+- a processor-level A4 periodicity diagnostic that captures the real JUCE `processBlock()` output and estimates its fundamental after the attack transient.
+
+These changes are not yet on the active PR head and have not been Windows-compiled. The processor pitch gate is intentionally not treated as a timbre or loudness test. The adaptive quadrature is a numerical accuracy improvement only; it does not replace measured soundboard mode shapes, bridge mobility, or acoustic calibration.
