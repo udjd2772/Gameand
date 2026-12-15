@@ -297,3 +297,18 @@ Both are failed/diagnostic attempts until the final product is accepted. No inte
 - Run 49605101341 (CMake dependency correction commit) was cancelled at Configure when the newer workflow run took the Windows runner slot. It never reached compilation or tests; classify FAILED.
 - Run 49605351842 (workflow adds direct processor-render metric output) is now active. Checkout completed; Configure is running. Build, CTest, A4 diagnostics and actual processBlock MIDI metrics are still pending.
 - Do not infer a build or test result from the run being active.
+
+
+## Windows test build 169 — run 49605351842 — 2026-12-16
+
+- Commit: `8bf02daa81d40d78835e21daa6812c18d1de859e`.
+- GitHub Actions runner reported Configure, Standalone/VST3 build, six CTest targets, direct A4 diagnostics, direct JUCE `processBlock()` MIDI render, artifact upload, and GitHub Release steps as technically completed.
+- Runner test summary: 6/6 CTest targets reported passed. This is runner metadata only; **project verdict remains FAILED** and build 169 is not accepted for listening.
+- A4 integration diagnostic: bridge-force peak 0.715946 N; string internal substeps 1; bridge-energy peak 7.97337e-05 J; hammer-force peak 29.8144 N; no samples hit the 5000 N clamp; provisional far-field pressure peak 0.0211509 Pa and RMS 0.00175845 Pa.
+- Actual JUCE processor MIDI render: peak 0.0613265, RMS 0.00511013, maximum adjacent-sample delta 0.00527895, 48 kHz, MIDI note-on offset 32 samples, note-off at sample 35936. The test checks finiteness, pre-note silence, MIDI consumption, identical stereo channels and merely nonzero output above a 20 µPa floor. It does not test the spectral envelope, stable A4 pitch, decay shape, transient realism, or perceptual piano identity.
+- **Important correction to the earlier substep assumption:** the actual A4 diagnostic reports one internal string substep, not six. The solver reduces the spatial node count until the CFL criterion is met; the previous 6-substep estimate assumed the full 129-node grid and was not representative of the selected runtime grid. The active runtime node count must be logged explicitly in the next diagnostic.
+- Artifact: Actions artifact `Gameand-Windows-x64`, 70,420,785 bytes, SHA-256 `0141695c9e945ce157f8d755cfbc29ce59cd9eedbb6299da77628dda028938c3`, expires 2026-12-29. Release asset: [build-169](https://github.com/udjd2772/Gameand/releases/tag/build-169), file `Gameand-169-Windows-x64.zip`. It is a diagnostic artifact only and must not be presented as a usable piano instrument.
+- Main unresolved structural defects remain: fixed string endpoints; bridge coupling is a distributed interior force near 0.92L rather than a moving bridge termination; explicit staggered coupling has no energy-balance/convergence proof; soundboard is a provisional 12-mode isotropic rectangular plate; only odd-odd modes contribute to the current monopole radiation integral; no measured bridge/soundboard mobility calibration.
+- Next required work: replace the interior pickup-force approximation with a mathematically consistent moving-endpoint/bridge-admittance boundary and derive a discrete energy balance; add runtime spatial-node count and spectral/decay diagnostics; do not relax tests to treat nonzero pressure as timbre validation.
+
+Run URL: https://github.com/udjd2772/Gameand/actions/runs/49605351842
