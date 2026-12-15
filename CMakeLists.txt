@@ -66,6 +66,7 @@ if(BUILD_TESTING)
   # Each test source owns its own main(); keep them in separate executables.
   add_executable(gameand_stiff_string_tests
     source/physics/StiffString.cpp
+    source/physics/PassiveStringBridge.cpp
     tests/physics/StiffStringTests.cpp
   )
   target_include_directories(gameand_stiff_string_tests PRIVATE source/physics)
@@ -74,6 +75,7 @@ if(BUILD_TESTING)
   add_executable(gameand_piano_scale_tests
     source/physics/PianoScale.cpp
     source/physics/StiffString.cpp
+    source/physics/PassiveStringBridge.cpp
     tests/physics/PianoScaleTests.cpp
   )
   target_include_directories(gameand_piano_scale_tests PRIVATE source/physics)
