@@ -13,7 +13,7 @@ void require(bool condition, const char* message)
 {
     if (!condition)
     {
-        std::cerr << "FAIL: " << message << '\\n';
+        std::cerr << "FAIL: " << message << '\n';
         std::exit(1);
     }
 }
@@ -60,6 +60,6 @@ int main()
     invalid.couplingDampingNsPerM = -1.0;
     require(!bridge.prepare(invalid), "negative coupling damping must be rejected");
     std::cout << "Bidirectional string/bridge interface tests passed. reaction peak="
-              << peakReaction << ", bridge velocity peak=" << peakBridgeVelocity << '\\n';
+              << peakReaction << ", bridge velocity peak=" << peakBridgeVelocity << '\n';
     return 0;
 }
