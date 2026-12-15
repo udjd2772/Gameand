@@ -148,3 +148,10 @@ This prototype remains isolated. Its six test resonance frequencies/damping rati
 ## Modal renderer hot-path optimization — 2026-12-16
 
 The soundboard renderer decodes the active bridge-zone mask once per sample and reuses the resulting zone list for every mode. It also precomputes each mode's force-to-displacement coefficient (dt squared divided by modal mass) during preparation, replacing a per-mode division in the audio callback with a multiplication. These are performance-only changes; Windows render benchmarks are required and neither change resolves missing two-way coupling in the production processor.
+
+
+## Real-time string solver optimization and soundboard-coupling decision — 2026-12-16
+
+Bank, Zambon & Fontana (IEEE TASLP 2010) justify a simplified one-way string-to-radiator runtime path because the soundboard impedance is roughly three orders of magnitude greater than the string impedance; its effect on string modal frequencies and decay times is incorporated into string parameters. This means reciprocal board feedback is not a mandatory production feature if the string modal parameters are calibrated against measured bridge loading. The current one-way implementation is not yet calibrated, so it cannot claim equivalence to that literature model.
+
+The production StiffString implicit sigma1 scheme has a constant tridiagonal matrix for each of two damping states (sustain and release). Precompute both Thomas factorizations, inverse nodal mass and dt squared in prepare(); use multiplications in the audio callback. Replace element-wise std::array swaps with three fixed buffers rotated by pointer, and precompute pickup/hammer interpolation indices. These are algebraically equivalent numerical optimizations; the next Windows build must pass string pitch, decay, stability and full processBlock polyphony tests before the optimization is retained.

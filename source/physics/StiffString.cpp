@@ -134,14 +134,14 @@ bool StiffString::prepare(double newSampleRate, const Parameters& parameters)
         const auto diagonal = 1.0 + sigma0dt + extraSigma0dt
             + 2.0 * sigma1Coefficient;
         auto denominator = diagonal;
-        if (!finite(denominator) || denominator <= 1.0e-15)
+        if (!std::isfinite(denominator) || denominator <= 1.0e-15)
             return false;
         upper[1] = tridiagonalOffDiagonal / denominator;
         inverseDiagonal[1] = 1.0 / denominator;
         for (std::size_t i = 2; i <= lastInteriorIndex; ++i)
         {
             denominator = diagonal - tridiagonalOffDiagonal * upper[i - 1];
-            if (!finite(denominator) || denominator <= 1.0e-15)
+            if (!std::isfinite(denominator) || denominator <= 1.0e-15)
                 return false;
             upper[i] = tridiagonalOffDiagonal / denominator;
             inverseDiagonal[i] = 1.0 / denominator;

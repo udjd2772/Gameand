@@ -258,3 +258,16 @@ Engineering decision: the optional CoupledPianoCourse modal-port prototype appli
 ## Modal renderer hot-path optimization — 2026-12-16
 
 Each prepared soundboard mode has constant modal mass and sample-rate scaling. The renderer now precomputes the force-to-displacement coefficient (sample interval squared divided by modal mass) and multiplies by it in the per-sample recurrence. This is algebraically identical and removes a per-mode division from the audio callback. The active bridge-zone bitmask is decoded once per sample and reused across all modes. Windows timing is required to confirm any speedup; no performance improvement is claimed before that run.
+
+
+## Real-time piano architecture and one-way soundboard radiation — Bank, Zambon & Fontana (2010)
+
+B. Bank, S. Zambon, and F. Fontana, “A Modal-Based Real-Time Piano Synthesizer,” IEEE Transactions on Audio, Speech, and Language Processing 18(4), 809–821 (May 2010). https://home.mit.bme.hu/~bank/publist/taslp10.pdf
+
+Key findings relevant to the production design:
+- The paper explicitly notes that string–soundboard coupling is physically bidirectional, but estimates the soundboard impedance to be around 1000 times the string impedance. Its real-time simplification places the impedance effect into string modal frequencies and decay times, then uses a one-way string-to-radiator block for sound radiation. Therefore, a one-way runtime path is not inherently invalid; it must have string losses/frequencies calibrated to account for bridge loading.
+- The transverse string is represented as parallel second-order modal resonators. Each mode has independently adjustable frequency and frequency-dependent decay; the bridge force is a weighted sum of modal amplitudes.
+- The paper reports full-polyphony real-time operation and describes soundboard radiation using measured impulse responses and efficient filtering. It also discusses parallel second-order filter approximations and SIMD implementation.
+- The modal string approach is a candidate replacement for expensive per-node finite-difference solves, but hammer/string nonlinear contact, three-string coupling, inharmonicity, longitudinal motion and measured per-note decay still need validation.
+
+Design correction: do not pursue two-way board feedback merely as a checkbox. The reciprocal modal-port prototype remains a physics regression and a route for future higher-fidelity modes. For production real-time performance, a calibrated one-way radiator is literature-supported if bridge impedance effects are incorporated in the string parameters. The current one-way production implementation is still uncalibrated and does not yet meet the published model's parameter-estimation standard.
