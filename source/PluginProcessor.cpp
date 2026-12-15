@@ -108,13 +108,16 @@ void GameandAudioProcessor::noteOff(int note) noexcept
 
 double GameandAudioProcessor::renderVoiceMix() noexcept
 {
-    double bridgeForce = 0.0;
     for (auto& voice : voices)
     {
         if (!voice.active)
             continue;
 
-        bridgeForce += voice.string.renderBridgeForce();
+        const auto bridgeForce = voice.string.renderBridgeForce();
+        const auto keyPosition = std::clamp(
+            (static_cast<double>(voice.note) - 21.0) / 87.0, 0.0, 1.0);
+        soundboard.addBridgeForce(bridgeForce, keyPosition);
+
         if (voice.samplesUntilRetire > 0)
         {
             --voice.samplesUntilRetire;
@@ -126,10 +129,9 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
         }
     }
 
-    // All active strings excite one shared soundboard. This replaces the old
-    // near-bridge string-velocity pickup with a force-driven modal radiator.
-    // The final scalar is output calibration only; it does not generate tone.
-    return soundboard.render(bridgeForce) * 20.0;
+    // Each string now drives the spatial plate modes at its own bridge location.
+    // The scalar remains provisional output calibration, not a tone generator.
+    return soundboard.render() * 20.0;
 }
 
 void GameandAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
