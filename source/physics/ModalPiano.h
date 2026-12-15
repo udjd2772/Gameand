@@ -67,6 +67,7 @@ public:
     // Each note applies force at its own position along the bridge.
     void addBridgeForce(double bridgeForceNewtons, double normalizedKeyPosition) noexcept;
     double render() noexcept;
+    double modalFrequency(std::size_t index) const noexcept;
     // Kept for deterministic single-force tests and simple callers.
     double render(double bridgeForceNewtons) noexcept;
 
@@ -79,7 +80,6 @@ private:
         double previous = 0.0;
         double current = 0.0;
         double modalMass = 1.0;
-        double bridgeShapeAtKey[2] {};
         double radiationWeight = 0.0;
         unsigned int bridgeModeX = 1;
         unsigned int bridgeModeY = 1;
