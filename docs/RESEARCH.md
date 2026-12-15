@@ -71,3 +71,29 @@ No recorded piano audio, SF2/SF3, WAV/AIFF samples, multisamples, prerecorded im
 ## Research software and data policy
 
 Research software such as Pianolib is a reference for equations and numerical methods, not automatically reusable code. Before importing any source, verify its exact license, copyright notices, dependencies, and compatibility with the project's distribution model. Prefer independent implementations of published equations when licensing is unclear. Likewise, do not use any piano recording or dataset until its license and permitted use are documented.
+
+
+## Critical implementation audit after the first listening build (2026-12-15)
+
+The first Windows listening build was rejected by listening review: the audible output was described as loud electronic noise with no recognizable string tone. The current code must therefore be treated as a failed acoustic prototype, regardless of its successful compilation and basic finite-value tests.
+
+A source audit against the primary literature identified important gaps that the old tests did not detect:
+
+1. **The hammer load is too spatially concentrated.** The current solver distributes the force over only one or two grid nodes. Chaigne and Askenfelt (1994), Eqs. (4)–(5), explicitly use a spatial window g(x,x0) with finite width and normalize its integral so the total applied load equals the measured hammer force. They explain that this smoothing avoids strong discontinuities/artifacts caused by a point excitation. The current implementation does not model a finite hammer footprint. See https://www.math.kent.edu/~zheng/62262/piano_wave.pdf (pp. 1113–1114).
+2. **The output is not a bridge signal.** The current solver samples transverse velocity at 0.92L, while both string ends are constrained to zero displacement. This is an arbitrary near-end pickup proxy, not the force transmitted to a moving bridge. Chaigne and Askenfelt derive bridge force from spatial differences, and the whole-piano model couples string end motion/forces to soundboard degrees of freedom. The present processor has no bridge or soundboard state, so it cannot produce physically modeled radiated piano pressure.
+3. **The current hammer law is only a crude power spring plus one-sided dashpot.** It has no felt memory/hysteresis, no experimentally fitted per-register force-compression curves, no flexible shank, and no physically calibrated contact duration. Boutillon (1988), Stulov (1995), and Giordano & Winans (2000) show that felt hysteresis, shank bending, and force transmission materially affect hammer dynamics. The current force cap is a numerical guard, not a validated felt constitutive law.
+4. **The tests previously checked only nonzero finite output.** They did not verify the string's modal frequencies, periodicity, spectral partial structure, decay rates, hammer contact duration, or energy behavior. A nonzero finite signal can still be noise or numerical artifacts. A new analytical-frequency/periodicity test has now been added and is running in Windows Actions.
+5. **The final audio mapping is not acceptable as a tone model.** The current output applies an arbitrary strongly nonlinear tanh transfer to an uncalibrated velocity proxy. It can distort the output and hide an unstable or wrongly scaled solver. This mapping must not be treated as soundboard/radiation.
+
+The more complete Chabassier–Chaigne–Joly model couples nonlinear strings and hammer, a dissipative orthotropic Reissner–Mindlin soundboard, bridge interaction, and acoustic radiation. Their Part 2 paper emphasizes energy identities and energy-stable time discretization. These are not optional embellishments if the implementation is to claim whole-piano physical modeling; a real-time version may use a documented reduced/modal model, but it must preserve the essential coupling and pass quantitative validation.
+
+### Required repair sequence (gated; no feature is declared complete without evidence)
+
+- Gate A — single-string validation: modal frequency and inharmonicity errors, periodicity, partial spectrum, decay constants, hammer force/contact envelope, energy balance, and convergence over multiple sample rates and grid resolutions. Compare with analytical stiff-string modes and published/measured data.
+- Gate B — excitation repair: finite-width normalized hammer contact footprint; experimentally defensible felt law with hysteresis/memory; physically consistent hammer-string action/rebound; velocity-dependent spectral change.
+- Gate C — bridge output: replace the 0.92L velocity pickup with a force/velocity coupling to a dynamic bridge impedance. Verify energy transfer from string to bridge.
+- Gate D — soundboard: add a reduced modal soundboard model with measured/estimated modal frequencies, shapes, damping and bridge-point coupling; derive radiated output from modal surface velocity and radiation efficiency rather than a generic waveshaper.
+- Gate E — piano behavior: three-string courses, detuning/beating, per-note damper contact, sustain/sostenuto/una-corda, sympathetic coupling, and register-specific physical parameter tables.
+- Gate F — listening release: generate new Windows-only binaries only after the above gates have passed their automated checks. A human listening review remains mandatory.
+
+The immediate work is not to polish the current sound. It is to prove the string model makes a stable, correctly pitched, harmonic/inharmonic string vibration, then build a real bridge/soundboard path around it.
