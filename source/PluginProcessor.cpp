@@ -19,6 +19,7 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
     {
         voice.active = false;
         voice.activeStringCount = 0;
+        for (auto& bridge : voice.bridges) bridge.reset();
         voice.note = -1;
         voice.samplesUntilRetire = 0;
         voice.age = 0;
@@ -96,6 +97,20 @@ void GameandAudioProcessor::noteOn(int note, float velocity) noexcept
             selected->activeStringCount = 0;
             return;
         }
+        gameand::physics::PassiveStringBridge::Parameters bridgeParameters;
+        bridgeParameters.sampleRate = currentSampleRate;
+        // Provisional stability/test parameters only; no measured piano bridge
+        // mobility fit is available yet, so this is not a calibrated timbre.
+        bridgeParameters.modalMassKg = 0.12;
+        bridgeParameters.angularFrequency = 2.0 * pi * (125.0 + 1.35 * static_cast<double>(note));
+        bridgeParameters.couplingStiffnessNPerM = 1200.0;
+        bridgeParameters.couplingDampingNsPerM = 0.35;
+        bridgeParameters.lossPerSecond = 0.65;
+        if (!selected->bridges[static_cast<std::size_t>(i)].prepare(bridgeParameters))
+        {
+            selected->activeStringCount = 0;
+            return;
+        }
     }
 
     const auto hammerVelocity = 0.55 + 4.0 * static_cast<double>(velocity);
@@ -129,7 +144,15 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
             continue;
 
         for (int i = 0; i < voice.activeStringCount; ++i)
-            sum += voice.strings[static_cast<std::size_t>(i)].renderOneSample();
+        {
+            auto& string = voice.strings[static_cast<std::size_t>(i)];
+            auto& bridge = voice.bridges[static_cast<std::size_t>(i)];
+            const auto reaction = bridge.reactionForce(
+                string.bridgePickupDisplacementMetres(),
+                string.bridgePickupVelocityMetresPerSecond());
+            (void) string.renderOneSample(reaction);
+            sum += bridge.bridgeVelocityMetresPerSecond();
+        }
 
         if (voice.samplesUntilRetire > 0)
         {
@@ -143,10 +166,8 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
         }
     }
 
-    // Do not attenuate the physical string-velocity signal by an arbitrary
-    // -40 dB factor. The previous 0.01 multiplier made an already uncalibrated
-    // bridge-proximal pickup extremely quiet. This unity mapping is a temporary
-    // electrical output reference, NOT a calibrated soundboard/radiation model.
+    // Sum coupled bridge-mode velocity. This is a mechanical diagnostic output,
+    // not calibrated soundboard radiation or microphone pressure.
     return sum;
 }
 
