@@ -80,7 +80,7 @@ private:
         double previous = 0.0;
         double current = 0.0;
         double modalMass = 1.0;
-        double radiationWeight = 0.0;
+        double radiationAreaIntegral = 0.0;
         unsigned int bridgeModeX = 1;
         unsigned int bridgeModeY = 1;
     };
