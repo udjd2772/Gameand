@@ -34,6 +34,8 @@ target_sources(Gameand PRIVATE
   source/PluginEditor.h
   source/physics/StiffString.cpp
   source/physics/StiffString.h
+  source/physics/PianoScale.cpp
+  source/physics/PianoScale.h
   source/physics/ModalPiano.cpp
   source/physics/ModalPiano.h
 )
