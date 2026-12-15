@@ -21,7 +21,7 @@ bool StiffString::prepare(double newSampleRate, const Parameters& parameters)
         || !finite(parameters.feltStiffness) || parameters.feltStiffness <= 0.0
         || !finite(parameters.feltExponent) || parameters.feltExponent < 1.0
         || parameters.feltExponent > 4.0
-        || !finite(parameters.feltDamping) || parameters.feltDamping < 0.0
+        || !finite(parameters.feltRelaxationSeconds) || parameters.feltRelaxationSeconds < 0.0
         || !finite(parameters.strikePosition)
         || parameters.strikePosition <= 0.0 || parameters.strikePosition >= 1.0)
         return false;
