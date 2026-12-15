@@ -44,3 +44,21 @@ References and links are maintained in [RESEARCH.md](RESEARCH.md). They are desi
 - Every new engine layer must have deterministic offline-render tests, frequency/spectrum/decay checks, stability and energy checks, and a Windows Actions build.
 - A successful compile or generic unit-test pass is never sufficient to label a build a piano listening release.
 - No recorded piano audio, multisamples, SoundFonts, prerecorded wavetables, or convolution impulse responses may be used as musical tone sources.
+
+
+## Additional audit — 2026-12-15 (post-listening failure)
+
+A source-level audit of commit `7ac0da0840485ef4d90c37933d5e26e09f340f23` found that the current audio path still cannot be treated as a calibrated piano model:
+
+- `PluginProcessor.cpp` fixes string tension at 700 N, invents speaking length from a MIDI-note exponential, then solves linear density backward from the equal-tempered MIDI frequency. This makes pitch the input constraint and the supposed physical scale parameters dependent outputs; it is not a measured piano scale design.
+- The current note path outputs a bridge-proximal transverse string-velocity proxy directly. There is no coupled bridge mobility, soundboard, or acoustic-radiation subsystem in the active processor path.
+- The felt contact uses a memoryless compression power law plus a one-sided damping term. It has no hysteresis state, measured force/compression fit, or complete hammer/string energy ledger.
+- The unit tests validate periodicity against the same model's analytical target and validate finite/nonzero output. They do not compare spectral envelopes, decay curves, hammer contact data, or radiated pressure against an independent acoustic reference. A passing test therefore cannot approve the sound.
+
+The Windows Actions run `49546025733` on this commit completed successfully (configure, MSVC build, physics tests, artifact collection and upload). This is an engineering build only. Its success is not evidence of piano timbre; the listening failure remains the controlling acceptance result.
+
+### Next implementation gate — calibrated single-string scale
+
+Do not derive linear density from the requested MIDI frequency. Introduce a documented per-register/per-key scale parameter source containing speaking length, tension, linear density, and bending stiffness (including wound/unwound string transitions and the appropriate one/two/three-string courses). Derive modal frequencies from those parameters and report the resulting tuning error and inharmonicity against a declared reference scale. Missing values must remain explicitly uncalibrated rather than being silently synthesized from MIDI pitch. Add independent regression tests for the parameter table, modal frequency, inharmonicity, and frequency-dependent decay before reconnecting the hammer or soundboard.
+
+No new listening release is approved by this audit.
