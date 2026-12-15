@@ -13,7 +13,7 @@ class CoupledPianoCourse
 {
 public:
     static constexpr std::size_t maximumStrings = 3;
-    static constexpr std::size_t maximumModesPerString = 32;
+    static constexpr std::size_t maximumModesPerString = 64;
 
     struct StringParameters
     {
