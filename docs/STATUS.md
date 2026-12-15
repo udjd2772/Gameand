@@ -466,3 +466,12 @@ Current product status: NOT APPROVED FOR LISTENING. User listening approval rema
 
 - Windows plugin compilation passed and seven physics suites passed. Processor render test segfaulted before reaching the 12-note diagnostic because three large processor objects were alive in one Windows test stack frame. No artifact/release was published.
 - The test now reuses the six-note processor object for the 12-note case after reinitialization. This fixes test stack usage; #243 must validate it.
+
+
+## Candidate #244 — Windows real-time engineering gate
+
+- Latest candidate: [#244 Windows x64 release](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-244) (Gameand-244-Windows-x64.zip). SHA-256: 45690f4c8f39d2bb8a89fa905df4d572e5ecb35494a563847f361be8b1244f80.
+- Windows standalone/VST3 build: passed. CTest: 8/8 passed.
+- Actual JUCE render diagnostics: A4 128.221 ms per simulated second (factor 0.128221); six-note chord 520.113 ms (factor 0.520113); twelve-note chord 383.825 ms (factor 0.383825). All three are below real time in this runner's short render harness.
+- The new #244 hot-loop specialization retains the finite-difference equations while separating boundary stencils from the branch-free interior pass. The default hammer exponent path also avoids general pow calls.
+- PRODUCT STATUS: NOT APPROVED. These measurements prove only compilation, regression-test completion and short-horizon rendering speed. They do not establish realistic piano timbre, calibrated SPL, sustained polyphony, physical parameter calibration, or listening acceptance. Production soundboard mobility feedback remains absent.

@@ -271,3 +271,12 @@ Key findings relevant to the production design:
 - The modal string approach is a candidate replacement for expensive per-node finite-difference solves, but hammer/string nonlinear contact, three-string coupling, inharmonicity, longitudinal motion and measured per-note decay still need validation.
 
 Design correction: do not pursue two-way board feedback merely as a checkbox. The reciprocal modal-port prototype remains a physics regression and a route for future higher-fidelity modes. For production real-time performance, a calibrated one-way radiator is literature-supported if bridge impedance effects are incorporated in the string parameters. The current one-way production implementation is still uncalibrated and does not yet meet the published model's parameter-estimation standard.
+
+
+## Stiff-string finite-difference hot-loop specialization — 2026-12-16
+
+The Windows processBlock benchmarks identified the per-sample stiff-string finite-difference solver as a significant scaling cost. The previous interior loop selected among the three-node, left-boundary, right-boundary and interior stencils on every node. Candidate #244 separates those cases: a dedicated three-node limiting case, explicit left and right boundary equations, and an interior-only loop with the unchanged five-point fourth-difference stencil. The Thomas forward substitution remains fused with RHS generation. This removes repeated per-node boundary branches without changing the finite-difference spatial operator or implicit solve.
+
+The production hammer exponent is currently 2.5. Its hereditary compression terms are evaluated as c^2 * sqrt(c) and 2.5 * c * sqrt(c) * compressionRate, avoiding two general pow operations in the active contact phase. Non-default exponents continue through the general power function. The rewrite was validated by all 8 Windows CTest suites and the actual JUCE processBlock render tests in candidate #244.
+
+Measured short-render timing on the Windows 2022 runner improved from #243 to #244: A4 189.765 to 128.221 ms per nominal second; six-note 759.353 to 520.113 ms; twelve-note 585.037 to 383.825 ms. This comparison is one run per revision and remains subject to runner variation. It is a performance result only, not acoustic calibration or listening approval.
