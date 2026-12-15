@@ -75,3 +75,16 @@ The previous 48-mode analytic string plus 12-mode provisional plate prototype is
 The active processor now has an overload that advances the bridge state at every internal string substep using the same substep duration. The force transferred to the soundboard is the average bridge load across those substeps. This replaces the former one-bridge-update-per-audio-sample / multiple-string-updates-per-sample mismatch.
 
 This is only an intermediate coupling attempt. It remains an explicit staggered update and has not passed a coupled energy-balance or convergence study. More importantly, the string still has fixed displacement at both ends and applies bridge coupling as a distributed force near 0.92 of the speaking length. It does not yet implement a moving bridge termination or a measured bridge-admittance boundary. The current geometry is therefore not a final physical piano boundary model.
+
+
+## Runtime grid and boundary audit — 2026-12-16
+
+`StiffString::prepare()` chooses both spatial node count and temporal substeps dynamically by searching for the finest grid satisfying `lambdaSquared + 4*muSquared < 0.90`. The 129-node capacity is not necessarily the active runtime grid. The A4 integration diagnostic now prints `activeSpatialNodes()` alongside `internalSubsteps()`; this is observability only.
+
+The active bridge coupling is still not an endpoint boundary:
+- `next[0]` and `next[activeNodeCount - 1]` are fixed to zero;
+- a normalized Gaussian force footprint is centered at 0.92L;
+- a provisional bridge oscillator is advanced explicitly from interpolated string displacement/velocity;
+- no energy-conserving discrete boundary update has been derived or verified.
+
+The target design is a moving bridge-side boundary coupled to a passive measured/derived input admittance, with string-end velocity and bridge reaction force sharing a discrete work balance. Ege & Chaigne (2012), Chabassier et al. (2014), and Chabassier, Duruflé & Joly (2016) provide the research basis. The current interior-force implementation remains a failed baseline, not a physically correct piano termination.
