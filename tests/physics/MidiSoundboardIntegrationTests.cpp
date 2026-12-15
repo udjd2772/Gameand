@@ -77,7 +77,9 @@ int main()
         peakBridgeForce = std::max(peakBridgeForce,
                                    std::abs(string.lastBridgeForceAverageNewtons()));
         peakBridgeEnergy = std::max(peakBridgeEnergy, bridge.storedBridgeEnergyJoules());
-        board.addBridgeForce(bridge.forceOnBridgeNewtons(), 0.5);
+        require(std::isfinite(bridge.storedBridgeEnergyJoules()),
+                "bridge stored energy must remain finite at every output sample");
+        board.addBridgeForce(string.lastBridgeForceAverageNewtons(), 0.5);
         const auto output = board.render();
         require(std::isfinite(output), "soundboard radiation proxy must remain finite");
         peak = std::max(peak, std::abs(output));
