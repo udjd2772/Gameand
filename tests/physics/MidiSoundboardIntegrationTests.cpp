@@ -54,6 +54,9 @@ int main()
     CoupledPianoCourse::Parameters courseParameters;
     courseParameters.sampleRate = sampleRate;
     courseParameters.stringCount = static_cast<std::size_t>(a4->stringsPerNote);
+    courseParameters.modeLimit = static_cast<std::size_t>(std::clamp(
+        static_cast<int>(std::floor(8000.0 / a4->frequencyHz)), 2,
+        static_cast<int>(CoupledPianoCourse::maximumModesPerString)));
     courseParameters.hammerMassKg = 0.008;
     courseParameters.hammerGapMetres = 0.002;
     courseParameters.feltStiffnessNPerM = 2.0e8;
