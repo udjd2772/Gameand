@@ -57,6 +57,16 @@ int main()
         parameters.tensionNewtons = entry->tensionNewtons;
         parameters.linearDensityKgPerMetre = entry->linearDensityGramsPerMetre * 0.001;
         parameters.bendingStiffnessNm2 = steelYoungsModulusPa * coreSecondMoment;
+        // Independently derive pitch from physical scale parameters; do not
+        // use MIDI pitch to back-solve tension, length, or linear density.
+        const auto waveNumber = pi / parameters.lengthMetres;
+        const auto predictedFrequency = std::sqrt(
+            (parameters.tensionNewtons * waveNumber * waveNumber
+             + parameters.bendingStiffnessNm2 * waveNumber * waveNumber * waveNumber * waveNumber)
+            / parameters.linearDensityKgPerMetre) / (2.0 * pi);
+        const auto scaleError = std::abs(predictedFrequency - entry->frequencyHz) / entry->frequencyHz;
+        require(scaleError < 0.016,
+                "physical scale parameters must reproduce the published note frequency within 1.6 percent");
         parameters.strikePosition = entry->hammerDistanceMm / entry->speakingLengthMm;
         require(string.prepare(48000.0, parameters),
                 "every published note scale must satisfy the FDTD stability bound");
