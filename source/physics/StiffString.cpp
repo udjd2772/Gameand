@@ -64,8 +64,7 @@ bool StiffString::prepare(double newSampleRate, const Parameters& parameters)
 
     internalSampleRate = sampleRate * static_cast<double>(substeps);
     sigma0dt = p.sigma0PerSecond * dt;
-    sigma1Scale = 2.0 * p.sigma1MetresSquaredPerSecond * dt / (dx * dx);
-    if (!finite(sigma0dt) || !finite(sigma1Scale))
+    if (!finite(sigma0dt))
         return false;
 
     reset();
@@ -116,12 +115,12 @@ double StiffString::interpolate(const std::array<double, nodeCount>& values,
 void StiffString::advanceString(double pointForceNewtons) noexcept
 {
     const auto effectiveSigma0dt = sigma0dt + (released ? 18.0 * dt : 0.0);
-    const auto invOnePlusDamping = 1.0 / (1.0 + effectiveSigma0dt);
     const auto forceScale = pointForceNewtons / (p.linearDensityKgPerMetre * dx);
     const auto strikeGrid = p.strikePosition * static_cast<double>(activeNodeCount - 1);
     const auto forceLeft = static_cast<std::size_t>(strikeGrid);
     const auto forceRight = std::min(forceLeft + 1, activeNodeCount - 1);
     const auto forceFraction = strikeGrid - static_cast<double>(forceLeft);
+    const auto r = p.sigma1MetresSquaredPerSecond * dt / (dx * dx);
 
     next[0] = 0.0;
     next[activeNodeCount - 1] = 0.0;
@@ -136,24 +135,44 @@ void StiffString::advanceString(double pointForceNewtons) noexcept
         return values[static_cast<std::size_t>(index)];
     };
 
+    // Implicit discretization of 2*sigma1*y_xxt:
+    // (1+sigma0*dt-r*D2)y(n+1)=RHS, r=sigma1*dt/dx^2.
+    // Solve the symmetric tridiagonal system with fixed preallocated scratch arrays.
+    const auto diagonal = 1.0 + effectiveSigma0dt + 2.0 * r;
+    const auto offDiagonal = -r;
+
     for (std::size_t i = 1; i + 1 < activeNodeCount; ++i)
     {
         const auto j = static_cast<int>(i);
         const auto d2 = sample(current, j - 1) - 2.0 * current[i] + sample(current, j + 1);
         const auto d4 = sample(current, j - 2) - 4.0 * sample(current, j - 1) + 6.0 * current[i]
                       - 4.0 * sample(current, j + 1) + sample(current, j + 2);
-        const auto previousD2 = sample(previous, j - 1) - 2.0 * previous[i] + sample(previous, j + 1);
-        const auto stiffnessTerm = -muSquared * d4;
-        const auto frequencyLoss = sigma1Scale * (d2 - previousD2);
-        auto accelerationStep = lambdaSquared * d2 + stiffnessTerm + frequencyLoss;
+        const auto previousD2 = sample(previous, j - 1) - 2.0 * previous[i]
+                              + sample(previous, j + 1);
+        auto rhs = 2.0 * current[i] - (1.0 - effectiveSigma0dt) * previous[i]
+                 + lambdaSquared * d2 - muSquared * d4 - r * previousD2;
         if (i == forceLeft)
-            accelerationStep += forceScale * (1.0 - forceFraction) * dt * dt;
+            rhs += forceScale * (1.0 - forceFraction) * dt * dt;
         if (i == forceRight)
-            accelerationStep += forceScale * forceFraction * dt * dt;
-
-        next[i] = (2.0 * current[i] - (1.0 - effectiveSigma0dt) * previous[i]
-                   + accelerationStep) * invOnePlusDamping;
+            rhs += forceScale * forceFraction * dt * dt;
+        tridiagonalRhs[i] = rhs;
     }
+
+    const auto lastInterior = activeNodeCount - 2;
+    auto denominator = diagonal;
+    tridiagonalUpper[1] = offDiagonal / denominator;
+    tridiagonalRhs[1] /= denominator;
+    for (std::size_t i = 2; i <= lastInterior; ++i)
+    {
+        denominator = diagonal - offDiagonal * tridiagonalUpper[i - 1];
+        tridiagonalUpper[i] = offDiagonal / denominator;
+        tridiagonalRhs[i] = (tridiagonalRhs[i] - offDiagonal * tridiagonalRhs[i - 1])
+                          / denominator;
+    }
+
+    next[lastInterior] = tridiagonalRhs[lastInterior];
+    for (std::size_t i = lastInterior; i-- > 1;)
+        next[i] = tridiagonalRhs[i] - tridiagonalUpper[i] * next[i + 1];
 
     previous.swap(current);
     current.swap(next);
