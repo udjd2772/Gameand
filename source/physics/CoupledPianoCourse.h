@@ -30,6 +30,9 @@ public:
     struct Parameters
     {
         double sampleRate = 48000.0;
+        // Multiplies the stability-selected internal integration rate. Used for
+        // deterministic temporal-convergence tests; keep at 1 for normal use.
+        int integrationOversampling = 1;
         std::size_t stringCount = 3;
         std::array<StringParameters, maximumStrings> strings {};
         double hammerMassKg = 0.008;
