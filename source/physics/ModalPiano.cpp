@@ -323,6 +323,8 @@ bool Soundboard::prepare(double newSampleRate) noexcept
             // Modal mass is the integral of the squared, peak-normalized
             // separable mode shape over the physical board surface.
             mode.modalMass = arealMass * shapeNormX[m] * shapeNormY[n];
+            mode.forceToDisplacementScale = 1.0
+                / (mode.modalMass * newSampleRate * newSampleRate);
             const auto sigma = 0.5 * lossFactor * omega;
             const auto dampedOmega = std::sqrt(std::max(0.0, omega * omega - sigma * sigma));
             const auto radius = std::exp(-sigma / newSampleRate);
@@ -462,6 +464,7 @@ double Soundboard::render() noexcept
 
     const auto dt = 1.0 / sampleRate;
     const auto dt2 = dt * dt;
+    const auto halfSampleRate = 0.5 * sampleRate;
     // Decode the active bridge-zone mask once per sample, not once per mode.
     // The previous placement repeated ctz/bit-clear operations for every one
     // of ~1083 modes; six active zones therefore paid that overhead ~6500
@@ -487,11 +490,13 @@ double Soundboard::render() noexcept
             modalForce += pendingZoneForces[zone] * bridgeZoneShapes[i][zone];
         }
 
-        const auto modalAcceleration = modalForce / mode.modalMass;
+        // Modal mass and sample-rate scaling are constant: precompute their
+        // reciprocal product in prepare(), avoiding one scalar divide per
+        // mode per sample (over 50 million divisions per second at 1083 modes).
         const auto next = mode.recurrence * mode.current
                         - mode.radiusSquared * mode.previous
-                        + modalAcceleration * dt2;
-        const auto modalVelocity = (next - mode.previous) / (2.0 * dt);
+                        + modalForce * mode.forceToDisplacementScale;
+        const auto modalVelocity = (next - mode.previous) * halfSampleRate;
         // With e^(iωt), a complex Rayleigh weight W maps modal velocity to
         // pressure as Re(W)*qdot - Im(W)*ω*q. Both terms are retained so the
         // spatial radiation phase is not discarded as a scalar gain.

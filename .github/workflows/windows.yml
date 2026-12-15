@@ -43,7 +43,7 @@ jobs:
         run: cmake --build build --config Release --parallel
 
       - name: Run physics unit tests
-        run: ctest --test-dir build -C Release --output-on-failure
+        run: ctest --test-dir build -C Release --output-on-failure --verbose
 
       - name: Print shared-hammer coupled-course diagnostics
         shell: pwsh

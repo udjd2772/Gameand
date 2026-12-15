@@ -90,6 +90,7 @@ private:
         double previous = 0.0;
         double current = 0.0;
         double modalMass = 1.0;
+        double forceToDisplacementScale = 0.0;
         double radiationWeightReal = 0.0;
         double radiationWeightImag = 0.0;
         double angularFrequency = 0.0;
