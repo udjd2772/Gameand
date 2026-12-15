@@ -14,6 +14,8 @@ GameandAudioProcessor::GameandAudioProcessor()
 void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
 {
     currentSampleRate = sampleRate;
+    soundboard.prepare(sampleRate);
+    soundboard.reset();
     voiceAge = 0;
     for (auto& voice : voices)
     {
@@ -28,6 +30,7 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
 
 void GameandAudioProcessor::releaseResources()
 {
+    soundboard.reset();
     for (auto& voice : voices)
     {
         voice.active = false;
@@ -137,7 +140,6 @@ void GameandAudioProcessor::noteOff(int note) noexcept
 
 double GameandAudioProcessor::renderVoiceMix() noexcept
 {
-    double sum = 0.0;
     for (auto& voice : voices)
     {
         if (!voice.active)
@@ -151,7 +153,12 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
                 string.bridgePickupDisplacementMetres(),
                 string.bridgePickupVelocityMetresPerSecond());
             (void) string.renderOneSample(reaction);
-            sum += bridge.bridgeVelocityMetresPerSecond();
+            // Transfer the actual string-to-bridge interaction load into the
+            // spatial soundboard model. This is still a one-way board load:
+            // soundboard mobility feedback into the bridge remains a required
+            // next stage and the board constants are provisional.
+            const auto keyPosition = static_cast<double>(voice.note - 21) / 87.0;
+            soundboard.addBridgeForce(bridge.forceOnBridgeNewtons(), keyPosition);
         }
 
         if (voice.samplesUntilRetire > 0)
@@ -166,9 +173,10 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
         }
     }
 
-    // Sum coupled bridge-mode velocity. This is a mechanical diagnostic output,
-    // not calibrated soundboard radiation or microphone pressure.
-    return sum;
+    // Render one shared soundboard after accumulating all active bridge loads.
+    // The output is a reduced modal radiation proxy, not calibrated microphone
+    // pressure; its provisional plate parameters must not be called piano data.
+    return soundboard.render();
 }
 
 void GameandAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
