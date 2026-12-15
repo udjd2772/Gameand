@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <complex>
 
 namespace gameand::physics
 {
@@ -174,65 +175,163 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     if (!std::isfinite(newSampleRate) || newSampleRate < 22050.0 || newSampleRate > 192000.0)
         return false;
 
-    // A rib-stiffened, simply-supported rectangular plate is used as a first
-    // spatially distributed soundboard approximation. Dimensions/material
-    // values and the rib-stiffness multiplier are provisional, not fitted data.
-    constexpr double length = 1.65;
-    constexpr double width = 1.05;
-    constexpr double thickness = 0.010;
-    constexpr double youngsModulus = 12.0e9;
-    constexpr double poissonRatio = 0.25;
-    constexpr double density = 450.0;
-    constexpr double ribStiffnessMultiplier = 2.25;
-    constexpr std::array<std::array<unsigned int, 2>, modeCount> modeNumbers {{
-        {{1, 1}}, {{2, 1}}, {{1, 2}}, {{3, 1}},
-        {{2, 2}}, {{1, 3}}, {{4, 1}}, {{3, 2}},
-        {{2, 3}}, {{5, 1}}, {{4, 2}}, {{1, 4}}
-    }};
+    // Research-based reduced model for a large grand soundboard. The clamped
+    // orthotropic plate approximation follows Boutillon & Ege (2013) and the
+    // modal-density/mobility calibration reported by Ege et al. (2013).
+    // It is deliberately not described as a fitted Steinway-specific board.
+    constexpr double length = 1.70;
+    constexpr double width = 1.30;
+    constexpr double arealMass = 7.0;          // kg/m^2, board plus ribs
+    constexpr double rigidityX = 3825.0;       // N m
+    constexpr double rigidityY = 1700.0;       // N m
+    constexpr double rigidityCross = std::sqrt(rigidityX * rigidityY);
+    constexpr double lossFactor = 0.02;
+    constexpr double maximumFrequency = 20000.0;
+    constexpr double microphoneX = 0.85;
+    constexpr double microphoneY = 0.65;
+    constexpr double microphoneHeight = 1.50;
+    constexpr double rearFaceDepth = 0.60;
+    constexpr double rearFaceGain = 0.60;
+    constexpr double airDensity = 1.20;
+    constexpr double soundSpeed = 343.0;
+    constexpr double piLocal = 3.1415926535897932384626433832795;
+    constexpr double twoPiLocal = 2.0 * piLocal;
+    constexpr double radiationGridStep = 0.015;
 
-    const auto rigidity = youngsModulus * thickness * thickness * thickness
-        / (12.0 * (1.0 - poissonRatio * poissonRatio)) * ribStiffnessMultiplier;
-    const auto arealMass = density * thickness;
-    const auto waveCoefficient = std::sqrt(rigidity / arealMass);
-    const auto modalMass = arealMass * length * width * 0.25;
-
-    sampleRate = newSampleRate;
-    const auto dt = 1.0 / sampleRate;
-    for (std::size_t i = 0; i < modeCount; ++i)
+    std::size_t generated = 0;
+    for (unsigned int m = 1; m <= 100; ++m)
     {
-        auto& mode = modes[i];
-        const auto m = modeNumbers[i][0];
-        const auto n = modeNumbers[i][1];
-        const auto spatialK2 = (static_cast<double>(m) / length)
-                                * (static_cast<double>(m) / length)
-                             + (static_cast<double>(n) / width)
-                                * (static_cast<double>(n) / width);
-        const auto omega = pi * pi * waveCoefficient * spatialK2;
-        mode.frequency = omega / twoPi;
-        mode.bridgeModeX = m;
-        mode.bridgeModeY = n;
-        mode.modalMass = modalMass;
+        for (unsigned int n = 1; n <= 100; ++n)
+        {
+            const auto mp = static_cast<double>(m) + 0.5;
+            const auto np = static_cast<double>(n) + 0.5;
+            const auto mx = mp / length;
+            const auto ny = np / width;
+            const auto omega = piLocal * piLocal / std::sqrt(arealMass)
+                * std::sqrt(rigidityX * mx * mx * mx * mx
+                    + 2.0 * rigidityCross * mx * mx * ny * ny
+                    + rigidityY * ny * ny * ny * ny);
+            const auto frequency = omega / twoPiLocal;
+            if (frequency >= maximumFrequency)
+                continue;
+            if (generated >= modeCount)
+                return false;
 
-        // Modal Q increases moderately with frequency; these are explicit
-        // provisional losses pending measured bridge/soundboard mobility data.
-        const auto q = 32.0 + std::min(28.0, mode.frequency * 0.035);
-        const auto sigma = pi * mode.frequency / q;
-        const auto radius = std::exp(-sigma * dt);
-        const auto dampedOmega = std::sqrt(std::max(0.0, omega * omega - sigma * sigma));
-        mode.recurrence = 2.0 * radius * std::cos(dampedOmega * dt);
-        mode.radiusSquared = radius * radius;
-        mode.previous = mode.current = 0.0;
+            auto& mode = modes[generated++];
+            mode.frequency = frequency;
+            mode.angularFrequency = omega;
+            mode.bridgeModeX = m;
+            mode.bridgeModeY = n;
+            mode.modalMass = arealMass * length * width * 0.25;
+            const auto sigma = 0.5 * lossFactor * omega;
+            const auto dampedOmega = std::sqrt(std::max(0.0, omega * omega - sigma * sigma));
+            const auto radius = std::exp(-sigma / newSampleRate);
+            mode.recurrence = 2.0 * radius * std::cos(dampedOmega / newSampleRate);
+            mode.radiusSquared = radius * radius;
+            mode.previous = mode.current = 0.0;
+            mode.radiationWeightReal = 0.0;
+            mode.radiationWeightImag = 0.0;
+        }
+    }
+    if (generated != modeCount)
+        return false;
 
-        // Exact spatial integral of the simply-supported mode shape (m^2).
-        // Even modes have zero monopole volume displacement and therefore do
-        // not contribute to this far-field monopole term.
-        const auto mn = static_cast<double>(m * n);
-        mode.radiationAreaIntegral = ((m % 2U) != 0U && (n % 2U) != 0U)
-            ? 4.0 * length * width / (mn * pi * pi)
-            : 0.0;
+    std::sort(modes.begin(), modes.end(),
+        [](const Mode& a, const Mode& b) { return a.frequency < b.frequency; });
+
+    // Precompute a small set of spatial bridge drive zones. The audio thread
+    // accumulates forces by zone; it never loops over every mode per voice.
+    for (std::size_t zone = 0; zone < bridgeZoneCount; ++zone)
+    {
+        const auto keyPosition = (static_cast<double>(zone) + 0.5)
+                               / static_cast<double>(bridgeZoneCount);
+        const auto bridgeX = (0.10 + 0.80 * keyPosition) * length;
+        const auto bridgeY = 0.12 * width;
+        for (std::size_t i = 0; i < modeCount; ++i)
+        {
+            const auto& mode = modes[i];
+            bridgeZoneShapes[zone][i] =
+                std::sin(piLocal * static_cast<double>(mode.bridgeModeX) * bridgeX / length)
+              * std::sin(piLocal * static_cast<double>(mode.bridgeModeY) * bridgeY / width);
+        }
     }
 
-    pendingModalForces.fill(0.0);
+    // Precompute the complex Rayleigh-integral transfer from each mode to a
+    // 1.5 m reference microphone. The rear face is included in antiphase to
+    // represent low-frequency acoustic short-circuiting; this is a measured-
+    // physics approximation, not a universal microphone/piano preset.
+    const auto gridX = static_cast<std::size_t>(std::ceil(length / radiationGridStep));
+    const auto gridY = static_cast<std::size_t>(std::ceil(width / radiationGridStep));
+    std::array<double, 101> unused {};
+    (void) unused;
+    std::array<std::array<double, 114>, 101> sineX {};
+    std::array<std::array<double, 87>, 101> sineY {};
+    if (gridX > sineX[0].size() || gridY > sineY[0].size())
+        return false;
+
+    for (unsigned int m = 1; m <= 100; ++m)
+        for (std::size_t ix = 0; ix < gridX; ++ix)
+        {
+            const auto x = (static_cast<double>(ix) + 0.5) * radiationGridStep;
+            sineX[m][ix] = std::sin(piLocal * static_cast<double>(m) * x / length);
+        }
+    for (unsigned int n = 1; n <= 100; ++n)
+        for (std::size_t iy = 0; iy < gridY; ++iy)
+        {
+            const auto y = (static_cast<double>(iy) + 0.5) * radiationGridStep;
+            sineY[n][iy] = std::sin(piLocal * static_cast<double>(n) * y / width);
+        }
+
+    std::array<double, 114> frontDistance {};
+    std::array<double, 114> rearDistance {};
+    std::array<double, 114> xDistanceSquared {};
+    std::array<double, 87> yDistanceSquared {};
+    for (std::size_t ix = 0; ix < gridX; ++ix)
+    {
+        const auto x = (static_cast<double>(ix) + 0.5) * radiationGridStep;
+        xDistanceSquared[ix] = (x - microphoneX) * (x - microphoneX);
+    }
+    for (std::size_t iy = 0; iy < gridY; ++iy)
+    {
+        const auto y = (static_cast<double>(iy) + 0.5) * radiationGridStep;
+        yDistanceSquared[iy] = (y - microphoneY) * (y - microphoneY);
+    }
+
+    const auto dArea = radiationGridStep * radiationGridStep;
+    for (auto& mode : modes)
+    {
+        std::complex<double> integral {};
+        const auto waveNumber = mode.angularFrequency / soundSpeed;
+        const auto rearZ = microphoneHeight + rearFaceDepth;
+        for (std::size_t iy = 0; iy < gridY; ++iy)
+        {
+            const auto y2 = yDistanceSquared[iy];
+            const auto sy = sineY[mode.bridgeModeY][iy];
+            for (std::size_t ix = 0; ix < gridX; ++ix)
+            {
+                const auto phi = sineX[mode.bridgeModeX][ix] * sy;
+                if (std::abs(phi) < 1.0e-12)
+                    continue;
+                const auto x2 = xDistanceSquared[ix];
+                const auto rf = std::sqrt(x2 + y2 + microphoneHeight * microphoneHeight);
+                const auto rb = std::sqrt(x2 + y2 + rearZ * rearZ);
+                const auto frontPhase = waveNumber * rf;
+                const auto rearPhase = waveNumber * rb;
+                const std::complex<double> front(std::cos(frontPhase), -std::sin(frontPhase));
+                const std::complex<double> rear(std::cos(rearPhase), -std::sin(rearPhase));
+                integral += phi * dArea
+                    * (front / rf - rearFaceGain * rear / rb);
+            }
+        }
+        const std::complex<double> radiationFactor(0.0,
+            mode.angularFrequency * airDensity / (2.0 * piLocal));
+        const auto weight = radiationFactor * integral;
+        mode.radiationWeightReal = weight.real();
+        mode.radiationWeightImag = weight.imag();
+    }
+
+    sampleRate = newSampleRate;
+    pendingZoneForces.fill(0.0);
     prepared = true;
     return true;
 }
@@ -241,7 +340,7 @@ void Soundboard::reset() noexcept
 {
     for (auto& mode : modes)
         mode.previous = mode.current = 0.0;
-    pendingModalForces.fill(0.0);
+    pendingZoneForces.fill(0.0);
 }
 
 void Soundboard::addBridgeForce(double bridgeForceNewtons,
@@ -251,21 +350,10 @@ void Soundboard::addBridgeForce(double bridgeForceNewtons,
         || !std::isfinite(normalizedKeyPosition))
         return;
 
-    constexpr double length = 1.65;
-    constexpr double width = 1.05;
     const auto keyPosition = std::clamp(normalizedKeyPosition, 0.0, 1.0);
-    const auto bridgeX = (0.10 + 0.80 * keyPosition) * length;
-    const auto bridgeY = 0.12 * width;
-
-    for (std::size_t i = 0; i < modeCount; ++i)
-    {
-        const auto& mode = modes[i];
-        const auto shape = std::sin(pi * static_cast<double>(mode.bridgeModeX)
-                                    * bridgeX / length)
-                         * std::sin(pi * static_cast<double>(mode.bridgeModeY)
-                                    * bridgeY / width);
-        pendingModalForces[i] += bridgeForceNewtons * shape;
-    }
+    const auto zone = std::min(bridgeZoneCount - 1,
+        static_cast<std::size_t>(keyPosition * static_cast<double>(bridgeZoneCount)));
+    pendingZoneForces[zone] += bridgeForceNewtons;
 }
 
 double Soundboard::render() noexcept
@@ -275,32 +363,29 @@ double Soundboard::render() noexcept
 
     const auto dt = 1.0 / sampleRate;
     const auto dt2 = dt * dt;
-    constexpr double airDensityKgPerCubicMetre = 1.20;
-    constexpr double referenceMicrophoneDistanceMetres = 1.0;
-    const auto farFieldPressureFactor = airDensityKgPerCubicMetre
-        / (4.0 * pi * referenceMicrophoneDistanceMetres);
-    double radiatedPressurePascals = 0.0;
+    double pressurePascals = 0.0;
     for (std::size_t i = 0; i < modeCount; ++i)
     {
         auto& mode = modes[i];
-        const auto modalAcceleration = pendingModalForces[i] / mode.modalMass;
+        double modalForce = 0.0;
+        for (std::size_t zone = 0; zone < bridgeZoneCount; ++zone)
+            modalForce += pendingZoneForces[zone] * bridgeZoneShapes[zone][i];
+
+        const auto modalAcceleration = modalForce / mode.modalMass;
         const auto next = mode.recurrence * mode.current
                         - mode.radiusSquared * mode.previous
                         + modalAcceleration * dt2;
-        // The far-field monopole pressure is rho/(4*pi*r) times the time
-        // derivative of soundboard volume velocity. The mode's exact area
-        // integral converts modal acceleration (m/s^2) to volume acceleration
-        // (m^3/s^2), yielding pressure in pascals rather than an arbitrary
-        // dimensionless/velocity output.
-        const auto modalAccelerationFromState =
-            (next - 2.0 * mode.current + mode.previous) / dt2;
-        radiatedPressurePascals += farFieldPressureFactor
-            * mode.radiationAreaIntegral * modalAccelerationFromState;
+        const auto modalVelocity = (next - mode.previous) / (2.0 * dt);
+        // With e^(iωt), a complex Rayleigh weight W maps modal velocity to
+        // pressure as Re(W)*qdot - Im(W)*ω*q. Both terms are retained so the
+        // spatial radiation phase is not discarded as a scalar gain.
+        pressurePascals += mode.radiationWeightReal * modalVelocity
+                         - mode.radiationWeightImag * mode.angularFrequency * mode.current;
         mode.previous = mode.current;
         mode.current = next;
-        pendingModalForces[i] = 0.0;
     }
-    return std::isfinite(radiatedPressurePascals) ? radiatedPressurePascals : 0.0;
+    pendingZoneForces.fill(0.0);
+    return std::isfinite(pressurePascals) ? pressurePascals : 0.0;
 }
 
 double Soundboard::modalFrequency(std::size_t index) const noexcept
@@ -308,9 +393,39 @@ double Soundboard::modalFrequency(std::size_t index) const noexcept
     return index < modeCount ? modes[index].frequency : 0.0;
 }
 
+Soundboard::Mobility Soundboard::mobilityAt(double normalizedX, double normalizedY,
+                                             double frequencyHz) const noexcept
+{
+    Mobility result;
+    if (!prepared || !std::isfinite(normalizedX) || !std::isfinite(normalizedY)
+        || !std::isfinite(frequencyHz) || frequencyHz <= 0.0)
+        return result;
+
+    constexpr double piLocal = 3.1415926535897932384626433832795;
+    constexpr double length = 1.70;
+    constexpr double width = 1.30;
+    constexpr double lossFactor = 0.02;
+    const auto x = std::clamp(normalizedX, 0.0, 1.0) * length;
+    const auto y = std::clamp(normalizedY, 0.0, 1.0) * width;
+    const auto omega = 2.0 * piLocal * frequencyHz;
+    std::complex<double> mobility {};
+    for (const auto& mode : modes)
+    {
+        const auto shape = std::sin(piLocal * static_cast<double>(mode.bridgeModeX) * x / length)
+                         * std::sin(piLocal * static_cast<double>(mode.bridgeModeY) * y / width);
+        const auto denominator = std::complex<double>(
+            mode.angularFrequency * mode.angularFrequency - omega * omega,
+            lossFactor * mode.angularFrequency * omega);
+        mobility += std::complex<double>(0.0, omega) * shape * shape
+                  / (mode.modalMass * denominator);
+    }
+    result.conductanceSecondsPerKg = mobility.real();
+    result.susceptanceSecondsPerKg = mobility.imag();
+    return result;
+}
+
 double Soundboard::render(double bridgeForceNewtons) noexcept
 {
     addBridgeForce(bridgeForceNewtons, 0.5);
     return render();
 }
-} // namespace gameand::physics
