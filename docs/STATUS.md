@@ -201,3 +201,14 @@ Next engineering gate: implement an offline coupled-string/bridge energy and con
 [Run 49603835618](https://github.com/udjd2772/Gameand/actions/runs/49603835618) is **FAILED**. MSVC built the plugin sources but the aggregate build failed linking `gameand_stiff_string_tests` and `gameand_piano_scale_tests`: both compiled `StiffString.cpp` without linking its new dependency `PassiveStringBridge.cpp` (LNK2019/LNK1120). CTest and processor render execution were skipped.
 
 CMakeLists.txt was corrected to add `PassiveStringBridge.cpp` to both test targets. A new run is pending for `f4ea75ceb9a1b359600fd51bf5927c8d2a10e2a2`. The A4 diagnostic now feeds the averaged substep bridge load to the soundboard, matching production, and checks finite bridge energy; this remains a failed intermediate test.
+
+
+## Actual MIDI processor test / CI output capture — 2026-12-16
+
+Confirmed `gameand_processor_render_tests` exists in CMake and calls the real JUCE `GameandAudioProcessor::processBlock()` with scheduled note-on/note-off events. It reports peak, RMS and max adjacent-sample delta, but only checks a minimal 20 µPa floor and cannot judge timbre.
+
+Windows workflow now runs the processor test executable directly after CTest to expose its measurements in the job log.
+
+Latest run state:
+- [49605101341](https://github.com/udjd2772/Gameand/actions/runs/49605101341), commit `f4ea75ceb9a1b359600fd51bf5927c8d2a10e2a2`: in progress at Configure; no build/test result.
+- [49605351842](https://github.com/udjd2772/Gameand/actions/runs/49605351842), commit `8bf02daa81d40d78835e21daa6812c18d1de859e`: pending; adds direct processor-render diagnostic output.
