@@ -61,13 +61,20 @@ private:
 class Soundboard
 {
 public:
-    static constexpr std::size_t modeCount = 12;
+    static constexpr std::size_t modeCount = 1083;
+    static constexpr std::size_t bridgeZoneCount = 8;
+    struct Mobility
+    {
+        double conductanceSecondsPerKg = 0.0;
+        double susceptanceSecondsPerKg = 0.0;
+    };
     bool prepare(double sampleRate) noexcept;
     void reset() noexcept;
     // Each note applies force at its own position along the bridge.
     void addBridgeForce(double bridgeForceNewtons, double normalizedKeyPosition) noexcept;
     double render() noexcept;
     double modalFrequency(std::size_t index) const noexcept;
+    Mobility mobilityAt(double normalizedX, double normalizedY, double frequencyHz) const noexcept;
     // Kept for deterministic single-force tests and simple callers.
     double render(double bridgeForceNewtons) noexcept;
 
@@ -80,12 +87,15 @@ private:
         double previous = 0.0;
         double current = 0.0;
         double modalMass = 1.0;
-        double radiationAreaIntegral = 0.0;
+        double radiationWeightReal = 0.0;
+        double radiationWeightImag = 0.0;
+        double angularFrequency = 0.0;
         unsigned int bridgeModeX = 1;
         unsigned int bridgeModeY = 1;
     };
     std::array<Mode, modeCount> modes {};
-    std::array<double, modeCount> pendingModalForces {};
+    std::array<std::array<double, modeCount>, bridgeZoneCount> bridgeZoneShapes {};
+    std::array<double, bridgeZoneCount> pendingZoneForces {};
     double sampleRate = 48000.0;
     bool prepared = false;
 };
