@@ -14,7 +14,7 @@ namespace gameand::physics
 class MovingBridgeString
 {
 public:
-    static constexpr std::size_t maximumModes = 24;
+    static constexpr std::size_t maximumModes = 48;
     static constexpr std::size_t maximumDofs = maximumModes + 2; // hammer, string modes, bridge
 
     struct Parameters
@@ -53,15 +53,8 @@ public:
 
 private:
     using Vector = std::array<double, maximumDofs>;
-    using Matrix = std::array<double, maximumDofs * maximumDofs>;
 
     static constexpr double pi = 3.1415926535897932384626433832795;
-    static constexpr std::size_t matrixIndex(std::size_t row, std::size_t column) noexcept
-    {
-        return row * maximumDofs + column;
-    }
-
-    bool invertMassMatrix() noexcept;
     void evaluateAcceleration(const Vector& position, const Vector& velocity,
                               Vector& acceleration, double& contactForce) const noexcept;
     double stringDisplacementAtStrike(const Vector& position) const noexcept;
@@ -71,13 +64,16 @@ private:
     Vector velocity {};
     Vector stiffness {};
     Vector damping {};
-    Matrix inverseMass {};
+    std::array<double, maximumModes> modalMasses {};
+    std::array<double, maximumModes> massCouplings {};
     std::array<double, maximumModes> frequencies {};
     std::array<double, maximumModes> strikeShapes {};
     std::size_t modeCount = 0;
     std::size_t bridgeIndex = 0;
     int substeps = 1;
     double substepSeconds = 1.0 / 192000.0;
+    double schurComplement = 0.0;
+    double bridgeMassMatrix = 0.0;
     double lastContactForce = 0.0;
     bool prepared = false;
     bool hammerActive = false;
