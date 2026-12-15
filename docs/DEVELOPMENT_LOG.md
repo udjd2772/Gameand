@@ -364,3 +364,16 @@ No release is approved by this entry. CI and acoustic validation remain separate
 Added an additional regression to `gameand_processor_render_tests`. It now retains the actual JUCE `processBlock()` output after MIDI note-on, estimates the A4 period from a steady-state window, and prints estimated pitch plus normalized periodicity. The test requires measurable periodicity and a pitch error below 1% from 440 Hz.
 
 This test observes the complete active string → bridge → soundboard → radiation path rather than only a standalone string solver. It is intentionally a basic pitch gate, not a timbre/decay/acoustic-level acceptance test. Windows CI has not yet executed this change; do not lower its thresholds simply to obtain a passing build.
+
+
+## 2026-12-16 — coupled-course bridge output and key-release damper
+
+The isolated `CoupledPianoCourse` mechanics layer now exposes the generalized force delivered by the string/hammer course to its bridge coordinate. The force is averaged over the course's internal substeps so a later processor integration can drive the global soundboard from a physically meaningful course load rather than using bridge velocity as a substitute for force.
+
+Added a point-velocity damper approximation:
+- `release()` engages a damper at a configurable fraction of speaking length;
+- each string mode receives a dissipative modal force proportional to the squared damper mode shape and modal velocity;
+- the damper has no stored energy, so it must remove energy from the course after release;
+- reset/strike disengages the damper for the next note.
+
+The default damper position and coefficient are provisional. Regression tests now require a finite nonzero bridge-drive force and demonstrate energy reduction after key release in a separate zero-baseline-loss fixture. This remains an isolated mechanics prototype: it is not yet connected to the active processor or global soundboard, and no acoustic claim is made.
