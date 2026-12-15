@@ -69,6 +69,13 @@ if(BUILD_TESTING)
   target_include_directories(gameand_stiff_string_tests PRIVATE source/physics)
   target_compile_features(gameand_stiff_string_tests PRIVATE cxx_std_20)
 
+  add_executable(gameand_piano_scale_tests
+    source/physics/PianoScale.cpp
+    tests/physics/PianoScaleTests.cpp
+  )
+  target_include_directories(gameand_piano_scale_tests PRIVATE source/physics)
+  target_compile_features(gameand_piano_scale_tests PRIVATE cxx_std_20)
+
   add_executable(gameand_modal_piano_tests
     source/physics/ModalPiano.cpp
     tests/physics/ModalPianoTests.cpp
@@ -79,8 +86,10 @@ if(BUILD_TESTING)
   if(MSVC)
     target_compile_options(gameand_stiff_string_tests PRIVATE /W4 /permissive-)
     target_compile_options(gameand_modal_piano_tests PRIVATE /W4 /permissive-)
+    target_compile_options(gameand_piano_scale_tests PRIVATE /W4 /permissive-)
   endif()
 
   add_test(NAME gameand_stiff_string_tests COMMAND gameand_stiff_string_tests)
   add_test(NAME gameand_modal_piano_tests COMMAND gameand_modal_piano_tests)
+  add_test(NAME gameand_piano_scale_tests COMMAND gameand_piano_scale_tests)
 endif()
