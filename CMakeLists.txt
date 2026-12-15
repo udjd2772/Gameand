@@ -38,6 +38,8 @@ target_sources(Gameand PRIVATE
   source/physics/PianoScale.h
   source/physics/ModalPiano.cpp
   source/physics/ModalPiano.h
+  source/physics/PassiveStringBridge.cpp
+  source/physics/PassiveStringBridge.h
 )
 
 target_compile_definitions(Gameand PUBLIC
@@ -93,4 +95,15 @@ if(BUILD_TESTING)
   add_test(NAME gameand_stiff_string_tests COMMAND gameand_stiff_string_tests)
   add_test(NAME gameand_modal_piano_tests COMMAND gameand_modal_piano_tests)
   add_test(NAME gameand_piano_scale_tests COMMAND gameand_piano_scale_tests)
+
+  add_executable(gameand_passive_bridge_tests
+    source/physics/PassiveStringBridge.cpp
+    tests/physics/PassiveStringBridgeTests.cpp
+  )
+  target_include_directories(gameand_passive_bridge_tests PRIVATE source/physics)
+  target_compile_features(gameand_passive_bridge_tests PRIVATE cxx_std_20)
+  if(MSVC)
+    target_compile_options(gameand_passive_bridge_tests PRIVATE /W4 /permissive-)
+  endif()
+  add_test(NAME gameand_passive_bridge_tests COMMAND gameand_passive_bridge_tests)
 endif()
