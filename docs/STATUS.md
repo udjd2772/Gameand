@@ -178,3 +178,14 @@ Only the final Windows Standalone/VST3 product, after physical-model validation 
 The current bridge oscillator parameters and the 12-mode plate parameters are provisional and not fitted to measured bridge admittance or soundboard modal data. Newly added references in docs/RESEARCH.md identify measured-admittance extraction (Girard et al., 2026), measured mobility coupling (Chaigne, 2010), energy-preserving piano-string discretization (Chabassier & Joly, 2010), and reduced soundboard comparisons (Miranda Valiente et al., 2024).
 
 Next engineering gate: implement an offline coupled-string/bridge energy and convergence sweep across sample rates and internal substep counts; then replace the provisional bridge oscillator with a passive mobility fit derived from measured or published admittance. Do not change gain or add artificial tone sources.
+
+
+## 현-브리지 서브스텝 동기화 수정 시도 — 2026-12-16
+
+현재 소스에서 A4 / 48 kHz / 129 node 조건은 CFL 기준상 6개 내부 서브스텝을 사용한다(5단계는 0.90 기준 초과, 6단계는 0.8953). 기존 구현은 현을 6회 진행하면서 브리지를 한 번만 갱신했다.
+
+수정 시도에서는 StiffString이 PassiveStringBridge를 직접 받아 매 내부 서브스텝마다 동일한 dt로 반작용력과 브리지 상태를 갱신하도록 바꿨다. 향판에는 서브스텝 평균 브리지 힘을 전달한다. 활성 프로세서와 A4 직접 통합 시험이 이 경로를 사용한다.
+
+상태: **FAILED / Windows 검증 대기**. 이 변경이 에너지 안정성이나 청취 음질을 확보했다는 근거는 없다.
+
+미해결 구조 문제: 현의 양 끝은 여전히 고정 경계이고 브리지 힘은 0.92L 내부에 가해진다. 실제 브리지 이동 종단 경계가 아니므로 다음 단계에서 브리지 어드미턴스 경계조건으로 재설계해야 한다. 결합 에너지 수지와 샘플레이트/서브스텝 수렴 검증 전에는 음질 관련 주장을 하지 않는다.
