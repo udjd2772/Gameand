@@ -5,9 +5,8 @@
 
 namespace gameand::physics
 {
-// Reduced-order, sample-free piano model. String modes are analytic stiff-string
-// eigenmodes; a momentum-conserving impact excites them. Their endpoint shear/
-// tension force drives one shared reduced soundboard modal bank.
+// Sample-free reduced piano model: stiff-string modes, a nonlinear finite-time
+// felt/hammer contact, bridge-force transfer, and a shared soundboard modal bank.
 class ModalString
 {
 public:
@@ -21,10 +20,11 @@ public:
         double tensionNewtons = 700.0;
         double linearDensityKgPerMetre = 0.01;
         double hammerMassKg = 0.008;
-        double strikeVelocity = 2.0;
         double strikePosition = 0.13;
         double hammerWidthMetres = 0.008;
-        double restitution = 0.12;
+        // Felt contact law: F = k * compression^1.5 + c * sqrt(compression) * relativeVelocity.
+        double feltStiffnessNPerM15 = 500000.0;
+        double feltDampingNsPerM15 = 12.0;
         double sigma0PerSecond = 0.45;
         double sigma1Seconds = 1.2e-7;
     };
@@ -35,6 +35,9 @@ public:
     double renderBridgeForce() noexcept;
     double fundamentalHz() const noexcept { return p.fundamentalHz; }
     double modalFrequency(std::size_t index) const noexcept;
+    bool hammerContactActive() const noexcept { return hammerActive; }
+    std::size_t hammerContactSamples() const noexcept { return contactSamples; }
+    double maximumHammerCompressionMetres() const noexcept { return maximumCompression; }
 
 private:
     struct Mode
@@ -51,7 +54,11 @@ private:
 
     Parameters p {};
     std::array<Mode, modeCount> modes {};
-    double effectiveHammerMass = 0.0;
+    double hammerDisplacement = 0.0;
+    double hammerVelocity = 0.0;
+    double maximumCompression = 0.0;
+    std::size_t contactSamples = 0;
+    bool hammerActive = false;
     bool prepared = false;
 };
 
