@@ -364,3 +364,15 @@ No release is approved by this entry. CI and acoustic validation remain separate
 Added an additional regression to `gameand_processor_render_tests`. It now retains the actual JUCE `processBlock()` output after MIDI note-on, estimates the A4 period from a steady-state window, and prints estimated pitch plus normalized periodicity. The test requires measurable periodicity and a pitch error below 1% from 440 Hz.
 
 This test observes the complete active string → bridge → soundboard → radiation path rather than only a standalone string solver. It is intentionally a basic pitch gate, not a timbre/decay/acoustic-level acceptance test. Windows CI has not yet executed this change; do not lower its thresholds simply to obtain a passing build.
+
+
+## Windows Actions run 49640781848 — build 171 compile failure and correction — 2026-12-16
+
+- Branch: `physics/soundboard-modal-redesign`; PR #4 targets `main`.
+- Head commit tested: `91f5f23a825c02ed91ccf976ad71b7814260cf1d`; GitHub's pull-request merge checkout was `8c03bf33b90f6455846afe33c9b5b273a8936aa0` (merged against main `59eae5a16fc22023a8f803077d4ccf17848c4607`).
+- Windows x64 / MSVC configure completed. The Standalone/VST3 build failed while compiling `source/physics/ModalPiano.cpp`.
+- Root compiler error: C2039, `std::vector` is not a member of `std` at line 363. The adaptive Rayleigh quadrature introduced four reusable `std::vector<double>` buffers but the translation unit did not include `<vector>`. The subsequent undeclared-identifier and initialization diagnostics were cascading errors from that missing standard header.
+- Physics tests, direct MIDI/processor diagnostics, artifact collection and release publication were skipped. No binary was produced or published by this run. Project verdict: **FAILED**.
+- Corrective source commit: `459c8059841171ce5177902c7530299008c24aa6`, adding the explicit `#include <vector>` to `ModalPiano.cpp`. This is a compile correction only; no physical model or acoustic quality claim follows from it.
+- Required next evidence: a new Windows Actions run must compile all targets, execute every physics and processor regression, and report diagnostic metrics. Even if all runner steps pass, the resulting artifact remains a rejected diagnostic build until independent physical/acoustic checks and the user's listening approval.
+
