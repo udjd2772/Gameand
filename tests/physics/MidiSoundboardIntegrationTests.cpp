@@ -70,9 +70,12 @@ int main()
     const auto rms = std::sqrt(squareSum / sampleRate);
     require(peakBridgeForce > 0.0, "string motion must load the bridge");
     require(peak > 0.0 && rms > 0.0, "bridge load must excite the shared soundboard output");
-    std::cout << "MIDI string->bridge->soundboard integration: bridge-force-peak="
-              << peakBridgeForce << " N, output-peak=" << peak
-              << ", output-RMS=" << rms
-              << " (relative modal radiation proxy; not calibrated SPL)\n";
+    // Output is now far-field acoustic pressure at a 1 m reference distance.
+    // 20 micropascals is the conventional reference sound-pressure threshold.
+    require(peak > 20.0e-6, "one-string strike must exceed the 20 uPa pressure floor");
+    std::cout << "MIDI string->bridge->soundboard: bridge-force-peak="
+              << peakBridgeForce << " N, pressure-peak=" << peak
+              << " Pa, pressure-RMS=" << rms
+              << " Pa at 1 m (reduced far-field monopole model; provisional board data)\n";
     return 0;
 }
