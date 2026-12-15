@@ -18,6 +18,7 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
     for (auto& voice : voices)
     {
         voice.active = false;
+        voice.activeStringCount = 0;
         voice.note = -1;
         voice.samplesUntilRetire = 0;
         voice.age = 0;
@@ -27,7 +28,10 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
 void GameandAudioProcessor::releaseResources()
 {
     for (auto& voice : voices)
+    {
         voice.active = false;
+        voice.activeStringCount = 0;
+    }
 }
 
 bool GameandAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
@@ -81,6 +85,9 @@ void GameandAudioProcessor::noteOn(int note, float velocity) noexcept
     p.feltRelaxationSeconds = 0.00025; // provisional; requires hammer force/compression fitting
     p.strikePosition = scale->hammerDistanceMm / scale->speakingLengthMm;
 
+    selected->active = false;
+    selected->note = -1;
+    selected->activeStringCount = 0;
     selected->activeStringCount = scale->stringsPerNote;
     for (int i = 0; i < selected->activeStringCount; ++i)
     {
