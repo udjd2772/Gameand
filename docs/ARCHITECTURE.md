@@ -115,3 +115,20 @@ The reduced Lagrangian produces:
 This prototype deliberately uses conservative hammer contact in the lossless test, then adds positive string/bridge losses for a dissipation test. The contact stiffness and one-mode bridge impedance are provisional test values, not measured piano parameters. The current class is a transverse linear reduced string plus one moving bridge coordinate; it does not yet include longitudinal/geometric nonlinearity, shared hammer state across multiple strings, a measured multi-mode bridge admittance, a calibrated soundboard, or acoustic radiation.
 
 The prototype must pass its energy regression and Windows Actions build before any decision to connect it to the MIDI path. It is a failed intermediate engineering attempt until those tests and later physical validation are complete. The prior StiffString/PassiveStringBridge/Soundboard path remains the active but rejected baseline during this isolated validation; no listening binary is approved.
+
+
+## Course-first replacement architecture (2026-12-15)
+
+The old active processor path is retired as an instrument implementation. The isolated MovingBridgeString test is not the replacement engine: it duplicates a hammer per string and has no course-level shared hammer, soundboard mobility, or acoustic radiation.
+
+The new implementation foundation is `CoupledPianoCourse`. It represents a played key as a single hammer interacting with a one-, two-, or three-string unison course. The string modal coordinates have physical masses and stiff-string frequencies, the moving bridge coordinate is shared, and the mass matrix includes each string's modal/endpoint inertial coupling. The course is advanced with fixed-size state and a substepped velocity-Verlet scheme. This is a reduced mechanics prototype, not a completed piano.
+
+Critical acceptance gates before it may replace the processor:
+1. Demonstrate energy convergence at successively halved time steps, including a lossless case and positive damping work.
+2. Validate modal frequencies and inharmonicity against each string's physical parameters independently of MIDI pitch.
+3. Validate the shared-hammer force/compression and rebound envelope against published/measured hammer-string data; replace the conservative provisional felt law with a fitted hysteretic state model.
+4. Replace the single provisional bridge coordinate with a passive multi-mode admittance fitted from measured impulse-response data. The 2026 Girard & Chatziioannou method uses filter diagonalization to extract modal parameters and energy-balance checks to keep the moving boundary stable.
+5. Couple that admittance to a spatially valid orthotropic/ribbed soundboard basis and a separate radiation transfer; do not call bridge velocity or an arbitrary waveshaper acoustic pressure.
+6. Only then connect the new engine to PluginProcessor and make processor-level MIDI renders exercise it. Legacy engine paths remain excluded from the active processor.
+
+The 2024 Miranda Valiente, Squicciarini & Thompson comparison is important: a reduced five-mode soundboard can reproduce useful bridge mobility behavior when its modes are fitted to a finite-element model, but soundboard dynamics still alter string decay, bridge force and radiating-surface motion. Mode count alone does not validate a model.
