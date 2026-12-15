@@ -42,17 +42,23 @@ public:
         double bridgeMassKg = 0.12;
         double bridgeAngularFrequency = 2.0 * 3.14159265358979323846 * 180.0;
         double bridgeLossPerSecond = 0.5;
+        // A point-velocity damper approximation, engaged by release(). The
+        // position and coefficient remain provisional calibration parameters.
+        double damperPositionFraction = 0.70;
+        double damperDampingNsPerM = 0.025;
     };
 
     bool prepare(const Parameters& parameters) noexcept;
     void reset() noexcept;
     void strike(double hammerVelocityMetresPerSecond) noexcept;
+    void release() noexcept;
     double renderOneSample() noexcept;
 
     double storedEnergyJoules() const noexcept;
     double hammerContactForceNewtons() const noexcept { return lastTotalHammerForce; }
     double bridgeDisplacementMetres() const noexcept { return bridgePosition; }
     double bridgeVelocityMetresPerSecond() const noexcept { return bridgeVelocity; }
+    double bridgeDriveForceNewtons() const noexcept { return lastBridgeDriveForce; }
     std::size_t activeModes(std::size_t stringIndex) const noexcept;
     double modalFrequencyHz(std::size_t stringIndex, std::size_t modeIndex) const noexcept;
     int internalSubsteps() const noexcept { return substeps; }
@@ -65,19 +71,21 @@ private:
     void evaluate(const ModeArray& q, const ModeArray& qv,
                   double hammerX, double hammerV, double bridgeX, double bridgeV,
                   ModeArray& qAcceleration, double& hammerAcceleration,
-                  double& bridgeAcceleration, double& totalContactForce) const noexcept;
+                  double& bridgeAcceleration, double& totalContactForce,
+                  double& bridgeDriveForce) const noexcept;
     double stringAtStrike(const ModeArray& q, std::size_t stringIndex) const noexcept;
 
     Parameters p {};
-    ModeArray position {}, velocity {}, stiffness {}, damping {}, modalMass {}, coupling {}, strikeShape {}, frequencies {};
+    ModeArray position {}, velocity {}, stiffness {}, damping {}, modalMass {}, coupling {}, strikeShape {}, damperShape {}, frequencies {};
     std::array<std::size_t, maximumStrings> modeCounts {};
     double hammerPosition = 0.0, hammerVelocity = 0.0;
     double bridgePosition = 0.0, bridgeVelocity = 0.0;
     double bridgeEffectiveMass = 0.0, bridgeStiffness = 0.0, bridgeDamping = 0.0;
     double schurComplement = 0.0;
     double lastTotalHammerForce = 0.0;
+    double lastBridgeDriveForce = 0.0;
     double stepSeconds = 1.0 / 48000.0;
     int substeps = 1;
-    bool hammerActive = false, prepared = false;
+    bool hammerActive = false, damperEngaged = false, prepared = false;
 };
 } // namespace gameand::physics
