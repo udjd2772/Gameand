@@ -271,3 +271,12 @@ Research basis:
 - Stulov 1995 history-dependent hammer felt model.
 
 Current project verdict: **FAILED / NOT ACCEPTED**. The replacement prototype's energy and Windows build results are pending. No intermediate artifact is approved for listening.
+
+
+## Windows build-181 mechanics prototype result — 2026-12-15
+
+Run [49620606801](https://github.com/udjd2772/Gameand/actions/runs/49620606801), commit `1186dc74a62cdd9d9da86ebcd16cf4501915d84f`, produced a Windows x64 Standalone/VST3 artifact and published [build-181](https://github.com/udjd2772/Gameand/releases/tag/build-181). MSVC compilation completed and all 7 CTest targets, including `gameand_moving_bridge_string_tests`, returned runner-level pass results. This remains an engineering prototype and is **FAILED / NOT ACCEPTED** as a piano instrument.
+
+The actual active JUCE MIDI render diagnostic remains peak 0.0613265, RMS 0.00511013, maximum adjacent-sample delta 0.00527895 at 48 kHz. The existing integration diagnostic still reports pressure peak 0.0211509 Pa and RMS 0.00175845 Pa at 1 m using the provisional reduced far-field monopole model. These values do not demonstrate a realistic acoustic piano output and are consistent with the user's continued report of nearly inaudible sound. The new `MovingBridgeString` model is compiled and its CTest target passes, but it is **not connected to the active processor**. No listening release is approved.
+
+The previous workflow only ran this mechanics test through CTest, which suppresses its stdout when passing. Add an explicit Windows step to execute `gameand_moving_bridge_string_tests.exe` so the next run records the modal count, integration substeps, lossless energy range, hammer contact peak, bridge velocity and damped final energy in the Actions log. This is diagnostic visibility only; it does not upgrade the acceptance verdict.
