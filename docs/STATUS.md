@@ -194,3 +194,10 @@ Next engineering gate: implement an offline coupled-string/bridge energy and con
 ## 현재 Windows Actions 실행
 
 [Run 49603835618](https://github.com/udjd2772/Gameand/actions/runs/49603835618) — head commit 3bcdb1ea6968560a050f3894bba28dd61e3edec8. 최신 확인에서 Checkout은 끝났고 Configure 단계가 진행 중이며, 빌드/테스트/진단 출력은 아직 시작하지 않았다. 프로젝트 판정은 **FAILED / 검증 대기**다. 실제 MIDI 프로세서 경로 시험과 서브스텝 동기화 변경의 Windows 컴파일 및 실행 결과가 확보되면 이 문서에 수치를 추가한다.
+
+
+## Windows compile/link failure — 2026-12-16
+
+[Run 49603835618](https://github.com/udjd2772/Gameand/actions/runs/49603835618) is **FAILED**. MSVC built the plugin sources but the aggregate build failed linking `gameand_stiff_string_tests` and `gameand_piano_scale_tests`: both compiled `StiffString.cpp` without linking its new dependency `PassiveStringBridge.cpp` (LNK2019/LNK1120). CTest and processor render execution were skipped.
+
+CMakeLists.txt was corrected to add `PassiveStringBridge.cpp` to both test targets. A new run is pending for `f4ea75ceb9a1b359600fd51bf5927c8d2a10e2a2`. The A4 diagnostic now feeds the averaged substep bridge load to the soundboard, matching production, and checks finite bridge energy; this remains a failed intermediate test.
