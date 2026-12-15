@@ -59,9 +59,13 @@ int main()
 
     Soundboard invalidBoard;
     require(!invalidBoard.prepare(1000.0), "soundboard must reject an unsupported sample rate");
+    require(invalidBoard.activeModeCount() == 0,
+            "failed soundboard preparation must not leave stale active modes");
     Soundboard board;
     require(board.prepare(sampleRate), "soundboard must prepare");
-    require(Soundboard::modeCount == 1083, "soundboard must retain the measured-density modal bank");
+    require(Soundboard::modeCount == 1083, "soundboard maximum modal bank must match the configured measured density");
+    require(board.activeModeCount() == Soundboard::modeCount,
+            "48 kHz soundboard must retain all modes below 20 kHz");
     require(std::abs(board.modalFrequency(0) - 61.1777) < 0.1,
             "first clamped orthotropic board mode must match the configured physical model");
     require(board.modalFrequency(Soundboard::modeCount - 1) > 19900.0
@@ -84,6 +88,13 @@ int main()
     meanBridgeConductance /= static_cast<double>(mobilitySamples);
     require(meanBridgeConductance > 0.00075 && meanBridgeConductance < 0.00120,
             "mean bridge conductance must remain near the measured piano-board range");
+    Soundboard lowRateBoard;
+    require(lowRateBoard.prepare(22050.0), "soundboard must prepare at 22.05 kHz");
+    require(lowRateBoard.activeModeCount() > 500
+            && lowRateBoard.activeModeCount() < Soundboard::modeCount,
+            "low sample rate must prune modes above its Nyquist safety limit");
+    require(lowRateBoard.modalFrequency(lowRateBoard.activeModeCount() - 1) < 9923.0,
+            "low-rate soundboard must not retain modes above 0.45 times sample rate");
     string.strike(0.55 + 4.0 * 0.80);
 
     double peak = 0.0;
