@@ -47,6 +47,7 @@ private:
     double renderVoiceMix() noexcept;
 
     std::array<Voice, voiceCount> voices {};
+    gameand::physics::Soundboard soundboard;
     double currentSampleRate = 44100.0;
     std::uint64_t voiceAge = 0;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GameandAudioProcessor)
