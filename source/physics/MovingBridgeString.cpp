@@ -31,15 +31,15 @@ bool MovingBridgeString::prepare(const Parameters& parameters) noexcept
     velocity.fill(0.0);
     stiffness.fill(0.0);
     damping.fill(0.0);
-    inverseMass.fill(0.0);
+    modalMasses.fill(0.0);
+    massCouplings.fill(0.0);
     frequencies.fill(0.0);
     strikeShapes.fill(0.0);
+    modeCount = 0;
     lastContactForce = 0.0;
     hammerActive = false;
 
-    bridgeIndex = 1;
     const auto stringMass = p.linearDensityKgPerMetre * p.lengthMetres;
-    const auto bridgeMassIncludingString = p.bridgeMassKg + stringMass / 3.0;
     const auto waveSpeedSquared = p.tensionNewtons / p.linearDensityKgPerMetre;
     const auto bendingSpeedSquared = p.bendingStiffnessNm2 / p.linearDensityKgPerMetre;
     const auto maximumFrequency = p.sampleRate * 0.32;
@@ -52,47 +52,37 @@ bool MovingBridgeString::prepare(const Parameters& parameters) noexcept
         if (!finite(frequency) || frequency >= maximumFrequency)
             break;
         frequencies[modeCount] = frequency;
-        const auto shape = std::sin(static_cast<double>(n) * pi * p.strikePosition);
-        strikeShapes[modeCount] = shape;
+        strikeShapes[modeCount] = std::sin(static_cast<double>(n) * pi * p.strikePosition);
         const auto dof = modeCount + 1;
         const auto modalMass = stringMass * 0.5;
+        modalMasses[modeCount] = modalMass;
         stiffness[dof] = modalMass * omegaSquared;
-        const auto sigma = p.stringLossPerSecond
-                         + p.frequencyDependentLoss * omegaSquared;
+        const auto sigma = p.stringLossPerSecond + p.frequencyDependentLoss * omegaSquared;
         damping[dof] = 2.0 * modalMass * sigma;
+        massCouplings[modeCount] = stringMass
+            * ((n % 2 == 1) ? 1.0 : -1.0) / (static_cast<double>(n) * pi);
         ++modeCount;
     }
-    if (modeCount < 4)
+    if (modeCount < 1)
         return false;
 
     bridgeIndex = modeCount + 1;
-    const auto dimension = bridgeIndex + 1;
-    inverseMass[matrixIndex(0, 0)] = p.hammerMassKg;
+    bridgeMassMatrix = p.bridgeMassKg + stringMass / 3.0;
+    schurComplement = bridgeMassMatrix;
     for (std::size_t n = 0; n < modeCount; ++n)
-    {
-        const auto dof = n + 1;
-        const auto modalMass = stringMass * 0.5;
-        inverseMass[matrixIndex(dof, dof)] = modalMass;
-        const auto signedCoupling = stringMass
-            * ((n % 2 == 0) ? 1.0 : -1.0) / (static_cast<double>(n + 1) * pi);
-        inverseMass[matrixIndex(dof, bridgeIndex)] = signedCoupling;
-        inverseMass[matrixIndex(bridgeIndex, dof)] = signedCoupling;
-    }
-    inverseMass[matrixIndex(bridgeIndex, bridgeIndex)] = bridgeMassIncludingString;
-
-    // The moving endpoint contributes T/L to the boundary stiffness. The
-    // soundboard/bridge's own passive one-mode impedance is a provisional load.
-    stiffness[bridgeIndex] = p.tensionNewtons / p.lengthMetres
-        + p.bridgeMassKg * p.bridgeAngularFrequency * p.bridgeAngularFrequency;
-    damping[bridgeIndex] = 2.0 * p.bridgeMassKg * p.bridgeLossPerSecond;
-
-    if (!invertMassMatrix())
+        schurComplement -= massCouplings[n] * massCouplings[n] / modalMasses[n];
+    if (!finite(schurComplement) || schurComplement <= 0.0)
     {
         modeCount = 0;
         return false;
     }
 
-    // Velocity-Verlet stability bound for the retained modal bandwidth.
+    stiffness[bridgeIndex] = p.tensionNewtons / p.lengthMetres
+        + p.bridgeMassKg * p.bridgeAngularFrequency * p.bridgeAngularFrequency;
+    damping[bridgeIndex] = 2.0 * p.bridgeMassKg * p.bridgeLossPerSecond;
+
+    // Velocity-Verlet stability bound. Retained modes are limited to 0.32 Fs
+    // and substepped until the highest retained modal phase increment is small.
     substeps = 1;
     const auto highest = frequencies[modeCount - 1];
     while (highest / (p.sampleRate * static_cast<double>(substeps)) > 0.075 && substeps < 16)
@@ -105,60 +95,6 @@ bool MovingBridgeString::prepare(const Parameters& parameters) noexcept
     substepSeconds = 1.0 / (p.sampleRate * static_cast<double>(substeps));
     prepared = true;
     reset();
-    (void) dimension;
-    return true;
-}
-
-bool MovingBridgeString::invertMassMatrix() noexcept
-{
-    Matrix work = inverseMass;
-    Matrix result {};
-    const auto dimension = bridgeIndex + 1;
-    for (std::size_t i = 0; i < dimension; ++i)
-        result[matrixIndex(i, i)] = 1.0;
-
-    for (std::size_t column = 0; column < dimension; ++column)
-    {
-        auto pivot = column;
-        auto largest = std::abs(work[matrixIndex(column, column)]);
-        for (std::size_t row = column + 1; row < dimension; ++row)
-        {
-            const auto candidate = std::abs(work[matrixIndex(row, column)]);
-            if (candidate > largest)
-            {
-                largest = candidate;
-                pivot = row;
-            }
-        }
-        if (!std::isfinite(largest) || largest < 1.0e-18)
-            return false;
-        if (pivot != column)
-        {
-            for (std::size_t j = 0; j < dimension; ++j)
-            {
-                std::swap(work[matrixIndex(column, j)], work[matrixIndex(pivot, j)]);
-                std::swap(result[matrixIndex(column, j)], result[matrixIndex(pivot, j)]);
-            }
-        }
-        const auto diagonal = work[matrixIndex(column, column)];
-        for (std::size_t j = 0; j < dimension; ++j)
-        {
-            work[matrixIndex(column, j)] /= diagonal;
-            result[matrixIndex(column, j)] /= diagonal;
-        }
-        for (std::size_t row = 0; row < dimension; ++row)
-        {
-            if (row == column)
-                continue;
-            const auto factor = work[matrixIndex(row, column)];
-            for (std::size_t j = 0; j < dimension; ++j)
-            {
-                work[matrixIndex(row, j)] -= factor * work[matrixIndex(column, j)];
-                result[matrixIndex(row, j)] -= factor * result[matrixIndex(column, j)];
-            }
-        }
-    }
-    inverseMass = result;
     return true;
 }
 
@@ -194,8 +130,7 @@ void MovingBridgeString::evaluateAcceleration(const Vector& x, const Vector& v,
                                                double& contactForce) const noexcept
 {
     Vector generalizedForce {};
-    const auto compression = p.initialHammerGapMetres + x[0]
-                           - stringDisplacementAtStrike(x);
+    const auto compression = x[0] - stringDisplacementAtStrike(x);
     contactForce = hammerActive && compression > 0.0
         ? p.feltStiffness * std::pow(compression, p.feltExponent) : 0.0;
     if (!std::isfinite(contactForce))
@@ -206,14 +141,25 @@ void MovingBridgeString::evaluateAcceleration(const Vector& x, const Vector& v,
         generalizedForce[n + 1] = contactForce * strikeShapes[n];
     generalizedForce[bridgeIndex] = contactForce * p.strikePosition;
 
-    const auto dimension = bridgeIndex + 1;
-    for (std::size_t row = 0; row < dimension; ++row)
+    const auto hammerForce = generalizedForce[0] - damping[0] * v[0];
+    acceleration[0] = hammerForce / p.hammerMassKg;
+
+    double bridgeRightHandSide = generalizedForce[bridgeIndex]
+        - stiffness[bridgeIndex] * x[bridgeIndex]
+        - damping[bridgeIndex] * v[bridgeIndex];
+    for (std::size_t n = 0; n < modeCount; ++n)
     {
-        generalizedForce[row] -= stiffness[row] * x[row] + damping[row] * v[row];
-        acceleration[row] = 0.0;
-        for (std::size_t column = 0; column < dimension; ++column)
-            acceleration[row] += inverseMass[matrixIndex(row, column)]
-                               * generalizedForce[column];
+        const auto dof = n + 1;
+        generalizedForce[dof] -= stiffness[dof] * x[dof] + damping[dof] * v[dof];
+        bridgeRightHandSide -= massCouplings[n] / modalMasses[n] * generalizedForce[dof];
+    }
+
+    acceleration[bridgeIndex] = bridgeRightHandSide / schurComplement;
+    for (std::size_t n = 0; n < modeCount; ++n)
+    {
+        const auto dof = n + 1;
+        acceleration[dof] = (generalizedForce[dof]
+            - massCouplings[n] * acceleration[bridgeIndex]) / modalMasses[n];
     }
 }
 
@@ -247,40 +193,23 @@ double MovingBridgeString::totalStoredEnergyJoules() const noexcept
 {
     if (!prepared)
         return 0.0;
-    double energy = 0.0;
-    const auto dimension = bridgeIndex + 1;
-    for (std::size_t row = 0; row < dimension; ++row)
-        for (std::size_t column = 0; column < dimension; ++column)
-        {
-            double mass = 0.0;
-            // Recover M from the precomputed inverse only for diagnostics is
-            // unnecessary: kinetic energy is evaluated by solving M*a=F.
-            (void) mass;
-        }
-
-    // Kinetic energy is computed from the analytically assembled mass matrix.
     const auto stringMass = p.linearDensityKgPerMetre * p.lengthMetres;
-    energy += 0.5 * p.hammerMassKg * velocity[0] * velocity[0];
+    double energy = 0.5 * p.hammerMassKg * velocity[0] * velocity[0];
     for (std::size_t n = 0; n < modeCount; ++n)
     {
         const auto dof = n + 1;
-        const auto modalMass = stringMass * 0.5;
-        const auto coupling = stringMass * ((n % 2 == 0) ? 1.0 : -1.0)
-                            / (static_cast<double>(n + 1) * pi);
-        energy += 0.5 * modalMass * velocity[dof] * velocity[dof]
-                + coupling * velocity[dof] * velocity[bridgeIndex];
+        energy += 0.5 * modalMasses[n] * velocity[dof] * velocity[dof]
+                + massCouplings[n] * velocity[dof] * velocity[bridgeIndex]
+                + 0.5 * stiffness[dof] * position[dof] * position[dof];
     }
-    energy += 0.5 * (p.bridgeMassKg + stringMass / 3.0)
-        * velocity[bridgeIndex] * velocity[bridgeIndex];
+    energy += 0.5 * bridgeMassMatrix * velocity[bridgeIndex] * velocity[bridgeIndex]
+            + 0.5 * stiffness[bridgeIndex] * position[bridgeIndex] * position[bridgeIndex];
 
-    for (std::size_t i = 0; i <= bridgeIndex; ++i)
-        energy += 0.5 * stiffness[i] * position[i] * position[i];
-
-    const auto compression = p.initialHammerGapMetres + position[0]
-                           - stringDisplacementAtStrike(position);
+    const auto compression = position[0] - stringDisplacementAtStrike(position);
     if (compression > 0.0)
         energy += p.feltStiffness * std::pow(compression, p.feltExponent + 1.0)
                 / (p.feltExponent + 1.0);
+    (void) stringMass;
     return std::isfinite(energy) ? energy : 0.0;
 }
 
@@ -298,19 +227,12 @@ double MovingBridgeString::bridgeReactionForceNewtons() const noexcept
 {
     if (!prepared)
         return 0.0;
-    const auto stringMass = p.linearDensityKgPerMetre * p.lengthMetres;
-    double inertial = 0.0;
-    // The endpoint reaction is the generalized string force at b, including
-    // the moving-boundary inertial coupling and the tension boundary term.
     Vector acceleration {};
     double force = 0.0;
     evaluateAcceleration(position, velocity, acceleration, force);
+    double inertial = 0.0;
     for (std::size_t n = 0; n < modeCount; ++n)
-    {
-        const auto coupling = stringMass * ((n % 2 == 0) ? 1.0 : -1.0)
-                            / (static_cast<double>(n + 1) * pi);
-        inertial += coupling * acceleration[n + 1];
-    }
+        inertial += massCouplings[n] * acceleration[n + 1];
     return -(inertial + p.tensionNewtons / p.lengthMetres * position[bridgeIndex]);
 }
 
