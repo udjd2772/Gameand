@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 
 using gameand::physics::StiffString;
 
@@ -46,6 +47,18 @@ int main()
     StiffString::Parameters invalid = p;
     invalid.lengthMetres = 0.0;
     require(!string.prepare(48000.0, invalid), "invalid physical geometry must be rejected");
+
+    invalid = p;
+    invalid.sigma0PerSecond = std::numeric_limits<double>::quiet_NaN();
+    require(!string.prepare(48000.0, invalid), "NaN damping must be rejected");
+
+    invalid = p;
+    invalid.feltDamping = std::numeric_limits<double>::infinity();
+    require(!string.prepare(48000.0, invalid), "infinite hammer damping must be rejected");
+
+    invalid = p;
+    invalid.sigma1MetresSquaredPerSecond = -1.0;
+    require(!string.prepare(48000.0, invalid), "negative frequency-dependent loss must be rejected");
 
     std::cout << "StiffString tests passed; peak bridge-velocity proxy = " << peak << '\n';
     return 0;
