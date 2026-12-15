@@ -68,3 +68,10 @@ The double arrows are essential: energy must flow in both directions across the 
 ## Current repository state
 
 The previous 48-mode analytic string plus 12-mode provisional plate prototype is rejected for listening use. It remains in repository history for diagnosis only. Do not extend that prototype with arbitrary EQ, gain, or extra resonators. The rebuild starts with a separately validated single-string model and proceeds through the gates above.
+
+
+## Active coupling implementation — diagnostic status (2026-12-16)
+
+The active processor now has an overload that advances the bridge state at every internal string substep using the same substep duration. The force transferred to the soundboard is the average bridge load across those substeps. This replaces the former one-bridge-update-per-audio-sample / multiple-string-updates-per-sample mismatch.
+
+This is only an intermediate coupling attempt. It remains an explicit staggered update and has not passed a coupled energy-balance or convergence study. More importantly, the string still has fixed displacement at both ends and applies bridge coupling as a distributed force near 0.92 of the speaking length. It does not yet implement a moving bridge termination or a measured bridge-admittance boundary. The current geometry is therefore not a final physical piano boundary model.
