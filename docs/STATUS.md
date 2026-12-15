@@ -41,3 +41,14 @@
 All compilation, testing, and packaging are performed on GitHub-hosted Windows runners. A successful build proves compilation only; a successful test proves only its explicit assertions. A listening build requires quantitative model tests and user confirmation of a recognizable pitched string tone with plausible attack and decay.
 
 No recorded piano audio, multisamples, SoundFonts, prerecorded wavetables, or convolution impulse responses may be used as musical tone sources.
+
+
+## Modal-engine redesign (2026-12-15; awaiting Windows validation)
+
+A new reduced-order path has been committed to replace the old noisy output route:
+- `source/physics/ModalPiano.h/.cpp` implements 48 analytic stiff-string modes per voice, finite-width strike spatial filtering, a momentum-based hammer/string impact, and bridge-end force calculation from string tension and bending stiffness.
+- One shared 12-mode soundboard bank is driven by the sum of all active string bridge forces. The processor no longer outputs the old 0.92L string-velocity pickup.
+- The first regression test checks target fundamental, stiff-string inharmonicity, periodic bridge force, finite values, and non-zero shared soundboard response.
+- Modal soundboard frequencies, damping, coupling, radiation weights, hammer restitution, and register scaling are provisional engineering values, not measured/calibrated piano data.
+- The impact model is a reduced instantaneous momentum transfer, not the full nonlinear felt/shank/hysteresis contact model. Dampers, sustain pedal, coupled string courses, longitudinal waves, and measured spatial soundboard radiation remain absent.
+- This is a major architectural experiment, not an approved listening build. Windows Actions and user listening must decide whether it improves the sound. The old FDTD code remains available for comparison and should not be represented as the active audio path.
