@@ -209,10 +209,16 @@ double StiffString::renderOneSample() noexcept
                 const auto stringVelocity = (stringAtHammer
                     - interpolate(previous, p.strikePosition * p.lengthMetres)) * internalSampleRate;
                 const auto compressionRate = hammerVelocity - stringVelocity;
-                const auto elastic = p.feltStiffness * std::pow(compression, p.feltExponent);
-                const auto dissipative = p.feltDamping * std::max(0.0, compressionRate);
-                force = std::max(0.0, elastic + dissipative);
-                force = std::min(force, 5000.0);
+                // Nonlinear Kelvin-Voigt felt contact. The signed relative
+                // velocity is essential: the dashpot resists both compression
+                // and unloading. Clamping the total force at zero permits
+                // separation but prevents the felt from pulling on the string.
+                // feltDamping has units N*s/m^feltExponent for this law.
+                const auto compressionPower = std::pow(compression, p.feltExponent);
+                const auto elastic = p.feltStiffness * compressionPower;
+                const auto dissipative = p.feltDamping
+                    * std::pow(compression, p.feltExponent - 1.0) * compressionRate;
+                force = std::clamp(elastic + dissipative, 0.0, 5000.0);
                 hammerVelocity -= (force / p.hammerMassKg) * dt;
                 hammerPosition += hammerVelocity * dt;
                 if (hammerVelocity <= 0.0 && force < 1.0e-5)
