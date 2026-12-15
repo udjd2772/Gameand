@@ -462,20 +462,29 @@ double Soundboard::render() noexcept
 
     const auto dt = 1.0 / sampleRate;
     const auto dt2 = dt * dt;
+    // Decode the active bridge-zone mask once per sample, not once per mode.
+    // The previous placement repeated ctz/bit-clear operations for every one
+    // of ~1083 modes; six active zones therefore paid that overhead ~6500
+    // times per sample despite the zone set being unchanged.
+    std::array<std::size_t, bridgeZoneCount> activeZones {};
+    std::size_t activeZoneCount = 0;
+    auto activeZoneBits = static_cast<unsigned int>(pendingZoneMask);
+    while (activeZoneBits != 0U && activeZoneCount < bridgeZoneCount)
+    {
+        activeZones[activeZoneCount++] =
+            static_cast<std::size_t>(std::countr_zero(activeZoneBits));
+        activeZoneBits &= activeZoneBits - 1U;
+    }
+
     double pressurePascals = 0.0;
     for (std::size_t i = 0; i < activeModes; ++i)
     {
         auto& mode = modes[i];
         double modalForce = 0.0;
-        // Most audio frames contain only one to a few active bridge zones.
-        // Visit set bits only: a one-note render performs one spatial load
-        // instead of eight, while preserving the exact accumulated zone sum.
-        auto activeZoneBits = static_cast<unsigned int>(pendingZoneMask);
-        while (activeZoneBits != 0U)
+        for (std::size_t active = 0; active < activeZoneCount; ++active)
         {
-            const auto zone = static_cast<std::size_t>(std::countr_zero(activeZoneBits));
+            const auto zone = activeZones[active];
             modalForce += pendingZoneForces[zone] * bridgeZoneShapes[i][zone];
-            activeZoneBits &= activeZoneBits - 1U;
         }
 
         const auto modalAcceleration = modalForce / mode.modalMass;
