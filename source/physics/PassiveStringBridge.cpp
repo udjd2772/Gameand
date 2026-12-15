@@ -40,10 +40,20 @@ void PassiveStringBridge::reset() noexcept
 double PassiveStringBridge::reactionForce(double stringDisplacement,
                                           double stringVelocity) noexcept
 {
-    if (!prepared || !std::isfinite(stringDisplacement) || !std::isfinite(stringVelocity))
+    if (!prepared)
+        return 0.0;
+    return reactionForce(stringDisplacement, stringVelocity, 1.0 / p.sampleRate);
+}
+
+double PassiveStringBridge::reactionForce(double stringDisplacement,
+                                          double stringVelocity,
+                                          double timeStepSeconds) noexcept
+{
+    if (!prepared || !std::isfinite(stringDisplacement) || !std::isfinite(stringVelocity)
+        || !std::isfinite(timeStepSeconds) || timeStepSeconds <= 0.0
+        || timeStepSeconds > (1.0 / p.sampleRate) * (1.0 + 1.0e-9))
         return 0.0;
 
-    const auto dt = 1.0 / p.sampleRate;
     const auto relativeDisplacement = stringDisplacement - bridgeDisplacement;
     const auto relativeVelocity = stringVelocity - bridgeVelocity;
     const auto forceOnBridge = p.couplingStiffnessNPerM * relativeDisplacement
@@ -51,8 +61,8 @@ double PassiveStringBridge::reactionForce(double stringDisplacement,
     const auto acceleration = forceOnBridge / p.modalMassKg
         - 2.0 * p.lossPerSecond * bridgeVelocity
         - p.angularFrequency * p.angularFrequency * bridgeDisplacement;
-    bridgeVelocity += acceleration * dt;
-    bridgeDisplacement += bridgeVelocity * dt;
+    bridgeVelocity += acceleration * timeStepSeconds;
+    bridgeDisplacement += bridgeVelocity * timeStepSeconds;
     lastCouplingForce = forceOnBridge;
     lastStringDisplacement = stringDisplacement;
     return -forceOnBridge;
