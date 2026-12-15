@@ -22,6 +22,9 @@ public:
     double reactionForce(double stringDisplacementMetres,
                          double stringVelocityMetresPerSecond) noexcept;
     double bridgeVelocityMetresPerSecond() const noexcept { return bridgeVelocity; }
+    // Force exerted by the string on this bridge mode (N); suitable as the
+    // bridge-side load for a downstream soundboard model.
+    double forceOnBridgeNewtons() const noexcept { return lastCouplingForce; }
     double storedBridgeEnergyJoules() const noexcept;
     bool isPrepared() const noexcept { return prepared; }
 
