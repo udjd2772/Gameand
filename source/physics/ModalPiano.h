@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 
 namespace gameand::physics
 {
@@ -100,6 +101,7 @@ private:
     std::array<Mode, modeCount> modes {};
     std::array<std::array<double, bridgeZoneCount>, modeCount> bridgeZoneShapes {};
     std::array<double, bridgeZoneCount> pendingZoneForces {};
+    std::uint8_t pendingZoneMask = 0;
     std::size_t activeModes = 0;
     double sampleRate = 48000.0;
     bool prepared = false;

@@ -418,3 +418,13 @@ These are numerical and regression improvements, not evidence of realistic timbr
 - Future workflow release title wording is corrected; no existing release is silently rewritten.
 
 Current product status: NOT APPROVED FOR LISTENING. User listening approval remains mandatory.
+
+
+## Windows candidate #230 — verified diagnostics and remaining failure gates — 2026-12-16
+
+- [Actions #230](https://github.com/udjd2772/Gameand/actions/runs/49646751279) completed on Windows 2022 / MSVC at commit `e6ba81e71165a01119b3701a309412598cd16e52`. Standalone/VST3 compilation, all 8 CTest suites, direct physics diagnostics, actual JUCE processBlock renders, artifact upload and PR candidate release completed.
+- Actual A4 render: 440.367 Hz estimate, 0.884274 periodicity, 244.602 ms per nominal second. Six-note chord: peak 0.601709, RMS 0.0962997, 867.375 ms per nominal second. The six-note render is below real time but only has 13.3% nominal headroom in this runner and one test pattern; it is not a polyphony guarantee.
+- Candidate [#230 release](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-230), asset `Gameand-230-Windows-x64.zip`, artifact SHA-256 `01949856da05f4e6315465a8dbcc12bc67dd60048270dd75eb4075b7f79d2284`. The published release is explicitly marked NOT APPROVED FOR LISTENING OR MUSICAL USE.
+- Active engine audit remains unchanged: production uses fixed-endpoint FDTD `StiffString`, independently advanced provisional `PassiveStringBridge`, and one-way-loaded 1083-mode approximate board. No measured soundboard calibration, two-way board mobility feedback, fitted felt hysteresis, or acoustic reference comparison exists. The course mechanics prototype is not connected to production.
+- Immediate engineering action: reduce needless per-sample modal work without altering the physical force sum. The renderer previously multiplied all eight bridge-zone force slots for every active mode even when only a few zones were nonzero. A set-bit iteration optimization is committed separately and must pass Windows regression/performance comparison before being retained.
+- **Current product verdict: NOT APPROVED.** CI completion and performance diagnostics do not prove an audible or realistic piano.

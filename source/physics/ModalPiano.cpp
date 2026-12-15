@@ -1,6 +1,7 @@
 #include "ModalPiano.h"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <complex>
 #include <vector>
@@ -291,6 +292,7 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     for (auto& zone : bridgeZoneShapes)
         zone.fill(0.0);
     pendingZoneForces.fill(0.0);
+    pendingZoneMask = 0;
     activeModes = 0;
     std::size_t generated = 0;
     for (unsigned int m = 1; m <= 100; ++m)
@@ -425,6 +427,7 @@ bool Soundboard::prepare(double newSampleRate) noexcept
 
     sampleRate = newSampleRate;
     pendingZoneForces.fill(0.0);
+    pendingZoneMask = 0;
     prepared = true;
     return true;
 }
@@ -434,6 +437,7 @@ void Soundboard::reset() noexcept
     for (std::size_t i = 0; i < activeModes; ++i)
         modes[i].previous = modes[i].current = 0.0;
     pendingZoneForces.fill(0.0);
+    pendingZoneMask = 0;
 }
 
 void Soundboard::addBridgeForce(double bridgeForceNewtons,
@@ -447,6 +451,8 @@ void Soundboard::addBridgeForce(double bridgeForceNewtons,
     const auto zone = std::min(bridgeZoneCount - 1,
         static_cast<std::size_t>(keyPosition * static_cast<double>(bridgeZoneCount)));
     pendingZoneForces[zone] += bridgeForceNewtons;
+    pendingZoneMask = static_cast<std::uint8_t>(pendingZoneMask
+        | static_cast<std::uint8_t>(1U << static_cast<unsigned int>(zone)));
 }
 
 double Soundboard::render() noexcept
@@ -461,8 +467,16 @@ double Soundboard::render() noexcept
     {
         auto& mode = modes[i];
         double modalForce = 0.0;
-        for (std::size_t zone = 0; zone < bridgeZoneCount; ++zone)
+        // Most audio frames contain only one to a few active bridge zones.
+        // Visit set bits only: a one-note render performs one spatial load
+        // instead of eight, while preserving the exact accumulated zone sum.
+        auto activeZoneBits = static_cast<unsigned int>(pendingZoneMask);
+        while (activeZoneBits != 0U)
+        {
+            const auto zone = static_cast<std::size_t>(std::countr_zero(activeZoneBits));
             modalForce += pendingZoneForces[zone] * bridgeZoneShapes[i][zone];
+            activeZoneBits &= activeZoneBits - 1U;
+        }
 
         const auto modalAcceleration = modalForce / mode.modalMass;
         const auto next = mode.recurrence * mode.current
@@ -478,6 +492,7 @@ double Soundboard::render() noexcept
         mode.current = next;
     }
     pendingZoneForces.fill(0.0);
+    pendingZoneMask = 0;
     return std::isfinite(pressurePascals) ? pressurePascals : 0.0;
 }
 

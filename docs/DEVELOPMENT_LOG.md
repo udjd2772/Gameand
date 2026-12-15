@@ -417,3 +417,17 @@ This test observes the complete active string → bridge → soundboard → radi
 - Source audit found the A4 integration test computed effective tension before assigning physical steel-core EI, so its setup differed from production. Corrected order: assign EI = E*pi*d^4/64 first, then calculate pitch-constrained tension.
 - Added a six-note real processBlock polyphony/performance gate: finite, non-clipping, non-silent output and render time below real time. First Windows result is pending.
 - No source change has integrated CoupledPianoCourse into production. The engine still lacks two-way bridge/soundboard feedback, measured hammer hysteresis, calibrated modal shapes and acoustic reference matching. Candidate #228 is NOT APPROVED FOR LISTENING.
+
+
+### Windows candidate #230 — six-note real-time gate and modal-drive optimization — 2026-12-16
+
+- Actions run: https://github.com/udjd2772/Gameand/actions/runs/49646751279
+- Source commit: `e6ba81e71165a01119b3701a309412598cd16e52`; branch `physics/soundboard-modal-redesign`; PR #4.
+- Windows 2022 / MSVC Standalone and VST3 build completed. All 8 CTest suites passed. Direct mechanics and processor diagnostics completed; the PR candidate release and 71,046,978-byte ZIP were published at https://github.com/udjd2772/Gameand/releases/tag/candidate-build-230.
+- Single-note JUCE A4 render: peak 0.110356, RMS 0.00836665, estimated pitch 440.367 Hz, periodicity 0.884274, 244.602 ms per nominal second (real-time factor 0.244602).
+- Six-note JUCE render (MIDI notes 48, 55, 60, 64, 67, 72): peak 0.601709, RMS 0.0962997, 867.375 ms per nominal second (real-time factor 0.867375). It met the current hard gate (<1.0) but has little headroom and tests only one six-note chord for one nominal second. It does not establish sustained polyphonic reliability or piano timbre.
+- A4 active integration: bridge-force peak 0.72194 N; 42 active string nodes; one internal substep; bridge energy peak 8.145e-5 J; provisional pressure peak 0.0366137 Pa and RMS 0.00277646 Pa at 1.5 m. These pressure values are uncalibrated model outputs, not SPL.
+- The standalone shared-hammer course and moving-bridge mechanics diagnostics remain isolated prototypes. Production still uses `StiffString + PassiveStringBridge + Soundboard`; the soundboard does not feed mobility back into the bridge/string. Fixed string endpoints plus a near-bridge Gaussian force footprint remain in use. The board parameters and modal shapes are not fitted to a measured instrument.
+- Candidate #230 release text explicitly says NOT APPROVED FOR LISTENING OR MUSICAL USE. This remains the product verdict.
+- Follow-up code audit found the 1083-mode soundboard renderer performed eight zone multiplications per mode even when only one to three zones carried force. A bitmask-based active-zone iteration is now added in the next source commit: it preserves the same modal force sum while skipping zero-force zones. Windows re-benchmark and all regression tests are required before accepting the optimization.
+- The six-note performance gate currently measures one short fixed chord; future acceptance must include sustained notes, repeated note-on/off, dense MIDI, all three string-course counts, and enough headroom for host/audio callback jitter.

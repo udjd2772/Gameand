@@ -132,3 +132,8 @@ Critical acceptance gates before it may replace the processor:
 6. Only then connect the new engine to PluginProcessor and make processor-level MIDI renders exercise it. Legacy engine paths remain excluded from the active processor.
 
 The 2024 Miranda Valiente, Squicciarini & Thompson comparison is important: a reduced five-mode soundboard can reproduce useful bridge mobility behavior when its modes are fitted to a finite-element model, but soundboard dynamics still alter string decay, bridge force and radiating-surface motion. Mode count alone does not validate a model.
+
+
+## Audio-thread modal-drive optimization gate — 2026-12-16
+
+The 1083-mode board has eight precomputed bridge drive zones. The processor usually excites only a small subset per sample, but the previous renderer still evaluated all eight zone products for every mode. The active-zone bitmask optimization now evaluates only zones that received force in the current sample, preserving the same mathematical sum and avoiding allocations or locks in the audio callback. It must be verified against the unoptimized output within floating-point tolerance and rebenchmarked on Windows; it does not improve physical fidelity or address the missing two-way board/bridge coupling.
