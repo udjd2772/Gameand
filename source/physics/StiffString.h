@@ -38,6 +38,7 @@ public:
     bool prepare(double sampleRate, const Parameters& parameters);
     void reset() noexcept;
     void strike(double velocityMetresPerSecond) noexcept;
+    void release() noexcept;
     double renderOneSample() noexcept;
 
     bool isPrepared() const noexcept { return prepared; }
@@ -63,6 +64,7 @@ private:
     double hammerVelocity = 0.0;
     double lastHammerForce = 0.0;
     bool hammerActive = false;
+    bool released = false;
     bool prepared = false;
 };
 } // namespace gameand::physics
