@@ -57,7 +57,7 @@ int main()
         std::fprintf(stderr, "FAILED: prepare or mode allocation\n");
         return 1;
     }
-    for (const int factor : {2, 4})
+    for (int factor = 2; factor <= 4; factor *= 2)
     {
         auto refined = p;
         refined.integrationOversampling = factor;
@@ -65,7 +65,7 @@ int main()
         if (!refinedModel.prepare(refined)
             || refinedModel.internalSubsteps() != course.internalSubsteps() * factor)
         {
-            std::fprintf(stderr, "FAILED: internal substep count did not scale by %d\\n", factor);
+            std::fprintf(stderr, "FAILED: internal substep count did not scale by %d\n", factor);
             return 13;
         }
     }
