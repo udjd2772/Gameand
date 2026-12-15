@@ -174,8 +174,9 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
     }
 
     // Render one shared soundboard after accumulating all active bridge loads.
-    // The output is a reduced modal radiation proxy, not calibrated microphone
-    // pressure; its provisional plate parameters must not be called piano data.
+    // Output is reduced far-field acoustic pressure in pascals at a 1 m reference
+    // distance. It is not calibrated to a measured piano; plate parameters remain
+    // provisional and the model omits soundboard mobility feedback into the bridge.
     return soundboard.render();
 }
 
