@@ -460,3 +460,9 @@ Current product status: NOT APPROVED FOR LISTENING. User listening approval rema
 - Windows standalone/VST3 build and all 8 CTest suites passed. Six-note chord processBlock time: 675.443 ms per simulated second (real-time factor 0.675443); A4: 168.249 ms, estimated 440.367 Hz and periodicity 0.884274.
 - Candidate release: https://github.com/udjd2772/Gameand/releases/tag/candidate-build-241. Windows ZIP SHA-256: f77230c1d373a36996465381bf22b09e7140d34bd33a6e06394581667f6557b4. Release is NOT APPROVED FOR LISTENING OR MUSICAL USE.
 - This is a promising engineering candidate, not a finished piano. The next test adds a 12-note real-time gate. Physical modal parameters remain uncalibrated and explicit user listening approval is still required.
+
+
+## Candidate #242 — test harness failure, no product build — 2026-12-16
+
+- Windows plugin compilation passed and seven physics suites passed. Processor render test segfaulted before reaching the 12-note diagnostic because three large processor objects were alive in one Windows test stack frame. No artifact/release was published.
+- The test now reuses the six-note processor object for the 12-note case after reinitialization. This fixes test stack usage; #243 must validate it.

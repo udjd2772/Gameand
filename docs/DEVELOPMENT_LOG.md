@@ -467,3 +467,10 @@ This test observes the complete active string → bridge → soundboard → radi
 - Release: https://github.com/udjd2772/Gameand/releases/tag/candidate-build-241 ; asset Gameand-241-Windows-x64.zip, 71,060,914 bytes, SHA-256 f77230c1d373a36996465381bf22b09e7140d34bd33a6e06394581667f6557b4. The release remains explicitly NOT APPROVED FOR LISTENING OR MUSICAL USE.
 - The specialized clamped-boundary stencils and fused forward Thomas pass improved six-note wall time from #240's 1023.38 ms to #241's 675.443 ms. Runner variability remains; repeated benchmarks are required.
 - Next acceptance step adds a 12-note chord stress gate across low/middle/high registers. A six-note pass alone is insufficient to claim useful piano polyphony.
+
+
+## Windows candidate #242 — twelve-note test harness stack overflow — 2026-12-16
+
+- The new 12-note performance gate exposed a test-harness fault before any render metrics: CTest process_render_tests terminated with a segmentation fault at startup. The production plugin build and the seven physics suites completed; the 12-note diagnostic did not execute, and no candidate artifact/release was published.
+- Root cause identified by source inspection: the test function kept three large GameandAudioProcessor/voice-bank objects alive in one stack frame (single-note, six-note, twelve-note). This exhausted the Windows test-thread stack before the 12-note render. The test now reuses the six-note processor after releaseResources()/prepareToPlay() rather than constructing a third object. This changes only test harness lifetime, not production audio code.
+- Candidate #243 must demonstrate the 12-note gate actually runs and report finite/non-clipping output plus real-time factor. If it fails performance, continue engine optimization rather than weakening the threshold.
