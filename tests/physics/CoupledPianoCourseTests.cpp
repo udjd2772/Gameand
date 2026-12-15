@@ -43,7 +43,7 @@ int main()
             const auto actual = course.modalFrequencyHz(s, n - 1);
             if (std::abs(actual - expected) > expected * 1.0e-12)
             {
-                std::fprintf(stderr, "FAILED: modal frequency mismatch string=%zu mode=%zu expected=%.12g actual=%.12g\\n", s, n, expected, actual);
+                std::fprintf(stderr, "FAILED: modal frequency mismatch string=%zu mode=%zu expected=%.12g actual=%.12g\n", s, n, expected, actual);
                 return 7;
             }
         }
