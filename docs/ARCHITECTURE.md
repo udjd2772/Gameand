@@ -88,3 +88,30 @@ The active bridge coupling is still not an endpoint boundary:
 - no energy-conserving discrete boundary update has been derived or verified.
 
 The target design is a moving bridge-side boundary coupled to a passive measured/derived input admittance, with string-end velocity and bridge reaction force sharing a discrete work balance. Ege & Chaigne (2012), Chabassier et al. (2014), and Chabassier, Duruflé & Joly (2016) provide the research basis. The current interior-force implementation remains a failed baseline, not a physically correct piano termination.
+
+
+## Replacement engine prototype — moving-endpoint modal string — 2026-12-16
+
+A new isolated mechanics core has been added in:
+- `source/physics/MovingBridgeString.h`
+- `source/physics/MovingBridgeString.cpp`
+- `tests/physics/MovingBridgeStringTests.cpp`
+
+It is intentionally not wired into the production MIDI processor yet. The class represents string displacement as
+
+`y(x,t) = Σ q_n(t) sin(nπx/L) + b(t)x/L`
+
+where the fixed agraffe endpoint is at zero and the bridge endpoint displacement is the dynamic generalized coordinate `b(t)`. This is fundamentally different from the withdrawn fixed-fixed FDTD string with a force spring near 0.92L.
+
+The reduced Lagrangian produces:
+- Modal string masses `m_n = μL/2`.
+- Modal stiffnesses `k_n = (T k_n² + EI k_n⁴)L/2`.
+- Inertial string/bridge cross terms `c_n = μL(-1)^(n+1)/(nπ)`.
+- Endpoint string mass contribution `μL/3`.
+- A positive Schur complement for the coupled bridge coordinate, allowing the mass solve to be performed in O(number of modes) rather than a dense matrix solve.
+- One hammer coordinate and a unilateral power-law contact potential, with equal-and-opposite contact force projected into the string modes and moving endpoint.
+- Velocity-Verlet substepping, with an explicit modal bandwidth limit.
+
+This prototype deliberately uses conservative hammer contact in the lossless test, then adds positive string/bridge losses for a dissipation test. The contact stiffness and one-mode bridge impedance are provisional test values, not measured piano parameters. The current class is a transverse linear reduced string plus one moving bridge coordinate; it does not yet include longitudinal/geometric nonlinearity, shared hammer state across multiple strings, a measured multi-mode bridge admittance, a calibrated soundboard, or acoustic radiation.
+
+The prototype must pass its energy regression and Windows Actions build before any decision to connect it to the MIDI path. It is a failed intermediate engineering attempt until those tests and later physical validation are complete. The prior StiffString/PassiveStringBridge/Soundboard path remains the active but rejected baseline during this isolated validation; no listening binary is approved.
