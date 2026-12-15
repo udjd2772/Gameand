@@ -58,6 +58,7 @@ void StiffString::reset() noexcept
     hammerVelocity = 0.0;
     lastHammerForce = 0.0;
     hammerActive = false;
+    released = false;
 }
 
 void StiffString::strike(double velocityMetresPerSecond) noexcept
@@ -67,7 +68,14 @@ void StiffString::strike(double velocityMetresPerSecond) noexcept
     hammerPosition = 0.0;
     hammerVelocity = std::clamp(velocityMetresPerSecond, 0.05, 8.0);
     hammerActive = true;
+    released = false;
     lastHammerForce = 0.0;
+}
+
+void StiffString::release() noexcept
+{
+    if (prepared)
+        released = true;
 }
 
 double StiffString::interpolate(const std::array<double, nodeCount>& values,
@@ -83,7 +91,8 @@ double StiffString::interpolate(const std::array<double, nodeCount>& values,
 
 void StiffString::advanceString(double pointForceNewtons) noexcept
 {
-    const auto invOnePlusDamping = 1.0 / (1.0 + sigma0dt);
+    const auto effectiveSigma0dt = sigma0dt + (released ? 18.0 * dt : 0.0);
+    const auto invOnePlusDamping = 1.0 / (1.0 + effectiveSigma0dt);
     const auto forceScale = pointForceNewtons / (p.linearDensityKgPerMetre * dx);
     const auto strikeGrid = p.strikePosition * static_cast<double>(nodeCount - 1);
     const auto forceLeft = static_cast<std::size_t>(strikeGrid);
@@ -122,7 +131,7 @@ void StiffString::advanceString(double pointForceNewtons) noexcept
         if (i == forceRight)
             accelerationStep += forceScale * forceFraction * dt * dt;
 
-        next[i] = (2.0 * current[i] - (1.0 - sigma0dt) * previous[i]
+        next[i] = (2.0 * current[i] - (1.0 - effectiveSigma0dt) * previous[i]
                    + accelerationStep) * invOnePlusDamping;
     }
 
