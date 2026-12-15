@@ -44,6 +44,8 @@ public:
     bool isPrepared() const noexcept { return prepared; }
     double stabilityMargin() const noexcept { return 1.0 - lambdaSquared - 4.0 * muSquared; }
     double lastHammerForceNewtons() const noexcept { return lastHammerForce; }
+    std::size_t activeSpatialNodes() const noexcept { return activeNodeCount; }
+    int internalSubsteps() const noexcept { return substeps; }
 
 private:
     double interpolate(const std::array<double, nodeCount>& values, double position) const noexcept;
@@ -54,8 +56,11 @@ private:
     std::array<double, nodeCount> current {};
     std::array<double, nodeCount> next {};
     double sampleRate = 44100.0;
+    double internalSampleRate = 44100.0;
     double dt = 1.0 / 44100.0;
     double dx = 1.0 / static_cast<double>(nodeCount - 1);
+    std::size_t activeNodeCount = nodeCount;
+    int substeps = 1;
     double lambdaSquared = 0.0;
     double muSquared = 0.0;
     double sigma0dt = 0.0;
