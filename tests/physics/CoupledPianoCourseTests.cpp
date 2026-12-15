@@ -24,6 +24,17 @@ int main()
         p.strings[i].detuningRatio = 1.0 + (static_cast<double>(i) - 1.0) * 0.00035;
     }
 
+    // Reject invalid integration-refinement settings rather than silently
+    // falling back to a different numerical scheme.
+    auto invalidOversampling = p;
+    invalidOversampling.integrationOversampling = 17;
+    CoupledPianoCourse invalidOversamplingModel;
+    if (invalidOversamplingModel.prepare(invalidOversampling))
+    {
+        std::fprintf(stderr, "FAILED: out-of-range integration oversampling was accepted\n");
+        return 12;
+    }
+
     // Exercise all valid piano-course cardinalities before the full unison case.
     for (std::size_t count = 1; count <= CoupledPianoCourse::maximumStrings; ++count)
     {
