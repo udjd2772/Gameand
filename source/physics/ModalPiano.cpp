@@ -358,55 +358,50 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     // 1.5 m reference microphone. The rear face is included in antiphase to
     // represent low-frequency acoustic short-circuiting; this is a measured-
     // physics approximation, not a universal microphone/piano preset.
-    const auto gridX = static_cast<std::size_t>(std::ceil(length / radiationGridStep));
-    const auto gridY = static_cast<std::size_t>(std::ceil(width / radiationGridStep));
-    const auto gridStepX = length / static_cast<double>(gridX);
-    const auto gridStepY = width / static_cast<double>(gridY);
-    std::array<std::array<double, 114>, 101> shapeX {};
-    std::array<std::array<double, 87>, 101> shapeY {};
-    if (gridX > shapeX[0].size() || gridY > shapeY[0].size())
-        return false;
+    const auto baseGridX = static_cast<std::size_t>(std::ceil(length / radiationGridStep));
+    const auto baseGridY = static_cast<std::size_t>(std::ceil(width / radiationGridStep));
+    std::vector<double> shapeX, shapeY, xDistanceSquared, yDistanceSquared;
+    for (std::size_t modeIndex = 0; modeIndex < activeModes; ++modeIndex)
+    {
+        const auto& mode = modes[modeIndex];
+        // Resolve each half-wave with at least eight integration intervals.
+        // Low modes retain the 15 mm base quadrature; high modes automatically
+        // receive a finer grid instead of aliasing in a fixed 114 x 87 mesh.
+        const auto gridX = std::max(baseGridX,
+            static_cast<std::size_t>(8U * mode.bridgeModeX));
+        const auto gridY = std::max(baseGridY,
+            static_cast<std::size_t>(8U * mode.bridgeModeY));
+        const auto gridStepX = length / static_cast<double>(gridX);
+        const auto gridStepY = width / static_cast<double>(gridY);
+        shapeX.resize(gridX);
+        shapeY.resize(gridY);
+        xDistanceSquared.resize(gridX);
+        yDistanceSquared.resize(gridY);
 
-    for (unsigned int m = 1; m <= 100; ++m)
         for (std::size_t ix = 0; ix < gridX; ++ix)
         {
             const auto x = (static_cast<double>(ix) + 0.5) * gridStepX;
-            shapeX[m][ix] = clampedBeamShape(m, x / length, shapeScaleX[m]);
+            shapeX[ix] = clampedBeamShape(mode.bridgeModeX, x / length, mode.shapeScaleX);
+            xDistanceSquared[ix] = (x - microphoneX) * (x - microphoneX);
         }
-    for (unsigned int n = 1; n <= 100; ++n)
         for (std::size_t iy = 0; iy < gridY; ++iy)
         {
             const auto y = (static_cast<double>(iy) + 0.5) * gridStepY;
-            shapeY[n][iy] = clampedBeamShape(n, y / width, shapeScaleY[n]);
+            shapeY[iy] = clampedBeamShape(mode.bridgeModeY, y / width, mode.shapeScaleY);
+            yDistanceSquared[iy] = (y - microphoneY) * (y - microphoneY);
         }
 
-    std::array<double, 114> xDistanceSquared {};
-    std::array<double, 87> yDistanceSquared {};
-    for (std::size_t ix = 0; ix < gridX; ++ix)
-    {
-        const auto x = (static_cast<double>(ix) + 0.5) * gridStepX;
-        xDistanceSquared[ix] = (x - microphoneX) * (x - microphoneX);
-    }
-    for (std::size_t iy = 0; iy < gridY; ++iy)
-    {
-        const auto y = (static_cast<double>(iy) + 0.5) * gridStepY;
-        yDistanceSquared[iy] = (y - microphoneY) * (y - microphoneY);
-    }
-
-    const auto dArea = gridStepX * gridStepY;
-    for (std::size_t modeIndex = 0; modeIndex < activeModes; ++modeIndex)
-    {
-        auto& mode = modes[modeIndex];
         std::complex<double> integral {};
         const auto waveNumber = mode.angularFrequency / soundSpeed;
         const auto rearZ = microphoneHeight + rearFaceDepth;
+        const auto dArea = gridStepX * gridStepY;
         for (std::size_t iy = 0; iy < gridY; ++iy)
         {
             const auto y2 = yDistanceSquared[iy];
-            const auto sy = shapeY[mode.bridgeModeY][iy];
+            const auto sy = shapeY[iy];
             for (std::size_t ix = 0; ix < gridX; ++ix)
             {
-                const auto phi = shapeX[mode.bridgeModeX][ix] * sy;
+                const auto phi = shapeX[ix] * sy;
                 if (std::abs(phi) < 1.0e-12)
                     continue;
                 const auto x2 = xDistanceSquared[ix];
@@ -423,8 +418,8 @@ bool Soundboard::prepare(double newSampleRate) noexcept
         const std::complex<double> radiationFactor(0.0,
             mode.angularFrequency * airDensity / (2.0 * piLocal));
         const auto weight = radiationFactor * integral;
-        mode.radiationWeightReal = weight.real();
-        mode.radiationWeightImag = weight.imag();
+        modes[modeIndex].radiationWeightReal = weight.real();
+        modes[modeIndex].radiationWeightImag = weight.imag();
     }
 
     sampleRate = newSampleRate;
