@@ -62,3 +62,13 @@ The Windows Actions run `49546025733` on this commit completed successfully (con
 Do not derive linear density from the requested MIDI frequency. Introduce a documented per-register/per-key scale parameter source containing speaking length, tension, linear density, and bending stiffness (including wound/unwound string transitions and the appropriate one/two/three-string courses). Derive modal frequencies from those parameters and report the resulting tuning error and inharmonicity against a declared reference scale. Missing values must remain explicitly uncalibrated rather than being silently synthesized from MIDI pitch. Add independent regression tests for the parameter table, modal frequency, inharmonicity, and frequency-dependent decay before reconnecting the hammer or soundboard.
 
 No new listening release is approved by this audit.
+
+## Hammer-contact implementation update — 2026-12-15
+
+The active `StiffString` audio path no longer uses a compression-only damping term. It now evaluates the signed rate-dependent contact law
+
+`F = k(δ^p + α d(δ^p)/dt)`
+
+with unilateral contact clamping, so the felt resists both loading and unloading instead of adding damping only while the hammer moves inward. The processor supplies a provisional `alpha = 0.25 ms`. This follows Stulov's experimentally motivated model-II approximation (A. Stulov, *Two Nonlinear Hysteretic Models of Piano Hammer*, ISNA 2016, pp. 1–3; https://www.ioc.ee/~stulov/ISNA16.pdf). The cited work reports that model parameters are fitted against measured hammer force/compression histories; our current alpha and stiffness are not yet fitted to a specific piano hammer.
+
+This is a meaningful correction to the active contact force law, but it is **not** the full hereditary convolution model and does not yet establish a calibrated piano tone. The single-string scale, bridge feedback, soundboard and radiation remain separate acceptance gates. The existing unit tests were updated to validate the renamed relaxation-time parameter, but no Windows Actions run has yet been returned for commit `80f5adf11900fee18fb28aa80da491b80cc5e3cb`; do not claim CI success until a run is visible.
