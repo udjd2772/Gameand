@@ -15,7 +15,7 @@ bool MovingBridgeString::prepare(const Parameters& parameters) noexcept
         || !finite(parameters.linearDensityKgPerMetre) || parameters.linearDensityKgPerMetre <= 0.0
         || !finite(parameters.bendingStiffnessNm2) || parameters.bendingStiffnessNm2 < 0.0
         || !finite(parameters.stringLossPerSecond) || parameters.stringLossPerSecond < 0.0
-        || !finite(parameters.frequencyDependentLoss) || parameters.frequencyDependentLoss < 0.0
+        || !finite(parameters.sigma1MetresSquaredPerSecond) || parameters.frequencyDependentLoss < 0.0
         || !finite(parameters.hammerMassKg) || parameters.hammerMassKg <= 0.0
         || !finite(parameters.feltStiffness) || parameters.feltStiffness <= 0.0
         || !finite(parameters.feltExponent) || parameters.feltExponent < 1.0 || parameters.feltExponent > 4.0
@@ -57,7 +57,7 @@ bool MovingBridgeString::prepare(const Parameters& parameters) noexcept
         const auto modalMass = stringMass * 0.5;
         modalMasses[modeCount] = modalMass;
         stiffness[dof] = modalMass * omegaSquared;
-        const auto sigma = p.stringLossPerSecond + p.frequencyDependentLoss * omegaSquared;
+        const auto sigma = p.stringLossPerSecond + p.sigma1MetresSquaredPerSecond * k * k;
         damping[dof] = 2.0 * modalMass * sigma;
         massCouplings[modeCount] = stringMass
             * ((n % 2 == 1) ? 1.0 : -1.0) / (static_cast<double>(n) * pi);
