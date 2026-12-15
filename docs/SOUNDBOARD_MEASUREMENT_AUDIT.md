@@ -68,3 +68,10 @@ The development branch `physics/clamped-mode-shape-consistency` replaces that mi
 The modal mass is computed from the surface integral of the squared spatial shape instead of assuming a constant one-quarter-area mass for every mode. The frequency estimate now uses the same numerically solved clamped-beam roots as the spatial basis, rather than a separate half-integer wavenumber approximation.
 
 This is a consistency correction, **not acoustic calibration**. The separable beam-product basis is still a reduced Ritz approximation to an orthotropic plate, not a measured Steinway/Estonia board mode set. It does not yet represent the real rim, ribs, bridge impedance, or board feedback into the strings. The next validation must compare modal frequencies, driving-point mobility, mode shapes, and radiated pressure against the Suzuki and Plath measurement data before the model can be accepted.
+
+
+### Adaptive radiation integration resolution
+
+The Rayleigh surface integral no longer uses one fixed 114 × 87 midpoint grid for every mode. Each retained mode now receives at least eight spatial integration intervals per half-wave in each board direction, while preserving the 15 mm base grid for low modes. This avoids under-resolving the high-order modes that were previously represented by only a few samples per half-wave. The integration vectors are reused during preparation; no allocation is added to the audio render callback.
+
+This is a numerical quadrature correction, not a substitute for the missing ribbed-board/bridge geometry or measured radiation validation. Preparation cost must be profiled on Windows after the adaptive integration change.
