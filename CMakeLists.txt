@@ -34,6 +34,8 @@ target_sources(Gameand PRIVATE
   source/PluginEditor.h
   source/physics/StiffString.cpp
   source/physics/StiffString.h
+  source/physics/ModalPiano.cpp
+  source/physics/ModalPiano.h
 )
 
 target_compile_definitions(Gameand PUBLIC
@@ -59,7 +61,9 @@ include(CTest)
 if(BUILD_TESTING)
   add_executable(gameand_physics_tests
     source/physics/StiffString.cpp
+    source/physics/ModalPiano.cpp
     tests/physics/StiffStringTests.cpp
+    tests/physics/ModalPianoTests.cpp
   )
   target_include_directories(gameand_physics_tests PRIVATE source/physics)
   target_compile_features(gameand_physics_tests PRIVATE cxx_std_20)
