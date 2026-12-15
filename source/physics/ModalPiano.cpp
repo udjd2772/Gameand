@@ -61,9 +61,19 @@ bool ModalString::prepare(const Parameters& parameters) noexcept
         const auto shapeAtStrike = std::sin(k * x);
         const auto spatialAperture = std::exp(-0.5 * k * k
             * p.hammerWidthMetres * p.hammerWidthMetres);
-        mode.strikeShape = shapeAtStrike * spatialAperture;
-        const auto sign = (static_cast<int>(i) % 2 == 0) ? -1.0 : 1.0;
-        mode.bridgeForcePerMetre = sign * (p.tensionNewtons * k + ei * k * k * k);
+        // Do not let modes above the audio Nyquist region fold back as metallic
+        // aliases. Their contribution is physically unresolved at this rate.
+        if (mode.frequency >= p.sampleRate * 0.45)
+        {
+            mode.strikeShape = 0.0;
+            mode.bridgeForcePerMetre = 0.0;
+        }
+        else
+        {
+            mode.strikeShape = shapeAtStrike * spatialAperture;
+            const auto sign = (static_cast<int>(i) % 2 == 0) ? -1.0 : 1.0;
+            mode.bridgeForcePerMetre = sign * (p.tensionNewtons * k + ei * k * k * k);
+        }
     }
 
     reset();
@@ -115,7 +125,6 @@ double ModalString::renderBridgeForce() noexcept
     double contactForce = 0.0;
     if (hammerActive)
     {
-        // Predict the hammer position, then evaluate unilateral felt compression.
         const auto predictedHammerPosition = hammerDisplacement + hammerVelocity * dt;
         const auto compression = predictedHammerPosition - displacementAtStrike;
         if (compression > 0.0)
@@ -143,8 +152,6 @@ double ModalString::renderBridgeForce() noexcept
     double bridgeForce = 0.0;
     for (auto& mode : modes)
     {
-        // The finite-duration contact force excites each mode according to its
-        // shape at the hammer point; the hammer receives the equal/opposite force.
         const auto modalAcceleration = contactForce * mode.strikeShape / mode.modalMass;
         const auto next = mode.recurrence * mode.current
                         - mode.radiusSquared * mode.previous
@@ -167,41 +174,67 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     if (!std::isfinite(newSampleRate) || newSampleRate < 22050.0 || newSampleRate > 192000.0)
         return false;
 
-    // Reduced modal approximation. Values remain provisional until fitted to
-    // measured bridge mobility and soundboard radiation data.
-    constexpr std::array<double, modeCount> frequencies {
-        92.0, 137.0, 196.0, 268.0, 351.0, 455.0,
-        578.0, 724.0, 895.0, 1092.0, 1325.0, 1590.0
-    };
-    constexpr std::array<double, modeCount> decayRates {
-        2.8, 3.1, 3.5, 4.0, 4.6, 5.2,
-        5.8, 6.4, 7.1, 7.8, 8.6, 9.4
-    };
-    constexpr std::array<double, modeCount> coupling {
-        0.18, 0.24, 0.31, 0.38, 0.44, 0.49,
-        0.52, 0.50, 0.46, 0.40, 0.33, 0.26
-    };
-    constexpr std::array<double, modeCount> radiation {
-        0.12, 0.16, 0.21, 0.27, 0.34, 0.42,
-        0.50, 0.57, 0.63, 0.68, 0.72, 0.75
-    };
+    // A rib-stiffened, simply-supported rectangular plate is used as a first
+    // spatially distributed soundboard approximation. Dimensions/material
+    // values and the rib-stiffness multiplier are provisional, not fitted data.
+    constexpr double length = 1.65;
+    constexpr double width = 1.05;
+    constexpr double thickness = 0.010;
+    constexpr double youngsModulus = 12.0e9;
+    constexpr double poissonRatio = 0.25;
+    constexpr double density = 450.0;
+    constexpr double ribStiffnessMultiplier = 2.25;
+    constexpr std::array<std::array<unsigned int, 2>, modeCount> modeNumbers {{
+        {{1, 1}}, {{2, 1}}, {{1, 2}}, {{3, 1}},
+        {{2, 2}}, {{1, 3}}, {{4, 1}}, {{3, 2}},
+        {{2, 3}}, {{5, 1}}, {{4, 2}}, {{1, 4}}
+    }};
+
+    const auto rigidity = youngsModulus * thickness * thickness * thickness
+        / (12.0 * (1.0 - poissonRatio * poissonRatio)) * ribStiffnessMultiplier;
+    const auto arealMass = density * thickness;
+    const auto waveCoefficient = std::sqrt(rigidity / arealMass);
+    const auto modalMass = arealMass * length * width * 0.25;
 
     sampleRate = newSampleRate;
     const auto dt = 1.0 / sampleRate;
     for (std::size_t i = 0; i < modeCount; ++i)
     {
         auto& mode = modes[i];
-        const auto omega = twoPi * frequencies[i];
-        const auto sigma = decayRates[i];
+        const auto m = modeNumbers[i][0];
+        const auto n = modeNumbers[i][1];
+        const auto spatialK2 = (static_cast<double>(m) / length)
+                                * (static_cast<double>(m) / length)
+                             + (static_cast<double>(n) / width)
+                                * (static_cast<double>(n) / width);
+        const auto omega = pi * pi * waveCoefficient * spatialK2;
+        mode.frequency = omega / twoPi;
+        mode.bridgeModeX = m;
+        mode.bridgeModeY = n;
+        mode.modalMass = modalMass;
+
+        // Modal Q increases moderately with frequency; these are explicit
+        // provisional losses pending measured bridge/soundboard mobility data.
+        const auto q = 32.0 + std::min(28.0, mode.frequency * 0.035);
+        const auto sigma = pi * mode.frequency / q;
         const auto radius = std::exp(-sigma * dt);
         const auto dampedOmega = std::sqrt(std::max(0.0, omega * omega - sigma * sigma));
         mode.recurrence = 2.0 * radius * std::cos(dampedOmega * dt);
         mode.radiusSquared = radius * radius;
         mode.previous = mode.current = 0.0;
-        mode.modalMass = 0.7 + 0.08 * static_cast<double>(i);
-        mode.forceCoupling = coupling[i];
-        mode.radiationWeight = radiation[i];
+
+        // Far-field monopole radiation is proportional to the spatial average
+        // of the mode shape. Even-index modes partially cancel; a small finite-
+        // wavelength residual keeps their near-field contribution represented.
+        const auto mn = static_cast<double>(m * n);
+        const auto averageShape = ((m % 2U) != 0U && (n % 2U) != 0U)
+            ? 4.0 / (mn * pi * pi)
+            : 0.025 / mn;
+        mode.radiationWeight = averageShape
+            / (1.0 + (mode.frequency / 900.0) * (mode.frequency / 900.0));
     }
+
+    pendingModalForces.fill(0.0);
     prepared = true;
     return true;
 }
@@ -210,25 +243,59 @@ void Soundboard::reset() noexcept
 {
     for (auto& mode : modes)
         mode.previous = mode.current = 0.0;
+    pendingModalForces.fill(0.0);
+}
+
+void Soundboard::addBridgeForce(double bridgeForceNewtons,
+                                double normalizedKeyPosition) noexcept
+{
+    if (!prepared || !std::isfinite(bridgeForceNewtons)
+        || !std::isfinite(normalizedKeyPosition))
+        return;
+
+    constexpr double length = 1.65;
+    constexpr double width = 1.05;
+    const auto keyPosition = std::clamp(normalizedKeyPosition, 0.0, 1.0);
+    const auto bridgeX = (0.10 + 0.80 * keyPosition) * length;
+    const auto bridgeY = 0.12 * width;
+
+    for (std::size_t i = 0; i < modeCount; ++i)
+    {
+        const auto& mode = modes[i];
+        const auto shape = std::sin(pi * static_cast<double>(mode.bridgeModeX)
+                                    * bridgeX / length)
+                         * std::sin(pi * static_cast<double>(mode.bridgeModeY)
+                                    * bridgeY / width);
+        pendingModalForces[i] += bridgeForceNewtons * shape;
+    }
+}
+
+double Soundboard::render() noexcept
+{
+    if (!prepared)
+        return 0.0;
+
+    const auto dt2 = 1.0 / (sampleRate * sampleRate);
+    double radiatedVolumeVelocity = 0.0;
+    for (std::size_t i = 0; i < modeCount; ++i)
+    {
+        auto& mode = modes[i];
+        const auto modalAcceleration = pendingModalForces[i] / mode.modalMass;
+        const auto next = mode.recurrence * mode.current
+                        - mode.radiusSquared * mode.previous
+                        + modalAcceleration * dt2;
+        mode.previous = mode.current;
+        mode.current = next;
+        radiatedVolumeVelocity += (mode.current - mode.previous) * sampleRate
+                                * mode.radiationWeight;
+        pendingModalForces[i] = 0.0;
+    }
+    return std::isfinite(radiatedVolumeVelocity) ? radiatedVolumeVelocity : 0.0;
 }
 
 double Soundboard::render(double bridgeForceNewtons) noexcept
 {
-    if (!prepared || !std::isfinite(bridgeForceNewtons))
-        return 0.0;
-
-    const auto dt2 = 1.0 / (sampleRate * sampleRate);
-    double radiatedVelocity = 0.0;
-    for (auto& mode : modes)
-    {
-        const auto next = mode.recurrence * mode.current
-                        - mode.radiusSquared * mode.previous
-                        + bridgeForceNewtons * mode.forceCoupling * dt2 / mode.modalMass;
-        mode.previous = mode.current;
-        mode.current = next;
-        radiatedVelocity += (mode.current - mode.previous) * sampleRate
-                          * mode.radiationWeight;
-    }
-    return std::isfinite(radiatedVelocity) ? radiatedVelocity : 0.0;
+    addBridgeForce(bridgeForceNewtons, 0.5);
+    return render();
 }
 } // namespace gameand::physics
