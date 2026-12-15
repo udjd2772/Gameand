@@ -1,0 +1,79 @@
+#pragma once
+
+#include <array>
+#include <cstddef>
+
+namespace gameand::physics
+{
+// One physical piano course: a single hammer contacts one, two, or three
+// independent stiff strings; all string terminations share one moving bridge
+// coordinate. The model is deliberately isolated from audio/radiation until
+// its coupled energy and spectral behavior are independently validated.
+class CoupledPianoCourse
+{
+public:
+    static constexpr std::size_t maximumStrings = 3;
+    static constexpr std::size_t maximumModesPerString = 32;
+
+    struct StringParameters
+    {
+        double lengthMetres = 0.4;
+        double tensionNewtons = 680.0;
+        double linearDensityKgPerMetre = 0.0055;
+        double bendingStiffnessNm2 = 0.00012;
+        double sigma0PerSecond = 0.2;
+        double sigma1MetresSquaredPerSecond = 0.0;
+        double strikePosition = 0.13;
+        double detuningRatio = 1.0;
+    };
+
+    struct Parameters
+    {
+        double sampleRate = 48000.0;
+        std::size_t stringCount = 3;
+        std::array<StringParameters, maximumStrings> strings {};
+        double hammerMassKg = 0.008;
+        double hammerGapMetres = 0.002;
+        double feltStiffnessNPerM = 2.0e8;
+        double feltExponent = 2.5;
+        double bridgeMassKg = 0.12;
+        double bridgeAngularFrequency = 2.0 * 3.14159265358979323846 * 180.0;
+        double bridgeLossPerSecond = 0.5;
+    };
+
+    bool prepare(const Parameters& parameters) noexcept;
+    void reset() noexcept;
+    void strike(double hammerVelocityMetresPerSecond) noexcept;
+    double renderOneSample() noexcept;
+
+    double storedEnergyJoules() const noexcept;
+    double hammerContactForceNewtons() const noexcept { return lastTotalHammerForce; }
+    double bridgeDisplacementMetres() const noexcept { return bridgePosition; }
+    double bridgeVelocityMetresPerSecond() const noexcept { return bridgeVelocity; }
+    std::size_t activeModes(std::size_t stringIndex) const noexcept;
+    int internalSubsteps() const noexcept { return substeps; }
+    bool isPrepared() const noexcept { return prepared; }
+
+private:
+    static constexpr double pi = 3.1415926535897932384626433832795;
+    using ModeArray = std::array<std::array<double, maximumModesPerString>, maximumStrings>;
+
+    void evaluate(const ModeArray& q, const ModeArray& qv,
+                  double hammerX, double hammerV, double bridgeX, double bridgeV,
+                  ModeArray& qAcceleration, double& hammerAcceleration,
+                  double& bridgeAcceleration, double& totalContactForce) const noexcept;
+    double stringAtStrike(const ModeArray& q, std::size_t stringIndex) const noexcept;
+
+    Parameters p {};
+    ModeArray position {}, velocity {}, stiffness {}, damping {}, modalMass {}, coupling {}, strikeShape {}, frequencies {};
+    std::array<std::size_t, maximumStrings> modeCounts {};
+    double hammerPosition = 0.0, hammerVelocity = 0.0;
+    double bridgePosition = 0.0, bridgeVelocity = 0.0;
+    double bridgeEffectiveMass = 0.0, bridgeStiffness = 0.0, bridgeDamping = 0.0;
+    double schurComplement = 0.0;
+    double lastTotalHammerForce = 0.0;
+    double stepSeconds = 1.0 / 48000.0;
+    int substeps = 1;
+    bool hammerActive = false, prepared = false;
+};
+} // namespace gameand::physics
