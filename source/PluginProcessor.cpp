@@ -73,7 +73,8 @@ void GameandAudioProcessor::noteOn(int note, float velocity) noexcept
     p.strikePosition = 0.13;
     p.hammerWidthMetres = 0.006 + 0.003 * normalizedPitch;
     p.hammerMassKg = 0.008;
-    p.restitution = 0.12;
+    p.feltStiffnessNPerM15 = 420000.0 + 180000.0 * normalizedPitch;
+    p.feltDampingNsPerM15 = 10.0 + 4.0 * normalizedPitch;
     p.sigma0PerSecond = 0.42 + 0.18 * normalizedPitch;
     p.sigma1Seconds = 1.2e-7;
 
