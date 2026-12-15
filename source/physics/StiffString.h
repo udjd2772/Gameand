@@ -5,6 +5,7 @@
 
 namespace gameand::physics
 {
+class PassiveStringBridge;
 /**
  * One simply-supported, damped stiff piano string with nonlinear felt-hammer contact.
  *
@@ -42,6 +43,9 @@ public:
     void strike(double velocityMetresPerSecond) noexcept;
     void release() noexcept;
     double renderOneSample(double bridgeReactionForceNewtons = 0.0) noexcept;
+    // Coupled form: update the bridge at the string solver's internal substep rate.
+    double renderOneSample(PassiveStringBridge& bridge) noexcept;
+    double lastBridgeForceAverageNewtons() const noexcept { return lastBridgeForceAverage; }
     double bridgePickupDisplacementMetres() const noexcept;
     double bridgePickupVelocityMetresPerSecond() const noexcept;
 
@@ -52,8 +56,11 @@ public:
     int internalSubsteps() const noexcept { return substeps; }
 
 private:
-    double interpolate(const std::array<double, nodeCount>& values, double position) const noexcept;
+    double interpolate(const std::array<double, nodeCount>& values,
+                       double position) const noexcept;
     void advanceString(double hammerForceNewtons, double bridgeReactionForceNewtons) noexcept;
+    double renderOneSampleImpl(double fixedBridgeReactionForceNewtons,
+                               PassiveStringBridge* bridge) noexcept;
 
     Parameters p {};
     std::array<double, nodeCount> previous {};
@@ -75,6 +82,7 @@ private:
     double hammerPosition = 0.0;
     double hammerVelocity = 0.0;
     double lastHammerForce = 0.0;
+    double lastBridgeForceAverage = 0.0;
     bool hammerActive = false;
     bool released = false;
     bool prepared = false;
