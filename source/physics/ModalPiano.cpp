@@ -11,13 +11,45 @@ namespace
 constexpr double pi = 3.1415926535897932384626433832795;
 constexpr double twoPi = 2.0 * pi;
 
+// Exact clamped-clamped Euler-Bernoulli beam roots (cosh(beta)cos(beta)=1)
+// are cached once. A half-integer-pi approximation is insufficient for the
+// first mode: it leaves a measurable non-zero edge slope.
+double clampedBeamBeta(unsigned int mode) noexcept
+{
+    static const auto roots = []
+    {
+        std::array<double, 101> values {};
+        for (unsigned int i = 1; i <= 100; ++i)
+        {
+            auto beta = (static_cast<double>(i) + 0.5) * pi;
+            for (int iteration = 0; iteration < 24; ++iteration)
+            {
+                const auto ch = std::cosh(beta);
+                const auto sh = std::sinh(beta);
+                const auto cb = std::cos(beta);
+                const auto sb = std::sin(beta);
+                const auto derivative = sh * cb - ch * sb;
+                if (std::abs(derivative) < 1.0e-300)
+                    break;
+                const auto step = (ch * cb - 1.0) / derivative;
+                beta -= step;
+                if (std::abs(step) < 1.0e-14)
+                    break;
+            }
+            values[i] = beta;
+        }
+        return values;
+    }();
+    return mode > 0 && mode < roots.size()
+        ? roots[mode] : (static_cast<double>(mode) + 0.5) * pi;
+}
+
 // Clamped-clamped Euler-Bernoulli beam basis used as a separable Ritz basis
-// for the orthotropic plate. The frequency and every spatial transfer use
-// this same basis; unlike the previous half-integer-frequency/integer-sine
-// mixture, the shape satisfies zero displacement and slope at both edges.
+// for the orthotropic plate. Frequency and all spatial transfers use the
+// same eigenfunction, including both zero-displacement and zero-slope edges.
 double clampedBeamShapeRaw(unsigned int mode, double x) noexcept
 {
-    const auto beta = (static_cast<double>(mode) + 0.5) * pi;
+    const auto beta = clampedBeamBeta(mode);
     const auto expBeta = std::exp(beta);
     const auto expMinusBeta = std::exp(-beta);
     const auto denominator = 0.5 * (expBeta - expMinusBeta) - std::sin(beta);
