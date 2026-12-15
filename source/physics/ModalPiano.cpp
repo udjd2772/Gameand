@@ -353,7 +353,7 @@ bool Soundboard::prepare(double newSampleRate) noexcept
                                    / static_cast<double>(bridgeZoneCount);
             const auto bridgeX = (0.10 + 0.80 * keyPosition) * length;
             const auto bridgeY = 0.12 * width;
-            bridgeZoneShapes[i][zone] =
+            bridgeZoneShapes[zone][i] =
                 clampedBeamShape(mode.bridgeModeX, bridgeX / length, mode.shapeScaleX)
               * clampedBeamShape(mode.bridgeModeY, bridgeY / width, mode.shapeScaleY);
         }
@@ -462,8 +462,6 @@ double Soundboard::render() noexcept
     if (!prepared)
         return 0.0;
 
-    const auto dt = 1.0 / sampleRate;
-    const auto dt2 = dt * dt;
     const auto halfSampleRate = 0.5 * sampleRate;
     // Decode the active bridge-zone mask once per sample, not once per mode.
     // The previous placement repeated ctz/bit-clear operations for every one
@@ -479,16 +477,24 @@ double Soundboard::render() noexcept
         activeZoneBits &= activeZoneBits - 1U;
     }
 
+    // Zone-major storage makes each active-zone accumulation a contiguous
+    // vectorizable pass over the modal bank. The previous mode-major layout
+    // gathered up to eight strided zone values for every mode.
+    std::array<double, modeCount> modalForces {};
+    for (std::size_t active = 0; active < activeZoneCount; ++active)
+    {
+        const auto zone = activeZones[active];
+        const auto force = pendingZoneForces[zone];
+        const auto& zoneShapes = bridgeZoneShapes[zone];
+        for (std::size_t i = 0; i < activeModes; ++i)
+            modalForces[i] += force * zoneShapes[i];
+    }
+
     double pressurePascals = 0.0;
     for (std::size_t i = 0; i < activeModes; ++i)
     {
         auto& mode = modes[i];
-        double modalForce = 0.0;
-        for (std::size_t active = 0; active < activeZoneCount; ++active)
-        {
-            const auto zone = activeZones[active];
-            modalForce += pendingZoneForces[zone] * bridgeZoneShapes[i][zone];
-        }
+        const auto modalForce = modalForces[i];
 
         // Modal mass and sample-rate scaling are constant: precompute their
         // reciprocal product in prepare(), avoiding one scalar divide per
