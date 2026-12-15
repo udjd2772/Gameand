@@ -248,16 +248,16 @@ bool Soundboard::prepare(double newSampleRate) noexcept
 
     // Precompute a small set of spatial bridge drive zones. The audio thread
     // accumulates forces by zone; it never loops over every mode per voice.
-    for (std::size_t zone = 0; zone < bridgeZoneCount; ++zone)
+    for (std::size_t i = 0; i < activeModes; ++i)
     {
-        const auto keyPosition = (static_cast<double>(zone) + 0.5)
-                               / static_cast<double>(bridgeZoneCount);
-        const auto bridgeX = (0.10 + 0.80 * keyPosition) * length;
-        const auto bridgeY = 0.12 * width;
-        for (std::size_t i = 0; i < activeModes; ++i)
+        const auto& mode = modes[i];
+        for (std::size_t zone = 0; zone < bridgeZoneCount; ++zone)
         {
-            const auto& mode = modes[i];
-            bridgeZoneShapes[zone][i] =
+            const auto keyPosition = (static_cast<double>(zone) + 0.5)
+                                   / static_cast<double>(bridgeZoneCount);
+            const auto bridgeX = (0.10 + 0.80 * keyPosition) * length;
+            const auto bridgeY = 0.12 * width;
+            bridgeZoneShapes[i][zone] =
                 std::sin(piLocal * static_cast<double>(mode.bridgeModeX) * bridgeX / length)
               * std::sin(piLocal * static_cast<double>(mode.bridgeModeY) * bridgeY / width);
         }
@@ -375,7 +375,7 @@ double Soundboard::render() noexcept
         auto& mode = modes[i];
         double modalForce = 0.0;
         for (std::size_t zone = 0; zone < bridgeZoneCount; ++zone)
-            modalForce += pendingZoneForces[zone] * bridgeZoneShapes[zone][i];
+            modalForce += pendingZoneForces[zone] * bridgeZoneShapes[i][zone];
 
         const auto modalAcceleration = modalForce / mode.modalMass;
         const auto next = mode.recurrence * mode.current
