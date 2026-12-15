@@ -1,49 +1,70 @@
-# Architecture and staged implementation
+# Architecture — physical piano engine rebuild
 
 ## Product targets
-- Windows x64 standalone instrument application.
-- VST3 instrument for Windows DAWs.
-- MIDI 1.0 note events, pitch bend, channel pressure, sustain pedal, and 88-key performance.
-- All development/build/test/package jobs execute on GitHub-hosted Windows runners. Local compilation is explicitly outside acceptance.
+- Windows x64 standalone application and VST3 instrument.
+- JUCE 8.0.10, C++20, MIDI 1.0, 88-key range.
+- All build, test, and packaging work runs on GitHub-hosted Windows Actions. Local builds are not acceptance evidence.
 
-## Signal path
+## Rebuild principle
 
-MIDI/key action -> reduced hammer impact -> 48-mode stiff string per voice -> bridge endpoint force -> shared 12-mode soundboard -> provisional radiation-velocity output.
+Model the causal acoustic chain. Do not assemble unrelated oscillators or arbitrary resonators and rely on gain/EQ to create a piano-like impression. Each subsystem must exchange physically meaningful forces and velocities with adjacent subsystems.
 
-## Physical subsystems
+## Target signal and coupling graph
 
-1. **Action and hammer:** key velocity and action geometry determine hammer velocity. Felt compression is nonlinear and dissipative; contact ends when compression returns to zero. Hammer mass, felt stiffness, hysteresis, and strike position are parameters.
-2. **Strings:** per-key scale data includes speaking length, linear density, tension, bending stiffness, termination loss, and frequency-dependent damping. Use a stable finite-difference stiff-string solver or a mathematically equivalent digital waveguide. The implementation must expose dispersion and inharmonicity.
-3. **String courses:** key zones select one, two, or three strings. Small tuning offsets create natural beating. Shared bridge/soundboard coupling allows sympathetic interaction.
-4. **Bridge and soundboard:** bridge force excites a bank of orthogonal, damped modes. A modal model is the initial real-time reduction of the plate PDE; mode frequencies, damping, coupling, and radiation gains must be parameterized.
-5. **Dampers and pedals:** note-off applies damper contact; CC64 changes damper state across the instrument. Half-pedal support is a later extension.
-6. **Air, cabinet, room:** analytically modeled radiation and optional algorithmic room acoustics. Room effects must not conceal a weak or incorrect source model.
+MIDI/key velocity
+-> action and hammer kinematics
+-> nonlinear viscoelastic felt contact
+<-> transverse stiff-string motion
+<-> dynamic bridge mobility
+<-> spatial orthotropic soundboard
+<-> acoustic radiation field
+-> microphone-position pressure / stereo output
 
-## Real-time constraints
-- No heap allocation, blocking locks, file I/O, or unbounded work in the audio callback.
-- Preallocate voice/string state; voice stealing must be deterministic.
-- Support 44.1/48/88.2/96 kHz and mono/stereo layouts.
-- Parameter changes must be smoothed where discontinuities would click.
-- Deterministic offline renders are required for regression tests.
+The double arrows are essential: energy must flow in both directions across the string/bridge/soundboard interfaces. A one-way bridge-force feed is not the target architecture.
 
-## Calibration and validation
-A synthetic tone is not “accurate” merely because it sounds piano-like. Acceptance needs measured reference data from an identified acoustic grand piano, parameter fitting, per-register comparisons, and blinded listening. Record source instrument, microphone position, sample rate, and measurement conditions for every reference set. Do not commit copyrighted recordings without permission.
+## Subsystem requirements
 
-## Stages
-- Stage 0: repository, CI, buildable plugin/app shell.
-- Stage 1: stable stiff-string core, numerical unit tests, MIDI voice lifecycle.
-- Stage 2: nonlinear hammer contact and velocity/strike-position response.
-- Stage 3: 88-key scale table and 1/2/3-string courses.
-- Stage 4: bridge and soundboard modal synthesis.
-- Stage 5: damper, sustain/una-corda pedals, sympathetic resonance.
-- Stage 6: cabinet radiation, stereo microphone perspectives, room model.
-- Stage 7: calibration tooling, reference comparison, CPU optimization.
-- Stage 8: Windows installer/package, DAW compatibility, release validation.
+### 1. String
+- Governing model: damped stiff-string transverse equation with tension, bending stiffness, and frequency-dependent losses.
+- Derive modal frequencies from physical parameters; do not set a MIDI-frequency oscillator and call it a physical string.
+- Check dispersion/inharmonicity, decay envelope, boundary conditions, spatial pickup, and numerical energy.
+- Begin with one speaking string before adding unison courses.
 
-Each stage must have a passing GitHub Actions Windows build and automated tests before proceeding.
+### 2. Hammer and felt
+- Hammer mass and velocity are dynamic states.
+- Contact is unilateral; separation must be handled without negative contact force.
+- Felt is nonlinear and history-dependent. Use a literature-grounded hysteretic/viscoelastic model or clearly identify a simpler model as a temporary approximation.
+- Check momentum transfer and energy dissipation across contact. Calibrate force/compression and contact-time behavior against measured or published data.
 
-## Current reduced modal experiment
-- Each string mode uses the stiff-string dispersion relation and frequency-dependent modal damping. A finite hammer footprint limits excitation of very high spatial modes.
-- The strike now uses a finite-duration unilateral felt contact. A nonlinear compression law (force proportional to compression^1.5) and velocity-dependent dissipative term act between a moving hammer mass and the modal string displacement at the strike point. The equal-and-opposite contact force excites the string modes. This is a reduced contact model, not yet a full hysteretic felt/shank model; its coefficients still require measurement-based calibration.
-- Bridge force is calculated from the modal endpoint slope/curvature terms. All notes drive a shared soundboard state, rather than each voice rendering an isolated output waveform.
-- The current 12 soundboard resonances and radiation weights are provisional, not fitted to measured grand-piano modal data. This path is a testable structural foundation, not yet a validated acoustic radiation model.
+### 3. Bridge
+- Represent the bridge through frequency-dependent mechanical mobility/impedance or a reduced dynamic state model.
+- Couple bridge velocity back to string boundary conditions while transferring force to the soundboard.
+- Test coupled decay and energy flow. A static endpoint force pickup is not sufficient.
+
+### 4. Soundboard
+- Piano soundboards are orthotropic, ribbed, curved, heterogeneous structures; a uniform isotropic simply-supported rectangle is only a toy benchmark.
+- Use a spatial finite-element/modal reduction derived from credible geometry/material data, or a reduced mobility model validated against measurements.
+- Include bridge location and mode-shape coupling. Do not invent modal constants and present them as measured piano properties.
+
+### 5. Acoustic radiation
+- Generate radiated pressure from soundboard surface velocity and radiation behavior, not from an arbitrary gain-weighted sum of low-order resonators.
+- Include frequency-dependent radiation and spatial/directivity effects as the model permits.
+- Keep room effects separate; they must not hide source-model defects.
+
+### 6. Full piano
+- Add register-dependent 1/2/3-string courses, slight unison detuning, longitudinal effects, duplex segments, dampers, sustain and una-corda pedals only after the single-string/bridge path is validated.
+- Support polyphony and real-time constraints after correctness gates are met.
+
+## Verification gates
+
+1. Single-string analytic frequency and inharmonicity agree with the governing equation.
+2. Measured numerical spectrum shows a stable fundamental and physically plausible partial envelope, without broadband bursts or unexplained inharmonic peaks.
+3. Decay rates are finite, monotonic where expected, and consistent with configured losses.
+4. Energy accounting shows no unexplained energy growth; hammer contact dissipates only the modeled amount.
+5. Coupled string/bridge response changes string decay and bridge motion in physically consistent ways.
+6. Soundboard response and radiated pressure are checked against reference modal/radiation data.
+7. Per-register offline renders and listening review confirm a recognizable piano tone before a test artifact is advertised as listenable.
+
+## Current repository state
+
+The previous 48-mode analytic string plus 12-mode provisional plate prototype is rejected for listening use. It remains in repository history for diagnosis only. Do not extend that prototype with arbitrary EQ, gain, or extra resonators. The rebuild starts with a separately validated single-string model and proceeds through the gates above.
