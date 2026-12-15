@@ -286,12 +286,12 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     std::array<double, 87> yDistanceSquared {};
     for (std::size_t ix = 0; ix < gridX; ++ix)
     {
-        const auto x = (static_cast<double>(ix) + 0.5) * radiationGridStep;
+        const auto x = (static_cast<double>(ix) + 0.5) * gridStepX;
         xDistanceSquared[ix] = (x - microphoneX) * (x - microphoneX);
     }
     for (std::size_t iy = 0; iy < gridY; ++iy)
     {
-        const auto y = (static_cast<double>(iy) + 0.5) * radiationGridStep;
+        const auto y = (static_cast<double>(iy) + 0.5) * gridStepY;
         yDistanceSquared[iy] = (y - microphoneY) * (y - microphoneY);
     }
 
