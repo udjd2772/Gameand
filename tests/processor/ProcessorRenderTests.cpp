@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <chrono>
 #include <cstdlib>
 #include <iostream>
 
@@ -38,6 +39,7 @@ int main()
     float previousLeft = 0.0f;
     bool havePrevious = false;
 
+    const auto renderStart = std::chrono::steady_clock::now();
     for (int block = 0; block < blockCount; ++block)
     {
         buffer.clear();
@@ -80,6 +82,9 @@ int main()
         }
     }
 
+    const auto renderEnd = std::chrono::steady_clock::now();
+    const auto renderMilliseconds = std::chrono::duration<double, std::milli>(
+        renderEnd - renderStart).count();
     const auto rms = measuredSamples > 0
         ? std::sqrt(squareSum / static_cast<double>(measuredSamples)) : 0.0;
     std::cout << "ACTUAL JUCE processBlock MIDI render (FAILED pending final acceptance): "
