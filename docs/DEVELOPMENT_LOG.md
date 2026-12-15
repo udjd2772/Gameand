@@ -278,3 +278,15 @@ Correction committed in CMakeLists.txt: add `source/physics/PassiveStringBridge.
 Additional test-audit correction:
 - The A4 string/bridge/soundboard test measured the average substep bridge force but passed the final substep force to the soundboard. It now passes `lastBridgeForceAverageNewtons()`, matching the production processor load path, and checks bridge stored energy remains finite at every sample.
 - This correction is diagnostic only; it does not validate physical sound quality or energy conservation.
+
+
+## Actual JUCE processor MIDI test and CI output capture — 2026-12-16
+
+Source audit confirmed `tests/processor/ProcessorRenderTests.cpp` is present and registered in CMake as `gameand_processor_render_tests`, linked against the JUCE Gameand target. It instantiates `GameandAudioProcessor`, calls `prepareToPlay(48000, 256)`, schedules MIDI note-on at sample offset 32 and note-off at a later block, then calls the real `processBlock()` for each block. It checks pre-note silence, MIDI consumption, finite output, channel equality, and prints peak/RMS/maximum adjacent-sample delta. Its threshold is only a minimal 20 µPa diagnostic floor; it does not assess timbre or piano realism.
+
+Workflow update: after CTest, Windows CI now directly executes both `gameand_midi_soundboard_integration_tests.exe` and `gameand_processor_render_tests.exe`, so their diagnostic stdout is visible even when CTest itself suppresses passing-test output.
+
+Current Windows runs:
+- 49605101341, commit `f4ea75ceb9a1b359600fd51bf5927c8d2a10e2a2`: in progress, Configure still running at last poll; no build or test result yet.
+- 49605351842, commit `8bf02daa81d40d78835e21daa6812c18d1de859e`: pending; includes the direct processBlock diagnostic output step.
+Both are failed/diagnostic attempts until the final product is accepted. No interim artifact is suitable for listening.
