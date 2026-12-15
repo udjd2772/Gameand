@@ -57,6 +57,19 @@ int main()
         std::fprintf(stderr, "FAILED: prepare or mode allocation\n");
         return 1;
     }
+    for (const int factor : {2, 4})
+    {
+        auto refined = p;
+        refined.integrationOversampling = factor;
+        CoupledPianoCourse refinedModel;
+        if (!refinedModel.prepare(refined)
+            || refinedModel.internalSubsteps() != course.internalSubsteps() * factor)
+        {
+            std::fprintf(stderr, "FAILED: internal substep count did not scale by %d\\n", factor);
+            return 13;
+        }
+    }
+
     // Verify the implementation's modal frequencies against the independent
     // stiff-string dispersion relation for every unison string and first modes.
     for (std::size_t s = 0; s < 3; ++s)
