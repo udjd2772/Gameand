@@ -123,6 +123,7 @@ int main()
               << " N, hammer-force-clamp-samples=" << hammerForceClampSamples
               << ", pressure-peak=" << peak
               << " Pa, pressure-RMS=" << rms
-              << " Pa at 1 m (reduced far-field monopole model; provisional board data)\n";
+              << " Pa at 1.5 m (two-face Rayleigh modal radiation; provisional board geometry), mean-mobility="
+              << meanBridgeConductance << " s/kg\n";
     return 0;
 }
