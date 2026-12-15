@@ -1,0 +1,50 @@
+name: Windows Build and Test
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows x64 / MSVC
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Configure
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build standalone and VST3
+        run: cmake --build build --config Release --parallel
+
+      - name: Collect artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $roots = @("build/Gameand_artefacts/Release", "build/Gameand_artefacts/Release/VST3", "build/Gameand_artefacts/Release/Standalone")
+          foreach ($root in $roots) {
+            if (Test-Path $root) { Copy-Item $root -Destination dist -Recurse -Force }
+          }
+          if (-not (Get-ChildItem dist -Recurse -ErrorAction SilentlyContinue)) {
+            Get-ChildItem build -Recurse -Include "*.vst3","*.exe" | ForEach-Object {
+              Copy-Item $_.FullName -Destination dist -Recurse -Force
+            }
+          }
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gameand-Windows-x64
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
