@@ -132,3 +132,28 @@ Critical acceptance gates before it may replace the processor:
 6. Only then connect the new engine to PluginProcessor and make processor-level MIDI renders exercise it. Legacy engine paths remain excluded from the active processor.
 
 The 2024 Miranda Valiente, Squicciarini & Thompson comparison is important: a reduced five-mode soundboard can reproduce useful bridge mobility behavior when its modes are fitted to a finite-element model, but soundboard dynamics still alter string decay, bridge force and radiating-surface motion. Mode count alone does not validate a model.
+
+
+## Active MIDI processor architecture update — 2026-12-16
+
+The production MIDI path has now moved from the independent fixed-fixed FDTD strings and per-string bridge oscillators to `CoupledPianoCourse`:
+- one nonlinear hammer state is shared by the note's one, two, or three strings;
+- each course has a single moving bridge coordinate coupled to all its string modes;
+- the course exports a substep-averaged generalized bridge drive force;
+- that force drives the shared reduced-order soundboard once per audio sample;
+- key release engages a point-velocity damper, and MIDI CC64 defers the release until pedal-up;
+- the top register above MIDI 92 is provisionally treated as undamped;
+- a per-note modal budget targets approximately 8 kHz, with up to 64 modes per string and a 0.30-sample-rate solver cutoff.
+
+The active course model uses a nonlinear power-law contact potential, not the previous Stulov hereditary felt approximation. It is a simpler provisional hammer model; measured force/compression and contact-time calibration remain outstanding.
+
+The soundboard interface is still **one-way**: course bridge force is applied to the board, but board mobility does not yet feed back into the bridge coordinate. The bridge spring/mass and soundboard parameters are provisional. The active processor is therefore a test architecture, not a validated coupled piano.
+
+The current Windows gates now include:
+- all-88-note pitch-constrained tension reconstruction;
+- A4 periodicity in the active course-to-board integration test;
+- A4 periodicity measured from actual JUCE `processBlock()` output;
+- note-release energy reduction and bridge-drive-force regressions;
+- soundboard mode boundary, slope, mobility and adaptive-radiation checks.
+
+Passing these tests is necessary but not sufficient for listening approval. Maximum-polyphony CPU, decay/timbre comparison, measured board mobility, and soundboard-to-bridge feedback remain acceptance gates.
