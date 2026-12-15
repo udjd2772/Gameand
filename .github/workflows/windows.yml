@@ -45,6 +45,10 @@ jobs:
       - name: Run physics unit tests
         run: ctest --test-dir build -C Release --output-on-failure
 
+      - name: Print isolated moving-bridge mechanics diagnostics
+        shell: pwsh
+        run: ./build/Release/gameand_moving_bridge_string_tests.exe
+
       - name: Print deterministic A4 contact and bridge diagnostics
         shell: pwsh
         run: ./build/Release/gameand_midi_soundboard_integration_tests.exe
