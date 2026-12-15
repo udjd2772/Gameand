@@ -5,8 +5,6 @@
 
 namespace gameand::physics
 {
-// Sample-free reduced piano model: stiff-string modes, a nonlinear finite-time
-// felt/hammer contact, bridge-force transfer, and a shared soundboard modal bank.
 class ModalString
 {
 public:
@@ -22,7 +20,6 @@ public:
         double hammerMassKg = 0.008;
         double strikePosition = 0.13;
         double hammerWidthMetres = 0.008;
-        // Felt contact law: F = k * compression^1.5 + c * sqrt(compression) * relativeVelocity.
         double feltStiffnessNPerM15 = 500000.0;
         double feltDampingNsPerM15 = 12.0;
         double sigma0PerSecond = 0.45;
@@ -51,7 +48,6 @@ private:
         double strikeShape = 0.0;
         double modalMass = 0.0;
     };
-
     Parameters p {};
     std::array<Mode, modeCount> modes {};
     double hammerDisplacement = 0.0;
@@ -68,20 +64,28 @@ public:
     static constexpr std::size_t modeCount = 12;
     bool prepare(double sampleRate) noexcept;
     void reset() noexcept;
+    // Each note applies force at its own position along the bridge.
+    void addBridgeForce(double bridgeForceNewtons, double normalizedKeyPosition) noexcept;
+    double render() noexcept;
+    // Kept for deterministic single-force tests and simple callers.
     double render(double bridgeForceNewtons) noexcept;
 
 private:
     struct Mode
     {
+        double frequency = 0.0;
         double recurrence = 0.0;
         double radiusSquared = 0.0;
         double previous = 0.0;
         double current = 0.0;
-        double forceCoupling = 0.0;
-        double radiationWeight = 0.0;
         double modalMass = 1.0;
+        double bridgeShapeAtKey[2] {};
+        double radiationWeight = 0.0;
+        unsigned int bridgeModeX = 1;
+        unsigned int bridgeModeY = 1;
     };
     std::array<Mode, modeCount> modes {};
+    std::array<double, modeCount> pendingModalForces {};
     double sampleRate = 48000.0;
     bool prepared = false;
 };
