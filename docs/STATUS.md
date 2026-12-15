@@ -14,7 +14,8 @@
 - [x] MIDI note-on triggers pitch/velocity-scaled string voices; note-off increases viscous damping.
 - [x] Six-voice prototype voice pool connected to the plugin audio callback.
 - [x] High-register and release-path tests added.
-- [ ] Latest Windows Actions build and tests must pass before the prototype is considered build-verified.
+- [x] Windows 2022 / MSVC build of Standalone and VST3 passed in Actions run [49528779208](https://github.com/udjd2772/Gameand/actions/runs/49528779208).
+- [x] Physics unit-test step passed in the same Actions run.
 - [ ] Listening review and CPU measurement on a real Windows host are still required.
 
 ## Current prototype limitations
@@ -25,9 +26,12 @@
 - The upper register uses a coarser adaptive spatial grid where required for stability; high-frequency modal accuracy must be measured and improved.
 
 ## Listening build
-The Windows workflow builds both Standalone and VST3 and uploads the `Gameand-Windows-x64` artifact. Use the Standalone build with a MIDI input device, or load the VST3 in a DAW and route MIDI to it. Compare single notes and chords across low, middle, and high registers; test soft/strong velocities and note release; monitor CPU use and audio dropouts. Record the build run and machine/audio settings with any review.
+The versioned listening build is **v0.1.0-alpha.1**. Download the `Gameand-Windows-x64` artifact from [Actions run 49528779208](https://github.com/udjd2772/Gameand/actions/runs/49528779208). The artifact is temporary and expires on 2026-12-29. See [docs/LISTENING_TEST.md](LISTENING_TEST.md) for the listening procedure and report low/middle/high notes, soft/strong velocities, release, chords, CPU use, and dropouts.
 
 ## Truthful completion criteria
 A successful CMake build proves compilation only. A successful unit test proves only the assertions it executes. Neither proves acoustic equivalence to a grand piano. Acoustic validation requires reference measurements, modal/partial/decay comparisons, listening tests, CPU profiling, and documented parameter provenance.
 
 No recorded piano audio, multisamples, SoundFonts, prerecorded wavetables, or convolution impulse responses are used as musical tone sources.
+
+## Release policy
+Each public test or stable build receives a distinct semantic version and a matching entry in [RELEASES.md](../RELEASES.md). The repository README links the latest version, its build/test run, and its download location. Alpha builds are explicitly marked as test builds; stable releases require broader acoustic validation and user listening review.
