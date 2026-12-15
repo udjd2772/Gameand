@@ -35,6 +35,24 @@ int main()
         return 12;
     }
 
+    auto invalidModeLimit = p;
+    invalidModeLimit.modeLimit = CoupledPianoCourse::maximumModesPerString + 1;
+    CoupledPianoCourse invalidModeLimitModel;
+    if (invalidModeLimitModel.prepare(invalidModeLimit))
+    {
+        std::fprintf(stderr, "FAILED: out-of-range modal budget was accepted\\n");
+        return 17;
+    }
+
+    auto boundedModes = p;
+    boundedModes.modeLimit = 12;
+    CoupledPianoCourse boundedModeModel;
+    if (!boundedModeModel.prepare(boundedModes) || boundedModeModel.activeModes(0) != 12)
+    {
+        std::fprintf(stderr, "FAILED: requested modal budget was not applied\\n");
+        return 18;
+    }
+
     // Exercise all valid piano-course cardinalities before the full unison case.
     for (std::size_t count = 1; count <= CoupledPianoCourse::maximumStrings; ++count)
     {
