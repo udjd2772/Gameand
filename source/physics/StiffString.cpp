@@ -325,8 +325,8 @@ double StiffString::renderOneSampleImpl(double fixedBridgeReactionForceNewtons,
     if (bridge != nullptr)
         lastBridgeForceAverage = accumulatedBridgeForce / static_cast<double>(substeps);
 
-    const auto velocity = (interpolate(current, pickupPosition)
-                         - interpolate(previous, pickupPosition)) * internalSampleRate;
+    const auto velocity = (interpolatePickup(current)
+                         - interpolatePickup(previous)) * internalSampleRate;
     return std::isfinite(velocity) ? velocity : 0.0;
 }
 
@@ -339,7 +339,7 @@ double StiffString::bridgePickupVelocityMetresPerSecond() const noexcept
 {
     if (!prepared)
         return 0.0;
-    return (interpolate(current, 0.92 * p.lengthMetres)
+    return (interpolatePickup(current)
           - interpolatePickup(previous)) * internalSampleRate;
 }
 } // namespace gameand::physics
