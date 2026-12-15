@@ -12,6 +12,7 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
     if (!finite(parameters.sampleRate) || parameters.sampleRate < 22050.0 || parameters.sampleRate > 192000.0
         || parameters.integrationOversampling < 1 || parameters.integrationOversampling > 16
         || parameters.stringCount < 1 || parameters.stringCount > maximumStrings
+        || parameters.modeLimit < 2 || parameters.modeLimit > maximumModesPerString
         || !finite(parameters.hammerMassKg) || parameters.hammerMassKg <= 0.0
         || !finite(parameters.hammerGapMetres) || parameters.hammerGapMetres <= 0.0
         || !finite(parameters.feltStiffnessNPerM) || parameters.feltStiffnessNPerM <= 0.0
@@ -55,7 +56,7 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
         const auto mass = sp.linearDensityKgPerMetre * sp.lengthMetres;
         stringMassTotal += mass;
         totalStringTensionOverLength += sp.tensionNewtons / sp.lengthMetres;
-        for (std::size_t n = 1; n <= maximumModesPerString; ++n)
+        for (std::size_t n = 1; n <= p.modeLimit; ++n)
         {
             const auto k = static_cast<double>(n) * pi / sp.lengthMetres;
             const auto omega2 = (sp.tensionNewtons / sp.linearDensityKgPerMetre) * k * k
@@ -95,10 +96,10 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
     bridgeDamping = 2.0 * p.bridgeMassKg * p.bridgeLossPerSecond;
 
     substeps = 1;
-    while (highestFrequency / (p.sampleRate * static_cast<double>(substeps)) > 0.04
+    while (highestFrequency / (p.sampleRate * static_cast<double>(substeps)) > 0.06
         && substeps < 32)
         ++substeps;
-    if (highestFrequency / (p.sampleRate * static_cast<double>(substeps)) > 0.04)
+    if (highestFrequency / (p.sampleRate * static_cast<double>(substeps)) > 0.06)
         return false;
     substeps *= p.integrationOversampling;
     stepSeconds = 1.0 / (p.sampleRate * static_cast<double>(substeps));
