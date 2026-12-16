@@ -885,3 +885,12 @@ The float64 test now declares its own sample-rate list so it is independent of t
 ### Sample-rate matrix correction
 
 The selectable rates are **44.1 / 48 / 96 / 192 / 384 kHz**. 384 kHz is explicitly included in both float32 and float64 processor regression loops. This verifies only that the processor can be prepared and produce finite non-silent test output at that rate; it does not certify real-time performance or Windows endpoint support. Integer PCM and device negotiation are still pending.
+
+
+### Audio reliability priority — requirement accepted 2026-12-16
+
+Priority is uninterrupted playback under a declared safe workload, not forcing 384 kHz / float64 / 256 voices onto every CPU. The user accepts capability-dependent limits, but does not accept internal stalls/dropouts when CPU headroom and device buffering are adequate.
+
+**Not implemented / not certified:** callback deadline telemetry; callback lock/allocation/I/O audit gate; dense MIDI burst bounds; bounded cross-thread command/worker design; safe overload/voice-capacity policy; Windows real-device loopback/dropout stress. Current processBlockImpl() computes the full active voice and soundboard render synchronously. noteOn() copies a prepared course state on the callback; full-pool voice stealing scans 256 slots. Existing aggregate realtime-factor tests do not establish glitch-free callback behavior.
+
+Acceptance requires bounded callback work, no callback-side blocking or allocation, measured callback duration against blockSize / sampleRate with tail latency and zero internal deadline misses throughout the supported workload, and real Windows loopback stress across buffer sizes, sample rates, MIDI bursts, pedal/release and device restart. Capability negotiation must select a workload that remains within this envelope; do not promise 256 voices or 384 kHz where measurements do not support them. External OS/driver/hardware failures remain outside an absolute guarantee.

@@ -559,3 +559,30 @@ GameandAudioProcessor now exposes both processBlock(AudioBuffer<float>&) and pro
 ### Selectable sample-rate set — 2026-12-16
 
 The output sample-rate choice set includes **44.1 / 48 / 96 / 192 / 384 kHz**. The 384 kHz ceiling is an explicit selectable target, not merely an internal theoretical limit. Both float32 and float64 processor tests cover the five rates. Actual Windows endpoint capability and real-time operation at the upper rates require separate hardware validation.
+
+
+## Audio callback reliability contract — 2026-12-16
+
+The primary runtime acceptance criterion is uninterrupted, correctly paced audio on a supported configuration, not maximum sample rate, float64 output, or maximum polyphony on every CPU. The user explicitly permits the engine to select a lower workload on slower systems. A large audio-device buffer and low average CPU utilization must not conceal an internal callback stall, lock convoy, allocation, scheduler wait, unbounded event loop, or missed deadline.
+
+### Hard real-time boundary
+
+The device/host audio callback must be a bounded, non-blocking renderer. It must not allocate/free memory, acquire a contended mutex/critical section, perform file/network/UI/log I/O, wait on a condition variable/event/future, sleep/yield, initialize large tables lazily, or invoke code with unbounded work. All memory, voice state, lookup tables, filters, and scratch buffers are prepared before playback or resized only while the device is stopped. Cross-thread control uses bounded lock-free queues or atomics with explicit overflow behavior. GUI/state persistence and expensive analysis stay off the audio thread.
+
+Every callback must complete within its actual deadline: blockSize / negotiatedSampleRate. Validation records callback duration distributions and deadline misses (including maximum and high percentiles), not just total render time or average CPU. Test at multiple block sizes and rates, with dense MIDI event bursts, voice starts/stops, sustain, voice stealing, long release tails, and repeated start/stop/device reconfiguration. A passing offline render-time average is necessary but not sufficient; Windows device loopback/dropout tests are required.
+
+### Graceful capacity policy
+
+The engine is not required to render 256 voices at 384 kHz on every CPU. It is required never to silently overcommit the callback. Before playback, it should derive a safe workload profile from measured platform capability and negotiated device settings. At runtime, any optional quality/polyphony reduction must be bounded, deterministic, visible to the user, and applied without blocking or reallocating. Critical MIDI note-off, sustain release, panic/reset, and buffer continuity take priority over optional voice creation. If capacity is exhausted, use a documented voice-steal/rejection policy and expose counters; do not allow a queue or work backlog to grow without bound.
+
+The engine must not claim an absolute guarantee against external OS scheduling, faulty drivers, device disconnection, or hardware failure. The product guarantee is narrower and testable: within the declared supported configuration and workload envelope, internal code must not miss audio deadlines because of its own blocking, allocation, synchronization, or unbounded work. If the measured safe envelope cannot be maintained, playback must report/degrade safely rather than emit stale blocks or silently accumulate latency.
+
+### Current code audit findings; not yet fixed
+
+- processBlockImpl() directly advances all active courses and the 1,083-mode soundboard synchronously on the host callback. There is no decoupling buffer or deadline telemetry.
+- noteOn() copies an entire prepared CoupledPianoCourse into a live voice on the audio thread. The copy is bounded and allocation-free for the current fixed-size type, but its worst-case cost must be measured and preferably replaced by a preallocated/resettable state path.
+- When all 256 voices are active, note-on scans the full voice array to select a steal candidate. This is bounded but adds event-time work.
+- MIDI events are iterated directly from the host buffer; a documented per-block workload/overflow policy and dense-event regression are not yet present.
+- Existing realtime tests time aggregate offline renders. They do not measure per-callback deadline misses, scheduler jitter, callback-tail latency, or real Windows device loopback.
+
+These findings define the next implementation and test work. No dropout-free claim is made until those gates are implemented and measured.

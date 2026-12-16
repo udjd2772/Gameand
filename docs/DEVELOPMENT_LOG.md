@@ -1098,3 +1098,16 @@ The new float64 regression now owns a local four-rate fixture instead of referen
 ### Corrected selectable sample-rate ceiling — 2026-12-16
 
 The complete requested sample-rate set explicitly includes **44.1 / 48 / 96 / 192 / 384 kHz**. The prior output matrix accidentally omitted 384 kHz when describing selectable rates; this correction makes 384 kHz a selectable target as well as the previously documented product ceiling. Float32 and float64 processor smoke tests now include 384,000 Hz. This is a test target, not a claim of real-time performance, endpoint support, or acoustic acceptance at 384 kHz. Integer PCM 16/24/32 and Windows device negotiation remain outstanding.
+
+
+### Audio reliability requirement and initial callback audit — 2026-12-16
+
+**User requirement.** Maximum 384 kHz, float64, and 256 simultaneous notes need not work on every CPU. The non-negotiable requirement is that internal engine problems must not cause audio to stutter, stop, or run late when the machine has CPU headroom and the audio device buffer is adequately configured.
+
+**Engineering interpretation.** The acceptance target is deadline-safe playback within an explicitly measured workload envelope, with graceful capability limits outside it. Average CPU utilization and aggregate render-time averages alone are insufficient. A callback deadline is blockSize / negotiatedSampleRate; measure per-block duration distribution, maximum/tail latency, and deadline misses. A large device buffer does not excuse callback blocking or unbounded work.
+
+**Source audit at branch head 3e65551f8a1ed764e3ccfd9d80d8f379663239e9.** processBlockImpl() runs the physical model synchronously on the host callback. noteOn() copies a prepared fixed-size CoupledPianoCourse into the selected voice on that callback; this is bounded and currently allocation-free but needs worst-case measurement. Full-pool voice stealing scans 256 slots. MIDI iteration has no explicit per-block event budget. No callback deadline telemetry, callback-side lock/allocation regression gate, or real Windows device loopback dropout test is present. The current aggregate six-/twelve-note timing test cannot detect every individual callback overrun or scheduler-jitter spike.
+
+**Required design constraints.** No allocation/free, contended locks, waits, sleeps/yields, file/UI/log I/O, lazy initialization, or unbounded loops in the audio callback. Preallocate all playback memory and state; use bounded lock-free cross-thread communication with explicit overflow policy. Keep critical note-off/panic/pedal-release handling ahead of optional new voices. Measure callback duration against each block deadline, record max and high percentiles, and run dense MIDI, voice-steal, sustain, long-release, repeated device restart and Windows loopback stress. If the CPU cannot sustain a requested workload, choose/report a safe lower voice/quality profile rather than silently overrun.
+
+**Guarantee boundary.** No software can absolutely prevent dropouts caused by arbitrary OS preemption, broken drivers, device loss, or hardware faults. The testable product commitment is zero internally induced deadline misses within a documented supported CPU/device/workload envelope. This entry is a requirement and audit only; no implementation or dropout-free result is claimed yet.
