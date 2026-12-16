@@ -815,3 +815,8 @@ A processor-level regression now holds CC64 beyond five seconds and measures the
 ## Validation correction — Actions #49802565243
 
 Windows configuration succeeded but the build stopped in PluginProcessor.cpp because JUCE 8 does not expose MidiMessage::controllerSustain as a class member. The MIDI controller number is the standardized literal 64. Replaced the unavailable symbol with the explicit CC64 number in commit 9f5fb77f9c2536a0fb415c3f245449e8465eca9a. No test was reached in run #49802565243; the corrected Windows run #49803364390 is pending. 
+
+
+## 2026-12-16 — Longitudinal string model review
+
+Reviewed Chabassier, Chaigne & Joly (2013), JASA 134, DOI 10.1121/1.4809649, and Bank & Sujbert (2005), JASA 117, DOI 10.1121/1.1868212. Both establish that transverse string motion can excite longitudinal waves through geometric strain; the coupled system contributes phantom partials/precursors, especially in the bass. Production has transverse modal states only. A standalone nonlinear tension correction would not reproduce longitudinal resonances, so it is not being passed off as a complete solution. Planned next architecture: energy-consistent longitudinal/transverse modal coupling and longitudinal bridge-force/radiation channel. This research milestone is documentation only.
