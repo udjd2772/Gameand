@@ -17,7 +17,8 @@ void require(bool condition, const char* message)
 {
     if (!condition)
     {
-        std::cerr << "FAIL: " << message << '\n';
+        std::cerr << "FAIL: " << message << '
+';
         std::exit(1);
     }
 }
@@ -70,7 +71,10 @@ int main()
     double previousTau = 1.0;
     for (int note = 21; note <= 108; ++note) {
         const auto felt = gameand::physics::PianoHammerFeltCalibration::fromMidiNote(note);
-        require(std::isfinite(felt.forceScaleNewtons) && felt.forceScaleNewtons > 0.0\n                && std::isfinite(felt.compressionScaleMetres) && felt.compressionScaleMetres > 0.0\n                && std::isfinite(felt.exponent) && felt.exponent >= 2.0 && felt.exponent <= 4.0\n                && std::isfinite(felt.hysteresisRatio) && std::isfinite(felt.relaxationSeconds)
+        require(std::isfinite(felt.forceScaleNewtons) && felt.forceScaleNewtons > 0.0
+                && std::isfinite(felt.compressionScaleMetres) && felt.compressionScaleMetres > 0.0
+                && std::isfinite(felt.exponent) && felt.exponent >= 2.0 && felt.exponent <= 4.0
+                && std::isfinite(felt.hysteresisRatio) && std::isfinite(felt.relaxationSeconds)
                 && felt.hysteresisRatio >= previousEpsilon
                 && felt.relaxationSeconds <= previousTau
                 && felt.hysteresisRatio > 0.0 && felt.hysteresisRatio < 1.0
@@ -192,6 +196,7 @@ int main()
     require(std::abs(PianoScale::find(108)->frequencyHz - 4186.0) < 1.0e-9,
             "C8 reference frequency must match the published scale");
 
-    std::cout << "Published 88-note piano scale tests passed.\n";
+    std::cout << "Published 88-note piano scale tests passed.
+";
     return 0;
 }
