@@ -55,3 +55,12 @@ These are necessary mechanics checks, not acoustic acceptance. The recent numeri
 7. Only then replace the legacy active MIDI chain. Before any listening candidate, compare low-, middle-, and high-register renders for pitch, partial frequencies, spectral envelope, attack, decay, pressure level, discontinuities, and CPU cost.
 
 Until these gates are met and the user approves the sound, every build remains a failed project build regardless of CI status.
+
+
+## Suzuki soundboard reference and candidate #254 damping prior
+
+Suzuki (1986), JASA 80(6), 1573–1582, DOI 10.1121/1.394321, measures a Steinway Model L soundboard with rim and brace but without cast-iron plate or strings. The first six resonances are 49.7, 76.5, 85.3, 116.1, 135.6 and 161.1 Hz; 85.3 Hz is a rim resonance. The first-mode loss factor is 0.064; higher modes are 0.02–0.03. Radiation efficiency is poor below 80 Hz and rises through 1–1.6 kHz. Candidate #254 applies the measured loss factors provisionally to the current modal board and exposes the resulting T60. It does not yet model the rim resonance or the measured frequency-dependent radiation efficiency.
+
+## Boutillon & Ege high-frequency model constraints
+
+Boutillon & Ege (2013), JSV 332, 4261–4279, DOI 10.1016/j.jsv.2013.03.015, shows the global-plate to inter-rib waveguide transition around 1.0–1.5 kHz. The high-frequency local response at a point is the impedance sum of the central and two adjacent waveguides, whose lengths and widths differ. The production global Ritz basis does not yet implement this regime; a single-guide-only model is insufficient.

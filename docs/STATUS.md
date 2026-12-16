@@ -520,3 +520,21 @@ Candidate #246 failed 1/8 tests because the independent Rayleigh-integral test o
 6. Keep the candidate rejected until physical validation and user listening acceptance.
 
 Full immutable measurements and source provenance: [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md), [RESEARCH.md](RESEARCH.md), [SOUNDBOARD_MEASUREMENT_AUDIT.md](SOUNDBOARD_MEASUREMENT_AUDIT.md), [RESEARCH_AUDIT_2026-12-16.md](RESEARCH_AUDIT_2026-12-16.md), [RECORDING_AND_BUILD_POLICY.md](RECORDING_AND_BUILD_POLICY.md).
+
+
+## Candidate #248–#252 — cancelled PR builds
+
+Runs #248–#252 (IDs 49678530672, 49678589347, 49678628679, 49678650597, 49678681731) were cancelled in sequence because each documentation commit superseded the previous PR head before Windows build/test completion. No artifacts/releases were produced. Future documentation changes are batched to prevent this waste.
+
+## Candidate #253 — documentation-only Windows rebuild
+
+- Actions #253: https://github.com/udjd2772/Gameand/actions/runs/49678695241 ; source SHA 7f01147979424fae230e88b2b52dc7215bc73891.
+- Windows Standalone/VST3 passed; CTest 8/8 passed. The source commit changed README.md only, so the engine was unchanged from #247.
+- Release: https://github.com/udjd2772/Gameand/releases/tag/candidate-build-253 ; ZIP SHA-256 68fffe7f696a17bda5ace85e7783ef609b442cd87ea541208792c60fe9aa9b1b.
+- Repeated render factors: A4 0.218744; six-note 0.732146; twelve-note 0.566781. No acoustic improvement. Verdict remains FAILED / NOT APPROVED.
+
+## Candidate #254 — pending Windows validation
+
+- Source commit 4439c280359d99ae9613da4c51edcfb7d9b74f5e changes production soundboard damping: first mode η=0.064; higher modes η=0.025, grounded in Suzuki (1986). Tests verify loss factor and T60.
+- Current board low modes are printed against the Suzuki Steinway L reference. The 85.3 Hz rim resonance is absent from the current model; this remains a calibration gap.
+- Actions has not yet reported a run for this source SHA. Windows build/test and versioned release remain pending; do not claim success.

@@ -58,3 +58,22 @@ Candidate #246 compiled but failed 1/8 tests because the independent Rayleigh-tr
 The production soundboard still uses a provisional clamped Ritz basis and ideal baffled-plate approximation. Rear-hemisphere radiation, case diffraction, room acoustics, measured grand-piano modal calibration, and independent acoustic validation are not established by this build.
 
 **Product verdict: FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE.** The runner result proves a successful Windows engineering build and the listed automated checks only. It does not prove a convincing acoustic piano, acceptable loudness, timbral realism, or user listening acceptance. Preserve this candidate for diagnostics only.
+
+
+## candidate-build-253 — Windows x64 documentation-only rebuild — NOT APPROVED — 2026-12-16
+
+- **Actions run:** [#253 / run ID 49678695241](https://github.com/udjd2772/Gameand/actions/runs/49678695241)
+- **Source commit:** [7f01147979424fae230e88b2b52dc7215bc73891](https://github.com/udjd2772/Gameand/commit/7f01147979424fae230e88b2b52dc7215bc73891)
+- **Branch:** physics/soundboard-modal-redesign
+- **Versioned release:** [candidate-build-253](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-253)
+- **Windows ZIP:** [Gameand-253-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-253/Gameand-253-Windows-x64.zip)
+- **ZIP size:** 71,064,252 bytes
+- **SHA-256:** 68fffe7f696a17bda5ace85e7783ef609b442cd87ea541208792c60fe9aa9b1b
+- **Actions artifact:** Gameand-Windows-x64, 71,067,470 bytes, SHA-256 bef9d0cedf82ead74b9d6cbfbb0616ef3203b1e438700a27514bcd27ad61142f, expires 2026-12-30.
+- Windows 2022 / MSVC Standalone/VST3 build and CTest 8/8 passed (7.70 s); diagnostics, package upload and Release publication succeeded.
+- The source commit changed README.md only; no production engine code changed relative to #247. Repeated render factors: A4 0.218744; six-note 0.732146; twelve-note 0.566781. Pressure remains an uncalibrated estimate, not SPL.
+- **Verdict:** FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE. Documentation-only rebuild; no acoustic improvement.
+
+## candidate-build-254 — pending
+
+Source commit 4439c280359d99ae9613da4c51edcfb7d9b74f5e applies Suzuki-derived soundboard damping (first mode η=0.064, higher modes η=0.025) and adds testable loss-factor/T60 diagnostics. Windows build/test and versioned Release are pending. The README carries the pending announcement. No product approval is implied.

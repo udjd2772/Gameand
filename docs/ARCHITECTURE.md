@@ -165,3 +165,10 @@ The implicit solver now precomputes both sustain and release tridiagonal factori
 ## Candidate #241 performance status and polyphony target — 2026-12-16
 
 The production finite-difference string solver now precomputes its sustain/release Thomas factors, rotates fixed state buffers by pointer, precomputes interpolation taps, specializes clamped-boundary stencils, and fuses RHS formation with forward substitution. Candidate #241 passed all Windows tests and rendered the six-note chord in 675.443 ms per nominal second on the recorded runner. A 12-note low-to-high register chord is now added as the next hard real-time gate. No acoustic calibration or listening approval is implied by the timing result.
+
+
+## Soundboard damping and high-frequency regime research — 2026-12-16
+
+The active Soundboard still uses a global clamped Ritz plate basis and a provisional baffled-front-face radiation transfer. Its modal damping now uses Suzuki's measured first-mode loss factor (0.064) and a 0.025 higher-mode prior. The API exposes the loss factor and derived T60 for tests.
+
+Boutillon & Ege (2013) identify a high-frequency inter-rib waveguide regime above approximately 1.1 kHz, with localization across a central guide and two adjacent guides. The current production model does not implement this regime, the 1.0–1.5 kHz transition, measured bridge residues, or calibrated radiation. The global plate basis remains an acknowledged approximation.

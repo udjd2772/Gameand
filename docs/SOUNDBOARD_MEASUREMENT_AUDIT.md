@@ -95,3 +95,14 @@ References: https://doi.org/10.1121/1.4794387 ; https://isma2017.cirmmt.mcgill.c
 ## Candidate #246 regression correction
 
 The first Windows run after the baffled-front-face change compiled successfully but failed the new complex-transfer regression. Inspection of the exact convention in the production source showed that the test oracle had incorrectly negated the real component: `i K (cos(kr) - i sin(kr)) = K sin(kr) + i K cos(kr)`. The expected real term was corrected to positive `K sin(kr)`. This was a test expectation defect; it did not require changing the production Rayleigh transfer. The MIDI integration diagnostic label was also updated to remove the obsolete 'two-face' wording. The corrected oracle awaits the next Windows run.
+
+
+## Suzuki 1986 measured modal/radiation reference — 2026-12-16
+
+Primary reference: Hideo Suzuki, “Vibration and sound radiation of a piano soundboard,” *JASA* 80(6), 1573–1582 (1986), DOI 10.1121/1.394321. The test article was a Steinway Model L soundboard with rim and brace but without cast-iron plate or strings. Table I (p. 1575) gives 150-point meshes for 10–210 Hz and 200–600 Hz, and 193-point meshes for 600 Hz–2.2 kHz and 2.2–5.4 kHz. Six measured low resonances are 49.7, 76.5, 85.3, 116.1, 135.6 and 161.1 Hz. The 85.3 Hz mode is rim-associated and disappears when the rim is loaded. The first-mode loss factor is 0.064 and higher modes are 0.02–0.03 (p. 1576). Radiation efficiency is very low below 80 Hz, variable below about 1.2 kHz, and high above 1.4 kHz; normalized radiation resistance approaches unity above 1.4 kHz (pp. 1578–1580).
+
+The current generic clamped Ritz model's first six frequencies are approximately 61.64, 112.23, 119.31, 169.90, 188.48 and 206.24 Hz. This is not a one-to-one mode comparison because the current board lacks rim resonance and uses different geometry/boundary conditions. It is nevertheless not calibrated to Suzuki's data. Candidate #254 applies the measured loss-factor range as a provisional damping prior; it does not add a rim DOF or calibrated radiation efficiency.
+
+## Boutillon & Ege high-frequency waveguide constraints — 2026-12-16
+
+Boutillon & Ege (2013), JSV 332, 4261–4279, DOI 10.1016/j.jsv.2013.03.015, Section 3.1, Eqs. (13)–(18), models inter-rib bending waves; Section 3.2, Fig. 5 and Eq. (20), couples three adjacent guides. Section 3.3 identifies a transition zone around 1.0–1.5 kHz. The production model still uses a global plate Ritz basis above this range. A single-guide-only implementation would be incomplete; actual varying rib geometry, bridge loading and radiation terms are required before a production replacement.

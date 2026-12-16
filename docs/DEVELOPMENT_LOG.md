@@ -564,3 +564,37 @@ This test observes the complete active string → bridge → soundboard → radi
 6. Keep all candidate builds rejected until physical evidence and user listening acceptance satisfy the release gates.
 
 The cumulative source bibliography and measurement provenance remain in [RESEARCH.md](RESEARCH.md), [SOUNDBOARD_MEASUREMENT_AUDIT.md](SOUNDBOARD_MEASUREMENT_AUDIT.md), and [RESEARCH_AUDIT_2026-12-16.md](RESEARCH_AUDIT_2026-12-16.md). The mandatory recording/build policy is [RECORDING_AND_BUILD_POLICY.md](RECORDING_AND_BUILD_POLICY.md).
+
+
+## Candidate #248–#252 — successive documentation commits cancelled PR builds — 2026-12-16
+
+Five PR workflow runs were created as successive documentation commits were pushed. Each was cancelled by the next commit before build/test completion. No binary artifact or versioned release was produced by these runs. They must not be described as successful builds:
+
+| Run | Run ID | Source commit | Commit purpose | Outcome |
+|---|---:|---|---|---|
+| #248 | 49678530672 | 3b48fe48ec75c582303e6858d7d3c89859329349 | Add mandatory research/development/build announcement policy | Cancelled |
+| #249 | 49678589347 | fb74c8d39a42e80d8b66c6d78f30dad0a8df2fce | Record candidate #247 in RELEASES.md | Cancelled |
+| #250 | 49678628679 | a1cda04ebb0cdf9e13e56ac132437fb9afcaec8c | Record candidate #247 research and full metrics | Cancelled |
+| #251 | 49678650597 | b358f613930d98ccb1c0deca015e136d3e6be93e | Record candidate #247 verified result in STATUS.md | Cancelled |
+| #252 | 49678681731 | 9af23cf244e5637d864a593ca277220400a6a6d6 | Publish candidate #247 README announcement and policy | Cancelled |
+
+The successive cancellations were caused by committing documentation files one at a time while the PR workflow was running. Future documentation changes are batched into one commit to avoid wasting Windows runner time and to preserve one reproducible source SHA per candidate.
+
+## Candidate #253 — README announcement correction / Windows rebuild — 2026-12-16
+
+- Actions run #253 (run ID 49678695241), source commit 7f01147979424fae230e88b2b52dc7215bc73891, branch physics/soundboard-modal-redesign: https://github.com/udjd2772/Gameand/actions/runs/49678695241.
+- The source commit changed README.md only; no production engine code changed relative to #247. Windows 2022 / MSVC Standalone/VST3 build passed and all 8/8 CTest suites passed (7.70 s). All four diagnostics, artifact upload and Release publication completed.
+- Actual JUCE A4 processBlock: peak 0.101517, RMS 0.00807025, max adjacent-sample delta 0.00829064, estimated pitch 440.367 Hz, periodicity 0.927252; repeated render times 228.120 ms and 218.744 ms per simulated second (factors 0.228120 and 0.218744).
+- Six-note chord: 734.299 ms and 732.146 ms per simulated second (factors 0.734299 and 0.732146). Twelve-note chord: 565.688 ms and 566.781 ms (factors 0.565688 and 0.566781). These are short diagnostics, not sustained-polyphony guarantees.
+- MIDI-to-soundboard diagnostic: bridge-force peak 0.72194 N; pressure peak 0.0336644 Pa and RMS 0.00267748 Pa at 1.5 m; mean mobility 0.00103969 s/kg. Pressure is not calibrated SPL.
+- Release: https://github.com/udjd2772/Gameand/releases/tag/candidate-build-253 ; ZIP Gameand-253-Windows-x64.zip, 71,064,252 bytes, SHA-256 68fffe7f696a17bda5ace85e7783ef609b442cd87ea541208792c60fe9aa9b1b.
+- Actions artifact Gameand-Windows-x64, 71,067,470 bytes, SHA-256 bef9d0cedf82ead74b9d6cbfbb0616ef3203b1e438700a27514bcd27ad61142f, expires 2026-12-30.
+- This is a documentation-only rebuild of the #247 engine, not an acoustic improvement. Candidate #253 remains FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE.
+
+## Candidate #254 — Suzuki-derived soundboard damping — source committed, Windows validation pending — 2026-12-16
+
+- Source commit: 4439c280359d99ae9613da4c51edcfb7d9b74f5e.
+- Production change: replace uniform modal loss factor 0.02 with η=0.064 for the first sorted mode and η=0.025 for higher modes, based on Suzuki's measured Steinway Model L loss factors (first mode 0.064; higher modes 0.02–0.03). The discrete modal recurrence remains σ=ηω/2, damped angular frequency sqrt(ω²−σ²), and radius exp(−σ/fs).
+- New diagnostics expose modalLossFactor() and modalT60Seconds(). Tests verify the first/higher-mode values and T60 calculation. The test also prints the current generic clamped-Ritz low modes next to Suzuki's measured low-mode list.
+- This damping prior is empirical and provisional; it is not a fitted calibration for the current generic rectangular board. The current model still lacks the measured 85.3 Hz rim resonance and shows substantial low-mode frequency mismatch.
+- Windows 2022 / MSVC compilation, all tests, processor diagnostics, artifact and versioned Release are pending. The README already carries a PENDING #254 announcement. Do not infer a build has started or passed until an Actions run is actually visible.
