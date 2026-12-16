@@ -639,3 +639,7 @@ The engine no longer forces every string in a unison course to the exact same fr
 CI status: passed. Source SHA aa95683e5011e6426bdfac0b9b87e3b73961f946; Actions 49717274532. Windows Standalone/VST3 build and all eight tests passed. Actual JUCE A4 diagnostic: 439.584 Hz, periodicity 0.999127, peak 0.326241, RMS 0.0579981. Six-note and twelve-note realtime factors: 0.677941 and 0.896937. Top-register notes 105–108 all rendered. Artifact ID 16961738577, SHA-256 8c12e20ea94aa799f6c6395d0525a3756c51605fc3eff673a5fbea1717e27079.
 
 The production course now has symmetric per-string tuning offsets; its mean pitch remains unchanged. The spread is an evidence-based prior, not per-key measurement of this specific piano. Acoustic approval remains pending.
+
+## 2026-12-16 — Shared bridge/soundboard feedback
+
+The production architecture has been changed from one-way course-to-board force injection to a reciprocal shared bridge port. Each course reads board displacement/velocity from the 8-zone, 64-low-mode reduced port, applies a spring/damper contact reaction, and returns the equal/opposite force to the shared 1083-mode board. All notes share the same board state, enabling cross-note coupling. Tests for port state and reciprocal course force have been added. Windows validation for source commit 555a1bfc28f3d2f1a0f86fdca21a9c90d846a4f7 is pending. This is a staggered explicit coupling and is not yet claimed passive or acoustically calibrated.
