@@ -223,6 +223,32 @@ int main()
         || undampedModel.modalDamperDecayRatePerSecond(0, 0) != 0.0)
         return 35;
 
+    // Half-pedal and sustain-pedal contact targets use separate lift/fall
+    // time constants. A fully depressed pedal must lift a damper that has
+    // already begun falling; releasing it must let the damper settle again.
+    auto pedalParameters = p;
+    pedalParameters.damperFallTimeSeconds = 0.015;
+    pedalParameters.damperLiftTimeSeconds = 0.005;
+    CoupledPianoCourse pedalCourse;
+    if (!pedalCourse.prepare(pedalParameters))
+        return 36;
+    pedalCourse.strike(2.0);
+    pedalCourse.release();
+    pedalCourse.setDamperContactTarget(0.5);
+    (void) pedalCourse.renderOneSample();
+    const auto halfPedalExpected = 0.5 * (1.0
+        - std::exp(-1.0 / (pedalParameters.sampleRate
+            * pedalParameters.damperLiftTimeSeconds)));
+    if (std::abs(pedalCourse.damperContactAmount() - halfPedalExpected) > 1.0e-10)
+    {
+        std::fprintf(stderr, "FAILED: half-pedal lift did not follow its exponential time constant\\n");
+        return 37;
+    }
+    pedalCourse.setDamperContactTarget(1.0);
+    (void) pedalCourse.renderOneSample();
+    if (!(pedalCourse.damperContactAmount() > halfPedalExpected))
+        return 38;
+
     // Note-off must increase course damping without resetting the bridge or
     // string state. Compare identical held/released trajectories after contact.
     CoupledPianoCourse heldCourse, releasedCourse;
