@@ -201,3 +201,17 @@ This fixes an energy-accounting omission in the diagnostic API; it does not chan
 - Source: `325c3d4bb27e8641f070897c2f30ce39244ac9f6`
 - Scope: 44.1/48/96/192 kHz float32 processor smoke checks.
 - Windows/MSVC build, CTest, diagnostics and artifact: **PENDING**. No artifact or acceptance result is claimed.
+
+## Windows candidate #424 — 2026-12-17 — CI PASS / NOT LISTENING-APPROVED
+
+- Actions PR validation: [#424 / run 49880263535](https://github.com/udjd2772/Gameand/actions/runs/49880263535); source SHA: `3419874c01aec07acd1ba64e2dea9215bd57619d` on `physics/soundboard-modal-redesign`.
+- Windows x64 / MSVC: Standalone and VST3 compiled; **CTest 9/9 passed**; diagnostic artifact uploaded and versioned prerelease published.
+- Actual JUCE processor: A4 estimate 441.887 Hz, periodicity 0.998831, peak 0.280905, RMS 0.030139. Six-note render 585.61 ms (RTF 0.58561; repeated diagnostic 0.58643). Twelve-note render 827.338 ms (RTF 0.827338; repeated diagnostic 0.828843). One-note render 296.623 ms (RTF 0.296623).
+- Independent 48 kHz / 48,000-sample profile: 1 voice course 75.3338 ms / board 228.928 ms; 6 voices course 451.833 ms / board 359.661 ms; 12 voices course 903.222 ms / board 532.922 ms. At 12 voices this is 1.56809 microseconds per course-sample and 11.1025 microseconds per board output sample. This harness isolates the components and is not a closed-loop timing measurement.
+- Relative to baseline #414, 12-voice isolated course time fell from 1,367.630 ms to 903.222 ms (about 34.0%); board time rose from 446.606 ms to 532.922 ms (about 19.3%). The current measured course path remains the larger isolated cost; board cost remains significant. Compare repeated runs because #420/#421 already showed material runner variation.
+- The temporal-convergence regression reported relative errors 0.00100766425 at 1x and 0.000201733197 at 2x. Mechanical-only reciprocity/sign and non-negative interface dissipation diagnostics passed. The coupled course/board diagnostics still explicitly say FAILED pending measured residues/full piano validation; the 0.24 J interface-spring check validates only that stored-energy term.
+- Output-rate smoke diagnostics covered 44.1/48/96/192/384 kHz in float32 and float64 processor paths. The 384 kHz float32 4,096-sample smoke render took 22.6397 ms; this is not proof of sustained 384 kHz real-time operation or Windows endpoint format negotiation.
+- Artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49880263535/artifacts/17036884172), 71,560,399 bytes; SHA-256 `88e0a10d8ca2e9d9a1633968363aacbf972052168ebcfc09a0e5c0811c83570e`; expires 2026-12-30.
+- Versioned diagnostic prerelease: [candidate-build-424](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-424).
+- **Verdict: CI PASS / engineering candidate only.** No acoustic calibration, measured piano soundboard fit, listening approval, or musical-use approval. The benchmark is not a substitute for full physical validation.
+
