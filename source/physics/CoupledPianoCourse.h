@@ -118,7 +118,7 @@ private:
     double lastBridgeDriveForce = 0.0;
     bool released = false;
     double stepSeconds = 1.0 / 48000.0;
-    double feltMemoryDecay = 0.0, feltMemoryOneMinusDecay = 0.0, feltMemoryRamp = 0.0;\n    double feltMemoryDecay = 0.0, feltMemoryOneMinusDecay = 0.0, feltMemoryRamp = 0.0;
+    double feltMemoryDecay = 0.0, feltMemoryOneMinusDecay = 0.0, feltMemoryRamp = 0.0;
     int substeps = 1;
     bool hammerActive = false, prepared = false;
 };
