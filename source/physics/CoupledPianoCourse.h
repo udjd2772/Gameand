@@ -90,7 +90,7 @@ private:
     using ModeArray = std::array<std::array<double, maximumModesPerString>, maximumStrings>;
 
     void evaluate(const ModeArray& q, const ModeArray& qv,
-                  double hammerX, double hammerV, double bridgeX, double bridgeV,
+                  double hammerX, double bridgeX, double bridgeV,
                   const std::array<double, maximumBoardModes>& boardX,
                   const std::array<double, maximumBoardModes>& boardV,
                   const std::array<double, maximumStrings>& feltMemory,
