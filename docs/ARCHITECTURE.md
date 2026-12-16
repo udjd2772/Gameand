@@ -475,3 +475,7 @@ This closes the prior one-way coupling gap and permits cross-note transfer throu
 
 
 The first reciprocal external-board attempt (#321) built but failed two tests: one test stack overflow from an extra large Soundboard object, and six-note clipping/pitch shift from an excessively stiff one-sample delayed coupling spring. The test object is now heap-backed and the provisional port impedance has been reduced by 10x (4.8e5 N/m, 2.5 Ns/m damping). The staggered coupling remains provisional; run #322 is pending.
+
+## Next polarization-model milestone
+
+The current string state has one transverse polarization per physical string. Capleton (2004) shows that anisotropic reactive bridge admittance can split a single string partial into two close transverse modes, causing false beats that then interact with ordinary unison mistuning. A scalar bridge port cannot reproduce this. The next major model revision should add two orthogonal transverse modal banks per string and a 2x2 complex bridge-admittance coupling, fitted from measured bridge mobility rather than arbitrary detuning. Until then, the current unison profile captures only between-string beating.
