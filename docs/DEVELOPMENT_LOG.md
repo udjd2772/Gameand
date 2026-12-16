@@ -1509,3 +1509,16 @@ This run verifies the sample-averaged external bridge reaction and the corrected
 Detailed record: [WINDOWS_VALIDATION_2026-12-17_483.md](WINDOWS_VALIDATION_2026-12-17_483.md).
 
 **Verdict: Windows build/test PASS for `d011390`; physical/acoustic acceptance remains NOT APPROVED.**
+
+
+## Shared-board discrete-time energy ledger design — 2026-12-17
+
+Inspected the actual production implementation at source baseline `0d937360e08467c4f9c4abdc55810be4d5a012c1`, including `CoupledPianoCourse::renderOneSample()`, `CoupledPianoCourse::storedEnergyJoules()`, `Soundboard::render()`, and `Soundboard::modalEnergyDiagnosticJoules()`. The production path is confirmed to be sample-held/partitioned: each course advances its internal substeps against a held external board displacement/velocity; course bridge-contact force is trapezoidally averaged over the output sample; the shared board advances once afterward. Thus the existing force averaging is a useful correction, but it is not a synchronized port solve.
+
+The course energy getter includes its own string/bridge/hammer and contact terms, while its external board displacement is imposed. The board diagnostic uses a backward-difference velocity proxy and explicitly is not the recurrence's exact discrete energy invariant. Adding these two numbers cannot establish a global energy/work balance. The interface dashpot's `c*v_relative^2` is a valid local non-negative loss diagnostic, but does not close the spring-port work identity.
+
+Added [SHARED_BOARD_PORT_ENERGY_LEDGER_DESIGN_2026-12-17.md](SHARED_BOARD_PORT_ENERGY_LEDGER_DESIGN_2026-12-17.md): explicit port force/velocity sign convention, discrete ledger terms, synchronized monolithic versus passive discrete-time interconnection candidates, and single-course/two-zone/multi-note/convergence regression matrix. It records an implementation sequence and acceptance boundary. **This is documentation/design only; no source behavior or engine precision changed.**
+
+Windows Actions #486 (run `49915147264`) completed successfully on docs head `0d937360e08467c4f9c4abdc55810be4d5a012c1`; this is the same engine source baseline already validated by #483, with documentation-only commits. Documentation policy #288 also passed. Neither run validates a new engine implementation because none was changed in this step.
+
+**Verdict: design audit documented; discrete energy ledger and synchronized coupling remain unimplemented. No global passivity, acoustic calibration, or listening approval is claimed.**
