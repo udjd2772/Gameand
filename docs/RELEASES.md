@@ -226,3 +226,28 @@ This fixes an energy-accounting omission in the diagnostic API; it does not chan
 - Versioned diagnostic prerelease: [candidate-build-425](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-425).
 - **Verdict: CI PASS / engineering candidate only.** No acoustic calibration, measured soundboard modal residues, listening approval, or musical-use approval.
 
+## Windows candidate #437 — 2026-12-17 — FAILED / NO ARTIFACT
+
+- Actions: [#437 / run 49897972501](https://github.com/udjd2772/Gameand/actions/runs/49897972501)
+- Source: `ceb41fc41e6c4914c5f3ecca26949ec64cebdb46`.
+- Windows x64/MSVC Standalone and VST3 compilation passed. CTest **8/9**; `gameand_processor_render_tests` failed the strict twelve-note real-time gate at 1,005.87 ms / RTF 1.00587. Six-note RTF was 0.70805.
+- Diagnostic profile: 12-course integration 1,177.55 ms, board 625.303 ms per 48,000 samples; 8-zone port projection 12.9665 microseconds/output sample. No artifact or release was uploaded.
+- **Verdict: FAILED / NOT APPROVED.** Do not mark the runner's compile step as project success.
+
+## Windows candidate #439 — 2026-12-17 — CI PASS / NOT LISTENING-APPROVED
+
+- Actions PR validation: [#439 / run 49898021933](https://github.com/udjd2772/Gameand/actions/runs/49898021933)
+- Source tree: same engine source as #437, at docs-only head `9b8857e0314602670c09da176bdb2c33e816609b`.
+- Windows x64/MSVC Standalone/VST3 compiled; **CTest 9/9 passed**.
+- Actual JUCE A4: 441.887 Hz estimated, periodicity 0.998831, peak 0.280905, RMS 0.030139. Six-note RTF 0.584582. Twelve-note RTF 0.826915, repeated at 0.826639.
+- Isolated 12-voice profile: course 953.766 ms, board 533.058 ms per 48,000 samples; 8-zone projection 11.2128 microseconds/output sample. Component timings are not the production callback timing.
+- Artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49898021933/artifacts/17046821471), 71,560,318 bytes; SHA-256 `0c5575880c6f6789b94582635dec09bb9eb32b84ff1803d38ae21bcfd80ecdd6`.
+- Versioned diagnostic prerelease: [candidate-build-439](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-439).
+- **Verdict: CI PASS / diagnostic candidate only.** This repeat run demonstrates runner timing spread relative to failed #437; it does not establish stable performance headroom, calibrated piano acoustics, or listening approval.
+
+## Windows candidates #440 / #441 — PENDING — 2026-12-17
+
+- Source commit: `4b58a9b5c5f2090539b49753d7ea1d7a900f3086`.
+- Scope: four-lane FP64 unrolling of full-mode bridge-port displacement/velocity reductions; all 1,083 soundboard modes remain included. No state precision or physical resolution reduction.
+- Actions #440 (push) and #441 (PR): https://github.com/udjd2772/Gameand/actions/runs/49900009551 and https://github.com/udjd2772/Gameand/actions/runs/49900009640.
+- Build, CTest, numerical equivalence, performance and artifact status: **PENDING**. Do not claim the optimization is effective until measured.
