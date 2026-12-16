@@ -1231,3 +1231,12 @@ Artifact [Gameand-Windows-x64](https://api.github.com/repos/udjd2772/Gameand/act
 **Classification: Windows build/test PASS; NOT APPROVED FOR LISTENING OR MUSICAL USE.** This closes the Windows validation gap for the sample-averaged external bridge reaction and corrected regression fixture, but not the production coupling audit. The soundboard port remains sample-held and the course/board energy-work balance is not globally proven. Next: implement a recurrence-consistent global energy/work ledger and substep/sample-rate convergence tests, then select a passive synchronized coupling method from measured residuals. Preserve FP64, all 1,083 board modes, temporal accuracy, and user quality options.
 
 Detailed record: [WINDOWS_VALIDATION_2026-12-17_483.md](WINDOWS_VALIDATION_2026-12-17_483.md).
+
+
+## Shared-board energy-ledger design audit — 2026-12-17
+
+Source inspection confirms the external shared-board port is still sample-held: course internal substeps read a fixed board state, then the board advances once per output sample after course force accumulation. The course's external-port energy getter and the board's backward-difference modal-energy proxy are not compatible components of a proven global discrete-time invariant. Existing interface dashpot loss remains a local non-negative diagnostic only.
+
+Added [SHARED_BOARD_PORT_ENERGY_LEDGER_DESIGN_2026-12-17.md](SHARED_BOARD_PORT_ENERGY_LEDGER_DESIGN_2026-12-17.md) specifying the reciprocal port sign convention, complete work/energy terms, solver alternatives, and regression matrix. This is a design/documentation commit only; no engine source, precision, mode count, or integration behavior changed. The next implementation must first establish an exact discrete energy/work identity for each isolated integrator and then validate a synchronized single-course/board reference before any production solver replacement.
+
+Actions #486 passed on docs head `0d937360e08467c4f9c4abdc55810be4d5a012c1`; it revalidated the unchanged source already covered by #483. Documentation policy #288 passed. **Current classification remains Windows CI PASS for the prior source; energy ledger/synchronized coupling NOT IMPLEMENTED; NOT APPROVED FOR LISTENING OR MUSICAL USE.**
