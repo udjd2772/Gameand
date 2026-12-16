@@ -389,3 +389,14 @@ Both logs continue to label acoustic/coupled physical validation as pending or f
 ## Controlled projection benchmark follow-up
 
 The large run-to-run variation on identical source in #455/#457 makes the earlier single-shot zone timing unsuitable for a percentage speedup claim. The benchmark harness is now being revised to warm the board/code path, repeat each zone count three times, rotate the order between rounds, and report median/min/max. This should expose the distribution rather than hide it behind one wall-clock sample. It remains an isolated microbenchmark, not a production callback timing. Test-only commits `5ada1d374ba1e469c0d1d4c85af0f1f355a76daf` and correction `e57a74b548fa06be9598c2aef7cdecdeb506bae0`; corrected Windows validation #462 is pending.
+
+
+## Production course–soundboard coupling audit — 2026-12-17
+
+A fresh source trace at the benchmark branch head found that the production port is reciprocal in force routing but remains a staggered sample-held interconnection. `GameandAudioProcessor::renderVoiceMix()` reads the shared board port once per voice, holds that state through `CoupledPianoCourse::renderOneSample()` and all of its internal substeps, queues each course reaction, and advances the shared board only after all voices. `Soundboard::render()` then projects the next port state from the updated full active modal bank. This is not a simultaneous coupled update.
+
+`CoupledPianoCourse::storedEnergyJoules()` includes the local interface spring potential against the held external displacement, but does not include shared soundboard modal energy or a complete discrete interface-work term. A local course energy trace is therefore not a global production energy proof. The detailed source trace, sign conventions, and required tests are in [PRODUCTION_COUPLING_AUDIT_2026-12-17.md](PRODUCTION_COUPLING_AUDIT_2026-12-17.md).
+
+Next physical gate: instrument the production interface to record course/board energy, power-conjugate force and velocity, discrete interface work, modeled damping, and the residual of the complete energy balance. Repeat impulse and strike tests over substep and sample-rate refinements, then extend from one course to distinct bridge zones and chords. Select a passive discrete-time mobility coupling or monolithic solve only after the measured residual and conditioning justify the design. Preserve FP64 and every active board mode. No user listening approval or calibrated acoustic model is available.
+
+At this report update, Windows Actions #462 was still compiling; the new audit commit's Windows run #465 had started, and documentation-policy check #243 passed. Neither Windows run has a final build/test result yet.
