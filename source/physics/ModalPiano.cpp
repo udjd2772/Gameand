@@ -467,6 +467,8 @@ bool Soundboard::prepare(double newSampleRate) noexcept
 
     sampleRate = newSampleRate;
     pendingZoneForces.fill(0.0);
+    modalDiscreteInputWorkJoules = 0.0;
+    modalDiscreteDissipationJoules = 0.0;
     prepared = true;
     return true;
 }
