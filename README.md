@@ -118,3 +118,14 @@ The supported product targets remain user-selected 44.1/48/96/192/384 kHz, integ
 
 The prior #392 status above is historical and superseded by this #424 result. A single real-time pass is not a robust performance margin; repeat measurements and acoustic validation remain required.
 
+## Latest Windows diagnostic candidate — #425 (2026-12-17)
+
+**CI PASS / NOT APPROVED FOR LISTENING OR MUSICAL USE.** Windows x64/MSVC Standalone/VST3 compiled; CTest 9/9 passed. Actual JUCE 12-note render: 637.818 ms / RTF 0.637818. A4 estimate 441.887 Hz, periodicity 0.998831. Isolated 12-voice profile: course 722.806 ms and board 359.935 ms for one second at 48 kHz; this is not closed-loop timing. Coupled board/radiation model remains uncalibrated.
+
+- Actions: [#425](https://github.com/udjd2772/Gameand/actions/runs/49883827665)
+- Versioned diagnostic prerelease: [candidate-build-425](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-425)
+- Windows ZIP artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49883827665/artifacts/17039669290)
+- SHA-256: `313e009c5937154612058e636c41d5733f55086ddca4f9955cea25070d6bccb4`
+
+A new diagnostic-only test is measuring the soundboard reciprocal-port projection at 0/1/4/8 requested zones. Results are pending. No acoustic or listening acceptance is claimed.
+
