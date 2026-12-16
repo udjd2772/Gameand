@@ -139,3 +139,12 @@ This is a much stronger grand-piano reference than an arbitrary rectangular plat
 ### Engineering consequence
 
 The present global Ritz plate's first mode (61.6369 Hz) and first several modes do not reproduce this Fazioli Stage-3 low-mode sequence. That discrepancy is expected because the geometry, bridges, ribs, rim and manufacturing state differ; it nevertheless reinforces that the current generic modal bank cannot be described as a fitted grand-piano board. A valid calibration campaign needs one target instrument's actual board geometry, modal shapes/frequencies, bridge mobility, and radiation measurements at consistent manufacturing/assembly conditions.
+
+
+## 7. Newly identified frequency-domain mobility inconsistency
+
+A further source audit found that `Soundboard::mobilityAt()` currently hard-codes a modal loss factor of 0.02 for every mode, while the time-domain renderer assigns 0.064 to the first mode and 0.025 to higher modes (the provisional Suzuki-based prior). Therefore the frequency-domain mobility diagnostic is not the frequency response of the time-domain modal bank, even though both are methods on the same Soundboard object.
+
+The existing regression averages the real part over 901 frequencies from 100 to 1000 Hz at one generic bridge point and checks a scalar range of 0.00075–0.00120 s/kg. This is a broad envelope check, not a comparison of complex measured FRFs, resonant peaks, phase, or point-specific bridge mobility. It must not be described as a direct measured-data fit.
+
+**Next source correction after the current Windows build:** replace the hard-coded `0.02` in `mobilityAt()` with each mode's prepared `mode.lossFactor`; add a regression that verifies the frequency-domain response uses the same modal damping parameters as the time-domain bank. Then treat the scalar mean-conductance interval as a provisional model sanity bound until a measured Fazioli/Giordano FRF is digitized with its measurement location, axis units, stage, and uncertainty retained.
