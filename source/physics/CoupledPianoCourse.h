@@ -7,8 +7,9 @@ namespace gameand::physics
 {
 // One physical piano course: a single hammer contacts one, two, or three
 // independent stiff strings; all string terminations share one moving bridge
-// coordinate. The model is deliberately isolated from audio/radiation until
-// its coupled energy and spectral behavior are independently validated.
+// coordinate. The production processor uses this course model as its per-note
+// mechanical source. The downstream soundboard remains one-way until measured
+// modal masses, residues, and bridge mobility are available.
 class CoupledPianoCourse
 {
 public:
