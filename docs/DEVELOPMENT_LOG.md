@@ -997,3 +997,14 @@ The documentation policy and historical records were merged into `main` by docum
 - This is an experiment to address the measured 12-note overrun, not a relaxation of the realtime test. The existing convergence, energy, and production MIDI render gates remain mandatory.
 - Source commit: `c054d6444c1eef4f7c3f5f501b5511133f027bdb`.
 - The new Windows build must determine whether this integration step is numerically acceptable and whether the 12-note render meets real time. No pass is claimed until that run completes.
+
+
+### Rejection of coarse integration-step experiment; modal hot-path audit — 2026-12-16
+
+- Windows run [49821985539](https://github.com/udjd2772/Gameand/actions/runs/49821985539), source `c054d6444c1eef4f7c3f5f501b5511133f027bdb`, built Standalone and VST3 successfully but failed CTest 7/8.
+- The twelve-note render regressed to 1,395.75 ms per approximately 1 second of audio (real-time factor 1.39575); six-note render was 916.886 ms (0.916886). This is worse than the prior 0.10-cycle result (12-note 1.13433), so the 0.125-cycle experiment is rejected.
+- The 0.10 cycles/sample maximum substep criterion has been restored in source commit `2eb3d136daf46b77b5a6ea70fbaf151235742b4b`. No performance gate was weakened.
+- Inspection of the production path found the dominant structural cost candidate: every active note runs an independent three-string modal course, with up to 32 retained modes per string; each internal substep evaluates the coupled equations twice (kick-drift-kick). At 12 voices this means thousands of modal force/acceleration operations per output sample, before the shared 1,083-mode soundboard update. This is a code-path complexity estimate, not a profiler measurement.
+- The shared soundboard port already updates its modal bank once per sample and aggregates forces by eight precomputed bridge zones. Its two getter calls per voice only set a zone bit and read cached values; they are not the 1,083-mode repeated loop.
+- Next optimization must profile or isolate the per-course modal hot loop, preserve all retained modes and the current integration accuracy, and compare single/six/twelve-note timings. Do not claim a measured CPU hotspot without profiler evidence.
+- The latest run did not reach later diagnostics or artifact upload because the 12-note real-time assertion failed. The compiled binaries from that run are not packaged artifacts and are not a releasable build.
