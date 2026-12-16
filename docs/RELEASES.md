@@ -271,3 +271,22 @@ This fixes an energy-accounting omission in the diagnostic API; it does not chan
 - [Versioned diagnostic prerelease](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-443).
 - [Artifact](https://github.com/udjd2772/Gameand/actions/runs/49900281716/artifacts/17045109469), 71,562,380 bytes; SHA-256 `0944aefcfcad8290e545de85fdcca569e4b0c99ab686ea49f5281d69564e2389`.
 - Diagnostic candidate only. No acoustic or listening acceptance.
+
+
+## Windows candidate #455 — 2026-12-17 — CI PASS / NOT LISTENING-APPROVED
+
+- [Actions #455](https://github.com/udjd2772/Gameand/actions/runs/49903723915), source/test `cc33c7c4a58e3bb1cb979376888b103f622ab556`.
+- Windows x64/MSVC Standalone/VST3 build succeeded; CTest 9/9 passed, including Neumaier-compensated FP64 full-modal displacement and velocity reference checks.
+- Twelve-note JUCE RTF 0.607107; six-note RTF 0.441025; A4 estimate 441.887 Hz, periodicity 0.998831.
+- 12-voice profile: course 697.567 ms, board 344.917 ms; 8-zone projection 7.42383 µs/output sample.
+- [Artifact](https://github.com/udjd2772/Gameand/actions/runs/49903723915/artifacts/17050255318), 71,562,387 bytes; SHA-256 `1da69e404826d5afebf05292f3e4540b1829bc748025a1153d554a8588788c17`.
+- Diagnostic only; no listening approval.
+
+## Windows candidate #457 — 2026-12-17 — CI PASS / NOT LISTENING-APPROVED
+
+- [Actions #457](https://github.com/udjd2772/Gameand/actions/runs/49903781658), docs-only head `3fa7dee0066d3cb7978a5472c3cd199abd104b97`, same engine/test source.
+- Windows x64/MSVC Standalone/VST3 build succeeded; CTest 9/9 passed.
+- Twelve-note JUCE RTF 0.921759 (repeat 0.925025); six-note RTF 0.660523.
+- 12-voice profile: course 1,183.06 ms, board 502.972 ms; 8-zone projection 10.5041 µs/output sample.
+- [Versioned diagnostic prerelease](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-457); [artifact](https://github.com/udjd2772/Gameand/actions/runs/49903781658/artifacts/17049921153), SHA-256 `74cf2d88a3b57e80561ba1451fb30287ff1cbe8337d05e277ba67d658c67d47c`.
+- Identical-source performance spread versus #455 demonstrates hosted-runner noise; optimization speedup remains unproven. Diagnostic only.
