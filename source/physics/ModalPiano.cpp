@@ -311,6 +311,7 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     bridgeZoneDisplacement.fill(0.0);
     bridgeZoneVelocity.fill(0.0);
     requestedBridgePortMask = 0;
+    pendingBridgeForceMask = 0;
     activeModes = 0;
     std::size_t generated = 0;
     for (unsigned int m = 1; m <= 100; ++m)
@@ -491,6 +492,7 @@ void Soundboard::reset() noexcept
     bridgeZoneDisplacement.fill(0.0);
     bridgeZoneVelocity.fill(0.0);
     requestedBridgePortMask = 0;
+    pendingBridgeForceMask = 0;
     modalDiscreteInputWorkJoules = 0.0;
     modalDiscreteDissipationJoules = 0.0;
 }
@@ -506,6 +508,8 @@ void Soundboard::addBridgeForce(double bridgeForceNewtons,
     const auto zone = std::min(bridgeZoneCount - 1,
         static_cast<std::size_t>(keyPosition * static_cast<double>(bridgeZoneCount)));
     pendingZoneForces[zone] += bridgeForceNewtons;
+    pendingBridgeForceMask = static_cast<std::uint8_t>(pendingBridgeForceMask
+        | static_cast<std::uint8_t>(1U << static_cast<unsigned int>(zone)));
 }
 
 double Soundboard::bridgeDisplacementAt(double normalizedKeyPosition) const noexcept
@@ -543,6 +547,17 @@ double Soundboard::render() noexcept
     // to MSVC's auto-vectorizer without changing modal order or precision.
     const auto requestedPortBits = static_cast<unsigned int>(requestedBridgePortMask);
     requestedBridgePortMask = 0;
+    const auto activeForceBits = static_cast<unsigned int>(pendingBridgeForceMask);
+    pendingBridgeForceMask = 0;
+    std::array<std::size_t, bridgeZoneCount> activeForceZones {};
+    std::size_t activeForceZoneCount = 0;
+    auto forceBits = activeForceBits;
+    while (forceBits != 0U && activeForceZoneCount < bridgeZoneCount)
+    {
+        activeForceZones[activeForceZoneCount++] =
+            static_cast<std::size_t>(std::countr_zero(forceBits));
+        forceBits &= forceBits - 1U;
+    }
     std::array<std::size_t, bridgeZoneCount> requestedZones {};
     std::size_t requestedZoneCount = 0;
     auto requestedBits = requestedPortBits;
@@ -556,17 +571,17 @@ double Soundboard::render() noexcept
     double pressurePascals = 0.0;
     for (std::size_t i = 0; i < activeModes; ++i)
     {
-        // Explicitly ordered zone reduction retains all eight physical bridge
-        // drive locations; zero-force zones contribute exactly zero.
-        const auto modalForce =
-              pendingZoneForces[0] * storage->bridgeZoneShapesByZone[0][i]
-            + pendingZoneForces[1] * storage->bridgeZoneShapesByZone[1][i]
-            + pendingZoneForces[2] * storage->bridgeZoneShapesByZone[2][i]
-            + pendingZoneForces[3] * storage->bridgeZoneShapesByZone[3][i]
-            + pendingZoneForces[4] * storage->bridgeZoneShapesByZone[4][i]
-            + pendingZoneForces[5] * storage->bridgeZoneShapesByZone[5][i]
-            + pendingZoneForces[6] * storage->bridgeZoneShapesByZone[6][i]
-            + pendingZoneForces[7] * storage->bridgeZoneShapesByZone[7][i];
+        // Only zones that received a course load participate. The mask is
+        // built once per output sample, so the modal loop does not spend most
+        // of its multiplies on structurally zero bridge-force rows. Every
+        // loaded zone and every one of the 1,083 modes remains represented.
+        double modalForce = 0.0;
+        for (std::size_t forceZone = 0; forceZone < activeForceZoneCount; ++forceZone)
+        {
+            const auto zone = activeForceZones[forceZone];
+            modalForce += pendingZoneForces[zone]
+                * storage->bridgeZoneShapesByZone[zone][i];
+        }
         const auto current = storage->current[i];
         const auto previous = storage->previous[i];
         const auto radiusSquared = storage->radiusSquared[i];
