@@ -146,7 +146,8 @@ void runVoiceCount(std::size_t voiceCount)
               << ", pressure-check=" << pressureAccumulator << '\n';
 }
 
-void runBridgePortProjectionProfile(std::size_t requestedPortCount)
+double runBridgePortProjectionTrial(std::size_t requestedPortCount,
+                                     double& outputAccumulator)
 {
     gameand::physics::Soundboard board;
     require(board.prepare(sampleRate), "soundboard projection benchmark setup must prepare");
@@ -154,14 +155,14 @@ void runBridgePortProjectionProfile(std::size_t requestedPortCount)
         "projection benchmark must retain the production modal bank");
 
     constexpr std::size_t voices = 12;
+    constexpr std::size_t warmupSamples = 4096;
     std::array<double, voices> keyPositions {};
     for (std::size_t voice = 0; voice < voices; ++voice)
         keyPositions[voice] = static_cast<double>((voice * 7U) % 88U) / 87.0;
 
-    double outputAccumulator = 0.0;
-    const auto start = Clock::now();
-    for (std::size_t sample = 0; sample < sampleCount; ++sample)
+    const auto renderSample = [&](bool accumulate) noexcept
     {
+        double sampleOutput = 0.0;
         for (std::size_t voice = 0; voice < voices; ++voice)
             board.addBridgeForce(0.01 * static_cast<double>(voice + 1U), keyPositions[voice]);
 
@@ -172,24 +173,67 @@ void runBridgePortProjectionProfile(std::size_t requestedPortCount)
                 : (port * gameand::physics::Soundboard::bridgeZoneCount) / requestedPortCount;
             const auto position = (static_cast<double>(zone) + 0.5)
                                 / static_cast<double>(gameand::physics::Soundboard::bridgeZoneCount);
-            outputAccumulator += board.bridgeDisplacementAt(position);
-            outputAccumulator += board.bridgeVelocityAt(position);
+            sampleOutput += board.bridgeDisplacementAt(position);
+            sampleOutput += board.bridgeVelocityAt(position);
         }
-        outputAccumulator += board.render();
-    }
-    const auto end = Clock::now();
-    const auto elapsedMs = std::chrono::duration<double, std::milli>(end - start).count();
+        sampleOutput += board.render();
+        if (accumulate)
+            outputAccumulator += sampleOutput;
+    };
+
+    // Warm the code/data path and modal recurrence before starting the clock.
+    // This avoids making the first zone-count case systematically pay cold-start cost.
+    for (std::size_t sample = 0; sample < warmupSamples; ++sample)
+        renderSample(false);
+
+    outputAccumulator = 0.0;
+    const auto begin = Clock::now();
+    for (std::size_t sample = 0; sample < sampleCount; ++sample)
+        renderSample(true);
+    const auto finish = Clock::now();
+
     require(std::isfinite(outputAccumulator),
         "bridge-port projection benchmark output must remain finite");
+    return std::chrono::duration<double, std::milli>(finish - begin).count();
+}
 
-    std::cout << "SOUNDBOARD PORT PROJECTION PROFILE: requested-zones="
-              << requestedPortCount << ", voices=" << voices
-              << ", sample-rate=" << sampleRate << ", samples=" << sampleCount
-              << ", elapsed-ms=" << elapsedMs
-              << ", us-per-output-sample="
-              << (elapsedMs * 1000.0 / static_cast<double>(sampleCount))
-              << ", board-modes=" << board.activeModeCount()
-              << ", output-check=" << outputAccumulator << '\n';
+void runBridgePortProjectionProfiles()
+{
+    constexpr std::array<std::size_t, 4> zoneCounts { 0, 1, 4, 8 };
+    constexpr std::size_t trialCount = 3;
+    std::array<std::array<double, trialCount>, zoneCounts.size()> elapsed {};
+    std::array<double, zoneCounts.size()> outputChecks {};
+
+    // Rotate execution order between rounds to reduce systematic thermal,
+    // frequency-scaling, and first-case bias. Report the median and full range.
+    constexpr std::array<std::array<std::size_t, zoneCounts.size()>, trialCount> order {{
+        {{ 0, 1, 2, 3 }},
+        {{ 3, 2, 1, 0 }},
+        {{ 1, 3, 0, 2 }}
+    }};
+
+    for (std::size_t trial = 0; trial < trialCount; ++trial)
+    {
+        for (const auto zoneIndex : order[trial])
+            elapsed[zoneIndex][trial] =
+                runBridgePortProjectionTrial(zoneCounts[zoneIndex], outputChecks[zoneIndex]);
+    }
+
+    for (std::size_t zoneIndex = 0; zoneIndex < zoneCounts.size(); ++zoneIndex)
+    {
+        auto sorted = elapsed[zoneIndex];
+        std::sort(sorted.begin(), sorted.end());
+        const auto medianMs = sorted[trialCount / 2];
+        std::cout << "SOUNDBOARD PORT PROJECTION PROFILE: requested-zones="
+                  << zoneCounts[zoneIndex] << ", trials=" << trialCount
+                  << ", median-ms=" << medianMs
+                  << ", min-ms=" << sorted.front()
+                  << ", max-ms=" << sorted.back()
+                  << ", median-us-per-output-sample="
+                  << (medianMs * 1000.0 / static_cast<double>(sampleCount))
+                  << ", board-modes=" << gameand::physics::Soundboard::modeCount
+                  << ", output-check=" << outputChecks[zoneIndex] << '\\n';
+    }
 }
 
 }
@@ -199,9 +243,6 @@ int main()
     runVoiceCount(1);
     runVoiceCount(6);
     runVoiceCount(12);
-    runBridgePortProjectionProfile(0);
-    runBridgePortProjectionProfile(1);
-    runBridgePortProjectionProfile(4);
-    runBridgePortProjectionProfile(8);
+    runBridgePortProjectionProfiles();
     return 0;
 }
