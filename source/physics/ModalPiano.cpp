@@ -612,6 +612,28 @@ double Soundboard::render() noexcept
     return std::isfinite(pressurePascals) ? pressurePascals : 0.0;
 }
 
+double Soundboard::modalEnergyDiagnosticJoules() const noexcept
+{
+    if (!prepared || !storage || !std::isfinite(sampleRate) || sampleRate <= 0.0)
+        return 0.0;
+
+    // A transparent mechanical-energy proxy for diagnostics only:
+    // qdot is estimated by the backward difference of the recurrence state.
+    // The recurrence's exact discrete energy/work balance is not asserted here.
+    double energy = 0.0;
+    const auto inverseStep = sampleRate;
+    for (std::size_t i = 0; i < activeModes; ++i)
+    {
+        const auto& mode = storage->modes[i];
+        const auto displacement = storage->current[i];
+        const auto velocity = (storage->current[i] - storage->previous[i]) * inverseStep;
+        energy += 0.5 * mode.modalMass * velocity * velocity
+            + 0.5 * mode.modalMass * mode.angularFrequency * mode.angularFrequency
+                * displacement * displacement;
+    }
+    return std::isfinite(energy) ? energy : 0.0;
+}
+
 double Soundboard::modalFrequency(std::size_t index) const noexcept
 {
     return index < activeModes ? storage->modes[index].frequency : 0.0;
