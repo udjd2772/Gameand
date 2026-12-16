@@ -106,3 +106,17 @@ The MIDI velocity API currently receives a float normalized MIDI control value, 
 **Binding rule:** FP64 remains the minimum precision for all internal physical state and intermediate simulation arithmetic. FP32 must not be used as an internal storage/compute optimization, and final output conversion must not feed back into the solver. Higher precision can be explored when supported by conditioning/error analysis and regression evidence. Performance work must preserve FP64 and physical-model order/accuracy; do not lower precision, mode count, integration accuracy or selected quality settings to mask real-time failures.
 
 The two documentation commits recording this policy are present on physics/soundboard-modal-redesign. The commit-specific workflow lookup returned no push-event runs for the documentation-only commit; this is not a build result and does not validate the current code. The prior Windows performance failure remains unresolved until a new Windows source-validation run is observed.
+
+
+## Processor audio-path precision trace — 2026-12-17
+
+A line-by-line trace of `source/PluginProcessor.cpp` (the current branch revision) confirms the precision boundary in the actual JUCE render path:
+
+- `renderVoiceMix()` returns `double`; it advances every active course and the shared soundboard and returns the board's acoustic pressure without converting it to the host sample type.
+- `processBlockImpl<Sample>()` receives either `AudioBuffer<float>` or `AudioBuffer<double>`, but the per-sample physical render result is first held as `const auto pressurePascals` (therefore double), and the calibration coefficient is a `constexpr double`.
+- The product of pressure and calibration remains double. The only conversion to `Sample` occurs in the explicit `static_cast<Sample>(...)` immediately before writing the final host output buffer.
+- The same templated implementation is used by both float and double `processBlock` overloads. No value read back from the output buffer is used as a physical state or fed into the next sample's solver.
+
+**Conclusion for this traced path:** internal physical audio generation, pressure accumulation, and output scaling are FP64; FP32 is used only when the host requests a float output buffer, at the final write boundary. This confirms the processor's audio signal precision boundary, but does not certify every DSP/source file in the repository or prove acoustic correctness. MIDI velocity still enters through JUCE's float normalized input API and is converted to double before physical use.
+
+The Windows workflow declares `workflow_dispatch`, but the currently available GitHub connection exposes no workflow-dispatch action. The workflow file was inspected; no new run was launched from this session. A documentation-only update is not a substitute for the required Windows source build, physics tests, real-time benchmark, or listening approval.
