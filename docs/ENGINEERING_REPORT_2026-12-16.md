@@ -207,3 +207,7 @@ The production processor now applies key-dependent, symmetric per-string detunin
 ## 2026-12-16 — Unison detuning candidate #320
 
 The production processor now applies key-dependent symmetric detuning to each string in a unison course. The Windows x64/MSVC build passed, all eight CTest suites passed, and actual JUCE MIDI render diagnostics passed. A4 periodicity was 0.999127; twelve-note realtime factor was 0.896937. Top-register notes 105–108 were non-silent. Artifact ID 16961738577 was uploaded. The implementation is a smoothed literature prior; measured individual-string tuning and full reciprocal shared-bridge/soundboard coupling remain outstanding.
+
+## Shared bridge feedback update
+
+The previous one-way soundboard connection has been replaced by a reciprocal reduced-order bridge port. It exposes low-mode displacement and velocity at the eight bridge zones, feeds that state to each active course, and returns the equal/opposite course reaction to the shared board. The port is updated inside the board's existing modal loop. The coupling is staggered by one sample and uses provisional contact stiffness/damping; it must pass energy/stability and polyphony tests before further tuning.
