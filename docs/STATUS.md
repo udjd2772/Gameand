@@ -1240,3 +1240,12 @@ Source inspection confirms the external shared-board port is still sample-held: 
 Added [SHARED_BOARD_PORT_ENERGY_LEDGER_DESIGN_2026-12-17.md](SHARED_BOARD_PORT_ENERGY_LEDGER_DESIGN_2026-12-17.md) specifying the reciprocal port sign convention, complete work/energy terms, solver alternatives, and regression matrix. This is a design/documentation commit only; no engine source, precision, mode count, or integration behavior changed. The next implementation must first establish an exact discrete energy/work identity for each isolated integrator and then validate a synchronized single-course/board reference before any production solver replacement.
 
 Actions #486 passed on docs head `0d937360e08467c4f9c4abdc55810be4d5a012c1`; it revalidated the unchanged source already covered by #483. Documentation policy #288 passed. **Current classification remains Windows CI PASS for the prior source; energy ledger/synchronized coupling NOT IMPLEMENTED; NOT APPROVED FOR LISTENING OR MUSICAL USE.**
+
+
+## Recurrence-consistent soundboard modal storage diagnostic — 2026-12-17
+
+Added `Soundboard::modalDiscreteStorageDiagnosticJoules()`, which computes a positive quadratic storage from each mode's actual damped second-order recurrence coefficients and the current/previous FP64 states. In unforced free decay, the per-mode storage contracts by the recurrence radius squared each sample. The existing backward-difference diagnostic is retained unchanged.
+
+A new regression excites the full soundboard, verifies positive finite recurrence storage, checks strict decay over 128 unforced samples, and checks reset to zero. All 1,083 modes and the existing recurrence/audio path are unchanged. The new diagnostic does not yet count force input work, damping/radiation work, or course/board interface work; it is not a global energy ledger or acoustic calibration.
+
+Code commits: `42939f1`, `911f6e2`, `b5df756`. Final Windows validation is queued as [Actions #494](https://github.com/udjd2772/Gameand/actions/runs/49919250405). Earlier intermediate run #493 is not validation of the final test commit. **Status: implementation committed; Windows test pending; global energy balance and listening acceptance remain open.**
