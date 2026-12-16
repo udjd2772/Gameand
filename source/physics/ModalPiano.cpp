@@ -286,8 +286,8 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     }
 
     modes.fill(Mode {});
-    for (auto& zone : bridgeZoneShapes)
-        zone.fill(0.0);
+    for (auto& modeZones : bridgeZoneShapes)
+        modeZones.fill(0.0);
     pendingZoneForces.fill(0.0);
     pendingZoneMask = 0;
     activeModes = 0;
@@ -364,7 +364,7 @@ bool Soundboard::prepare(double newSampleRate) noexcept
                                    / static_cast<double>(bridgeZoneCount);
             const auto bridgeX = (0.10 + 0.80 * keyPosition) * length;
             const auto bridgeY = 0.12 * width;
-            bridgeZoneShapes[zone][i] =
+            bridgeZoneShapes[i][zone] =
                 clampedBeamShape(mode.bridgeModeX, bridgeX / length, mode.shapeScaleX)
               * clampedBeamShape(mode.bridgeModeY, bridgeY / width, mode.shapeScaleY);
         }
@@ -479,38 +479,18 @@ double Soundboard::render() noexcept
         return 0.0;
 
     const auto halfSampleRate = 0.5 * sampleRate;
-    // Decode the active bridge-zone mask once per sample, not once per mode.
-    // The previous placement repeated ctz/bit-clear operations for every one
-    // of ~1083 modes; six active zones therefore paid that overhead ~6500
-    // times per sample despite the zone set being unchanged.
-    std::array<std::size_t, bridgeZoneCount> activeZones {};
-    std::size_t activeZoneCount = 0;
-    auto activeZoneBits = static_cast<unsigned int>(pendingZoneMask);
-    while (activeZoneBits != 0U && activeZoneCount < bridgeZoneCount)
-    {
-        activeZones[activeZoneCount++] =
-            static_cast<std::size_t>(std::countr_zero(activeZoneBits));
-        activeZoneBits &= activeZoneBits - 1U;
-    }
-
-    // Zone-major storage makes each active-zone accumulation a contiguous
-    // vectorizable pass over the modal bank. The previous mode-major layout
-    // gathered up to eight strided zone values for every mode.
-    std::array<double, modeCount> modalForces {};
-    for (std::size_t active = 0; active < activeZoneCount; ++active)
-    {
-        const auto zone = activeZones[active];
-        const auto force = pendingZoneForces[zone];
-        const auto& zoneShapes = bridgeZoneShapes[zone];
-        for (std::size_t i = 0; i < activeModes; ++i)
-            modalForces[i] += force * zoneShapes[i];
-    }
-
+    // Modal-major storage keeps the eight spatial zone residues adjacent.
+    // Form each modal drive and advance that oscillator in one pass: this
+    // removes the per-sample 1083-double scratch clear and the second traversal
+    // of the complete modal bank. Inactive zones carry zero force.
     double pressurePascals = 0.0;
     for (std::size_t i = 0; i < activeModes; ++i)
     {
         auto& mode = modes[i];
-        const auto modalForce = modalForces[i];
+        const auto& zoneShapes = bridgeZoneShapes[i];
+        double modalForce = 0.0;
+        for (std::size_t zone = 0; zone < bridgeZoneCount; ++zone)
+            modalForce += pendingZoneForces[zone] * zoneShapes[zone];
 
         // Modal mass and sample-rate scaling are constant: precompute their
         // reciprocal product in prepare(), avoiding one scalar divide per
