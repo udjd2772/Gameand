@@ -810,3 +810,11 @@ PR #7 merged the consolidated documentation and policy into `main`. This branch 
 - The regression independently evaluates the initial impulse displacement as F/Fs² times the sum of phi_i(x_b,y_b)²/m_i across the complete active modal bank and compares it with the port output. The previous 64-mode implementation would fail this comparison.
 - This corrects modal coverage, not the coupling integrator. The external port is still sample-held and staggered; the one-sample delay can alter energy exchange and requires a separate coupled passivity/convergence audit. No claim of measured piano behavior or acoustic success.
 - Windows validation: run [49818282803](https://github.com/udjd2772/Gameand/actions/runs/49818282803), source `3b4b18aaabefd1d5395d90afe6414d8a074863c8`; pending when this entry was written.
+
+## Bridge–soundboard interface dissipation diagnostic — 2026-12-16
+
+- The course now exposes the relative velocity at the same evaluation state as its bridge-contact force and reports interface dashpot loss as P_d = c(v_bridge-v_board)^2, non-negative for either direction of slip.
+- The regression checks the production-style external shared-board port against this constitutive identity and retains the separate interface-spring stored-energy check.
+- This is a local constitutive/passivity invariant only. It does not close the shared system's sample-held energy balance or validate the physical board/bridge calibration.
+- Source/test commits: d908ecd, ceaab56, 0067d39, 0b5fc60.
+- Windows Actions for the latest source are pending; no build or test result is claimed yet.
