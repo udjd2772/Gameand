@@ -1400,7 +1400,7 @@ Source experiment: `4b58a9b5c5f2090539b49753d7ea1d7a900f3086` in `source/physics
 
 ## Higher-precision bridge-port reduction regression — 2026-12-17
 
-Test commit `4be9af587c9b7e70ddb20a7bac867c9c1425aa68` changes only `tests/physics/ModalPianoTests.cpp`: the independent expected first-sample displacement for the full 1,083-mode bridge port is now accumulated in long double before comparison with the production FP64 four-lane reduction. This avoids validating the optimized sum against a reference that uses the same FP64 summation precision/order. The physical model and rendered audio are unchanged.
+Test commit `4be9af587c9b7e70ddb20a7bac867c9c1425aa68` changes only `tests/physics/ModalPianoTests.cpp`: the independent expected first-sample displacement for the full 1,083-mode bridge port is now accumulated in Neumaier-compensated FP64 before comparison with the production FP64 four-lane reduction. This avoids validating the optimized sum against a reference that uses the same FP64 summation precision/order. The physical model and rendered audio are unchanged.
 
 Windows PR Actions [#447](https://github.com/udjd2772/Gameand/actions/runs/49902875685) is running against this test commit. At the time of this entry, configure succeeded and Standalone/VST3 compilation was in progress; CTest, diagnostics, and artifact status remain pending. Documentation-policy check [#201](https://github.com/udjd2772/Gameand/actions/runs/49902875526) passed. Do not claim the new regression passes until #447 completes.
 
@@ -1408,3 +1408,8 @@ Windows PR Actions [#447](https://github.com/udjd2772/Gameand/actions/runs/49902
 ### Run scheduling correction — Windows test build #447 / #446
 
 PR validation [#447](https://github.com/udjd2772/Gameand/actions/runs/49902875685) was cancelled during the build when newer commits arrived on the branch; it did not reach CTest and is not a source failure. The push-triggered Windows run [#446](https://github.com/udjd2772/Gameand/actions/runs/49902865314), on the same test commit `4be9af587c9b7e70ddb20a7bac867c9c1425aa68`, remains in progress after configure and while building Standalone/VST3. CTest and the long-double regression result are still pending.
+
+
+### MSVC reference-precision correction — 2026-12-17
+
+A platform audit caught that MSVC implements long double with the same precision as double. The initial test-only reference update therefore did not provide the intended extra precision on the required Windows compiler. Before treating it as validated, commit `eb4b7296af523a33e593da2d92e34d7eb5b7447a` replaces it with a Neumaier-compensated FP64 reference sum, which reduces accumulation error without relying on extended long-double support. This remains a test-only change. The previous build run #446 targets the earlier long-double test commit and is not sufficient to validate this correction; a new Windows run for the compensated version is required.
