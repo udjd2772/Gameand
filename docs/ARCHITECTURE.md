@@ -491,3 +491,10 @@ The production felt law is local to each string contact. For a course with N str
 ## Finite-width hammer excitation
 
 Each physical string now receives a spatially distributed hammer force instead of a point-force modal projection. The contact half-width is derived from the key-specific circular crown radius and current felt indentation: a=sqrt(2Ru-u²), with indentation clamped to the radius. For a uniform normalized contact window, each sinusoidal mode's force shape is the point-strike shape multiplied by sinc(k*a). This follows the finite spatial force-density approach of Chaigne & Askenfelt (1994), DOI 10.1121/1.408459, Eqs. 4–5. The radius anchors (A0/A3/A6 = 17/11/5 mm) come from Stulov (1995), “A Simple Grand Piano Hammer Felt Model,” DOI 10.3176/eng.1995.2.05, Table 1. The implementation keeps total contact force and centre-point felt compression unchanged; only the spatial projection onto string modes is averaged over the finite contact patch. Uniform pressure and circular crown are provisional approximations requiring measurement-based refinement.
+
+
+## Damper release architecture
+
+Each physical string now has a precomputed finite-pad modal damping profile. The damper pad is represented by a spatially averaged dashpot; its partial-dependent damping coefficient is calculated during course preparation, never in the audio callback. MIDI note-on initializes the damper as lifted (key-action lead is abstracted), and MIDI note-off exponentially raises damper contact with a 15 ms time constant. The course integrator applies the resulting time-varying modal damping.
+
+The current provisional grand-piano profile uses damper position 0.14L, 20 mm felt width, impedance ratio 0.1, and damperless upper register above MIDI 86. These values are imported from an open-source physical model, not measured for the target instrument. The current scalar string model does not yet separate vertical and horizontal polarization, damper felt bounce, half-pedal, or sustain pedal. The test suite verifies the analytic finite-pad average, partial-dependent loss, exact release time constant, and disabled damper.
