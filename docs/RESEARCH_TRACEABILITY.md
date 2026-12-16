@@ -280,3 +280,13 @@ Follow-up correction: the original paper's symbol list and Tables I-II define y=
 
 
 Verification correction: Actions #314 (49715538807) compiled the production plugin sources but failed during build of the PianoScale test executable because two escaped newline literals in that test file had been expanded into physical line breaks. This was a test-source formatting error, not a physics assertion. The literals are repaired; Actions #315 (49716244353), source SHA 9ee4d67decbd72ab083d9a030387ee1c22863a62, is the authoritative retry. No test result is claimed yet.
+
+### A19. Dimensional Stulov felt model — Windows candidate #315 (2026-12-16)
+
+**Source:** `9ee4d67decbd72ab083d9a030387ee1c22863a62`; Actions run #315, `49716244353`. Windows x64/MSVC Standalone and VST3 build succeeded. CTest passed 8/8, including the A0/A3/A6 Stulov F0/d/p/epsilon/tau anchor checks, hereditary course energy/contact regression, and actual JUCE processor MIDI render.
+
+**Processor diagnostics:** A4 estimated 440.414 Hz, periodicity 0.996829, peak 0.326358, RMS 0.0585484. Six-note realtime factor 0.489872; twelve-note factor 0.727274. MIDI notes 105–108 rendered nonzero peaks (0.0417339, 0.0396123, 0.0375583, 0.0406805). The twelve-note case is below real time in this CI runner. These are software/model diagnostics, not measured SPL or acoustic user acceptance.
+
+**Artifact:** `Gameand-Windows-x64`, artifact ID `16961527303`, 71,394,786 bytes, SHA-256 `294125000f0fe6e987593461e1ffc1f513a15fc8d1318b8e77354dce4e01dd85`. The workflow uploaded the artifact; release publishing was skipped because this is a PR diagnostic build.
+
+**Interpretation:** adding the paper's dimensional force mapping corrected the under-excitation seen in #302 and the optimized exact memory update restored the 12-note runtime margin. Acoustic acceptance remains unapproved until the rendered artifact is auditioned.
