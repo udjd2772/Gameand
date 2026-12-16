@@ -8,8 +8,10 @@ namespace gameand::physics
 // One physical piano course: a single hammer contacts one, two, or three
 // independent stiff strings; all string terminations share one moving bridge
 // coordinate. The production processor uses this course model as its per-note
-// mechanical source. The downstream soundboard remains one-way until measured
-// modal masses, residues, and bridge mobility are available.
+// mechanical source and connects its bridge coordinate to the shared
+// soundboard through a sample-held external port. That reduced coupling is
+// reciprocal in force routing but is not yet a measured, simultaneous bridge/
+// soundboard mobility model.
 class CoupledPianoCourse
 {
 public:
