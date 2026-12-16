@@ -9,6 +9,7 @@ int main()
     using gameand::physics::CoupledPianoCourse;
     CoupledPianoCourse::Parameters p;
     p.sampleRate = 48000.0;
+    p.feltRelaxationSeconds = 0.0; // isolate conservative mechanics in the lossless regression
     p.stringCount = 3;
     // This regression is deliberately lossless: energy drift must not be
     // confused with the physically expected decay caused by damping.
