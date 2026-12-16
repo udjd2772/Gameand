@@ -1413,3 +1413,8 @@ PR validation [#447](https://github.com/udjd2772/Gameand/actions/runs/4990287568
 ### MSVC reference-precision correction — 2026-12-17
 
 A platform audit caught that MSVC implements long double with the same precision as double. The initial test-only reference update therefore did not provide the intended extra precision on the required Windows compiler. Before treating it as validated, commit `eb4b7296af523a33e593da2d92e34d7eb5b7447a` replaces it with a Neumaier-compensated FP64 reference sum, which reduces accumulation error without relying on extended long-double support. This remains a test-only change. The previous build run #446 targets the earlier long-double test commit and is not sufficient to validate this correction; a new Windows run for the compensated version is required.
+
+
+### Port velocity reduction regression added — 2026-12-17
+
+Test commit `cc33c7c4a58e3bb1cb979376888b103f622ab556` extends the independent compensated full-bank impulse check to both port outputs. For the first impulse sample, the velocity reference is derived from the displacement reference multiplied by the sample rate; the test now verifies displacement and velocity separately at a relative tolerance of 1e-10 (with absolute floors). This specifically covers the four-lane velocity reduction as well as the displacement reduction. The test remains pending a completed Windows run.
