@@ -917,3 +917,12 @@ The default selected polyphony is now **128 voices**. The available user choices
 ### 384 kHz engine preparation guard corrected — 2026-12-16
 
 A source audit found that three lower-level preparation guards still capped the coupled piano course, modal string, and soundboard at 192 kHz, despite the advertised 384 kHz option and processor smoke tests. At 384 kHz, the active course/soundboard could remain unprepared, causing a silent or incomplete render. The guards now accept up to 384,000 Hz, matching the documented user-selectable range. Windows CI must verify non-silent float32 and float64 output at 384 kHz. This is not a claim of device support or real-time capability; no automatic downgrade is permitted.
+
+
+## Current engineering state — 2026-12-17
+
+**Classification: FAILED / NOT ACCEPTED.** The active source has a 1–3-string coupled course per note, nonlinear felt contact with reduced hereditary state, a reciprocal sample-held external bridge/soundboard port, and a shared 1,083-mode soundboard. The port uses eight spatial zones and is force-reciprocal, but a synchronized global energy-preserving bridge/board solve is not yet established. Earlier status text describing a one-way string-to-board path and a 12-mode isotropic board is historical and no longer describes the current branch head.
+
+Latest Windows evidence is Actions #392: Standalone/VST3 compilation succeeded, but CTest was 7/8 because the 12-note render exceeded real time (1,132.55 ms per ~1 s, RTF 1.13255). No artifact was uploaded. Do not mark this candidate successful or listening-approved. The current modeling priority is a power-consistent shared bridge/board coupling and calibration of board mobility/residues; do not weaken the 0.10 cycles/sample accuracy ceiling or reduce model order to conceal failures.
+
+Current user settings remain 44.1/48/96/192/384 kHz, 16/24/32-bit integer plus float32/float64 output targets, and polyphony 32/64/128/256/384 with default 128. No automatic reduction is allowed. Actual Windows endpoint format negotiation, integer PCM conversion, maximum-polyphony real-time validation and acoustic acceptance remain open. See [Engineering report 2026-12-17](ENGINEERING_REPORT_2026-12-17.md).
