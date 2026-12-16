@@ -322,3 +322,13 @@ This fixes an energy-accounting omission in the diagnostic API; it does not chan
 Windows 2022 / MSVC built Standalone and VST3; CTest passed **9/9**. Actual JUCE processor diagnostics reported A4 estimate 441.887 Hz, periodicity 0.998831, peak 0.280905 and RMS 0.030139. Twelve-note render diagnostics were 0.6095 and 0.6320 real-time factors in the two reported passes. The board retained 1,083 modes.
 
 This is a runner/engineering diagnostic only. The processor diagnostic still prints **FAILED pending final acceptance**; board geometry and radiation remain provisional, and no physical energy-conservation or listening approval is established. This build predates the later sample-averaged interface-force change; it does not validate that change.
+
+## Windows CI artifact #507 — 2026-12-17 — CI PASS / NOT LISTENING-APPROVED
+
+- Source: `ba969afa450aaf6bde2c1897bf033aa329638257`; [Actions #507](https://github.com/udjd2772/Gameand/actions/runs/49923255200).
+- Windows x64/MSVC Standalone/VST3 build succeeded; CTest **9/9**; all diagnostic executables completed.
+- Six-note JUCE render RTF 0.442788; twelve-note RTF 0.607959. A4 estimate 441.785 Hz, periodicity 0.998846, peak 0.280964, RMS 0.0296588.
+- 12-voice isolated course+board profile sum: 1,092.72 ms per 48,000-sample second. 8-zone soundboard projection median: 7.79696 µs/output sample.
+- [Artifact](https://github.com/udjd2772/Gameand/actions/runs/49923255200/artifacts/17056007777), 71,564,550 bytes; SHA-256 `916325a6a01e0f974238b76dddd6727018e4704092b6c46dd0b9fefadfe11761`; expires 2026-12-30.
+- An earlier per-sample energy-ledger implementation caused a six-note real-time regression; the diagnostic ledger is now opt-in and disabled in normal rendering. FP64 and all 1,083 modes are retained.
+- CI success is not physical/acoustic acceptance. Coupling energy conservation, calibration, moving-bridge full-piano validation, and listening approval remain open.
