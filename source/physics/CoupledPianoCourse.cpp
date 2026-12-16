@@ -336,7 +336,7 @@ double CoupledPianoCourse::renderOneSample() noexcept
                     feltMemory[s] = 0.0;
             }
         }
-        evaluate(position, velocity, hammerPosition, hammerVelocity,
+        evaluate(position, velocity, hammerPosition,
             bridgePosition, bridgeVelocity, boardPosition, boardVelocity,
             feltMemory, a1, h1, b1, boardA1, f1, contact1, drive1);
         hammerVelocity += half * h1;
