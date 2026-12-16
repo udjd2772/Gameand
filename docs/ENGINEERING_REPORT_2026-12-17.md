@@ -372,3 +372,6 @@ PR Actions #447 was cancelled during compilation after newer commits arrived; no
 ## MSVC precision portability correction — 2026-12-17
 
 MSVC long double does not provide precision beyond double. The numerical reference test was therefore corrected to use Neumaier-compensated FP64 accumulation instead of relying on long double. Test commit `eb4b7296af523a33e593da2d92e34d7eb5b7447a` contains this correction; a fresh Windows validation is required.
+
+
+The test now checks both full-modal port displacement and velocity projections against independently compensated reference values (test commit `cc33c7c4a58e3bb1cb979376888b103f622ab556`). Windows/MSVC validation is pending.
