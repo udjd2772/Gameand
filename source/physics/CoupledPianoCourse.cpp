@@ -200,7 +200,7 @@ double CoupledPianoCourse::stringAtStrike(const ModeArray& q, std::size_t s) con
 }
 
 void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
-    double hammerX, double hammerV, double bridgeX, double bridgeV,
+    double hammerX, double bridgeX, double bridgeV,
     const std::array<double, maximumBoardModes>& boardX,
     const std::array<double, maximumBoardModes>& boardV,
     const std::array<double, maximumStrings>& memory,
@@ -239,12 +239,10 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
         if (hammerActive)
         {
             double y = p.strings[s].strikePosition * bridgeX;
-            double stringVelocityAtHammer = p.strings[s].strikePosition * bridgeV;
             for (std::size_t n = 0; n < modeCounts[s]; ++n)
             {
                 const auto shape = strikeShape[s][n];
                 y += q[s][n] * shape;
-                stringVelocityAtHammer += qv[s][n] * shape;
             }
             const auto compression = hammerX - y;
             if (compression > 0.0)
@@ -296,7 +294,7 @@ double CoupledPianoCourse::renderOneSample() noexcept
     double drive0, drive1;
     for (int step = 0; step < substeps; ++step)
     {
-        evaluate(position, velocity, hammerPosition, hammerVelocity,
+        evaluate(position, velocity, hammerPosition,
             bridgePosition, bridgeVelocity, boardPosition, boardVelocity,
             feltMemory, a0, h0, b0, boardA0, f0, contact0, drive0);
         std::array<double, maximumStrings> feltInput0 {};
