@@ -161,7 +161,7 @@ int main()
     // Exercise JUCE's negotiated double-precision host path.
     require(processor->supportsDoublePrecisionProcessing(),
         "processor must advertise its implemented float64 host path");
-    constexpr std::array<double, 4> doubleSampleRates {{ 44100.0, 48000.0, 96000.0, 192000.0 }};
+    constexpr std::array<double, 5> doubleSampleRates {{ 44100.0, 48000.0, 96000.0, 192000.0, 384000.0 }};
     for (const auto selectedRate : doubleSampleRates)
     {
         auto doubleProcessor = std::make_unique<GameandAudioProcessor>();
@@ -267,8 +267,8 @@ int main()
     // Exercise every user-selectable production host rate through the real
     // float32 JUCE processor path. The host supplies the rate; the plugin does
     // not attempt to reconfigure a DAW's physical audio device.
-    constexpr std::array<double, 4> selectableSampleRates {{
-        44100.0, 48000.0, 96000.0, 192000.0
+    constexpr std::array<double, 5> selectableSampleRates {{
+        44100.0, 48000.0, 96000.0, 192000.0, 384000.0
     }};
     for (const auto selectedRate : selectableSampleRates)
     {

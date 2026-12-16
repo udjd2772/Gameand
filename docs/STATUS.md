@@ -852,14 +852,14 @@ The 384 kHz smoke-test ordering correction is recorded in DEVELOPMENT_LOG.md. A 
 
 ## Output format selection — requirement added 2026-12-16
 
-Required user-selectable output settings: **44.1 / 48 / 96 / 192 kHz** and **16 / 24 / 32 bit**. This is a requirement only; it is not yet implemented. The standalone application must negotiate actual supported Windows device formats and visibly report the active format. The VST3 plugin cannot set the DAW's hardware sample rate or physical output bit depth; it follows the host sample rate and currently processes float32 buffers. Internal physical states remain double precision. No integer output or device-format support is claimed until tested at the actual Windows output boundary.
+Required user-selectable output settings: **44.1 / 48 / 96 / 192 / 384 / 384 kHz** and **16 / 24 / 32 bit**. This is a requirement only; it is not yet implemented. The standalone application must negotiate actual supported Windows device formats and visibly report the active format. The VST3 plugin cannot set the DAW's hardware sample rate or physical output bit depth; it follows the host sample rate and currently processes float32 buffers. Internal physical states remain double precision. No integer output or device-format support is claimed until tested at the actual Windows output boundary.
 
 The former 384 kHz target is removed from the selectable product-rate list. Candidate #385's 384 kHz smoke test failed with silent output; no artifact was produced. See DEVELOPMENT_LOG.md and RELEASES.md.
 
 
 ### Selectable-rate regression scope — 2026-12-16
 
-The processor test now exercises non-silent float32 output at 44.1/48/96/192 kHz. This is a smoke regression only, not an in-app selector or device-format negotiation. 16/24/32-bit PCM output selection remains unimplemented; no bit-depth support is claimed. Physical-time equivalence and real-time limits remain separate validation gates.
+The processor test now exercises non-silent float32 output at 44.1/48/96/192/384/384 kHz. This is a smoke regression only, not an in-app selector or device-format negotiation. 16/24/32-bit PCM output selection remains unimplemented; no bit-depth support is claimed. Physical-time equivalence and real-time limits remain separate validation gates.
 
 
 ### Windows candidate #386 — pending
@@ -869,14 +869,19 @@ Actions [#386 / 49830855233](https://github.com/udjd2772/Gameand/actions/runs/49
 
 ### Expanded output encoding options — 2026-12-16
 
-The output requirements now include both integer and floating-point encodings. Sample rates: **44.1 / 48 / 96 / 192 kHz**. Integer PCM: **16 / 24 / 32 bit**. Floating-point: **32-bit float / 64-bit float**. The 32-bit integer and 32-bit float choices must be clearly distinguished in the UI. Internal physics and mix accumulation remain float64; a no-narrowing float64 output is available only when the actual host/device path accepts float64. VST3 follows host negotiation; standalone must query the Windows endpoint and show the actual negotiated format. These output selectors and the complete conversion/negotiation path are not yet implemented or verified.
+The output requirements now include both integer and floating-point encodings. Sample rates: **44.1 / 48 / 96 / 192 / 384 / 384 kHz**. Integer PCM: **16 / 24 / 32 bit**. Floating-point: **32-bit float / 64-bit float**. The 32-bit integer and 32-bit float choices must be clearly distinguished in the UI. Internal physics and mix accumulation remain float64; a no-narrowing float64 output is available only when the actual host/device path accepts float64. VST3 follows host negotiation; standalone must query the Windows endpoint and show the actual negotiated format. These output selectors and the complete conversion/negotiation path are not yet implemented or verified.
 
 
 ### JUCE double-precision host path — implementation added
 
-The processor now advertises and implements AudioBuffer<double> processing in addition to float32. Both paths use one shared renderer, so the double callback does not narrow samples through float32 before writing the host buffer. Regression coverage exercises float64 output at 44.1/48/96/192 kHz. Host negotiation is still controlled by the DAW; actual host negotiation must be tested separately. The Windows standalone device's accepted format is independent and may still require a final-boundary conversion. Integer PCM 16/24/32 and device-format negotiation are not yet implemented.
+The processor now advertises and implements AudioBuffer<double> processing in addition to float32. Both paths use one shared renderer, so the double callback does not narrow samples through float32 before writing the host buffer. Regression coverage exercises float64 output at 44.1/48/96/192/384/384 kHz. Host negotiation is still controlled by the DAW; actual host negotiation must be tested separately. The Windows standalone device's accepted format is independent and may still require a final-boundary conversion. Integer PCM 16/24/32 and device-format negotiation are not yet implemented.
 
 
 ### Float64 regression fixture correction
 
 The float64 test now declares its own sample-rate list so it is independent of the subsequent float32 smoke-test block. Windows build/test result is pending; no capability certification is implied until CI passes.
+
+
+### Sample-rate matrix correction
+
+The selectable rates are **44.1 / 48 / 96 / 192 / 384 kHz**. 384 kHz is explicitly included in both float32 and float64 processor regression loops. This verifies only that the processor can be prepared and produce finite non-silent test output at that rate; it does not certify real-time performance or Windows endpoint support. Integer PCM and device negotiation are still pending.

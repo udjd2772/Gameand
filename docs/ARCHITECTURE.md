@@ -539,12 +539,12 @@ The required standalone output selections are 44,100, 48,000, 96,000 and 192,000
 
 The physical model retains double-precision state and integration. The current JUCE processor accepts `AudioBuffer<float>`; this is a 32-bit floating-point host interchange path. For VST3, the DAW owns device selection and sample-rate negotiation. The plugin can observe/report the host's active sample rate but cannot truthfully promise to switch the system device rate or endpoint PCM bit depth. For standalone, the app must query the selected device's supported rates/formats, present the intersection with the requested choices, negotiate the chosen device format, and perform any required float-to-integer conversion only at the final device boundary. If the device does not support a requested combination, it must be disabled or report the actual negotiated format rather than silently substituting.
 
-The 16/24/32-bit choice must not quantize physical state or the plugin's float32 internal processing. Conversion policy (rounding, clipping, optional TPDF dither, and bit alignment for 24-bit PCM) needs dedicated unit tests and loopback/device verification. The current repository does not yet implement this standalone device-format negotiation or integer PCM output conversion. The prior 384 kHz processor smoke test was silent and is not evidence of supported output; selectable product rates are 44.1/48/96/192 kHz.
+The 16/24/32-bit choice must not quantize physical state or the plugin's float32 internal processing. Conversion policy (rounding, clipping, optional TPDF dither, and bit alignment for 24-bit PCM) needs dedicated unit tests and loopback/device verification. The current repository does not yet implement this standalone device-format negotiation or integer PCM output conversion. The prior 384 kHz processor smoke test was silent and is not evidence of supported output; selectable product rates are 44.1/48/96/192/384/384 kHz.
 
 
 ## Floating-point output precision extension — 2026-12-16
 
-The output-format matrix is extended beyond integer PCM depth. Required standalone sample-rate choices remain 44.1/48/96/192 kHz. Output encoding choices are now: signed integer PCM 16/24/32-bit; IEEE-754 float32; and IEEE-754 float64. These are distinct encodings: “32-bit” alone must not ambiguously label integer PCM versus float32. The UI should group them as PCM integer (16/24/32) and floating point (32/64).
+The output-format matrix is extended beyond integer PCM depth. Required standalone sample-rate choices remain 44.1/48/96/192/384/384 kHz. Output encoding choices are now: signed integer PCM 16/24/32-bit; IEEE-754 float32; and IEEE-754 float64. These are distinct encodings: “32-bit” alone must not ambiguously label integer PCM versus float32. The UI should group them as PCM integer (16/24/32) and floating point (32/64).
 
 The physical model and its accumulators remain float64. A float64 output route is a true no-narrowing path only when the downstream host/device API and selected endpoint accept float64. For VST3, advertise and implement JUCE double-precision processing only when the host negotiates it; retain float32 as the compatibility route. The plugin cannot force a host to use double precision or control the DAW's hardware output encoding. For standalone, query actual Windows endpoint format support; if the endpoint cannot consume float64, convert at the final device boundary and clearly report the negotiated output format. Never claim “conversion-free” solely because the UI selection says float64.
 
@@ -554,3 +554,8 @@ Integer PCM conversion (16/24/32) remains a final-boundary operation with define
 ## JUCE double-precision host callback — 2026-12-16
 
 GameandAudioProcessor now exposes both processBlock(AudioBuffer<float>&) and processBlock(AudioBuffer<double>&) and reports supportsDoublePrecisionProcessing() == true. Both callbacks delegate to one templated event/render implementation. Since renderVoiceMix() and the pressure gain are double, the double callback stores directly to AudioBuffer<double>; no float32 intermediate is introduced. This is a host-side capability, not a device-format guarantee: the VST3 host must negotiate the double path. Standalone endpoint negotiation, integer PCM packing, and physical loopback validation remain separate tasks.
+
+
+### Selectable sample-rate set — 2026-12-16
+
+The output sample-rate choice set includes **44.1 / 48 / 96 / 192 / 384 kHz**. The 384 kHz ceiling is an explicit selectable target, not merely an internal theoretical limit. Both float32 and float64 processor tests cover the five rates. Actual Windows endpoint capability and real-time operation at the upper rates require separate hardware validation.
