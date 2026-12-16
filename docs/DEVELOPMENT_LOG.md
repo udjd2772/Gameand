@@ -1031,3 +1031,8 @@ User requirement: design the Windows instrument for up to 32-bit floating-point 
 - 32-bit output path is implemented; a separate float64 host output path is not part of this user requirement and must not be implied.
 
 No claim is made that 256 voices at 384 kHz currently meet real time. The earlier 12-note benchmark already exceeded the real-time budget, so this specification requires substantial algorithmic and scheduling work. Do not relax the 0.10 cycles/sample integration ceiling, reduce modal counts, or remove physical coupling to make the benchmark pass. No acoustic listening approval is implied.
+
+
+### 384 kHz regression ordering correction — 2026-12-16
+
+The 384 kHz float32 smoke check is placed before the 12-note real-time assertion in the processor regression executable. This ensures the maximum-rate format path is exercised and its diagnostics are emitted even when the later, known-difficult polyphony gate fails. Its one-note result remains separate from the 256-voice real-time acceptance gate.
