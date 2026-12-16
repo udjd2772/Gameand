@@ -49,8 +49,10 @@ public:
         double hammerGapMetres = 0.002;
         double feltStiffnessNPerM = 2.0e8;
         double feltExponent = 2.5;
-        // Rate-dependent hereditary approximation; not a full felt hysteresis model.
+        // Exponential hereditary felt memory: tau*z_dot = u^p-z,
+        // F=F0*(u^p-epsilon*z). Epsilon=0 disables hysteresis.
         double feltRelaxationSeconds = 0.00025;
+        double feltHysteresisRatio = 0.0;
         double bridgeMassKg = 0.12;
         double bridgeAngularFrequency = 2.0 * 3.14159265358979323846 * 180.0;
         double bridgeLossPerSecond = 0.5;
@@ -91,6 +93,7 @@ private:
                   double hammerX, double hammerV, double bridgeX, double bridgeV,
                   const std::array<double, maximumBoardModes>& boardX,
                   const std::array<double, maximumBoardModes>& boardV,
+                  const std::array<double, maximumStrings>& feltMemory,
                   ModeArray& qAcceleration, double& hammerAcceleration,
                   double& bridgeAcceleration,
                   std::array<double, maximumBoardModes>& boardAcceleration,
@@ -101,6 +104,7 @@ private:
     Parameters p {};
     ModeArray position {}, velocity {}, stiffness {}, damping {}, modalMass {}, coupling {}, inverseModalMass {}, couplingPerMass {}, strikeShape {}, frequencies {};
     std::array<std::size_t, maximumStrings> modeCounts {};
+    std::array<double, maximumStrings> feltMemory {};
     std::array<double, maximumBoardModes> boardPosition {}, boardVelocity {};
     std::array<double, maximumBoardModes> boardOmega {}, boardDamping {}, boardMass {}, boardShape {};
     double hammerPosition = 0.0, hammerVelocity = 0.0;
