@@ -20,6 +20,7 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
         || !finite(parameters.feltRelaxationSeconds) || parameters.feltRelaxationSeconds < 0.0
         || !finite(parameters.feltHysteresisRatio) || parameters.feltHysteresisRatio < 0.0
         || !finite(parameters.damperFallTimeSeconds) || parameters.damperFallTimeSeconds <= 0.0
+        || !finite(parameters.damperLiftTimeSeconds) || parameters.damperLiftTimeSeconds <= 0.0
         || parameters.feltHysteresisRatio > 1.0
         || (parameters.feltHysteresisRatio > 0.0 && parameters.feltRelaxationSeconds <= 0.0)
         || !finite(parameters.bridgeMassKg) || parameters.bridgeMassKg <= 0.0
@@ -186,6 +187,7 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
     substeps *= p.integrationOversampling;
     stepSeconds = 1.0 / (p.sampleRate * static_cast<double>(substeps));
     damperContactDecay = std::exp(-stepSeconds / p.damperFallTimeSeconds);
+    damperLiftDecay = std::exp(-stepSeconds / p.damperLiftTimeSeconds);
     if (p.feltHysteresisRatio > 0.0)
     {
         const auto x = stepSeconds / p.feltRelaxationSeconds;
@@ -210,6 +212,7 @@ void CoupledPianoCourse::reset() noexcept
     for (auto& row : velocity) row.fill(0.0);
     feltMemory.fill(0.0);
     damperContact = 1.0;
+    damperContactTarget = 1.0;
     hammerPosition = -p.hammerGapMetres;
     hammerVelocity = 0.0;
     bridgePosition = bridgeVelocity = 0.0;
@@ -228,7 +231,16 @@ void CoupledPianoCourse::reset() noexcept
 void CoupledPianoCourse::release() noexcept
 {
     if (prepared)
+    {
         released = true;
+        damperContactTarget = 1.0;
+    }
+}
+
+void CoupledPianoCourse::setDamperContactTarget(double contact) noexcept
+{
+    if (prepared && std::isfinite(contact))
+        damperContactTarget = std::clamp(contact, 0.0, 1.0);
 }
 
 void CoupledPianoCourse::strike(double hammerVelocityMetresPerSecond) noexcept
@@ -240,6 +252,7 @@ void CoupledPianoCourse::strike(double hammerVelocityMetresPerSecond) noexcept
     // The key action lifts the damper before hammer-string contact. Its
     // detailed action geometry is not yet solved; the release fall is modeled.
     damperContact = 0.0;
+    damperContactTarget = 0.0;
     hammerVelocity = std::clamp(hammerVelocityMetresPerSecond, 0.01, 8.0);
     hammerActive = true;
 }
@@ -379,8 +392,10 @@ double CoupledPianoCourse::renderOneSample() noexcept
     };
     for (int step = 0; step < substeps; ++step)
     {
-        if (released)
-            damperContact = 1.0 - (1.0 - damperContact) * damperContactDecay;
+        const auto damperDecay = damperContactTarget > damperContact
+            ? damperContactDecay : damperLiftDecay;
+        damperContact = damperContactTarget
+            + (damperContact - damperContactTarget) * damperDecay;
         const auto feltInput0 = feltPowerAtCurrentState();
         evaluate(position, velocity, feltInput0,
             bridgePosition, bridgeVelocity, boardPosition, boardVelocity,
