@@ -429,3 +429,10 @@ A regression checks the external-port reaction remains finite and positive under
 The board port is still sample-held during course integration, and all courses still update before the board advances. Consequently, this change is only a more faithful force-time reduction, not a passive simultaneous coupling. Required next measurement: record course and board port velocities, force impulse/work on both sides, course stored energy, board modal-energy proxy, damping/radiation work, and a scale-aware residual; repeat at increasing internal substep factors and sample rates before selecting a new coupling solver.
 
 Final source/test head: `d8f91984d315633fbbf2fb3df41b62b575373cf4`. Windows Actions #477 (run `49911307246`) is pending. The previous #473 Windows candidate passed CTest 9/9 but predates this code change and is not a listening-approved build. FP64 is retained and the soundboard still uses all 1,083 active modes.
+
+
+## Regression fixture lifecycle correction — 2026-12-17
+
+Windows run [#477](https://github.com/udjd2772/Gameand/actions/runs/49911307246) compiled the sample-average interface-force change, but CTest reported 8/9: the new external-port regression failed because the fixture called `setExternalBoardPortState()` before `strike()`. The latter invokes `reset()` and clears the external port activation. The fixture now follows the actual lifecycle order: prepare, strike/reset, then set the external port state, then render. Correction commit: `6f21169cc20266bfe673a0250bb05fe98e78c456`.
+
+No threshold was loosened and no production force code was changed in this correction. The corrected fixture must pass Windows CTest before the sample-averaged reaction can be considered verified. #477 also reported a 12-note processor RTF of 0.94029 and board processing profile of 10.57 µs/output sample at twelve voices; these measurements are recorded as runner diagnostics only, without claiming a performance regression or improvement absent a controlled same-runner baseline.
