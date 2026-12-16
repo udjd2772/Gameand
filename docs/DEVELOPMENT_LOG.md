@@ -955,3 +955,25 @@ The documentation policy and historical records were merged into `main` by docum
 **검증 계획**
 - Windows x64/MSVC Actions run [49818282803](https://github.com/udjd2772/Gameand/actions/runs/49818282803), source `3b4b18aaabefd1d5395d90afe6414d8a074863c8`.
 - 이 기록 작성 시점에는 실행이 pending이다. 완료 후 빌드, CTest, 실제 JUCE MIDI 렌더 수치와 산출물을 확인해 결과를 추가한다.
+
+### 브리지–향판 접촉 댐퍼의 순간 소산 전력 계측 — 2026-12-16
+
+**발견 및 동기**
+- 기존 외부 공유 향판 포트는 접촉 스프링의 저장 에너지를 storedEnergyJoules()에 포함했지만, 인터페이스 댐퍼가 실제로 제거하는 전력을 별도로 노출하지 않았다.
+- 따라서 스프링의 저장 에너지와 댐퍼의 소산을 분리해 검토하기 어려웠다. 상대 속도의 부호가 바뀌어도 점성 손실은 음수가 될 수 없다는 불변식을 회귀 테스트로 고정할 필요가 있었다.
+
+**물리식과 코드 변경**
+- 인터페이스 상대 속도를 v_r = v_bridge - v_board로 정의한다. 인터페이스 힘은 F_c = k(x_bridge-x_board) + c v_r이다.
+- 대시팟의 순간 소산 전력은 P_d = c v_r^2 >= 0이다. 스프링 항은 저장/반환 에너지이고, 대시팟 항만 항상 비음수의 손실이다.
+- CoupledPianoCourse::evaluate()가 접촉력을 계산하는 동일 평가 시점의 상대 속도도 함께 반환하도록 했다. 마지막 force-evaluation 상태의 상대 속도를 저장하고 bridgeContactRelativeVelocityMetresPerSecond() 및 bridgeContactDissipationWatts()로 노출한다.
+- reset()은 마지막 상대 속도를 0으로 초기화한다. 외부 포트 및 내부 board-mode 접촉 모두 동일한 계산 경로를 사용한다.
+- 회귀 테스트는 production과 같은 외부 공유 향판 포트, c=2.5 Ns/m, 이동 보드 속도 조건에서 P_d=c v_r^2와 비음수 조건을 확인한다. 기존 인터페이스 스프링 저장 에너지 테스트는 유지했다.
+
+**해석 및 한계**
+- 이 검사는 접촉 대시팟의 국소 구성식과 부호를 검증한다. 전체 현–브리지–향판 계의 에너지 보존을 검증하지 않는다.
+- 생산 오디오 경로는 여전히 한 샘플 간격으로 향판 상태를 읽고 코스 반력을 다음 향판 갱신에 적용한다. 샘플-홀드 결합에서 생기는 에너지 잔차는 별도의 동시 결합/시간수렴 검증이 필요하다.
+- 실제 악기에서 측정한 브리지 속도/임피던스와의 적합, 향판의 실측 모드 및 방사계수 보정, 청취 승인은 미완료다.
+
+**검증 상태**
+- Source commits: d908ecd (API), ceaab56 (evaluation plumbing), 0067d39 (relative-velocity getter), 0b5fc60 (regression).
+- Windows x64/MSVC build/test will be triggered by this branch update. Results are pending and must be recorded separately; no pass is claimed in this entry.
