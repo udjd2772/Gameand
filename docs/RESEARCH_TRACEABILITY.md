@@ -523,3 +523,16 @@ The 2026-12-17 optimization moves sparse requested-zone bit decoding outside the
 **Decision:** reject frequency-only hand tuning and arbitrary added modes. A replacement must be tied to a specified measured piano/configuration or a reproducible geometry-informed reduced FE/substructure model. Fit complex bridge mobility across several bridge positions, including magnitude and phase; jointly validate mode shapes, residues/modal masses, damping and radiation transfer on held-out data.
 
 **Current limitation:** the current generic board remains a provisional baseline. This source review does not establish that it reproduces a real grand-piano soundboard. No acoustic acceptance is implied.
+
+
+## A12. Soundboard crown and string-downbearing prestress — 2026-12-17
+
+**Source:** Mamou-Mani, Frelat & Besnainou (2008), “Numerical simulation of a piano soundboard under downbearing,” *JASA* 123(4), 2401–2406, DOI 10.1121/1.2836787. PubMed: https://pubmed.ncbi.nlm.nih.gov/18397042/.
+
+**Published finding:** the FE model includes ribs, bridges and crown; string downbearing is represented using prestress theory. Linear and nonlinear prestress calculations are compared, and the study evaluates downbearing effects on modal frequencies and mobility, including the influence of initial crown.
+
+**Source-to-code finding:** the current production board is a generic clamped orthotropic rectangular-plate Ritz model. It has no crown geometry, string-downbearing load field, prestressed equilibrium solution or prestress-dependent tangent stiffness.
+
+**Engineering decision:** do not approximate prestress by manually shifting a few modal frequencies. A geometry-informed replacement must obtain the prestressed equilibrium (or consume a measured modal basis explicitly identified with the target instrument's stringing/downbearing state) before modal reduction. Modal shapes and bridge mobility must be revalidated after prestress.
+
+**Status:** research/design requirement only. No source physics was changed by this review, and it does not imply acoustic validation.
