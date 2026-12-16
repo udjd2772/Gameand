@@ -230,3 +230,13 @@ Actions #276 built successfully but failed CTest because the actual JUCE process
 **Reason:** the previous identical `sigma0=1.2 s^-1` and `sigma1=2e-5 m²/s` across all notes contradicts the measured key dependence and fails to represent the stronger treble decay. The new coefficients alter partial decay by frequency and register through the physical model, not through post-render gain.
 
 **Limit:** this is a fitted profile from one studied grand piano, not a universal piano parameter set. Wound-string behavior and bridge/soundboard impedance must still be separated and calibrated; this coefficient fit does not solve those issues.
+
+### A14. Empirical register-dependent string decay law — Bensa et al. (2003)
+
+**Reference mapping:** Bensa et al., JASA 114(2), Table I and Eqs. 36–37. The paper's fitted coefficients are `b1=4.4e-3*f0-4e-2` and `b2=1.0e-6*f0+1.0e-5`, with `f0` in Hz. The tabulated C2/C4/C7 values agree with these approximations.
+
+**Code mapping:** `PianoStringLoss::fromFundamentalHz()` returns `sigma0` and `sigma1`; `PluginProcessor::prepareToPlay()` applies them to every string in the note's course. `CoupledPianoCourse` already evaluates each partial with `sigma0 + sigma1*k^2` and sets modal damping to `2*m*sigma`. Tests check table anchors and monotonicity over all 88 keys.
+
+**Reason and outcome:** replaces identical uncalibrated loss coefficients for every key with a measured register-dependent fit. It changes the physical decay envelope and partial-dependent damping; it is not a gain or equalizer change.
+
+**Limit:** the fit is transferred from the grand piano studied by Bensa et al. and cannot be assumed universal. Wrapped bass strings and frequency-/position-dependent bridge losses need separate modeling. The new source SHA `738710a5b56fcacf083ea032a9c56029755a9fca` is awaiting Windows build and tests.
