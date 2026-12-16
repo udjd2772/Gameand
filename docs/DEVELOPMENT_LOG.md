@@ -1465,3 +1465,20 @@ The full production coupling audit remains: reciprocal force signs alone do not 
 Source/test commits `efa0bc21c34098f869dac0c7ec67f719e57df431`, `3f1cf2ebdd3a08b6ed4ed2262ed4f54e673a73cb`, and `23c7719ffdccfb2394b64939fd7ad3b02e320588` add `Soundboard::modalEnergyDiagnosticJoules()`. It traverses the complete active modal bank in FP64 and reports the mechanical proxy Σ[0.5 m v² + 0.5 m ω² q²], with velocity estimated from the recurrence's backward difference. Tests verify zero energy after prepare/reset, positive finite energy after force excitation, and zero after reset.
 
 This is deliberately named and documented as a diagnostic proxy, not an exact invariant of the damped second-order recurrence. It does not yet include a discrete recurrence-consistent energy correction, radiation/damping work, or the course/board interface work. It is an enabling measurement API, not a claim that the coupled system now conserves energy. It does not modify audio rendering, recurrence coefficients, FP64 precision, or the 1,083-mode bank. Windows x64/MSVC validation is pending.
+
+
+## Shared-board bridge reaction changed to a substep-integrated sample average — 2026-12-17
+
+Source/test commits:
+- `b6803aa936963be444c7afcd559e708802321332`: add the sample-average interface reaction API to `CoupledPianoCourse`.
+- `91170af9fc19ae91fbf80203f6bc2e1a5d897d5e`: integrate the spring/dashpot reaction over every internal substep using trapezoidal quadrature and expose its output-sample average.
+- `0b1724d5d2f2b0d58998afb02d74f1e6f1e46de4`: send that sample-average reaction, rather than only the final substep's instantaneous force, to the once-per-sample shared soundboard.
+- `d8f91984d315633fbbf2fb3df41b62b575373cf4`: add an external-port regression requiring a finite positive substep-integrated reaction.
+
+For each course output sample, the model now accumulates `0.5 * (F_start + F_end) * dt_substep` across its internal substeps and divides by the full output-sample duration. The resulting force has the same integrated impulse as the trapezoidal substep force history. This is a more faithful temporal reduction when the shared board consumes one force value per output sample; it avoids discarding all but the last substep's force sample. The existing instantaneous force getter remains available for diagnostics.
+
+This is a targeted coupling correction, not a complete energy-conserving interconnection. The external board displacement/velocity is still held during the course's internal substeps, and the shared board still advances after all courses. The force average alone does not prove work conjugacy or global passivity; the next gate remains a measured course+board energy/work residual with interface power quadrature and substep/sample-rate convergence. No modal count, material parameter, integration precision, or output gain was reduced. Course and soundboard state remain FP64; all 1,083 board modes remain active.
+
+Windows x64/MSVC validation for final source/test head `d8f91984d315633fbbf2fb3df41b62b575373cf4` is pending Actions #477 (run `49911307246`). Earlier source-triggered runs #474 and #475 were cancelled by subsequent commits; they are not test failures. The preceding candidate #473 (run `49909671489`, source `29cd3a945fcb50db15baf24513934aba6d4ef0a5`) passed Windows Standalone/VST3 and CTest 9/9, but that build predates this force-averaging change. Candidate #473 is explicitly not approved for listening: 12-note RTF was 0.6095 and the JUCE diagnostic itself retains its pending-final-acceptance label. Artifact: [#473 Windows ZIP](https://github.com/udjd2772/Gameand/actions/runs/49909671489/artifacts/17052185699), uploaded ZIP digest `c7ea1043203113e7f1ac857044c34547a92de8b92e737d10ec769719c7f3dcfa`; release [candidate-build-473](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-473).
+
+**Current verdict: source change implemented; final Windows build/test pending; no global energy-conservation, acoustic-calibration, or listening approval claimed.**
