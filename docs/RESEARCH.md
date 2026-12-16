@@ -437,3 +437,13 @@ The 2017 paper describes the board as stiffened by ribs and identifies variable 
 Engineering decision: do not patch individual modal frequencies or add arbitrary resonators to make the first few numbers look closer. The next soundboard redesign should use either (a) a geometry-informed reduced FE/substructure basis with explicit plate, rib, bridge and rim/support contributions, or (b) a measured modal basis for a clearly identified piano and manufacturing state. Fit complex bridge point mobility (magnitude and phase) at multiple positions, and validate withheld positions/frequencies. Modal mass/residues, damping, spatial mode shapes and radiation transfer must be identified together.
 
 Implementation boundary: until a reproducible geometry/measurement dataset is available, retain the existing clamped-Ritz board only as a provisional baseline. Do not describe it as a validated grand-piano soundboard. This research finding is a model redesign requirement, not an acoustic-quality pass.
+
+
+
+## Soundboard prestress from string downbearing and crown — additional evidence
+
+Mamou-Mani, Frelat & Besnainou (2008), “Numerical simulation of a piano soundboard under downbearing,” *Journal of the Acoustical Society of America* 123(4), 2401–2406, DOI [10.1121/1.2836787](https://doi.org/10.1121/1.2836787), studies string downbearing with a finite-element model that includes ribs, bridges and crown. The paper uses prestress theory and compares linear and nonlinear prestress calculations, examining changes in modal frequencies and mobility. It explicitly investigates the role of the initial crown. Source: [PubMed record](https://pubmed.ncbi.nlm.nih.gov/18397042/).
+
+Engineering implication: adding a static frequency correction to the current modal list would not reproduce prestress. Downbearing changes the tangent stiffness of a geometrically curved, ribbed structure and can alter both eigenfrequencies and mode shapes/bridge mobility. A future geometry-based soundboard model must solve or import a prestressed equilibrium state before extracting its tangent modes. If measured modal data are used instead, the dataset must identify the instrument's stringing/downbearing state; a free-board modal basis cannot be silently treated as the fully strung instrument.
+
+This source reinforces the current decision not to hand-tune a few mode frequencies. The production generic clamped plate has no crown or string-downbearing prestress field, so it remains a provisional baseline rather than a validated instrument model.
