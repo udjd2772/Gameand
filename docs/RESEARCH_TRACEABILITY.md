@@ -431,3 +431,14 @@ Source commits:
 This fixes an energy-accounting omission in the diagnostic API; it does not change the audio render equations or establish production-port passivity. The external board's own modal energy is still outside the course-only energy function. A full coupled energy residual and substep-convergence test remain required.
 
 **Windows Actions #362:** https://github.com/udjd2772/Gameand/actions/runs/49812807150 — pending on source head `d423b59063af05bc2d849607912dc088e91da3dc`. Do not claim the regression or build passes until CTest completes. The previous #359 remains the latest completed Windows candidate.
+
+
+## Corradi et al. (2017) grand-piano soundboard validation source
+
+- Reference: R. Corradi, S. Miccoli, G. Squicciarini and P. Fazioli, *Applied Acoustics* 125 (2017), 113–127, DOI 10.1016/j.apacoust.2017.04.010.
+- Author postprint: https://re.public.polimi.it/retrieve/e0c31c0a-c6ac-4599-e053-1705fe0aef77/20160514-postprint.pdf
+- Instrument: Fazioli F278 grand piano; measurements at free-board, bridge-glued and rim-attached manufacturing stages.
+- Useful reported evidence: 52/39/34 identified modes at stages 1/2/3, respectively, to 450/386/348 Hz; Stage-3 damping ratios 0.8–2.8%; bridge point mobility measured at G3 bridge location; FEM bridge mobility agrees with measurements to 4 kHz.
+- The model explicitly includes variable thickness, ribs, bridge gluing, crown/residual stress, rim attachment and manufacturing sequence. This supports a physically detailed structure over a single homogeneous rectangle.
+- Limitation: different piano and geometry from the current generic board; the PDF postprint is CC BY-NC-ND 4.0 and does not provide raw broadband FRF arrays. Do not copy/adapt figures or claim the current model is fitted to F278.
+- Detailed findings and first-20 Stage-3 modal data are recorded in [BRIDGE_PORT_AUDIT_2026-12-16.md](BRIDGE_PORT_AUDIT_2026-12-16.md).
