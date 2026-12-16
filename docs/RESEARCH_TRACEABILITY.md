@@ -260,3 +260,6 @@ Numerical implementation: renderOneSample computes initial and final compression
 Energy and limits: the candidate hereditary free-energy term is added to storedEnergyJoules. The test compares hereditary contact against the elastic reference and checks finite, nonnegative contact force. The analytical dissipation inequality applies to the unclipped constitutive law; unilateral force clipping and the transition to separated contact require separate scrutiny. The force scale and exponent were intentionally not transferred from Stulov because the paper's normalized compression/force convention differs from this model. No instrument-specific calibration or listening approval is claimed.
 
 Tests: PianoScaleTests.cpp verifies the three literature anchors and finite monotone interpolation across all 88 notes. CoupledPianoCourseTests.cpp exercises hereditary energy and unilateral-force behavior. Windows build and all eight tests are running under Actions #300 (49713812859); outcome not yet known at the time of this entry.
+
+
+Correction (2026-12-16): Actions #300 (49713812859) was cancelled when a source-only include fix superseded its commit. The active verification is #302 (49714148490), source SHA 86dbf52294b96d37cc6582ee49a6602a9380db0c.
