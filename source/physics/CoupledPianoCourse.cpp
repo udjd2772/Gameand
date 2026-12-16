@@ -370,33 +370,80 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
             return -couplingPerMass[s][n] * net;
         };
 
-        // Four independent FP64 reductions remove the single long dependency
-        // chain in the modal-to-bridge force sum. Every mode is still evaluated
-        // once, in ascending order, with the same physical terms. The fixed
-        // pairwise final reduction is deterministic and generally lowers
-        // summation error relative to a single left-to-right accumulator.
-        double bridgeLoad0 = 0.0, bridgeLoad1 = 0.0;
-        double bridgeLoad2 = 0.0, bridgeLoad3 = 0.0;
-        std::size_t n = 0;
-        for (; n + 3 < modeCounts[s]; n += 4)
+        if (!hasHammerContact && !hasDamperContact)
         {
-            bridgeLoad0 += evaluateMode(n);
-            bridgeLoad1 += evaluateMode(n + 1);
-            bridgeLoad2 += evaluateMode(n + 2);
-            bridgeLoad3 += evaluateMode(n + 3);
-        }
-        for (; n < modeCounts[s]; ++n)
-        {
-            switch (n & 3U)
+            // Common sustained-note path: with the hammer clear and the
+            // damper lifted, every string mode is a linear free-vibration
+            // oscillator. Keep this branch outside the modal loop so MSVC can
+            // optimize the FP64 recurrence without contact tests, felt-shape
+            // evaluation, or damper coefficient selection per partial.
+            // No mode, damping term, bridge coupling, or integration step is
+            // removed; only the inactive contact calculations are bypassed.
+            double bridgeLoad0 = 0.0, bridgeLoad1 = 0.0;
+            double bridgeLoad2 = 0.0, bridgeLoad3 = 0.0;
+            std::size_t n = 0;
+            for (; n + 3 < modeCounts[s]; n += 4)
             {
-                case 0: bridgeLoad0 += evaluateMode(n); break;
-                case 1: bridgeLoad1 += evaluateMode(n); break;
-                case 2: bridgeLoad2 += evaluateMode(n); break;
-                default: bridgeLoad3 += evaluateMode(n); break;
+                const auto net0 = -stiffness[s][n] * q[s][n]
+                    - damping[s][n] * qv[s][n];
+                const auto net1 = -stiffness[s][n + 1] * q[s][n + 1]
+                    - damping[s][n + 1] * qv[s][n + 1];
+                const auto net2 = -stiffness[s][n + 2] * q[s][n + 2]
+                    - damping[s][n + 2] * qv[s][n + 2];
+                const auto net3 = -stiffness[s][n + 3] * q[s][n + 3]
+                    - damping[s][n + 3] * qv[s][n + 3];
+                qAcceleration[s][n] = net0 * inverseModalMass[s][n];
+                qAcceleration[s][n + 1] = net1 * inverseModalMass[s][n + 1];
+                qAcceleration[s][n + 2] = net2 * inverseModalMass[s][n + 2];
+                qAcceleration[s][n + 3] = net3 * inverseModalMass[s][n + 3];
+                bridgeLoad0 += -couplingPerMass[s][n] * net0;
+                bridgeLoad1 += -couplingPerMass[s][n + 1] * net1;
+                bridgeLoad2 += -couplingPerMass[s][n + 2] * net2;
+                bridgeLoad3 += -couplingPerMass[s][n + 3] * net3;
             }
+            for (; n < modeCounts[s]; ++n)
+            {
+                const auto net = -stiffness[s][n] * q[s][n]
+                    - damping[s][n] * qv[s][n];
+                qAcceleration[s][n] = net * inverseModalMass[s][n];
+                switch (n & 3U)
+                {
+                    case 0: bridgeLoad0 += -couplingPerMass[s][n] * net; break;
+                    case 1: bridgeLoad1 += -couplingPerMass[s][n] * net; break;
+                    case 2: bridgeLoad2 += -couplingPerMass[s][n] * net; break;
+                    default: bridgeLoad3 += -couplingPerMass[s][n] * net; break;
+                }
+            }
+            stringBridgeDriveForce += (bridgeLoad0 + bridgeLoad1)
+                                    + (bridgeLoad2 + bridgeLoad3);
         }
-        stringBridgeDriveForce += (bridgeLoad0 + bridgeLoad1)
-                                + (bridgeLoad2 + bridgeLoad3);
+        else
+        {
+            // Contact-aware path retains the full hereditary hammer and
+            // distributed damper forces for the modes where they are active.
+            double bridgeLoad0 = 0.0, bridgeLoad1 = 0.0;
+            double bridgeLoad2 = 0.0, bridgeLoad3 = 0.0;
+            std::size_t n = 0;
+            for (; n + 3 < modeCounts[s]; n += 4)
+            {
+                bridgeLoad0 += evaluateMode(n);
+                bridgeLoad1 += evaluateMode(n + 1);
+                bridgeLoad2 += evaluateMode(n + 2);
+                bridgeLoad3 += evaluateMode(n + 3);
+            }
+            for (; n < modeCounts[s]; ++n)
+            {
+                switch (n & 3U)
+                {
+                    case 0: bridgeLoad0 += evaluateMode(n); break;
+                    case 1: bridgeLoad1 += evaluateMode(n); break;
+                    case 2: bridgeLoad2 += evaluateMode(n); break;
+                    default: bridgeLoad3 += evaluateMode(n); break;
+                }
+            }
+            stringBridgeDriveForce += (bridgeLoad0 + bridgeLoad1)
+                                    + (bridgeLoad2 + bridgeLoad3);
+        }
     }
     // Accumulate all string-to-bridge loads in one reduction, then add the
     // aggregate once to the bridge RHS. This preserves every force term while
