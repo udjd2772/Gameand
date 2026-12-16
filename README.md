@@ -94,3 +94,8 @@ Candidate #366 is validating the per-mode soundboard mobility damping correction
 Required selectable standalone output settings: **44.1 / 48 / 96 / 192 kHz** and **16 / 24 / 32 bit**. These controls are not yet implemented or verified. The VST3 plugin follows its DAW host's sample rate and float32 processing format; it cannot independently change the DAW's hardware output format. Standalone device negotiation and final PCM conversion must be implemented and tested before claiming support.
 
 Latest diagnostic candidate #385 failed: [Windows Actions #385](https://github.com/udjd2772/Gameand/actions/runs/49828809465). Compilation passed, but CTest was 7/8 because the 384 kHz processor smoke test was silent. No artifact was uploaded. **No approved listening build.**
+
+
+## Latest Windows diagnostic candidate #386 — PENDING
+
+[Actions #386](https://github.com/udjd2772/Gameand/actions/runs/49830855233) tests the float32 processor path at 44.1/48/96/192 kHz. Windows build and CTest are still running. No artifact or listening approval is available yet.

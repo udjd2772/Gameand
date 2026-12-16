@@ -193,3 +193,11 @@ This fixes an energy-accounting omission in the diagnostic API; it does not chan
 - CTest: **7/8**. `gameand_processor_render_tests` failed at the 384 kHz float32 smoke test: processor output peak was zero/silent. The 48 kHz A4 signal-path diagnostic before it was peak 0.280905, RMS 0.030139, estimated 441.887 Hz, periodicity 0.998831.
 - All subsequent diagnostics and artifact upload were skipped. No artifact or release exists.
 - **Verdict: FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE.**
+
+
+## Windows candidate #386 — PENDING — 2026-12-16
+
+- Actions: [#386 / run 49830855233](https://github.com/udjd2772/Gameand/actions/runs/49830855233)
+- Source: `325c3d4bb27e8641f070897c2f30ce39244ac9f6`
+- Scope: 44.1/48/96/192 kHz float32 processor smoke checks.
+- Windows/MSVC build, CTest, diagnostics and artifact: **PENDING**. No artifact or acceptance result is claimed.

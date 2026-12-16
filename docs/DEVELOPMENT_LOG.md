@@ -1063,3 +1063,11 @@ The prior 384 kHz smoke-test target is superseded as a user-selectable product r
 ### Four selectable host-rate smoke regressions — 2026-12-16
 
 Replaced the failed 384 kHz-only smoke test with a production `processBlock(AudioBuffer<float>)` non-silence/finite/stereo-coherence check at each requested host rate: 44.1, 48, 96 and 192 kHz. This validates that the current float32 processor path can render a note at each rate; it does not implement a rate selector, negotiate an audio device, validate physical-time equivalence, or certify real-time performance. The user-requested 16/24/32-bit standalone PCM output selection remains unimplemented pending a real device-output integration; the VST3 plugin remains host-controlled.
+
+
+### Windows candidate #386 started — 2026-12-16
+
+- Actions [#386 / run 49830855233](https://github.com/udjd2772/Gameand/actions/runs/49830855233), source `325c3d4bb27e8641f070897c2f30ce39244ac9f6`, Windows x64 / MSVC.
+- Scope: replace the failed 384 kHz-only smoke test with non-silent finite float32 processBlock checks at each requested rate (44.1/48/96/192 kHz).
+- At this entry the Windows run is **in progress**; build, CTest, diagnostics and artifact status are pending. Do not infer a pass.
+- Documentation policy run [49 / 49830855220](https://github.com/udjd2772/Gameand/actions/runs/49830855220) for the source/test documentation update completed successfully.

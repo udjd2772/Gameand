@@ -860,3 +860,8 @@ The former 384 kHz target is removed from the selectable product-rate list. Cand
 ### Selectable-rate regression scope — 2026-12-16
 
 The processor test now exercises non-silent float32 output at 44.1/48/96/192 kHz. This is a smoke regression only, not an in-app selector or device-format negotiation. 16/24/32-bit PCM output selection remains unimplemented; no bit-depth support is claimed. Physical-time equivalence and real-time limits remain separate validation gates.
+
+
+### Windows candidate #386 — pending
+
+Actions [#386 / 49830855233](https://github.com/udjd2772/Gameand/actions/runs/49830855233), source `325c3d4bb27e8641f070897c2f30ce39244ac9f6). Tests now cover the four requested sample rates. Windows build and CTest are still in progress; no result or artifact is claimed. Documentation policy run 49830855220 passed.
