@@ -64,7 +64,7 @@ private:
     template <typename Sample>
     void processBlockImpl(juce::AudioBuffer<Sample>&, juce::MidiBuffer&);
 
-    std::atomic<std::size_t> configuredPolyphony { 256 };
+    std::atomic<std::size_t> configuredPolyphony { 128 };
     std::array<Voice, voiceCount> voices {};
     // Keep the sample loop proportional to active voices, not configured capacity.
     std::array<std::size_t, voiceCount> activeVoiceIndices {};

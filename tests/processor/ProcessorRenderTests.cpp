@@ -51,8 +51,8 @@ int main()
     constexpr int noteOffOffset = 96;
 
     auto processor = std::make_unique<GameandAudioProcessor>();
-    require(processor->getPolyphony() == 256,
-        "default polyphony must remain 256 voices");
+    require(processor->getPolyphony() == 128,
+        "default polyphony must be 128 voices");
     for (const auto voices : GameandAudioProcessor::polyphonyChoices)
     {
         processor->setPolyphony(voices);

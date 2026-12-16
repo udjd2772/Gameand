@@ -904,7 +904,12 @@ Automatic CPU-based quality/sample-rate/precision/polyphony reduction is **not w
 ## User-selectable polyphony ceiling — 2026-12-16
 
 - Production voice-bank capacity is **384** simultaneous voice slots.
-- UI choices are exactly **32 / 64 / 128 / 256 / 384**; the default remains **256**.
+- UI choices are exactly **32 / 64 / 128 / 256 / 384**; the default is **128**.
 - The selected ceiling is stored atomically and read at MIDI note-on. New voices are allocated/voice-stolen only within the selected index range. There is no automatic reduction or quality fallback.
 - Lowering the ceiling does not abruptly cut already sounding voices outside the new range; their existing release tails are allowed to finish, while new note allocation obeys the selected ceiling. Thus a brief tail-overlap above the newly selected count is possible.
 - Tests verify the 384-slot capacity declaration and exact selection API values. They do **not** prove 384 simultaneous voices can render in real time. Dedicated 384-note stress and per-callback deadline/Windows loopback gates remain required.
+
+
+## Default polyphony changed to 128 — 2026-12-16
+
+The default selected polyphony is now **128 voices**. The available user choices remain 32, 64, 128, 256, and 384. This changes only the initial selection; the maximum preallocated capacity remains 384 and no runtime auto-reduction is introduced. The processor default and regression assertion were updated together.

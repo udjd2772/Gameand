@@ -595,4 +595,9 @@ Automatic output degradation is explicitly not required and must not be implemen
 
 ### User-selected polyphony ceiling (2026-12-16)
 
-The voice bank has 384 preallocated slots and exposes exactly five selectable ceilings: 32, 64, 128, 256, and 384. The default is 256. The GUI selection is published through an atomic scalar; the audio thread reads it at note-on and restricts new voice allocation and voice stealing to the selected prefix. No automatic reduction is permitted. When the user lowers the ceiling, already-running voices outside the new prefix are not abruptly cut; their existing tails may temporarily overlap the new ceiling, but no new note is assigned outside it. This avoids clicks and preserves the selected setting without silently killing tails. The 384-slot memory capacity and UI/API selection are not a real-time performance certification; 384-note dense MIDI stress, callback deadline distributions, and Windows loopback tests are still required.
+The voice bank has 384 preallocated slots and exposes exactly five selectable ceilings: 32, 64, 128, 256, and 384. The default is 128. The GUI selection is published through an atomic scalar; the audio thread reads it at note-on and restricts new voice allocation and voice stealing to the selected prefix. No automatic reduction is permitted. When the user lowers the ceiling, already-running voices outside the new prefix are not abruptly cut; their existing tails may temporarily overlap the new ceiling, but no new note is assigned outside it. This avoids clicks and preserves the selected setting without silently killing tails. The 384-slot memory capacity and UI/API selection are not a real-time performance certification; 384-note dense MIDI stress, callback deadline distributions, and Windows loopback tests are still required.
+
+
+### Default polyphony selection
+
+The startup default is 128 voices. Users can still explicitly select 32, 64, 128, 256, or 384; the engine does not automatically alter the selected value.
