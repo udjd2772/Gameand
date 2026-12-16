@@ -1360,3 +1360,8 @@ For `epsilon = 0`, this reduces to the required elastic compression potential ra
 ### Verification status
 
 The existing lossless course energy-range regression now evaluates the corrected complete ledger for the default `epsilon = 0` case. Windows Actions validation for source commit `e1b9041bd3c2f83ab5c02cc87fbdcf15e68b5efd` has been triggered by the source change; build, CTest and the updated energy-range result are **pending**. No physical passivity, full shared-board energy conservation, acoustic calibration, or listening approval is claimed. If the regression fails, investigate the energy balance and integration/coupling terms rather than relaxing its tolerance.
+
+
+### Build failure and source correction — 2026-12-17
+
+Windows Actions #433 (run 49896982534) configured successfully but failed during MSVC compilation of `CoupledPianoCourse.cpp` at line 596 with C2181 (illegal `else` without matching `if`). The energy-ledger edit had made the old `else if (compression > 0)` fallback unreachable syntactically; the fallback duplicated the elastic potential and was no longer needed. Commit `ceb41fc41e6c4914c5f3ecca26949ec64cebdb46` removes only that obsolete branch. No tests ran in #433 and no artifact was produced. The corrected source requires a fresh Windows build and the energy regression remains unverified.
