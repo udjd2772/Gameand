@@ -119,7 +119,20 @@ int main()
             bestPitchLag = lag;
         }
     }
-    const auto estimatedPitch = sampleRate / static_cast<double>(bestPitchLag);
+    // Refine the integer-lag autocorrelation maximum with a parabolic
+    // interpolation. At 48 kHz, rounding the period to a whole sample can
+    // bias a 440 Hz estimate by more than the 1% acceptance window.
+    const auto correlationBefore = normalizedCorrelation(
+        renderedSamples, 7200, 12000, bestPitchLag - 1);
+    const auto correlationAfter = normalizedCorrelation(
+        renderedSamples, 7200, 12000, bestPitchLag + 1);
+    const auto curvature = correlationBefore - 2.0 * bestPitchCorrelation
+                         + correlationAfter;
+    const auto fractionalLag = std::abs(curvature) > 1.0e-12
+        ? 0.5 * (correlationBefore - correlationAfter) / curvature : 0.0;
+    const auto refinedLag = static_cast<double>(bestPitchLag)
+        + std::clamp(fractionalLag, -0.5, 0.5);
+    const auto estimatedPitch = sampleRate / refinedLag;
     std::cout << "ACTUAL JUCE processBlock MIDI render (FAILED pending final acceptance): "
               << "peak=" << peak << ", RMS=" << rms
               << ", max-adjacent-delta=" << maxAdjacentDelta
