@@ -294,3 +294,28 @@ The run also confirms that all nine CTest targets pass before the additional sta
 Do not change the modal count, physical constants, FP64 state, substep accuracy ceiling, sample-rate choices, or polyphony options. Profile the production processBlock by separately timing (a) each course's internal substeps, (b) per-voice board-port projection, (c) shared-board modal recurrence/radiation, and (d) output accumulation. Repeat each case enough times to report median and spread on the same runner. Only then optimize the measured hot path with bit-identical physical state evolution where feasible, and rerun the strict twelve-note gate. The energy-consistent simultaneous port redesign remains a separate physics correctness task, not a performance shortcut.
 
 **Verdict: FAILED real-time gate / NOT APPROVED FOR LISTENING.** No artifact or release exists for Actions #428.
+
+
+## Windows #430 profile instrumentation and result — 2026-12-17
+
+Actions #430 (run 49894186319), source `afda0d055f6f71a471dece457e0f1b1dfc142f59`, completed Windows x64/MSVC configuration, Standalone/VST3 compilation, CTest 9/9, all subsequent diagnostic executables, and Windows artifact upload. Overall workflow conclusion: **SUCCESS**. This is a CI/build result, not acoustic approval.
+
+The diagnostic-only change to `PhysicsComponentProfileTests.cpp` exposes the course integrator workload alongside timings. At 48 kHz / 48,000 samples, all tested voices used 3 internal substeps and 32 active modes per string:
+- 1 voice: course 78.3605 ms; board 228.808 ms.
+- 6 voices: course 472.437 ms; board 360.463 ms.
+- 12 voices: course 945.799 ms; board 533.372 ms.
+- Normalized 12-voice course cost: 1.64201 microseconds per voice-sample; board: 11.1119 microseconds per output sample.
+
+The independent port projection profile measured 3.95160, 4.84602, 7.52858 and 11.0598 microseconds/output-sample for 0/1/4/8 requested zones. Compared with #428's 12.9412 microseconds at eight zones, the projection measurement is lower in #430, but the runner and source differ; do not attribute the change to a code optimization. It confirms that the projection scales materially with the number of requested zones. The 8-zone port projection accounts for roughly 7.1 microseconds/sample above the zero-zone benchmark in this isolated harness.
+
+Actual JUCE processor diagnostics in #430:
+- Single-note A4: 290.962 ms, RTF 0.290961; estimated pitch 441.887 Hz, periodicity 0.998831, peak 0.280905, RMS 0.030139.
+- Six-note render: 587.098 ms, RTF 0.587098.
+- Twelve-note render: 829.174 ms, RTF 0.829174.
+The strict twelve-note real-time gate passed on this run, unlike #428. A single successful timing run does not erase #428's regression or establish stable headroom; repeatable same-runner measurements are still required. The processor's 44.1/48/96/192/384 kHz smoke diagnostics were emitted, but short smoke renders do not establish sustained real-time performance at every rate.
+
+The MIDI-to-soundboard integration diagnostic reported peak pressure 0.0322735 Pa and RMS 0.0025969 Pa at 1.5 m under provisional baffled-front-face Rayleigh radiation and provisional board geometry. This is not calibrated SPL. Course/board diagnostic output still labels the lossless/coupled validation as pending soundboard/radiation calibration; the mechanical-only reciprocity sign/symmetry and non-negative interface-dissipation checks passed, but global discrete-time energy conservation is not established.
+
+Windows artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49894187378/artifacts/17045301218), 71,560,397 bytes; SHA-256 `d86cc939ef520fb151d4d866f13948a41a456e3768ca9cc0ef311c2f50995ee0`; 14-day artifact retention. The workflow did not publish a versioned release for this push-triggered run.
+
+**Verdict: CI PASS / 12-note timing gate PASS in this run / NOT APPROVED FOR LISTENING.** Continue with repeated callback profiling and a dedicated breakdown of course integration, board modal recurrence/radiation, and per-zone projection. Keep FP64 state, 32 modes/string, 3 substeps, all physics terms, and strict real-time gate unchanged.
