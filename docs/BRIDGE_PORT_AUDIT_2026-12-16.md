@@ -201,3 +201,11 @@ This correction makes the port's modal coverage consistent with the soundboard r
 - Source/test head: `3b4b18aaabefd1d5395d90afe6414d8a074863c8`.
 - Windows Actions: [49818282803](https://github.com/udjd2772/Gameand/actions/runs/49818282803), pending at the time of the initial source record. Results must be appended only after the workflow completes.
 - No acoustic listening approval is implied.
+
+## 9. Local interface dashpot dissipation invariant — 2026-12-16
+
+The bridge/board contact law is `F_c = k(x_bridge - x_board) + c(v_bridge - v_board)`. Defining relative velocity `v_r = v_bridge - v_board`, the dashpot's instantaneous dissipated power is `P_d = c v_r^2 >= 0`; the sign of slip cannot make a passive viscous element generate energy.
+
+`CoupledPianoCourse::evaluate()` now returns the relative velocity from the exact state at which it evaluates `F_c`. `renderOneSample()` stores the final substep's force and matching relative velocity. The public diagnostic reports `c * v_r^2` and exposes that matching velocity. The regression exercises the production-style external shared-board port with nonzero damping and board velocity, verifies the constitutive identity, and keeps the independent spring-energy ledger regression.
+
+This proves only the local dashpot sign/constitutive invariant. It does not establish global passivity of the sample-held board/course connection. The external board state is still held over the course update and the reaction is applied to the board on its next update; global discrete work residual and timestep convergence remain required. No acoustic or measured-piano claim follows.
