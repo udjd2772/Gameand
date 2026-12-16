@@ -933,3 +933,25 @@ Audited the active PR branch and default branch. The active branch already conta
 ## Synchronize documentation after default-branch consolidation — 2026-12-16
 
 The documentation policy and historical records were merged into `main` by documentation-only PR #7. This branch now mirrors the canonical #366 build record, release status, README announcement, index and historical inventory. The source changes in PR #4 are already represented by the cumulative chronology and research/architecture/audit documents now present on `main`; this dated synchronization entry ensures the PR diff itself also carries the required cumulative record update under the newly active documentation gate. No DSP source changed in this synchronization. PR #4 remains an unmerged engineering proposal and its soundboard/bridge limitations remain open.
+
+
+### 향판-브리지 피드백의 모달 범위 수정 — 2026-12-16
+
+**발견**
+- 기존 Soundboard::render()는 음압 출력에 1,083개 활성 향판 모드를 모두 사용했지만, 현 코스에 되돌려 주는 브리지 포트 변위/속도는 bridgePortModeCount = 64로 제한되어 있었다.
+- 따라서 현이 보는 향판의 기계적 입력 임피던스는 실제 음압 계산에 사용하는 향판 모달 뱅크와 일치하지 않았다. 이 64모드 절단은 물리적 경계조건이나 측정 근거가 없는 구현 편의상의 제한이었다.
+
+**변경**
+- Soundboard가 활성 코스가 조회한 브리지 공간 구역을 비트마스크로 기록하도록 변경했다. 조회 함수는 const 인터페이스를 유지하되 해당 포트 관심 마스크만 mutable 상태로 표시한다.
+- 다음 render()에서 실제 요청된 구역만 계산하되, 해당 구역의 합산에는 64개가 아니라 전체 활성 모드(현재 1,083개)를 사용한다. 따라서 사용하지 않는 모든 공간 포트의 합산 비용은 피하면서 피드백 대역의 임의 절단을 제거했다.
+- 준비/리셋 시 요청 마스크를 초기화한다.
+- ModalPianoTests.cpp에 독립 회귀 계산을 추가했다. 정지 상태에서 구역에 임펄스 힘을 가한 첫 샘플의 변위는 F/Fs² × Σ(phi_i²/m_i)여야 하므로, 공개된 모달 질량과 모드형상으로 전체 모드 합을 계산해 실제 포트 출력과 비교한다. 이전 64모드 구현은 이 검사를 통과할 수 없다.
+
+**물리적 의미와 한계**
+- 이 수정은 피드백 포트의 모달 범위를 음압 출력과 일치시킨다. 전체 시스템이 에너지 보존형으로 해결된 것은 아니다.
+- 현 코스는 직전 샘플의 향판 포트 상태를 읽고, 코스 반력은 향판의 다음 샘플 입력이 된다. 따라서 1샘플 stagger/hold가 남아 있고, 결합 스프링·댐퍼의 양 계 work balance 및 시간 수렴성을 별도 검증해야 한다.
+- 현재 향판의 리브/브리지/케이스 경계, 모드 질량/형상/손실, 방사 계수는 특정 피아노 실측 데이터에 맞춰 피팅되지 않았다. 청취 승인이나 피아노 음질 개선을 주장하지 않는다.
+
+**검증 계획**
+- Windows x64/MSVC Actions run [49818282803](https://github.com/udjd2772/Gameand/actions/runs/49818282803), source `3b4b18aaabefd1d5395d90afe6414d8a074863c8`.
+- 이 기록 작성 시점에는 실행이 pending이다. 완료 후 빌드, CTest, 실제 JUCE MIDI 렌더 수치와 산출물을 확인해 결과를 추가한다.
