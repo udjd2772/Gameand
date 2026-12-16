@@ -1236,3 +1236,26 @@ Actions run [#411](https://github.com/udjd2772/Gameand/actions/runs/49869905610)
 ### Soundboard research audit — instrument-specific structure is missing
 
 A 2026-12-17 literature review of Berthaut et al. (2003, DOI 10.1016/S0003-682X(03)00065-3) and Corradi et al. (2017, DOI 10.1016/j.apacoust.2017.04.010) found that the current clamped orthotropic rectangular Ritz basis omits explicit instrument-specific ribs, bridges, rim/support, crown and manufacturing residual stresses. The literature validates detailed numerical models against experimental modal shapes and bridge point mobility; a generic plate is not a substitute. The current modal frequencies differ from a Suzuki comparison list, but the compared board configurations are not proven identical, so this is a calibration warning rather than a quantitative model-error claim. No hand-tuned frequency patch or arbitrary modal oscillator was added. The next physical-model milestone is a measured modal basis for a specified instrument/configuration or a geometry-informed reduced FE/substructure model, calibrated against complex bridge mobility at multiple positions and validated with held-out data. The current board remains provisional and has not received acoustic acceptance.
+
+
+
+## Isolated physics-component profiling harness — 2026-12-17
+
+Base commit: `a7ce6c04b71df8cf5e475522e466b9927f1303b9`. Diagnostic source commit: `c6d415fe28470f9b1dbbef9b9589483e0064f7c4`.
+
+The previous real-time gate measured the complete JUCE `processBlock()` path only. It could not distinguish per-course string/hammer/bridge work from the shared 1,083-mode soundboard work. No production-loop optimization was justified by that aggregate number alone.
+
+Changes:
+- Added `tests/processor/PhysicsComponentProfileTests.cpp`.
+- Added the `gameand_physics_component_profile_tests` CMake/CTest target.
+- The diagnostic prepares 1, 6, and 12 representative three-string courses at 48 kHz and measures one second of course integration separately.
+- It records each course's bridge-contact force trace, then independently times the shared soundboard while replaying those traces and requesting the corresponding bridge ports. It verifies the board retains more than 1,000 active modes and that its pressure accumulator remains finite.
+- The course values are a representative diagnostic setup, not a calibrated per-key piano parameter set. This is component timing evidence, not acoustic validation.
+- No timers or profiling branches were inserted into the production audio callback. No precision, mode count, substep count, sample rate, or polyphony was reduced.
+
+Windows validation:
+- Actions Windows Build and Test run #414, ID `49873387890`, commit `c6d415fe28470f9b1dbbef9b9589483e0064f7c4`: in progress at the time of this entry; configure/build/CTest and profiling measurements not yet available.
+- Documentation policy run #125, ID `49873387921`: runner reported success.
+- The preceding Windows run #413 was cancelled by the subsequent source commit; it is not a valid build result.
+- No artifact or release is claimed from this diagnostic change.
+- Project judgement remains **FAILED / acoustic acceptance pending**. A timing breakdown, even if measured, does not establish piano realism or user listening acceptance.
