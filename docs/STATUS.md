@@ -1093,3 +1093,14 @@ Artifact SHA-256: `313e009c5937154612058e636c41d5733f55086ddca4f9955cea25070d6bc
 
 Next diagnostic change `46149c349aca7886475ff0b3245b03b54403f52b` profiles the soundboard with 0/1/4/8 requested reciprocal bridge-port zones while retaining 1,083 modes and identical 12-voice forcing. Its Windows result is pending. The aim is to quantify port projection cost before changing its implementation.
 
+
+
+## Latest verified run — 2026-12-17 (Actions #428)
+
+- Source: `8cba34f0df52d43a9523d65d740e73a2be6b4fb8`; PR #4 remains open.
+- Windows configure and Standalone/VST3 compilation succeeded; CTest invocation passed 9/9.
+- The workflow's subsequent dedicated processor-render executable failed its strict 12-note real-time gate: 1,008.63 ms / approximately 1 s audio (RTF 1.00863). Six-note RTF: 0.704961.
+- The earlier in-CTest twelve-note measurement was 998.765 ms (RTF 0.998765); the final dedicated gate is authoritative and failed. Treat this as timing variability near the threshold, not a reason to relax the gate.
+- Isolated component profile at 48 kHz: 12-course compute 1,146.95 ms and shared board 645.176 ms per 48,000 samples; 8-zone projection 12.9412 microseconds/output sample. These profiles need production-path attribution before optimization.
+- Artifact and release steps were skipped. **No build artifact exists for #428; this candidate is FAILED / NOT APPROVED FOR LISTENING.**
+- Preserve FP64, modal counts, physical coefficients, temporal accuracy and all user-selectable rate/polyphony options. Next step: instrument production processBlock into course, port projection, board recurrence/radiation and output accumulation timings, then optimize only the measured bottleneck.
