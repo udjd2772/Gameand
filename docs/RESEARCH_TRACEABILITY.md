@@ -196,3 +196,10 @@ Run #271 source: `bc66ed6e6726455dc8a7abf625a68c169c6cdd3e`; estimated A4 440.31
 **Reason for change:** the prior callback ran a 56-step bisection, with each residual evaluating up to 32 modal-compliance terms. That work is unnecessary on the real-time event path and can produce note-on deadline spikes.
 
 **Expected/verified distinction:** moving the calculation to preparation bounds the callback's work more tightly; it does not establish a measured CPU reduction. Course parameter validation and `CoupledPianoCourse::prepare()` still execute in `noteOn()`. Windows build, render diagnostics, worst-case event timing, and listening validation are pending for this change.
+
+
+### A10. Windows candidate #273 results and follow-up real-time preparation change (2026-12-16)
+
+**Candidate evidence:** run #273, source SHA `5f384dd6b3fbcd1e238ef76095c62bebf6caecde`, Windows x64/MSVC Standalone + VST3 build success, CTest 8/8, explicit diagnostic executables success, artifact `16957545039`. The test reports A4 440.311 Hz / periodicity 0.998856, six-note realtime factor 0.611, twelve-note factor 0.905, and provisional 1.5 m pressure estimate 0.0322735 Pa peak / 0.0025969 Pa RMS. These are model diagnostics, not calibrated SPL or proof of piano timbre. Run #271 had twelve-note factor 0.876; no performance improvement is established.
+
+**Code follow-up:** commit `6c82dce9967bf727f32e845d5e663589a0cecd8f` moves complete `CoupledPianoCourse::prepare()` setup for each of the 88 keys into `prepareToPlay()`, retaining fully prepared per-key course states in heap-owned storage. `noteOn()` copies the corresponding prepared state and strikes it. This follows the previous removal of the 56-step tension bisection from the MIDI callback. Expected benefit: remove repeated modal coefficient construction and mode/substep validation from note-on. No measured benefit is claimed until a new Windows run measures event-path timing and 12-note realtime factor. This source change is pending build/test verification.

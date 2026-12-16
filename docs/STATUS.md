@@ -577,3 +577,12 @@ Every implementation stage must update the source-to-code research ledger, activ
 ## 2026-12-16 — Real-time event-path correction
 
 The latest source commit moves the per-key coupled-course tension/eigenfrequency solve from `noteOn()` into `prepareToPlay()`, caching all 88 values for the current sample rate. This removes a 56-iteration bisection with repeated modal-compliance evaluation from the real-time MIDI callback. The physical tension model is unchanged. Remaining course preparation still occurs in `noteOn()`; this is not yet a fully real-time-safe voice-start path. The exact commit must pass Windows Actions before its build status is marked verified. Acoustic acceptance remains failed/unapproved.
+
+
+## Latest validation state — 2026-12-16
+
+Windows Actions run #273: [run](https://github.com/udjd2772/Gameand/actions/runs/49704438603), tested source SHA `5f384dd6b3fbcd1e238ef76095c62bebf6caecde`, final conclusion success. Standalone + VST3 compile passed; CTest 8/8 passed; all four explicit diagnostic executables passed; 71,079,821-byte Windows artifact uploaded as artifact `16957545039` (expires 2026-12-30). Since this was a push event, the PR-specific release step was skipped.
+
+Actual processor render: A4 440.311 Hz, periodicity 0.998856, peak 0.204131, RMS 0.0481633; six-note real-time factor 0.611; twelve-note factor 0.905. The latter passes the current <1.0 gate but leaves limited margin. Run #271's twelve-note factor was 0.876; this single comparison does not demonstrate improvement and timing variance remains possible. The model-generated 1.5 m pressure estimate (0.0322735 Pa peak / 0.0025969 Pa RMS) uses provisional geometry and is not calibrated SPL. No listening acceptance has been granted; the build remains a failed/unapproved instrument candidate.
+
+**Unbuilt follow-up:** source commit `6c82dce9967bf727f32e845d5e663589a0cecd8f` moves full per-key course preparation to host preparation and caches the prepared states. Await its separate Windows build and diagnostic results before calling it verified.
