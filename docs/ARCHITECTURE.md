@@ -601,3 +601,9 @@ The voice bank has 384 preallocated slots and exposes exactly five selectable ce
 ### Default polyphony selection
 
 The startup default is 128 voices. Users can still explicitly select 32, 64, 128, 256, or 384; the engine does not automatically alter the selected value.
+
+### 384 kHz preparation ceiling defect found — 2026-12-16
+
+A source audit found a contradiction between the advertised/tested five-rate matrix and the engine's actual preparation guards. `CoupledPianoCourse::prepare()`, `ModalString::prepare()`, and `Soundboard::prepare()` still rejected sample rates above 192,000 Hz. The processor's smoke tests already requested 384,000 Hz, but the active physical course and soundboard could therefore remain unprepared and produce silence. This is an implementation defect, not a CPU-capability limit.
+
+The guards are now raised to 384,000 Hz to match the explicit user-selected range. This does not guarantee that a particular host/device supports 384 kHz or that the full model meets real-time deadlines at that rate. The Windows processor regression must prove non-silent finite output at 384 kHz in both float32 and float64 paths; device negotiation and real-time deadline tests remain separate. No automatic rate or quality fallback is introduced.

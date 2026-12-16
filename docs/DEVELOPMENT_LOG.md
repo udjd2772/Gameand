@@ -1132,3 +1132,11 @@ The user clarified that automatic safe limiting is unnecessary. They will lower 
 ### User-requested default change — 2026-12-16
 
 Changed the initial polyphony selection from 256 to **128** in the processor's atomic setting. Updated the processor regression test to require 128 at construction. The five explicit user choices and 384-slot maximum remain unchanged. This is a startup default only, not a runtime limiter; no automatic quality or voice-count reduction was added.
+
+### Corrected lower-level 192 kHz preparation ceiling — 2026-12-16
+
+**Defect found.** A direct source audit compared the user-facing sample-rate matrix (44.1/48/96/192/384 kHz) with the actual preparation guards. `CoupledPianoCourse::prepare()`, `ModalString::prepare()`, and `Soundboard::prepare()` each rejected rates above 192,000 Hz. The processor tests already attempted 384 kHz, but the coupled-course cache and shared soundboard could fail preparation, resulting in a silent/incomplete output path even though the UI/test matrix advertised 384 kHz.
+
+**Correction.** Raised all three lower-level maximum-rate guards to 384,000 Hz. No interpolation shortcut, quality reduction, rate coercion, or automatic fallback was added. The selected sample rate remains unchanged.
+
+**Verification required.** The existing Windows processor regression exercises both float32 and float64 processing at 384 kHz and requires a non-silent finite output. The new commit's Actions result must be checked before considering the code change technically verified. Windows endpoint negotiation, per-callback deadline measurements, real-device loopback, and acoustic listening remain separate gates; this change alone is not a listening-approved build.

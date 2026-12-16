@@ -95,7 +95,7 @@ bool ModalString::prepare(const Parameters& parameters) noexcept
     prepared = false;
     const auto finite = [](double x) { return std::isfinite(x); };
     if (!finite(parameters.sampleRate) || parameters.sampleRate < 22050.0
-        || parameters.sampleRate > 192000.0
+        || parameters.sampleRate > 384000.0
         || !finite(parameters.lengthMetres) || parameters.lengthMetres <= 0.05
         || !finite(parameters.fundamentalHz) || parameters.fundamentalHz <= 10.0
         || parameters.fundamentalHz >= parameters.sampleRate * 0.45
@@ -251,7 +251,7 @@ bool Soundboard::prepare(double newSampleRate) noexcept
 {
     prepared = false;
     activeModes = 0;
-    if (!std::isfinite(newSampleRate) || newSampleRate < 22050.0 || newSampleRate > 192000.0)
+    if (!std::isfinite(newSampleRate) || newSampleRate < 22050.0 || newSampleRate > 384000.0)
         return false;
 
     // Research-based reduced model for a large grand soundboard. The clamped

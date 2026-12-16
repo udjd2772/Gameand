@@ -913,3 +913,7 @@ Automatic CPU-based quality/sample-rate/precision/polyphony reduction is **not w
 ## Default polyphony changed to 128 — 2026-12-16
 
 The default selected polyphony is now **128 voices**. The available user choices remain 32, 64, 128, 256, and 384. This changes only the initial selection; the maximum preallocated capacity remains 384 and no runtime auto-reduction is introduced. The processor default and regression assertion were updated together.
+
+### 384 kHz engine preparation guard corrected — 2026-12-16
+
+A source audit found that three lower-level preparation guards still capped the coupled piano course, modal string, and soundboard at 192 kHz, despite the advertised 384 kHz option and processor smoke tests. At 384 kHz, the active course/soundboard could remain unprepared, causing a silent or incomplete render. The guards now accept up to 384,000 Hz, matching the documented user-selectable range. Windows CI must verify non-silent float32 and float64 output at 384 kHz. This is not a claim of device support or real-time capability; no automatic downgrade is permitted.

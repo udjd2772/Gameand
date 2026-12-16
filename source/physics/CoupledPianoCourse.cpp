@@ -9,7 +9,7 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
 {
     prepared = false;
     const auto finite = [](double x) { return std::isfinite(x); };
-    if (!finite(parameters.sampleRate) || parameters.sampleRate < 22050.0 || parameters.sampleRate > 192000.0
+    if (!finite(parameters.sampleRate) || parameters.sampleRate < 22050.0 || parameters.sampleRate > 384000.0
         || parameters.integrationOversampling < 1 || parameters.integrationOversampling > 16
         || parameters.stringCount < 1 || parameters.stringCount > maximumStrings
         || !finite(parameters.hammerMassKg) || parameters.hammerMassKg <= 0.0
