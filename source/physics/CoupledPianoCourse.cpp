@@ -66,6 +66,8 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
             || !finite(sp.sigma0PerSecond) || sp.sigma0PerSecond < 0.0
             || !finite(sp.sigma1MetresSquaredPerSecond) || sp.sigma1MetresSquaredPerSecond < 0.0
             || !finite(sp.strikePosition) || sp.strikePosition <= 0.0 || sp.strikePosition >= 1.0
+            || !finite(sp.hammerRadiusMetres) || sp.hammerRadiusMetres < 0.001
+            || sp.hammerRadiusMetres > 0.05
             || !finite(sp.detuningRatio) || sp.detuningRatio < 0.9 || sp.detuningRatio > 1.1)
             return false;
 
@@ -216,6 +218,22 @@ double CoupledPianoCourse::stringAtStrike(const ModeArray& q, std::size_t s) con
     return y;
 }
 
+double CoupledPianoCourse::contactHalfWidth(const ModeArray& q,
+                                             std::size_t s) const noexcept
+{
+    if (s >= p.stringCount)
+        return 0.0;
+    const auto radius = p.strings[s].hammerRadiusMetres;
+    // Circular hammer crown geometry: at felt indentation u, the half-width
+    // of the contact patch is sqrt(2 R u - u^2). The centre displacement
+    // determines compression; the spatial force is then averaged over this
+    // symmetric contact segment.
+    const auto compression = std::clamp(
+        hammerPosition - stringAtStrike(q, s), 0.0, radius);
+    return std::sqrt(std::max(0.0,
+        2.0 * radius * compression - compression * compression));
+}
+
 void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
     const std::array<double, maximumStrings>& feltPower,
     double bridgeX, double bridgeV,
@@ -280,7 +298,14 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
         {
             const auto modalDamping = damping[s][n]
                 + (released ? 2.0 * modalMass[s][n] * 18.0 : 0.0);
-            const auto net = contact[s] * strikeShape[s][n]
+            const auto halfWidth = contactHalfWidth(q, s);
+            const auto waveNumber = static_cast<double>(n + 1) * pi
+                / p.strings[s].lengthMetres;
+            const auto widthArgument = waveNumber * halfWidth;
+            const auto widthAverage = std::abs(widthArgument) > 1.0e-12
+                ? std::sin(widthArgument) / widthArgument : 1.0;
+            const auto distributedStrikeShape = strikeShape[s][n] * widthAverage;
+            const auto net = contact[s] * distributedStrikeShape
                 - stiffness[s][n] * q[s][n] - modalDamping * qv[s][n];
             const auto bridgeModalLoad = -couplingPerMass[s][n] * net;
             bridgeRhs += bridgeModalLoad;
@@ -465,5 +490,21 @@ std::size_t CoupledPianoCourse::activeModes(std::size_t s) const noexcept
 double CoupledPianoCourse::modalFrequencyHz(std::size_t s, std::size_t n) const noexcept
 {
     return prepared && s < p.stringCount && n < modeCounts[s] ? frequencies[s][n] : 0.0;
+}
+
+double CoupledPianoCourse::hammerContactHalfWidthMetres(std::size_t s) const noexcept
+{
+    return prepared && s < p.stringCount ? contactHalfWidth(position, s) : 0.0;
+}
+
+double CoupledPianoCourse::modalHammerForceShape(std::size_t s, std::size_t n) const noexcept
+{
+    if (!prepared || s >= p.stringCount || n >= modeCounts[s])
+        return 0.0;
+    const auto waveNumber = static_cast<double>(n + 1) * pi / p.strings[s].lengthMetres;
+    const auto argument = waveNumber * contactHalfWidth(position, s);
+    const auto average = std::abs(argument) > 1.0e-12
+        ? std::sin(argument) / argument : 1.0;
+    return strikeShape[s][n] * average;
 }
 } // namespace gameand::physics
