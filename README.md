@@ -151,3 +151,12 @@ Next engineering work: repeated same-source profile runs, zone-count slope compa
 The four-lane FP64 projection keeps all 1,083 soundboard modes. But identical-source runs show substantial runner variability: 8-zone projection 7.42383 µs/sample (#455) versus 10.5041 (#457), 12-note RTF 0.6071 versus 0.9218. Therefore no fixed speedup is claimed; controlled same-runner A/B measurements remain necessary.
 
 Physical validation is still incomplete: coupled discrete energy conservation, measured modal/acoustic calibration, and user listening approval remain open. The provisional pressure output is not calibrated SPL. Keep FP64 and all modes; no candidate is approved for listening or musical use.
+
+
+## Latest Windows engineering candidate — #467 (2026-12-17)
+
+**Windows x64/MSVC CI PASS / NOT APPROVED FOR LISTENING OR MUSICAL USE.** [Actions #467](https://github.com/udjd2772/Gameand/actions/runs/49907531473) built Standalone/VST3 and passed CTest 9/9 on audit commit `72b5baad26b83143b1712a78dddbb0873170a734`. The latest diagnostic prerelease is [candidate-build-467](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-467); [Windows ZIP artifact](https://github.com/udjd2772/Gameand/actions/runs/49907531473/artifacts/17050627806), SHA-256 `c95c1b2b02bcfac19e7584b928a84de0b53c83e5a9613795877117d36a1343d7`.
+
+Actual JUCE 12-note render RTF was 0.763513 (repeat 0.762220); six-note RTF 0.5464. The 1,083-mode FP64 soundboard remains intact. The corrected repeated projection benchmark passed in [#462](https://github.com/udjd2772/Gameand/actions/runs/49906577111), reporting 8-zone median 9.69051 µs/sample; #467 reported 8.90733 µs/sample. These are separate hosted-runner runs, not a controlled serial-versus-four-lane A/B; no fixed speedup is claimed.
+
+The production course/soundboard interface is still staggered and sample-held; global discrete-time energy conservation, measured acoustic calibration and listening approval remain open. The pressure diagnostic is not calibrated SPL. Keep FP64 and every active mode; no candidate is approved for listening or musical use.
