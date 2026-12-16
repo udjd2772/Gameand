@@ -85,6 +85,7 @@ void GameandAudioProcessor::noteOn(int note, float velocity) noexcept
     p.hammerGapMetres = 0.002;
     p.feltStiffnessNPerM = 2.0e8;
     p.feltExponent = 2.5;
+    p.feltRelaxationSeconds = 0.00025; // provisional rate-dependent felt term
     p.bridgeMassKg = 0.12; // provisional test prior; not a measured bridge fit
     p.bridgeAngularFrequency = 2.0 * pi * (125.0 + 1.35 * static_cast<double>(note));
     p.bridgeLossPerSecond = 0.65; // provisional until measured bridge mobility is fitted
