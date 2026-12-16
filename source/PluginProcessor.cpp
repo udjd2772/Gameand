@@ -5,6 +5,83 @@
 #include <algorithm>
 #include <cmath>
 
+namespace
+{
+double coupledCourseTension(const gameand::physics::PianoScaleEntry& scale,
+                            double bendingStiffness, double sampleRate,
+                            std::size_t stringCount, double bridgeMass,
+                            double bridgeAngularFrequency) noexcept
+{
+    using gameand::physics::PianoScale;
+    constexpr double pi = 3.1415926535897932384626433832795;
+    const auto isolatedTension = PianoScale::tensionForFundamental(scale, bendingStiffness);
+    if (!(isolatedTension > 0.0) || stringCount == 0 || stringCount > 3)
+        return isolatedTension;
+
+    const auto length = scale.speakingLengthMm * 0.001;
+    const auto density = scale.linearDensityGramsPerMetre * 0.001;
+    const auto stringMass = density * length;
+    const auto targetOmega = 2.0 * pi * scale.frequencyHz;
+    const auto targetOmegaSquared = targetOmega * targetOmega;
+    const auto bridgeEffectiveMass = bridgeMass
+        + static_cast<double>(stringCount) * stringMass / 3.0;
+
+    // The bridge coordinate is shared by every string in a course. Its
+    // off-diagonal mass terms shift the collective speaking mode above the
+    // isolated fixed-end string frequency. Solve the scalar Schur-complement
+    // eigencondition so the coupled course, not an uncoupled string, lands on
+    // the published key frequency.
+    const auto eigenResidual = [&](double tension)
+    {
+        const auto bridgeStiffness = static_cast<double>(stringCount) * tension / length
+            + bridgeMass * bridgeAngularFrequency * bridgeAngularFrequency;
+        double modalCompliance = 0.0;
+        for (std::size_t n = 1; n <= 32; ++n)
+        {
+            const auto waveNumber = static_cast<double>(n) * pi / length;
+            const auto omegaSquared = (tension / density) * waveNumber * waveNumber
+                + (bendingStiffness / density) * waveNumber * waveNumber
+                    * waveNumber * waveNumber;
+            if (std::sqrt(omegaSquared) / (2.0 * pi) >= sampleRate * 0.30)
+                break;
+            const auto modalMass = 0.5 * stringMass;
+            const auto coupling = stringMass * ((n % 2 == 1) ? 1.0 : -1.0)
+                / (static_cast<double>(n) * pi);
+            const auto denominator = modalMass * (omegaSquared - targetOmegaSquared);
+            if (std::abs(denominator) < 1.0e-18)
+                return std::copysign(1.0e30, -denominator);
+            modalCompliance += static_cast<double>(stringCount)
+                * coupling * coupling / denominator;
+        }
+        return bridgeStiffness - targetOmegaSquared * bridgeEffectiveMass
+            - targetOmegaSquared * targetOmegaSquared * modalCompliance;
+    };
+
+    auto low = isolatedTension * 0.5;
+    auto high = isolatedTension * (1.0 - 1.0e-8);
+    auto lowResidual = eigenResidual(low);
+    const auto highResidual = eigenResidual(high);
+    for (int expand = 0; expand < 12 && lowResidual >= 0.0; ++expand)
+    {
+        low *= 0.5;
+        lowResidual = eigenResidual(low);
+    }
+    if (!std::isfinite(lowResidual) || !std::isfinite(highResidual)
+        || lowResidual >= 0.0 || highResidual <= 0.0)
+        return isolatedTension;
+
+    for (int iteration = 0; iteration < 56; ++iteration)
+    {
+        const auto middle = 0.5 * (low + high);
+        if (eigenResidual(middle) > 0.0)
+            high = middle;
+        else
+            low = middle;
+    }
+    return 0.5 * (low + high);
+}
+}
+
 GameandAudioProcessor::GameandAudioProcessor()
     : AudioProcessor(BusesProperties()
         .withOutput("Output", juce::AudioChannelSet::stereo(), true))
@@ -73,21 +150,25 @@ void GameandAudioProcessor::noteOn(int note, float velocity) noexcept
     const auto coreDiameterMetres = scale->steelCoreDiameterMm * 0.001;
     const auto coreSecondMoment = pi * std::pow(coreDiameterMetres, 4.0) / 64.0;
     const auto bendingStiffness = steelYoungsModulusPa * coreSecondMoment;
-    const auto tension = gameand::physics::PianoScale::tensionForFundamental(
-        *scale, bendingStiffness);
+    constexpr double bridgeMassKg = 0.12;
+    const auto bridgeAngularFrequency = 2.0 * pi
+        * (125.0 + 1.35 * static_cast<double>(note));
+    const auto stringCount = static_cast<std::size_t>(scale->stringsPerNote);
+    const auto tension = coupledCourseTension(*scale, bendingStiffness,
+        currentSampleRate, stringCount, bridgeMassKg, bridgeAngularFrequency);
     if (!std::isfinite(tension) || tension <= 0.0)
         return;
 
     gameand::physics::CoupledPianoCourse::Parameters p;
     p.sampleRate = currentSampleRate;
-    p.stringCount = static_cast<std::size_t>(scale->stringsPerNote);
+    p.stringCount = stringCount;
     p.hammerMassKg = 0.008;
     p.hammerGapMetres = 0.002;
     p.feltStiffnessNPerM = 2.0e8;
     p.feltExponent = 2.5;
     p.feltRelaxationSeconds = 0.00025; // provisional rate-dependent felt term
-    p.bridgeMassKg = 0.12; // provisional test prior; not a measured bridge fit
-    p.bridgeAngularFrequency = 2.0 * pi * (125.0 + 1.35 * static_cast<double>(note));
+    p.bridgeMassKg = bridgeMassKg; // provisional test prior; not a measured bridge fit
+    p.bridgeAngularFrequency = bridgeAngularFrequency;
     p.bridgeLossPerSecond = 0.65; // provisional until measured bridge mobility is fitted
     for (std::size_t i = 0; i < p.stringCount; ++i)
     {
