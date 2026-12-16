@@ -836,3 +836,35 @@ Run #357 (49808404145), source `9edc0d8e83d4050f07d487847ed7820ab0fafd6f`: Windo
 ### Source optimization after #357
 
 The hot modal loop previously recalculated `2 * modalMass * damperDecayRate` for every active string mode at every integration evaluation, although both factors are invariant after `prepare()`. The coefficient is now precomputed once per mode as `damperDampingCoefficient = 2 * modalMass * damperDecayRate`. The evaluator checks damper contact once and uses the original baseline damping directly when contact is zero; when contact is nonzero it applies the same coefficient multiplied by the current contact amount. This preserves the physical damping law and all modal counts, sample rates, and integration substeps; only invariant arithmetic is moved out of the sample loop. This is a performance hypothesis, not a measured improvement until the next Windows run. Next validation must compare the 12-note realtime factor and all mechanics/energy/convergence tests. No acoustic claim is made.
+
+
+## Windows candidate #359 — 2026-12-16 — CI PASS / NOT LISTENING-APPROVED
+
+- Actions: https://github.com/udjd2772/Gameand/actions/runs/49810140301
+- Source commit: `fb9c59504c857926a01a88e1a290f12ef6ba2a6e`
+- Windows 2022 / MSVC: Standalone and VST3 compiled; all **8/8 CTest suites passed**.
+- Twelve-note processor gate: **0.76859×** realtime (768.59 ms per simulated second); separate post-test diagnostic: 0.773374×. Six-note gate: 0.54890×; separate diagnostic: 0.548668×.
+- Single A4 processor diagnostic: estimated 441.799 Hz, periodicity 0.998741, peak 0.292087, RMS 0.0304987. These are signal-path measurements only, not timbre or acoustic validation.
+- Artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49810140301/artifacts/17007576015), 71,512,672 bytes; SHA-256 `6011023283f419d1d3f64fe221b35821448b88cd7bedbedc148189bcc15d6851`.
+- The PR-release step was skipped for this push-triggered run. This is an Actions artifact, not a published GitHub Release.
+- **Verdict: engineering candidate only.** No acoustic validation or user listening approval. The diagnostic labels “FAILED pending … validation” in the test output denote unresolved product-validation gates, not failed CTest assertions.
+
+
+## Soundboard/bridge regime and production-port audit — 2026-12-16
+
+Source reviewed: `source/physics/ModalPiano.cpp`, `ModalPiano.h`, `CoupledPianoCourse.cpp`, and `PluginProcessor.cpp` at the current branch snapshot.
+
+1. The radiation renderer advances all 1,083 global clamped-Ritz modes (up to 20 kHz), but the bridge displacement/velocity feedback port is accumulated from only the first 64 frequency-sorted modes. Re-evaluating the source's own generic plate constants gives mode 64 at 1,433.6067 Hz and mode 65 at 1,439.9779 Hz. This is a model cutoff, not a measured piano frequency.
+2. Boutillon & Ege (2013), *Journal of Sound and Vibration* 332, 4261–4279, DOI [10.1016/j.jsv.2013.03.015](https://doi.org/10.1016/j.jsv.2013.03.015), describe an approximately 1.1 kHz transition from global/sub-plate behavior to localized inter-rib waveguides, with a 1–1.5 kHz transition zone. Their high-frequency local point impedance uses the three adjacent waveguides (Z_{i-1}+Z_i+Z_{i+1}), not an indefinitely extended homogeneous global-plate modal basis. The current 64-mode port cutoff sits inside that transition, while the global modal radiation bank continues to 20 kHz. This is a structural-model limitation; merely increasing the 64-mode count would not fix it.
+3. In the production route, each note still has its own reduced bridge coordinate. It is coupled to the shared board through provisional constants (k_c=4.8\times10^5\,\mathrm{N/m}) and (c_c=2.5\,\mathrm{N\,s/m}). The course samples the shared board port once per output sample; its internal substeps hold that port state, and the reaction is applied to the board's next sample. This is a delayed, sample-held reciprocal approximation, not a simultaneous shared bridge/board solve.
+4. `Soundboard::mobilityAt()` is a separate frequency-domain sum over the active modal bank; the production audio path does not use it to generate the time-domain bridge-port state. Its positive-conductance test therefore does not prove passivity or energy consistency of the production sample-held coupling.
+5. No measured bridge transfer mobility, bridge attachment residues, actual rib spacing/guide lengths, named-board modal fit, or full production course+board energy ledger is present. The present spring/dashpot values and generic board constants remain provisional.
+
+### Required next engineering gate
+
+Do not tune these constants by ear or by output gain. First add a production-route regression that records course energy, board modal energy, interface spring energy and interface work over a lossless isolated strike; then quantify the energy residual and time-step dependence of the current sample-held port. In parallel, separate the soundboard into (a) a measured/validated low-frequency sub-plate model, (b) an explicit 1–1.5 kHz transition, and (c) a point-specific three-adjacent-waveguide high-frequency mobility model. The high-frequency radiation field must be derived from localized structural motion rather than reusing global plate modes by assumption. Preserve this as an unvalidated research branch until the passivity, convergence, mobility and pressure comparisons pass.
+
+Additional evidence:
+- Boutillon & Ege (2013) full paper: https://ppi-lms.polytechnique.fr/xavier.boutillon/Annexes/Boutillon2013.pdf
+- Chaigne, Cotté & Viggiano (2013), JASA 133, 2456–2466, DOI [10.1121/1.4794387](https://doi.org/10.1121/1.4794387), report rib-spacing-driven localization and bridge spatial filtering: https://pubmed.ncbi.nlm.nih.gov/23556610/
+- Miranda Valiente, Squicciarini & Thompson (2024), JASA 155, 3213–3232, DOI [10.1121/10.0025925](https://doi.org/10.1121/10.0025925), compare soundboard models and their influence on string vibration: https://pubmed.ncbi.nlm.nih.gov/38742965/
