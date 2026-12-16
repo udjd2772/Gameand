@@ -174,4 +174,18 @@ if(BUILD_TESTING)
     target_compile_options(gameand_processor_render_tests PRIVATE /W4 /permissive-)
   endif()
   add_test(NAME gameand_processor_render_tests COMMAND gameand_processor_render_tests)
+
+  # Isolate per-course and shared soundboard costs without adding timers to
+  # the production audio callback. This is diagnostic, not a quality gate.
+  add_executable(gameand_physics_component_profile_tests
+    source/physics/CoupledPianoCourse.cpp
+    source/physics/ModalPiano.cpp
+    tests/processor/PhysicsComponentProfileTests.cpp
+  )
+  target_include_directories(gameand_physics_component_profile_tests PRIVATE source/physics)
+  target_compile_features(gameand_physics_component_profile_tests PRIVATE cxx_std_20)
+  if(MSVC)
+    target_compile_options(gameand_physics_component_profile_tests PRIVATE /W4 /permissive-)
+  endif()
+  add_test(NAME gameand_physics_component_profile_tests COMMAND gameand_physics_component_profile_tests)
 endif()
