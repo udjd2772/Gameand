@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 
 namespace gameand::physics
 {
@@ -106,16 +107,22 @@ private:
         unsigned int bridgeModeX = 1;
         unsigned int bridgeModeY = 1;
     };
-    std::array<Mode, modeCount> modes {};
-    // Structure-of-arrays storage keeps the 1,083 independent FP64 modal
-    // recurrences contiguous so MSVC can vectorize the board update.
-    std::array<double, modeCount> recurrence {}, radiusSquared {}, previous {}, current {};
-    std::array<double, modeCount> forceToDisplacementScale {};
-    std::array<double, modeCount> radiationVelocityScale {}, radiationDisplacementScale {};
-    // Zone-major contiguous transfer rows make each requested bridge-port
-    // projection a vectorizable reduction over modes.
-    std::array<std::array<double, modeCount>, bridgeZoneCount> bridgeZoneShapesByZone {};
-    std::array<std::array<double, modeCount>, bridgeZoneCount> bridgeZoneVelocityShapesByZone {};
+    struct Storage
+    {
+        std::array<Mode, modeCount> modes {};
+        // Structure-of-arrays storage keeps the 1,083 independent FP64 modal
+        // recurrences contiguous so MSVC can vectorize the board update.
+        std::array<double, modeCount> recurrence {}, radiusSquared {}, previous {}, current {};
+        std::array<double, modeCount> forceToDisplacementScale {};
+        std::array<double, modeCount> radiationVelocityScale {}, radiationDisplacementScale {};
+        // Zone-major contiguous transfer rows make each requested bridge-port
+        // projection a vectorizable reduction over modes.
+        std::array<std::array<double, modeCount>, bridgeZoneCount> bridgeZoneShapesByZone {};
+        std::array<std::array<double, modeCount>, bridgeZoneCount> bridgeZoneVelocityShapesByZone {};
+    };
+    // The modal bank is large; keep it off the audio/plugin object's stack.
+    // Allocate only during prepare(), never from the render callback.
+    std::unique_ptr<Storage> storage;
     std::array<double, bridgeZoneCount> pendingZoneForces {};
     std::array<double, bridgeZoneCount> bridgeZoneDisplacement {};
     std::array<double, bridgeZoneCount> bridgeZoneVelocity {};
