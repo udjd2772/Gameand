@@ -1220,3 +1220,14 @@ This improves temporal force integration but does not resolve the sample-held bo
 Actions [#477](https://github.com/udjd2772/Gameand/actions/runs/49911307246) compiled the new production source but CTest failed **1/9**. The failing assertion was the new external-board reaction regression. Investigation found its fixture configured the external board port before calling `strike()`; `strike()` resets the course and clears that port. The fixture now strikes first and sets the port afterward in commit `6f21169cc20266bfe673a0250bb05fe98e78c456`. This is a test setup correction, not a relaxation of the expected reaction. Corrected Windows validation is pending.
 
 The same #477 run measured a 12-note JUCE render RTF of 0.94029 and board profile cost 10.57 µs/output sample at twelve voices. These are diagnostic numbers on that runner; no controlled baseline or optimization claim is made. FP64 and all 1,083 board modes remain unchanged. No current build is approved for listening.
+
+
+## Latest Windows verification — Actions #483 — 2026-12-17
+
+The corrected branch head `d0113906613b08fa12c049e88b70cefeede930b9` passed Windows x64/MSVC in [Actions #483](https://github.com/udjd2772/Gameand/actions/runs/49913050134): Standalone/VST3 build, physics unit tests, shared-hammer coupled-course diagnostics, isolated moving-bridge diagnostics, deterministic A4 contact/bridge diagnostics, and actual JUCE processor MIDI-render diagnostics all passed. Artifact upload and PR diagnostic release publication also succeeded. Documentation policy [#280](https://github.com/udjd2772/Gameand/actions/runs/49913050514) passed.
+
+Artifact [Gameand-Windows-x64](https://api.github.com/repos/udjd2772/Gameand/actions/artifacts/17051739004), ID `17051739004`, digest `sha256:d5ab03a50dd2e1cb33e916aba822968e36fd2aec71a72b095a8b0372e8f08941`. Release [candidate-build-483](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-483), ZIP digest `sha256:2c77d7383295c0dad4f2fb8b0758c9efde2275059fc7f9f6b5d7a38e86ece3f3`.
+
+**Classification: Windows build/test PASS; NOT APPROVED FOR LISTENING OR MUSICAL USE.** This closes the Windows validation gap for the sample-averaged external bridge reaction and corrected regression fixture, but not the production coupling audit. The soundboard port remains sample-held and the course/board energy-work balance is not globally proven. Next: implement a recurrence-consistent global energy/work ledger and substep/sample-rate convergence tests, then select a passive synchronized coupling method from measured residuals. Preserve FP64, all 1,083 board modes, temporal accuracy, and user quality options.
+
+Detailed record: [WINDOWS_VALIDATION_2026-12-17_483.md](WINDOWS_VALIDATION_2026-12-17_483.md).
