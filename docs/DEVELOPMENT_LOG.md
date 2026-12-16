@@ -711,3 +711,11 @@ Added [ARCHITECTURE.md](ARCHITECTURE.md) as a source-level explanation of the ac
 ## 2026-12-16 — Stulov dimensional correction
 
 A second pass through the original paper established that the felt force scale is not unusable: Stulov defines y=U/d, with d the string diameter, and provides A0/A3/A6 d, F0 and p values in Tables I–II. Earlier notes correctly warned against applying F0 directly to metre compression but were too restrictive in implying it could not be transferred at all. The present source still applies only epsilon/tau0; F0/p/d normalization is now the next planned physics implementation. This must be tested against published contact force/time cases before it is considered calibrated.
+
+## 2026-12-16 — Hereditary felt model validation and force-scale correction
+
+- Actions #302 (49714148490), source SHA 86dbf52294b96d37cc6582ee49a6602a9380db0c: Windows Standalone/VST3 compilation succeeded; CTest 7/8. The only failure was the twelve-note actual JUCE render real-time gate: 1.17174x, while six notes measured 0.793545x. A4 peak 0.0380337, RMS 0.00696107, periodicity 0.98306. No artifact was uploaded because the workflow gates artifact collection on all tests passing.
+- The A4 amplitude/periodicity regression showed that applying Stulov epsilon/tau to the old unnormalized 2e8 N/m^p force coefficient was physically inconsistent and too weak. This was not treated as a successful model.
+- Re-read Stulov (1995): y=U/d, with d in Table I and F0/p in Table II. Implemented key-dependent F0 (kN converted to N), compression diameter d, exponent p, epsilon and tau0; log interpolation is used for positive scale parameters and linear interpolation for p/epsilon. Total hammer force is distributed across the active course strings.
+- Optimized the exact hereditary solver by precomputing exponential update coefficients and computing felt compression power once per state. This is a computational refinement of the same physical law, not a gain increase.
+- Current source SHA fe518732f090936443d81d24bd46e3745376e6bc; Windows Actions #314 / run 49715538807 is in progress. Do not claim success until all eight tests and actual processor diagnostics complete.
