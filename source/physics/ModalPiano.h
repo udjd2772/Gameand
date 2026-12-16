@@ -152,6 +152,7 @@ private:
     // This lets the reciprocal port include every retained board mode while
     // evaluating only the spatial ports that are actually connected.
     mutable std::uint8_t requestedBridgePortMask = 0;
+    std::uint8_t projectedBridgePortMask = 0;
     // Bit mask of bridge-force zones with a nonzero accumulated load for
     // the next modal update; avoids multiplying eight zero-force rows.
     std::uint8_t pendingBridgeForceMask = 0;
