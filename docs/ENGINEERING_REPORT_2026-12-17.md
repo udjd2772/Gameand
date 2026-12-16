@@ -194,3 +194,19 @@ Run [#411](https://github.com/udjd2772/Gameand/actions/runs/49869905610) built t
 The current `Soundboard::prepare()` creates a separable clamped orthotropic rectangular-plate Ritz basis. This is a provisional mathematical surrogate, not a measured grand-piano board. Berthaut et al. (2003, DOI 10.1016/S0003-682X(03)00065-3) report that detailed numerical models can match experimental modal behavior where analytical models have limitations. Corradi et al. (2017, DOI 10.1016/j.apacoust.2017.04.010) demonstrate a stronger workflow: update a geometry-aware FE model from measured modal data, represent rib/bridge gluing and crown/residual stress, and validate bridge point mobility against experiment.
 
 The current implementation has no explicit instrument-specific rib, bridge, rim/support, crown or residual-stress geometry. Its generic modal frequencies differ from the Suzuki comparison list printed by the current test, but the compared board configurations are not proven identical; this is a calibration warning, not a quantitative model-error claim. Do not hand-adjust a few frequencies or synthesize arbitrary resonances. Replace or calibrate the board using a specified piano's measured modal basis or a geometry-informed reduced FE/substructure model. Fit complex bridge point mobility (magnitude and phase) at several positions and frequencies, and validate withheld positions/frequencies. Jointly validate modal shapes, residues/modal masses, damping and radiation transfer. Until then, the existing board is provisional and cannot support a claim of realistic piano soundboard reproduction.
+
+
+
+## Addendum — component-level performance measurement (2026-12-17)
+
+The previous performance acceptance test times the entire JUCE MIDI rendering pipeline. That figure is useful as a real-time gate but cannot identify whether cost is dominated by per-note coupled-course integration or the shared soundboard.
+
+A test-only executable was added to measure these paths separately:
+1. Prepare 1, 6, and 12 representative three-string course models at 48 kHz.
+2. Render one second of each course population and retain each course's bridge-contact force trace.
+3. Independently run the shared 1,083-mode soundboard for one second, replaying those traces and requesting the bridge ports associated with the active notes.
+4. Report course milliseconds, board milliseconds, normalized per-course/per-sample costs, and a finite-output check.
+
+This harness deliberately does not add timing calls to the real-time callback. Its course parameters are representative test values rather than a fitted piano scale, and the separate replay does not reproduce closed-loop course/board feedback. It is intended to localize computational cost, not certify end-to-end equivalence or sound quality. The existing actual-processBlock benchmark remains the end-to-end real-time gate.
+
+Source commit: `c6d415fe28470f9b1dbbef9b9589483e0064f7c4`. Windows Actions #414 (`49873387890`) was pending at report time, so compilation and timing data remain unverified. No release artifact or acoustic success is claimed.
