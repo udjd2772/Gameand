@@ -346,3 +346,14 @@ The isolated profile at #437 measured, for 48,000 samples at 48 kHz, 12-course i
 Source commit `4b58a9b5c5f2090539b49753d7ea1d7a900f3086` introduces four independent FP64 accumulators in each requested-zone displacement/velocity reduction. All 1,083 modal terms are still included. Only summation grouping changes; no state precision, modal resolution, force law, or time step is reduced. This is an experiment, not yet a demonstrated optimization. Actions #440/#441 must establish compile/test correctness and compare projection/processor timing. Revert if numerical tolerances regress or performance is not repeatably better.
 
 The current coupled board remains a staggered sample-held interface with provisional parameters. Reciprocity/sign and local dissipation diagnostics do not establish a global discrete-time energy balance. The generic board modal/radiation model is not fitted to a named instrument. No acoustic calibration or user listening acceptance is claimed.
+
+
+## 2026-12-17 — Four-lane FP64 bridge-port reduction: Windows validation
+
+The implementation at `4b58a9b5c5f2090539b49753d7ea1d7a900f3086` splits the full-mode displacement and velocity dot products into four independent FP64 accumulators, followed by a scalar tail. It retains all 1,083 modes and does not change physical coefficients, state precision, integration substeps, or the port force law. Since the reduction order differs, the numerical effect must be assessed explicitly.
+
+Windows x64/MSVC Standalone/VST3 and CTest 9/9 passed in Actions #440 and #443. At 12 voices and 48 kHz, the isolated 8-zone projection measured 8.87518 µs/output sample (#440) and 9.40485 µs/output sample (#443), compared with 11.2128 µs in #439 before the experiment. This is encouraging but not yet a controlled repeated same-source A/B: hosted-runner noise and adjacent profile values vary. #440's 12-note JUCE RTF was 0.7644 (repeat 0.7613); #443's was 0.8409. Both beat the prior #439 reading of 0.8269, but the spread shows why one-run claims are unsafe.
+
+The profile is component-isolated and does not measure the full production callback or prove that projection dominates end-to-end cost. A follow-up must compare repeated runs of the same binary, preserve all zone-count conditions, and test numerical error against a reference summation. Keep this experiment only if repeatable performance improvement and bounded numerical residual are both demonstrated.
+
+Artifacts: #440 [ZIP](https://github.com/udjd2772/Gameand/actions/runs/49899996599/artifacts/17046263970), SHA-256 `60d639df7ace40d5b3d73db5e6b1d49bcb29da956aefaa03e795703776c8acf0`; #443 [ZIP](https://github.com/udjd2772/Gameand/actions/runs/49900281716/artifacts/17045109469), SHA-256 `0944aefcfcad8290e545de85fdcca569e4b0c99ab686ea49f5281d69564e2389`. Neither is listening-approved. The coupled energy and acoustic validation warnings remain open.
