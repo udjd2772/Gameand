@@ -532,7 +532,7 @@ int main()
     // never negative; this explicit port diagnostic is separate from the
     // unresolved one-sample shared-board energy balance.
     const auto interfaceRelativeVelocity =
-        externalBoardCourse.bridgeVelocityMetresPerSecond() - 2.0e-3;
+        externalBoardCourse.bridgeContactRelativeVelocityMetresPerSecond();
     const auto expectedInterfaceLoss = externalBoardParameters.bridgeContactDampingNsPerM
         * interfaceRelativeVelocity * interfaceRelativeVelocity;
     const auto measuredInterfaceLoss = externalBoardCourse.bridgeContactDissipationWatts();
@@ -541,11 +541,11 @@ int main()
             > std::max(1.0e-14, expectedInterfaceLoss * 1.0e-10))
     {
         std::fprintf(stderr,
-            "FAILED: bridge/board interface dashpot loss is not c times relative velocity squared; expected=%.12g W measured=%.12g W\\n",
+            "FAILED: bridge/board interface dashpot loss is not c times relative velocity squared; expected=%.12g W measured=%.12g W\n",
             expectedInterfaceLoss, measuredInterfaceLoss);
         return 41;
     }
-    std::printf("External bridge/board interface dissipation: %.9g W (non-negative)\\n",
+    std::printf("External bridge/board interface dissipation: %.9g W (non-negative)\n",
         measuredInterfaceLoss);
 
     // The production external board port has no internal board modes,
