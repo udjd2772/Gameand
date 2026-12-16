@@ -100,6 +100,23 @@ int main()
                 / p.fundamentalHz < 0.01,
             "measured bridge-force period must match the string fundamental");
 
+    Soundboard portBoard;
+    require(portBoard.prepare(sr), "bridge port test board must prepare");
+    require(portBoard.bridgeDisplacementAt(0.5) == 0.0
+            && portBoard.bridgeVelocityAt(0.5) == 0.0,
+            "reset bridge port must begin at zero displacement and velocity");
+    portBoard.addBridgeForce(75.0, 0.5);
+    (void) portBoard.render();
+    require(std::isfinite(portBoard.bridgeDisplacementAt(0.5))
+            && std::isfinite(portBoard.bridgeVelocityAt(0.5))
+            && (std::abs(portBoard.bridgeDisplacementAt(0.5)) > 0.0
+                || std::abs(portBoard.bridgeVelocityAt(0.5)) > 0.0),
+            "shared soundboard must expose a finite, force-driven bridge port state");
+    portBoard.reset();
+    require(portBoard.bridgeDisplacementAt(0.5) == 0.0
+            && portBoard.bridgeVelocityAt(0.5) == 0.0,
+            "soundboard reset must clear reciprocal bridge port state");
+
     Soundboard board;
     require(board.prepare(sr), "shared soundboard modal bank must prepare");
     require(board.modalFrequency(0) > 40.0 && board.modalFrequency(0) < 70.0,
