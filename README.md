@@ -67,3 +67,18 @@ The project is intended to use GPL-3.0-or-later with JUCE under compatible open-
 - **Current source optimization:** [commit `fb9c595`](https://github.com/udjd2772/Gameand/commit/fb9c59504c857926a01a88e1a290f12ef6ba2a6e) precomputes invariant modal damper-damping coefficients without changing the damping equation, modal bank or integration rate.
 - **Windows validation #359:** [Actions](https://github.com/udjd2772/Gameand/actions/runs/49810140301) is running for this optimization. It is pending; no performance improvement is claimed until its diagnostics finish.
 - All outputs remain engineering diagnostics, not a listening-approved piano instrument.
+
+
+## Windows candidate #359 — 2026-12-16 — CI PASS / NOT LISTENING-APPROVED
+
+- Actions: https://github.com/udjd2772/Gameand/actions/runs/49810140301
+- Source commit: `fb9c59504c857926a01a88e1a290f12ef6ba2a6e`
+- Windows 2022 / MSVC: Standalone and VST3 compiled; all **8/8 CTest suites passed**.
+- Twelve-note processor gate: **0.76859×** realtime (768.59 ms per simulated second); separate post-test diagnostic: 0.773374×. Six-note gate: 0.54890×; separate diagnostic: 0.548668×.
+- Single A4 processor diagnostic: estimated 441.799 Hz, periodicity 0.998741, peak 0.292087, RMS 0.0304987. These are signal-path measurements only, not timbre or acoustic validation.
+- Artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49810140301/artifacts/17007576015), 71,512,672 bytes; SHA-256 `6011023283f419d1d3f64fe221b35821448b88cd7bedbedc148189bcc15d6851`.
+- The PR-release step was skipped for this push-triggered run. This is an Actions artifact, not a published GitHub Release.
+- **Verdict: engineering candidate only.** No acoustic validation or user listening approval. The diagnostic labels “FAILED pending … validation” in the test output denote unresolved product-validation gates, not failed CTest assertions.
+
+
+**Next model research:** see [the 2026-12-16 bridge/soundboard audit](docs/BRIDGE_PORT_AUDIT_2026-12-16.md). The current 64-mode feedback port and 1,083-mode global radiation bank cross the published plate-to-waveguide transition; no listening approval is implied.
