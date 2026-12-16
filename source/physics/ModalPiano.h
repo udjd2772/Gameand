@@ -90,6 +90,18 @@ public:
     // radius squared on every sample; this is not a complete forced-system
     // work ledger and must not be mistaken for calibrated acoustic energy.
     double modalDiscreteStorageDiagnosticJoules() const noexcept;
+    // Cumulative exact recurrence balance since prepare/reset. Input work is
+    // the net forced-storage increment in the discrete recurrence (not a
+    // continuous-time force/velocity quadrature); dissipation is the exact
+    // homogeneous contraction term. Their difference closes the state ledger.
+    double modalDiscreteInputWorkDiagnosticJoules() const noexcept
+    {
+        return modalDiscreteInputWorkJoules;
+    }
+    double modalDiscreteDissipationDiagnosticJoules() const noexcept
+    {
+        return modalDiscreteDissipationJoules;
+    }
     double modalFrequency(std::size_t index) const noexcept;
     double modeShapeAt(std::size_t index, double normalizedX, double normalizedY) const noexcept;
     std::size_t activeModeCount() const noexcept { return activeModes; }
@@ -139,6 +151,8 @@ private:
     // evaluating only the spatial ports that are actually connected.
     mutable std::uint8_t requestedBridgePortMask = 0;
     std::size_t activeModes = 0;
+    double modalDiscreteInputWorkJoules = 0.0;
+    double modalDiscreteDissipationJoules = 0.0;
     double sampleRate = 48000.0;
     bool prepared = false;
 };
