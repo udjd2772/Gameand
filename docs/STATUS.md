@@ -1184,3 +1184,16 @@ A source-level audit at branch head `10ae94a9735d936bb7dfe1be4787e5996c3493c4` c
 The corrected warmed/repeated projection benchmark is under Windows Actions #462 (push) and #464 (PR); at the last poll both were still in progress and GitHub had not exposed job logs. No benchmark outcome is claimed. Latest docs-policy runs #239/#240 passed; these validate documentation policy only, not the Windows build or physics.
 
 Next gate: add a full production-interface energy/work ledger and substep-convergence tests before selecting a simultaneous passive mobility or monolithic coupling solver. Preserve FP64 and all active board modes. No candidate is approved for listening or musical use.
+
+
+## Corrected benchmark and latest Windows candidate — #462 / #467
+
+The corrected warmed/repeated projection benchmark commit `e57a74b548fa06be9598c2aef7cdecdeb506bae0` completed Windows x64/MSVC in [Actions #462](https://github.com/udjd2772/Gameand/actions/runs/49906577111): Standalone/VST3 build succeeded and CTest passed 9/9. Three warmed trials per zone count reported 8-zone median 9.69051 µs/output sample (min 9.68954, max 9.72360); 4-zone 6.92258; 1-zone 4.85305; 0-zone 4.15371. Full 1,083-mode bank retained. The #462 ZIP is [here](https://github.com/udjd2772/Gameand/actions/runs/49906577111/artifacts/17048443192), 71,562,559 bytes, SHA-256 `8787987eb7d42e23e53ab910bddf01c62350cf21b8e14d867ccd298d945f5e55`.
+
+Latest audit/documentation source commit `72b5baad26b83143b1712a78dddbb0873170a734` passed Windows x64/MSVC in [Actions #467](https://github.com/udjd2772/Gameand/actions/runs/49907531473): Standalone/VST3 build and CTest 9/9. Twelve-note JUCE RTF 0.763513 (repeat 0.762220); six-note RTF 0.5464; A4 estimate 441.887 Hz, periodicity 0.998831. Repeated projection medians: 8-zone 8.90733 µs/sample (min 8.884, max 8.969); 4-zone 6.57468; 1-zone 4.58412; 0-zone 3.95258. These two runs are different hosted-runner allocations and still do not constitute a controlled baseline-versus-four-lane A/B. The optimization's speedup remains unproven.
+
+#467 artifact: [Windows ZIP](https://github.com/udjd2772/Gameand/actions/runs/49907531473/artifacts/17050627806), 71,562,379 bytes, SHA-256 `c95c1b2b02bcfac19e7584b928a84de0b53c83e5a9613795877117d36a1343d7`; [candidate-build-467](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-467). #467's physics logs still explicitly label coupled-course, bridge and acoustic validation as failed/pending final acceptance. Its 1.5 m pressure result remains provisional and is not calibrated SPL. Neither candidate is listening-approved.
+
+The older #462/#464 pending status is superseded by #462's completed PASS and #464's cancellation. #465 was cancelled by a newer branch update; #467 is the successful Windows validation for the audit commit. Documentation-policy checks #243 and #248 passed.
+
+Next gate remains a measured full production-interface energy/work ledger and a passive/simultaneous coupling redesign based on its residual. Preserve FP64 and all active board modes.
