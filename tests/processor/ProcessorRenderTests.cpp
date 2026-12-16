@@ -155,6 +155,50 @@ int main()
 
     processor->releaseResources();
 
+    // Sustain-pedal integration: with CC64 down, note-off must leave the
+    // damper lifted; without the pedal the same note must decay faster.
+    const auto measureLateReleaseRms = [&](bool pedalDown)
+    {
+        auto pedalProcessor = std::make_unique<GameandAudioProcessor>();
+        pedalProcessor->prepareToPlay(sampleRate, blockSize);
+        juce::AudioBuffer<float> pedalBuffer(2, blockSize);
+        juce::MidiBuffer pedalMidi;
+        double lateSquares = 0.0;
+        std::size_t lateCount = 0;
+        for (int block = 0; block < 80; ++block)
+        {
+            pedalBuffer.clear();
+            pedalMidi.clear();
+            if (block == 0)
+                pedalMidi.addEvent(juce::MidiMessage::noteOn(
+                    1, 69, static_cast<juce::uint8>(102)), 0);
+            if (pedalDown && block == 1)
+                pedalMidi.addEvent(juce::MidiMessage::controllerEvent(1, 64, 127), 0);
+            if (block == 2)
+                pedalMidi.addEvent(juce::MidiMessage::noteOff(1, 69), 0);
+            if (pedalDown && block == 70)
+                pedalMidi.addEvent(juce::MidiMessage::controllerEvent(1, 64, 0), 0);
+            pedalProcessor->processBlock(pedalBuffer, pedalMidi);
+            require(pedalMidi.isEmpty(), "processor must consume sustain-pedal MIDI events");
+            if (block >= 20 && block < 70)
+                for (int sample = 0; sample < blockSize; ++sample)
+                {
+                    const auto value = static_cast<double>(pedalBuffer.getSample(0, sample));
+                    require(std::isfinite(value), "sustain-pedal render must remain finite");
+                    lateSquares += value * value;
+                    ++lateCount;
+                }
+        }
+        pedalProcessor->releaseResources();
+        return std::sqrt(lateSquares / static_cast<double>(std::max<std::size_t>(1, lateCount)));
+    };
+    const auto ordinaryReleaseRms = measureLateReleaseRms(false);
+    const auto sustainedReleaseRms = measureLateReleaseRms(true);
+    std::cout << "SUSTAIN PEDAL release-envelope diagnostic: ordinary-RMS="
+              << ordinaryReleaseRms << ", pedal-held-RMS=" << sustainedReleaseRms << "\\n";
+    require(sustainedReleaseRms > ordinaryReleaseRms * 1.25,
+        "MIDI CC64 sustain pedal must hold the damper clear and preserve note energy");
+
     // Explicitly exercise the top four keys through the production processor.
     // The per-key course cache must not silently reject notes whose retained
     // stiff-string partial count is smaller near Nyquist.
