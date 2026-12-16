@@ -93,6 +93,12 @@ public:
     double boardPointDisplacementMetres() const noexcept;
     double boardPointVelocityMetresPerSecond() const noexcept;
     double bridgeContactForceNewtons() const noexcept { return lastBridgeContactForce; }
+    // Instantaneous non-negative loss in the bridge/board interface dashpot.
+    double bridgeContactDissipationWatts() const noexcept
+    {
+        return p.bridgeContactDampingNsPerM
+            * lastBridgeContactRelativeVelocity * lastBridgeContactRelativeVelocity;
+    }
     // Net force transferred from this complete string course into its shared bridge.
     double bridgeDriveForceNewtons() const noexcept { return lastBridgeDriveForce; }
     std::size_t activeModes(std::size_t stringIndex) const noexcept;
@@ -119,6 +125,7 @@ private:
                   double& bridgeAcceleration,
                   std::array<double, maximumBoardModes>& boardAcceleration,
                   double& totalContactForce, double& bridgeContactForce,
+                  double& bridgeContactRelativeVelocity,
                   double& stringBridgeDriveForce) const noexcept;
     double stringAtStrike(const ModeArray& q, std::size_t stringIndex) const noexcept;
     double contactHalfWidth(const ModeArray& q, std::size_t stringIndex) const noexcept;
@@ -135,6 +142,7 @@ private:
     double schurComplement = 0.0;
     double lastTotalHammerForce = 0.0;
     double lastBridgeContactForce = 0.0;
+    double lastBridgeContactRelativeVelocity = 0.0;
     double lastBridgeDriveForce = 0.0;
     bool released = false;
     double stepSeconds = 1.0 / 48000.0;
