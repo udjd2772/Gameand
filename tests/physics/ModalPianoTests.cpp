@@ -171,13 +171,34 @@ int main()
     const auto initialModalEnergy = board.modalEnergyDiagnosticJoules();
     require(std::isfinite(initialModalEnergy) && initialModalEnergy >= 0.0,
             "soundboard modal-energy diagnostic must be finite and non-negative");
+    require(board.modalDiscreteStorageDiagnosticJoules() == 0.0,
+            "prepared soundboard must begin with zero recurrence storage");
     (void) board.render(75.0);
     const auto excitedModalEnergy = board.modalEnergyDiagnosticJoules();
     require(std::isfinite(excitedModalEnergy) && excitedModalEnergy > initialModalEnergy,
             "a force-driven soundboard must expose positive modal-energy diagnostic");
+
+    // The exact homogeneous recurrence has a positive quadratic storage
+    // which contracts by r^2 per free-decay sample for each damped mode.
+    // Verify the complete 1,083-mode bank decays without an external load.
+    const auto excitedDiscreteStorage = board.modalDiscreteStorageDiagnosticJoules();
+    require(std::isfinite(excitedDiscreteStorage) && excitedDiscreteStorage > 0.0,
+            "force-driven board must expose positive recurrence-consistent modal storage");
+    double previousDiscreteStorage = excitedDiscreteStorage;
+    for (int sample = 0; sample < 128; ++sample)
+    {
+        (void) board.render();
+        const auto currentDiscreteStorage = board.modalDiscreteStorageDiagnosticJoules();
+        require(std::isfinite(currentDiscreteStorage) && currentDiscreteStorage >= 0.0
+                && currentDiscreteStorage < previousDiscreteStorage,
+                "unforced damped modal recurrence storage must decrease each sample");
+        previousDiscreteStorage = currentDiscreteStorage;
+    }
     board.reset();
     require(board.modalEnergyDiagnosticJoules() == 0.0,
             "soundboard reset must clear modal energy and its diagnostic");
+    require(board.modalDiscreteStorageDiagnosticJoules() == 0.0,
+            "soundboard reset must clear recurrence-consistent modal storage");
     require(board.modalFrequency(0) > 40.0 && board.modalFrequency(0) < 70.0,
             "lowest soundboard mode must come from the plate eigenfrequency model");
     require(board.modalFrequency(11) > board.modalFrequency(0),
