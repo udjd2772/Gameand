@@ -416,3 +416,16 @@ The corrected repeated benchmark commit `e57a74b548fa06be9598c2aef7cdecdeb506bae
 Source/test commits `efa0bc21c34098f869dac0c7ec67f719e57df431`, `3f1cf2ebdd3a08b6ed4ed2262ed4f54e673a73cb`, and `23c7719ffdccfb2394b64939fd7ad3b02e320588` add `Soundboard::modalEnergyDiagnosticJoules()`. It traverses the complete active modal bank in FP64 and reports the mechanical proxy Σ[0.5 m v² + 0.5 m ω² q²], with velocity estimated from the recurrence's backward difference. Tests verify zero energy after prepare/reset, positive finite energy after force excitation, and zero after reset.
 
 This is deliberately named and documented as a diagnostic proxy, not an exact invariant of the damped second-order recurrence. It does not yet include a discrete recurrence-consistent energy correction, radiation/damping work, or the course/board interface work. It is an enabling measurement API, not a claim that the coupled system now conserves energy. It does not modify audio rendering, recurrence coefficients, FP64 precision, or the 1,083-mode bank. Windows x64/MSVC validation is pending.
+
+
+## Substep-integrated production bridge reaction — 2026-12-17
+
+The production course-to-board load was previously the final internal-substep value of the spring/dashpot reaction, even though the shared soundboard advances only once per output sample. This discarded the within-sample force history. The course now trapezoidally integrates the reaction at each internal substep boundary and exports the average over the complete output-sample interval. The processor applies this average force to the shared board. The original instantaneous reaction getter remains for local diagnostics.
+
+The correction preserves the substep-integrated force impulse by construction:
+`F_sample = (Σ 0.5 (F_j + F_{j+1}) Δt_sub) / Δt_output`.
+A regression checks the external-port reaction remains finite and positive under a defined board displacement. It does not yet compare total interface work or prove energy conservation.
+
+The board port is still sample-held during course integration, and all courses still update before the board advances. Consequently, this change is only a more faithful force-time reduction, not a passive simultaneous coupling. Required next measurement: record course and board port velocities, force impulse/work on both sides, course stored energy, board modal-energy proxy, damping/radiation work, and a scale-aware residual; repeat at increasing internal substep factors and sample rates before selecting a new coupling solver.
+
+Final source/test head: `d8f91984d315633fbbf2fb3df41b62b575373cf4`. Windows Actions #477 (run `49911307246`) is pending. The previous #473 Windows candidate passed CTest 9/9 but predates this code change and is not a listening-approved build. FP64 is retained and the soundboard still uses all 1,083 active modes.
