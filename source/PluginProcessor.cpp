@@ -329,7 +329,7 @@ void GameandAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
         else if (message.isNoteOn())
             noteOn(message.getNoteNumber(), message.getFloatVelocity());
         else if (message.isController()
-            && message.getControllerNumber() == juce::MidiMessage::controllerSustain)
+            && message.getControllerNumber() == 64)
         {
             const auto previousPedalAmount = sustainPedalAmount;
             sustainPedalAmount = static_cast<double>(message.getControllerValue()) / 127.0;
