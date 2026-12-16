@@ -96,17 +96,10 @@ private:
     struct Mode
     {
         double frequency = 0.0;
-        double recurrence = 0.0;
-        double radiusSquared = 0.0;
-        double previous = 0.0;
-        double current = 0.0;
         double modalMass = 1.0;
         double lossFactor = 0.0;
-        double forceToDisplacementScale = 0.0;
         double radiationWeightReal = 0.0;
         double radiationWeightImag = 0.0;
-        double radiationVelocityScale = 0.0;
-        double radiationDisplacementScale = 0.0;
         double angularFrequency = 0.0;
         double shapeScaleX = 1.0;
         double shapeScaleY = 1.0;
@@ -114,7 +107,15 @@ private:
         unsigned int bridgeModeY = 1;
     };
     std::array<Mode, modeCount> modes {};
-    std::array<std::array<double, bridgeZoneCount>, modeCount> bridgeZoneShapes {};
+    // Structure-of-arrays storage keeps the 1,083 independent FP64 modal
+    // recurrences contiguous so MSVC can vectorize the board update.
+    std::array<double, modeCount> recurrence {}, radiusSquared {}, previous {}, current {};
+    std::array<double, modeCount> forceToDisplacementScale {};
+    std::array<double, modeCount> radiationVelocityScale {}, radiationDisplacementScale {};
+    // Zone-major contiguous transfer rows make each requested bridge-port
+    // projection a vectorizable reduction over modes.
+    std::array<std::array<double, modeCount>, bridgeZoneCount> bridgeZoneShapesByZone {};
+    std::array<std::array<double, modeCount>, bridgeZoneCount> bridgeZoneVelocityShapesByZone {};
     std::array<double, bridgeZoneCount> pendingZoneForces {};
     std::array<double, bridgeZoneCount> bridgeZoneDisplacement {};
     std::array<double, bridgeZoneCount> bridgeZoneVelocity {};
