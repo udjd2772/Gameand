@@ -337,3 +337,14 @@ References:
 - Stulov (1995), “A Simple Grand Piano Hammer Felt Model,” Proc. Estonian Acad. Sci. Eng. 1(2), 172–182, DOI 10.3176/eng.1995.2.05, Table 1: hammer crown radii A0/A3/A6 = 17/11/5 mm.
 
 Implementation: per-key radius is log-interpolated from those three anchors. With circular crown indentation u, contact half-width a=sqrt(2Ru-u²), 0<=u<=R. A uniform normalized contact window over [x0-a,x0+a] projects onto sinusoidal string mode n as sin(n*pi*x0/L)*sinc(n*pi*a/L). The centre displacement continues to define the Stulov felt compression; the spatial average shapes force transfer to the string modes. This is an explicit reduced-order approximation and not a measured felt pressure profile. Tests verify the three radius anchors, monotonic key profile, positive compression-dependent width, and the independent analytic sinc projection.
+
+
+### A24. Finite-width piano damper modal dashpot
+
+Production previously applied an instantaneous, mode-independent 18 s⁻¹ release damping increment. This has been replaced by a spatially distributed damper model. For each partial, S_k=½−cos(2kπx_d/L)sin(kπw_d/L)/(2kπw_d/L), and σ_d,k=c S_k/(μL)[2Z₀/(c+2Z₀)]², where Z₀=√(Tμ) and c=2Z₀s_d. Modal damping is 2m_k σ_d,k d(t). The damper contact fraction approaches 1 after note-off using an exact exponential with 15 ms time constant; note-on assumes the key action has already lifted it.
+
+Provisional prior values transferred from the Unsampled Piano model: x_d/L=0.14, w_d=20 mm, s_d=0.1, and no damper above MIDI 86. These are not measurements of the target Estonia-Minion piano. Bank's thesis notes the difficulty and lack of empirical damper-characteristic data; target-specific release-envelope fitting is required. Regression tests cover the analytic pad average, partial dependence, exact time constant and disabled-damper case.
+
+Sources:
+- Unsampled Piano, “Dampers,” https://unsampled.mgth.fr/docs/parameters/dampers/ (model equations and provisional parameter priors).
+- Balázs Bank, Piano Modeling thesis, §5.2.4, https://home.mit.bme.hu/~bank/thesis/pianomod.pdf (discusses physical damper modeling and calibration limitations).
