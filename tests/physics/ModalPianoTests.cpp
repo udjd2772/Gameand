@@ -14,7 +14,7 @@ void require(bool condition, const char* message)
 {
     if (!condition)
     {
-        std::cerr << "FAIL: " << message << '\\n';
+        std::cerr << "FAIL: " << message << '\n';
         std::exit(1);
     }
 }
@@ -237,7 +237,7 @@ int main()
               << " Hz, periodicity=" << best << ", contactSamples="
               << string.hammerContactSamples() << ", maxCompression="
               << string.maximumHammerCompressionMetres() << " m, bridge peak="
-              << peak << ", soundboard peak=" << boardPeak << '\\n';
+              << peak << ", soundboard peak=" << boardPeak << '\n';
     std::cout << "Suzuki 1986 low-mode reference Hz: 49.7, 76.5, 85.3(rim), 116.1, 135.6, 161.1; "
               << "current generic clamped-Ritz plate modes Hz: ";
     for (std::size_t i = 0; i < 6; ++i)
