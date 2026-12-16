@@ -329,3 +329,11 @@ The first 4.8e6 N/m one-sample feedback spring failed the six-note clipping gate
 ### A24. Correct Stulov force normalization across multi-string courses
 
 Source: Stulov (1995), JASA 97(4), 2577–2585, DOI 10.1121/1.411912, Section V and Fig. 4 (pp. 2582–2583). The paper explicitly simulates the A3 medium hammer against one string of a three-string course. Its F0 is therefore a per-string contact coefficient. The former production code divided F0 by stringCount, erroneously constraining the summed hammer reaction to approximately the single-string force. The correction removes that division: each local string contact uses F0, total hammer force is the sum of all string forces, and stored hereditary free energy is summed per string. A Windows unit regression compares identical one- and three-string contacts and requires the initial total-force ratio to be near 3.0. This is a model-normalization correction, not a gain stage. Real hammer crown/contact distribution still requires instrument-specific measurement.
+
+### A25. Dynamic finite-width hammer excitation
+
+References:
+- Chaigne & Askenfelt (1994), JASA 95(2), 1112–1118, DOI 10.1121/1.408459, Eqs. 4–5, pp. 1113–1114: hammer force is distributed over a finite spatial segment through a normalized spatial window g(x,x0), not concentrated at a mathematical point.
+- Stulov (1995), “A Simple Grand Piano Hammer Felt Model,” Proc. Estonian Acad. Sci. Eng. 1(2), 172–182, DOI 10.3176/eng.1995.2.05, Table 1: hammer crown radii A0/A3/A6 = 17/11/5 mm.
+
+Implementation: per-key radius is log-interpolated from those three anchors. With circular crown indentation u, contact half-width a=sqrt(2Ru-u²), 0<=u<=R. A uniform normalized contact window over [x0-a,x0+a] projects onto sinusoidal string mode n as sin(n*pi*x0/L)*sinc(n*pi*a/L). The centre displacement continues to define the Stulov felt compression; the spatial average shapes force transfer to the string modes. This is an explicit reduced-order approximation and not a measured felt pressure profile. Tests verify the three radius anchors, monotonic key profile, positive compression-dependent width, and the independent analytic sinc projection.
