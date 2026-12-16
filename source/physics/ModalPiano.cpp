@@ -289,6 +289,8 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     for (auto& modeZones : bridgeZoneShapes)
         modeZones.fill(0.0);
     pendingZoneForces.fill(0.0);
+    bridgeZoneDisplacement.fill(0.0);
+    bridgeZoneVelocity.fill(0.0);
     pendingZoneMask = 0;
     activeModes = 0;
     std::size_t generated = 0;
@@ -457,6 +459,8 @@ void Soundboard::reset() noexcept
     for (std::size_t i = 0; i < activeModes; ++i)
         modes[i].previous = modes[i].current = 0.0;
     pendingZoneForces.fill(0.0);
+    bridgeZoneDisplacement.fill(0.0);
+    bridgeZoneVelocity.fill(0.0);
     pendingZoneMask = 0;
 }
 
@@ -473,6 +477,26 @@ void Soundboard::addBridgeForce(double bridgeForceNewtons,
     pendingZoneForces[zone] += bridgeForceNewtons;
     pendingZoneMask = static_cast<std::uint8_t>(pendingZoneMask
         | static_cast<std::uint8_t>(1U << static_cast<unsigned int>(zone)));
+}
+
+double Soundboard::bridgeDisplacementAt(double normalizedKeyPosition) const noexcept
+{
+    if (!prepared || !std::isfinite(normalizedKeyPosition))
+        return 0.0;
+    const auto position = std::clamp(normalizedKeyPosition, 0.0, 1.0);
+    const auto zone = std::min(bridgeZoneCount - 1,
+        static_cast<std::size_t>(position * static_cast<double>(bridgeZoneCount)));
+    return bridgeZoneDisplacement[zone];
+}
+
+double Soundboard::bridgeVelocityAt(double normalizedKeyPosition) const noexcept
+{
+    if (!prepared || !std::isfinite(normalizedKeyPosition))
+        return 0.0;
+    const auto position = std::clamp(normalizedKeyPosition, 0.0, 1.0);
+    const auto zone = std::min(bridgeZoneCount - 1,
+        static_cast<std::size_t>(position * static_cast<double>(bridgeZoneCount)));
+    return bridgeZoneVelocity[zone];
 }
 
 double Soundboard::render() noexcept
@@ -494,6 +518,8 @@ double Soundboard::render() noexcept
     }
 
     double pressurePascals = 0.0;
+    std::array<double, bridgeZoneCount> portDisplacement {};
+    std::array<double, bridgeZoneCount> portVelocity {};
     for (std::size_t i = 0; i < activeModes; ++i)
     {
         auto& mode = modes[i];
@@ -511,6 +537,15 @@ double Soundboard::render() noexcept
         const auto next = mode.recurrence * mode.current
                         - mode.radiusSquared * mode.previous
                         + modalForce * mode.forceToDisplacementScale;
+        // Reduced 64-mode bridge port exposes low-frequency board motion
+        // without a second traversal of the full 1083-mode radiation bank.
+        if (i < bridgePortModeCount)
+            for (std::size_t zone = 0; zone < bridgeZoneCount; ++zone)
+            {
+                const auto shape = zoneShapes[zone];
+                portDisplacement[zone] += next * shape;
+                portVelocity[zone] += (next - mode.current) * sampleRate * shape;
+            }
         // Fold the sample-rate and angular-frequency factors into the
         // radiation coefficients during prepare(). This preserves the full
         // complex Rayleigh transfer while removing two multiplies from every
@@ -521,6 +556,8 @@ double Soundboard::render() noexcept
         mode.previous = mode.current;
         mode.current = next;
     }
+    bridgeZoneDisplacement = portDisplacement;
+    bridgeZoneVelocity = portVelocity;
     pendingZoneForces.fill(0.0);
     pendingZoneMask = 0;
     return std::isfinite(pressurePascals) ? pressurePascals : 0.0;
