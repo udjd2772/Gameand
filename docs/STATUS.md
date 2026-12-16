@@ -1104,3 +1104,13 @@ Next diagnostic change `46149c349aca7886475ff0b3245b03b54403f52b` profiles the s
 - Isolated component profile at 48 kHz: 12-course compute 1,146.95 ms and shared board 645.176 ms per 48,000 samples; 8-zone projection 12.9412 microseconds/output sample. These profiles need production-path attribution before optimization.
 - Artifact and release steps were skipped. **No build artifact exists for #428; this candidate is FAILED / NOT APPROVED FOR LISTENING.**
 - Preserve FP64, modal counts, physical coefficients, temporal accuracy and all user-selectable rate/polyphony options. Next step: instrument production processBlock into course, port projection, board recurrence/radiation and output accumulation timings, then optimize only the measured bottleneck.
+
+
+## Latest verified run — Windows Actions #430 (2026-12-17)
+
+- Source: `afda0d055f6f71a471dece457e0f1b1dfc142f59` on `physics/soundboard-modal-redesign`; Windows x64/MSVC Standalone/VST3 build succeeded; CTest 9/9 and all standalone diagnostics succeeded.
+- Actual JUCE processor: A4 render 290.962 ms (RTF 0.290961); six-note 587.098 ms (RTF 0.587098); twelve-note 829.174 ms (RTF 0.829174). The strict 12-note gate passed on this run; compare with #428 failure and retain repeatability checks.
+- Isolated 48 kHz / 48,000-sample profile: 12 voices course 945.799 ms, board 533.372 ms; every tested course reported 3 internal substeps and 32 modes/string. Eight-zone port projection 11.0598 microseconds/output sample; zero-zone baseline 3.95160 microseconds.
+- Artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49894187378/artifacts/17045301218), 71,560,397 bytes; SHA-256 `d86cc939ef520fb151d4d866f13948a41a456e3768ca9cc0ef311c2f50995ee0`.
+- **Verdict: CI PASS / 12-note timing PASS in this run / NOT APPROVED FOR LISTENING.** Provisional radiation pressure is not calibrated SPL; global discrete-time energy conservation and measured piano-board calibration remain open.
+- Next: repeat callback measurements and instrument the production path into course integration, board modal recurrence/radiation, port projection and output accumulation. Preserve FP64 and all physical resolution.
