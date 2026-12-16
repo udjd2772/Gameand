@@ -199,3 +199,7 @@ Verification correction: the normalized felt model run #314 (49715538807) failed
 ## 2026-12-16 — Windows candidate #315 results
 
 The normalized Stulov hammer-felt model compiled for Windows Standalone/VST3 and passed all eight tests, including the real JUCE processor event/render path. The A4 diagnostic was 440.414 Hz with periodicity 0.996829, peak 0.326358 and RMS 0.0585484. Six- and twelve-note realtime factors were 0.489872 and 0.727274. The top-register notes 105–108 each rendered nonzero output. Artifact ID 16961527303 was uploaded. These results show the software pipeline is active and below real time in the CI environment, but do not prove acoustic piano quality or calibrated SPL.
+
+## Unison tuning update
+
+The production processor now applies key-dependent, symmetric per-string detuning rather than a hard-coded unity ratio. The spread is based on published tuning preference/measurement ranges and preserves the center pitch. It should create natural course beating without changing the nominal scale frequency. This does not yet model bridge-induced false beats or coupling between different notes; those remain physical-model priorities. Windows run #320 / source SHA aa95683e5011e6426bdfac0b9b87e3b73961f946 is pending.
