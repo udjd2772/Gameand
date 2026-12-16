@@ -91,6 +91,30 @@ GameandAudioProcessor::GameandAudioProcessor()
 void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
 {
     currentSampleRate = sampleRate;
+    // The Schur-complement tension solve uses a bounded bisection with repeated
+    // modal-compliance evaluation. Cache all 88 key solutions during preparation
+    // so a MIDI note-on cannot trigger that work on the audio thread.
+    constexpr double pi = 3.1415926535897932384626433832795;
+    constexpr double steelYoungsModulusPa = 2.0e11;
+    constexpr double bridgeMassKg = 0.12;
+    for (int note = 21; note <= 108; ++note)
+    {
+        const auto* scale = gameand::physics::PianoScale::find(note);
+        if (scale == nullptr)
+        {
+            preparedKeyTensions[static_cast<std::size_t>(note - 21)] = 0.0;
+            continue;
+        }
+        const auto coreDiameterMetres = scale->steelCoreDiameterMm * 0.001;
+        const auto coreSecondMoment = pi * std::pow(coreDiameterMetres, 4.0) / 64.0;
+        const auto bendingStiffness = steelYoungsModulusPa * coreSecondMoment;
+        const auto bridgeAngularFrequency = 2.0 * pi
+            * (125.0 + 1.35 * static_cast<double>(note));
+        preparedKeyTensions[static_cast<std::size_t>(note - 21)] =
+            coupledCourseTension(*scale, bendingStiffness, sampleRate,
+                static_cast<std::size_t>(scale->stringsPerNote),
+                bridgeMassKg, bridgeAngularFrequency);
+    }
     soundboard.prepare(sampleRate);
     soundboard.reset();
     voiceAge = 0;
@@ -154,8 +178,7 @@ void GameandAudioProcessor::noteOn(int note, float velocity) noexcept
     const auto bridgeAngularFrequency = 2.0 * pi
         * (125.0 + 1.35 * static_cast<double>(note));
     const auto stringCount = static_cast<std::size_t>(scale->stringsPerNote);
-    const auto tension = coupledCourseTension(*scale, bendingStiffness,
-        currentSampleRate, stringCount, bridgeMassKg, bridgeAngularFrequency);
+    const auto tension = preparedKeyTensions[static_cast<std::size_t>(note - 21)];
     if (!std::isfinite(tension) || tension <= 0.0)
         return;
 
