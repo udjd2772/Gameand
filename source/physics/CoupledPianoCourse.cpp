@@ -339,7 +339,6 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
         }
         totalContactForce += contact[s];
         const auto hammerBridgeLoad = contact[s] * p.strings[s].strikePosition;
-        bridgeRhs += hammerBridgeLoad;
         stringBridgeDriveForce += hammerBridgeLoad;
     }
 
@@ -368,11 +367,14 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
             const auto net = hammerModalForce
                 - stiffness[s][n] * q[s][n] - modalDamping * qv[s][n];
             const auto bridgeModalLoad = -couplingPerMass[s][n] * net;
-            bridgeRhs += bridgeModalLoad;
             stringBridgeDriveForce += bridgeModalLoad;
             qAcceleration[s][n] = net * inverseModalMass[s][n];
         }
     }
+    // Accumulate all string-to-bridge loads in one reduction, then add the
+    // aggregate once to the bridge RHS. This preserves every force term while
+    // removing a second dependent scalar accumulation from the modal hot loop.
+    bridgeRhs += stringBridgeDriveForce;
     bridgeAcceleration = bridgeRhs / schurComplement;
     for (std::size_t s = 0; s < p.stringCount; ++s)
         for (std::size_t n = 0; n < modeCounts[s]; ++n)
