@@ -152,6 +152,7 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
             string.sigma0PerSecond = stringLoss.sigma0PerSecond;
             string.sigma1MetresSquaredPerSecond = stringLoss.sigma1MetresSquaredPerSecond;
             string.strikePosition = scale->hammerDistanceMm / scale->speakingLengthMm;
+            string.hammerRadiusMetres = felt.hammerRadiusMetres;
             string.detuningRatio = gameand::physics::PianoUnisonTuning::frequencyRatio(
                 note, static_cast<int>(i), static_cast<int>(stringCount));
         }
