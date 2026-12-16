@@ -133,6 +133,7 @@ int main()
     course.strike(2.0);
     const auto initial = course.storedEnergyJoules();
     double minEnergy = initial, maxEnergy = initial, peakForce = 0.0, peakBridge = 0.0;
+    double peakBridgeDrive = 0.0;
     for (int i = 0; i < 24000; ++i)
     {
         course.renderOneSample();
@@ -146,15 +147,40 @@ int main()
         maxEnergy = std::max(maxEnergy, e);
         peakForce = std::max(peakForce, course.hammerContactForceNewtons());
         peakBridge = std::max(peakBridge, std::abs(course.bridgeVelocityMetresPerSecond()));
+        peakBridgeDrive = std::max(peakBridgeDrive, std::abs(course.bridgeDriveForceNewtons()));
     }
     const auto range = (maxEnergy - minEnergy) / std::max(initial, 1.0e-12);
     std::printf("Lossless coupled-course diagnostic (FAILED pending soundboard/radiation and piano validation): strings=3 modes=%zu/%zu/%zu substeps=%d initial-energy=%.9g range=%.9g peak-hammer-force=%.9g peak-bridge-velocity=%.9g\n",
         course.activeModes(0), course.activeModes(1), course.activeModes(2),
         course.internalSubsteps(), initial, range, peakForce, peakBridge);
-    if (peakForce <= 0.0 || peakBridge <= 0.0 || range > 0.02)
+    if (peakForce <= 0.0 || peakBridge <= 0.0 || peakBridgeDrive <= 0.0 || range > 0.02)
     {
         std::fprintf(stderr, "FAILED: contact, bridge motion, or lossless energy-convergence regression\n");
         return 3;
+    }
+
+    // Note-off must increase course damping without resetting the bridge or
+    // string state. Compare identical held/released trajectories after contact.
+    CoupledPianoCourse heldCourse, releasedCourse;
+    if (!heldCourse.prepare(p) || !releasedCourse.prepare(p))
+        return 20;
+    heldCourse.strike(2.0);
+    releasedCourse.strike(2.0);
+    for (int i = 0; i < 2400; ++i)
+    {
+        heldCourse.renderOneSample();
+        releasedCourse.renderOneSample();
+    }
+    releasedCourse.release();
+    for (int i = 0; i < 12000; ++i)
+    {
+        heldCourse.renderOneSample();
+        releasedCourse.renderOneSample();
+    }
+    if (!(releasedCourse.storedEnergyJoules() < heldCourse.storedEnergyJoules()))
+    {
+        std::fprintf(stderr, "FAILED: note-off release damping did not reduce course energy\\n");
+        return 21;
     }
 
     // A separate damped regression checks that positive losses remove energy;
