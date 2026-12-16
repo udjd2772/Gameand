@@ -483,3 +483,7 @@ The current string state has one transverse polarization per physical string. Ca
 ## Shared bridge feedback candidate #322
 
 The shared board now feeds displacement and velocity back into each active course and receives the equal/opposite bridge contact reaction. The 64-mode feedback port passes the Windows build and all eight tests at the reduced coupling impedance. The first stiffer trial clipped the six-note chord; the current 4.8e5 N/m port avoids clipping and keeps twelve-note rendering below real time, but the A4 pitch shift and reduced RMS show that the impedance is still provisional. The port is not yet instrument-calibrated.
+
+## Hammer/felt force normalization across unison strings
+
+The production felt law is local to each string contact. For a course with N strings, each string contributes its own Stulov force F_i=F0*(y_i^p-epsilon*z_i); the common hammer equation uses sum(F_i). The earlier implementation incorrectly divided F0 by N, which made the total contact force nearly independent of string count. CoupledPianoCourse::evaluate now uses the full per-string F0, and storedEnergyJoules sums the hereditary free energy over each string without the erroneous 1/N factor. The force coefficient is not multiplied as an audio gain; it restores the local constitutive law documented by Stulov's A3 example, which explicitly considers one string of a three-string set. The new regression checks the one-/three-string initial hammer-force ratio. See Stulov (1995), DOI 10.1121/1.411912, Sec. V, Fig. 4, pp. 2582–2583.
