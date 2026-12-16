@@ -526,8 +526,21 @@ double Soundboard::render() noexcept
     double pressurePascals = 0.0;
     std::array<double, bridgeZoneCount> portDisplacement {};
     std::array<double, bridgeZoneCount> portVelocity {};
-    const auto requestedPortZones = static_cast<unsigned int>(requestedBridgePortMask);
+    // Decode both sparse zone masks once per audio sample. In the previous
+    // implementation the requested-port bit scan was repeated for every
+    // retained board mode (1,083 times/sample), even though the mask is
+    // constant throughout this modal update.
+    const auto requestedPortBits = static_cast<unsigned int>(requestedBridgePortMask);
     requestedBridgePortMask = 0;
+    std::array<std::size_t, bridgeZoneCount> requestedZones {};
+    std::size_t requestedZoneCount = 0;
+    auto requestedBits = requestedPortBits;
+    while (requestedBits != 0U && requestedZoneCount < bridgeZoneCount)
+    {
+        requestedZones[requestedZoneCount++] =
+            static_cast<std::size_t>(std::countr_zero(requestedBits));
+        requestedBits &= requestedBits - 1U;
+    }
     for (std::size_t i = 0; i < activeModes; ++i)
     {
         auto& mode = modes[i];
@@ -546,18 +559,15 @@ double Soundboard::render() noexcept
                         - mode.radiusSquared * mode.previous
                         + modalForce * mode.forceToDisplacementScale;
         // The reciprocal bridge port uses the same complete modal state as
-        // the radiated field. Accumulate only spatial zones requested by active
-        // courses, but include every retained mode (not an arbitrary low-mode
-        // cutoff); this preserves high-frequency board feedback without doing
-        // eight unused port reductions on every sample.
-        auto requested = requestedPortZones;
-        while (requested != 0U)
+        // the radiated field. Every requested spatial port still accumulates
+        // every retained mode; only the sparse zone-index decoding moved out
+        // of the 1,083-mode loop.
+        for (std::size_t requested = 0; requested < requestedZoneCount; ++requested)
         {
-            const auto zone = static_cast<std::size_t>(std::countr_zero(requested));
+            const auto zone = requestedZones[requested];
             const auto shape = zoneShapes[zone];
             portDisplacement[zone] += next * shape;
             portVelocity[zone] += (next - mode.current) * sampleRate * shape;
-            requested &= requested - 1U;
         }
         // Fold the sample-rate and angular-frequency factors into the
         // radiation coefficients during prepare(). This preserves the full
