@@ -818,3 +818,7 @@ PR #7 merged the consolidated documentation and policy into `main`. This branch 
 - This is a local constitutive/passivity invariant only. It does not close the shared system's sample-held energy balance or validate the physical board/bridge calibration.
 - Source/test commits: d908ecd, ceaab56, 0067d39, 0b5fc60.
 - Windows Actions for the latest source are pending; no build or test result is claimed yet.
+## CI coordination note — 2026-12-16
+
+- Intermediate documentation-policy failures occurred because source commits reached the branch before their cumulative documentation updates. The gate passed once the required log/status/specialist records were committed; latest confirmed policy run: 49820056923.
+- Intermediate Windows runs were cancelled by same-branch concurrency while the staged source commits were landing. Consolidated validation is run 49819836128 for source/test head 0b5fc60445307aa8ece7701d81290b4533d15a7c; CMake Configure is still in progress at this snapshot. No build/test result is claimed.
