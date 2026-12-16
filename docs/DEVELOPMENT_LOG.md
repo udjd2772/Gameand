@@ -1057,7 +1057,7 @@ The prior 384 kHz smoke-test target is superseded as a user-selectable product r
 - CMake configure and Standalone/VST3 compilation succeeded.
 - CTest: **7/8 passed**. `gameand_processor_render_tests` failed because the one-note 384 kHz float32 processor smoke test produced silent output (required peak > 20 µPa). The preceding 48 kHz A4 render was finite and non-silent (peak 0.280905, RMS 0.030139, estimated 441.887 Hz, periodicity 0.998831); this does not validate the silent 384 kHz path.
 - Diagnostics, packaging and artifact upload were skipped. No artifact exists. This candidate is **FAILED / NOT APPROVED**.
-- Follow-up requirement: replace the unsupported 384 kHz smoke assumption with explicit physical-time render coverage at 44.1/48/96/192/384/384 kHz, and test actual output-format selection separately at the Windows standalone device boundary. Preserve the 256-voice real-time gate as an independent unmet requirement.
+- Follow-up requirement: replace the unsupported 384 kHz smoke assumption with explicit physical-time render coverage at 44.1/48/96/192/384 kHz, and test actual output-format selection separately at the Windows standalone device boundary. Preserve the 256-voice real-time gate as an independent unmet requirement.
 
 
 ### Four selectable host-rate smoke regressions — 2026-12-16
@@ -1068,7 +1068,7 @@ Replaced the failed 384 kHz-only smoke test with a production `processBlock(Audi
 ### Windows candidate #386 started — 2026-12-16
 
 - Actions [#386 / run 49830855233](https://github.com/udjd2772/Gameand/actions/runs/49830855233), source `325c3d4bb27e8641f070897c2f30ce39244ac9f6`, Windows x64 / MSVC.
-- Scope: replace the failed 384 kHz-only smoke test with non-silent finite float32 processBlock checks at each requested rate (44.1/48/96/192/384/384 kHz).
+- Scope: replace the failed 384 kHz-only smoke test with non-silent finite float32 processBlock checks at each requested rate (44.1/48/96/192/384 kHz).
 - At this entry the Windows run is **in progress**; build, CTest, diagnostics and artifact status are pending. Do not infer a pass.
 - Documentation policy run [49 / 49830855220](https://github.com/udjd2772/Gameand/actions/runs/49830855220) for the source/test documentation update completed successfully.
 
@@ -1087,12 +1087,12 @@ Do not conflate 32-bit integer PCM with 32-bit float. VST3 double processing is 
 
 ### JUCE float64 host-processing path — 2026-12-16
 
-Implemented a separate AudioBuffer<double> processor callback and advertised JUCE double-precision processing support. Both float32 and float64 callbacks share the same sample/event renderer; the physical model and pressure mix remain double, and the double callback writes directly to the host's double buffer without a float32 intermediate. Added production processor smoke checks for non-silent, finite, stereo-coherent double output at all four requested sample rates (44.1/48/96/192/384/384 kHz). This proves the processor's double callback path in the test harness only; it does not prove that a particular VST3 host negotiates double processing or that a Windows hardware endpoint accepts float64. Integer PCM 16/24/32, float32 standalone endpoint negotiation, and device loopback verification remain outstanding.
+Implemented a separate AudioBuffer<double> processor callback and advertised JUCE double-precision processing support. Both float32 and float64 callbacks share the same sample/event renderer; the physical model and pressure mix remain double, and the double callback writes directly to the host's double buffer without a float32 intermediate. Added production processor smoke checks for non-silent, finite, stereo-coherent double output at all four requested sample rates (44.1/48/96/192/384 kHz). This proves the processor's double callback path in the test harness only; it does not prove that a particular VST3 host negotiates double processing or that a Windows hardware endpoint accepts float64. Integer PCM 16/24/32, float32 standalone endpoint negotiation, and device loopback verification remain outstanding.
 
 
 ### Float64 regression sample-rate fixture correction — 2026-12-16
 
-The new float64 regression now owns a local four-rate fixture instead of referencing the later float32 test fixture. This is a test-scope ordering correction; Windows compilation and execution are pending. The test exercises the double callback at 44.1/48/96/192/384/384 kHz, but host-side negotiation and hardware output remain unverified.
+The new float64 regression now owns a local four-rate fixture instead of referencing the later float32 test fixture. This is a test-scope ordering correction; Windows compilation and execution are pending. The test exercises the double callback at 44.1/48/96/192/384 kHz, but host-side negotiation and hardware output remain unverified.
 
 
 ### Corrected selectable sample-rate ceiling — 2026-12-16
