@@ -467,3 +467,15 @@ This is an exact homogeneous-recurrence storage identity, not a complete forced-
 Commits: `42939f1` API, `911f6e2` implementation, `b5df756` regression. Final Windows build/test is queued in [Actions #494](https://github.com/udjd2772/Gameand/actions/runs/49919250405); earlier intermediate runs #491–#493 do not supersede the final test run.
 
 **Verdict: new diagnostic and regression committed; Windows validation pending; global energy ledger, synchronized coupling, acoustic calibration and listening acceptance remain incomplete.**
+
+## Opt-in energy ledger: performance regression and verified recovery — 2026-12-17
+
+The first forced-work ledger implementation performed additional per-mode state-storage and work calculations inside every soundboard render sample. Windows testing exposed a six-note real-time failure (1.032 s render time for 1.000 s audio at 48 kHz). That overhead was not retained on the production path. The ledger is now explicitly opt-in and disabled by default; its dedicated regression enables it. This preserves the full FP64 modal bank and unchanged recurrence while keeping diagnostic arithmetic out of ordinary rendering.
+
+Windows Actions #507 on `ba969afa450aaf6bde2c1897bf033aa329638257` passed Standalone/VST3 compilation and CTest 9/9. JUCE MIDI diagnostic: A4 estimate 441.785 Hz, periodicity 0.998846, peak 0.280964, RMS 0.0296588; six-note/twelve-note RTF 0.442788/0.607959. The 12-voice isolated course+board profile summed to 1,092.72 ms for 48,000 output samples; 8-zone soundboard projection median was 7.79696 µs/sample. These numbers are hosted-runner diagnostics, not device guarantees.
+
+Importantly, several diagnostic programs still print explicit **FAILED pending physical/final acceptance** labels for lossless/damped coupling, moving bridge and final JUCE MIDI acceptance. The workflow's 9/9 result means the diagnostic programs executed and their coded regression assertions passed; it does not convert their physical validation labels into success. No measured-piano fit, complete global energy/work identity, listening approval, or acoustic realism is established.
+
+Artifact: [Windows x64 CI artifact](https://github.com/udjd2772/Gameand/actions/runs/49923255200/artifacts/17056007777), SHA-256 `916325a6a01e0f974238b76dddd6727018e4704092b6c46dd0b9fefadfe11761`.
+
+**Verdict: CI PASS; physical/acoustic validation and user listening approval remain NOT APPROVED.**
