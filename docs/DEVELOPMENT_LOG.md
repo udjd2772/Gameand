@@ -1522,3 +1522,18 @@ Added [SHARED_BOARD_PORT_ENERGY_LEDGER_DESIGN_2026-12-17.md](SHARED_BOARD_PORT_E
 Windows Actions #486 (run `49915147264`) completed successfully on docs head `0d937360e08467c4f9c4abdc55810be4d5a012c1`; this is the same engine source baseline already validated by #483, with documentation-only commits. Documentation policy #288 also passed. Neither run validates a new engine implementation because none was changed in this step.
 
 **Verdict: design audit documented; discrete energy ledger and synchronized coupling remain unimplemented. No global passivity, acoustic calibration, or listening approval is claimed.**
+
+
+## Recurrence-consistent soundboard modal storage diagnostic — 2026-12-17
+
+Implemented a new read-only `Soundboard::modalDiscreteStorageDiagnosticJoules()` alongside the pre-existing backward-difference mechanical-energy proxy. For each damped modal recurrence
+`q[n+1] = 2 r cos(phi) q[n] - r^2 q[n-1]`, the diagnostic evaluates the positive quadratic storage
+`S[n] = q[n]^2 + r^2 q[n-1]^2 - 2 r cos(phi) q[n] q[n-1]`, scaled by `0.5 m omega^2 / sin(phi)^2`. Under free decay this storage obeys `S[n+1] = r^2 S[n]` exactly in real arithmetic. It uses the actual stored recurrence coefficient, radius and FP64 state for all active modes.
+
+The new value is deliberately a **state-storage diagnostic only**. It does not accumulate external force work, damping work, radiation work, or course/board interface work; it is not a complete global energy ledger and is not a claim of calibrated acoustic joules. The old diagnostic remains unchanged for compatibility.
+
+Added a regression in `tests/physics/ModalPianoTests.cpp`: after a force excitation, the full 1,083-mode recurrence storage must be finite and positive, then strictly decrease over 128 unforced samples, and return to zero after reset. No precision, mode count, recurrence coefficient, or audio rendering behavior was reduced or altered.
+
+Commits: `42939f196e4b5b2db8ea20825e3d76fd1a11f655` (API), `911f6e2dde7dbeeaf18afaa20710aaecebe6650d` (implementation), `b5df7561e1d06cb2dff4212a736f1a77bf02f778` (regression). Windows Actions #494 (run `49919250405`) is queued for the final code/test head; #493/#492 are earlier intermediate commits and must not be treated as validation of the final test commit. Final acceptance awaits #494.
+
+**Verdict: recurrence-storage diagnostic and regression implemented; Windows build/test pending; forced-work balance, global coupling passivity, acoustic calibration and listening acceptance remain open.**
