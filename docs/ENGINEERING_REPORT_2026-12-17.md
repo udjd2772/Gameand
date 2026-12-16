@@ -319,3 +319,20 @@ The MIDI-to-soundboard integration diagnostic reported peak pressure 0.0322735 P
 Windows artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49894187378/artifacts/17045301218), 71,560,397 bytes; SHA-256 `d86cc939ef520fb151d4d866f13948a41a456e3768ca9cc0ef311c2f50995ee0`; 14-day artifact retention. The workflow did not publish a versioned release for this push-triggered run.
 
 **Verdict: CI PASS / 12-note timing gate PASS in this run / NOT APPROVED FOR LISTENING.** Continue with repeated callback profiling and a dedicated breakdown of course integration, board modal recurrence/radiation, and per-zone projection. Keep FP64 state, 32 modes/string, 3 substeps, all physics terms, and strict real-time gate unchanged.
+
+
+## Felt-contact potential audit and correction — 2026-12-17
+
+A review of the mechanical energy ledger found that `CoupledPianoCourse::storedEnergyJoules()` guarded the entire felt-contact free-energy expression behind `feltHysteresisRatio > 0`. This omitted the elastic felt compression potential in the default `epsilon=0` case even though the production contact law still applies the nonlinear elastic force `F=F_0 u^p`.
+
+For each string, the recoverable potential corresponding to the elastic-plus-hereditary force law is
+
+\[
+V_f=F_0\delta_0\left[\frac{u^{p+1}}{p+1}-\epsilon u z+\epsilon\frac{p}{p+1}z^{(p+1)/p}\right],
+\]
+
+where `u` is normalized compression, `z` is the hereditary state, `p` is the felt exponent and `delta0` is the compression scale. In the non-hereditary limit, this correctly reduces to `F0*delta0*u^(p+1)/(p+1)`; it must not disappear.
+
+Commit `e1b9041bd3c2f83ab5c02cc87fbdcf15e68b5efd` removes the incorrect guard and includes the complete expression unconditionally. No force, integration, physical state, modal resolution, sample rate, or audio-rendering operation was changed. This is a correction to the energy diagnostic, not an acoustic-model improvement.
+
+The existing lossless-course energy-range regression now measures the corrected ledger for the default `epsilon=0` configuration. Windows Actions #433 (run 49896982534) is in progress for this source commit; CTest and the corrected energy range are pending. Actions #432 (run 49896352640) was cancelled by the newer run after configuration, before compilation or tests; it is not a pass or failure of the source. No coupled production-port energy conservation, soundboard calibration, or listening approval is claimed.
