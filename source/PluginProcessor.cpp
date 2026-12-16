@@ -2,6 +2,7 @@
 #include "PluginEditor.h"
 #include "physics/PianoScale.h"
 #include "physics/PianoDynamics.h"
+#include "physics/PianoStringLoss.h"
 
 #include <algorithm>
 #include <cmath>
@@ -132,6 +133,8 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
         p.bridgeMassKg = bridgeMassKg;
         p.bridgeAngularFrequency = bridgeAngularFrequency;
         p.bridgeLossPerSecond = 0.65;
+        const auto stringLoss = gameand::physics::PianoStringLoss::fromFundamentalHz(
+            scale->frequencyHz);
         for (std::size_t i = 0; i < stringCount; ++i)
         {
             auto& string = p.strings[i];
@@ -139,8 +142,8 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
             string.tensionNewtons = tension;
             string.linearDensityKgPerMetre = scale->linearDensityGramsPerMetre * 0.001;
             string.bendingStiffnessNm2 = bendingStiffness;
-            string.sigma0PerSecond = 1.2;
-            string.sigma1MetresSquaredPerSecond = 0.00002;
+            string.sigma0PerSecond = stringLoss.sigma0PerSecond;
+            string.sigma1MetresSquaredPerSecond = stringLoss.sigma1MetresSquaredPerSecond;
             string.strikePosition = scale->hammerDistanceMm / scale->speakingLengthMm;
             string.detuningRatio = 1.0;
         }
