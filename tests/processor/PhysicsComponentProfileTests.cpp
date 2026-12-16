@@ -131,6 +131,53 @@ void runVoiceCount(std::size_t voiceCount)
               << ", board-modes=" << board.activeModeCount()
               << ", pressure-check=" << pressureAccumulator << '\n';
 }
+
+void runBridgePortProjectionProfile(std::size_t requestedPortCount)
+{
+    gameand::physics::Soundboard board;
+    require(board.prepare(sampleRate), "soundboard projection benchmark setup must prepare");
+    require(board.activeModeCount() > 1000,
+        "projection benchmark must retain the production modal bank");
+
+    constexpr std::size_t voices = 12;
+    std::array<double, voices> keyPositions {};
+    for (std::size_t voice = 0; voice < voices; ++voice)
+        keyPositions[voice] = static_cast<double>((voice * 7U) % 88U) / 87.0;
+
+    double outputAccumulator = 0.0;
+    const auto start = Clock::now();
+    for (std::size_t sample = 0; sample < sampleCount; ++sample)
+    {
+        for (std::size_t voice = 0; voice < voices; ++voice)
+            board.addBridgeForce(0.01 * static_cast<double>(voice + 1U), keyPositions[voice]);
+
+        for (std::size_t port = 0; port < requestedPortCount; ++port)
+        {
+            const auto zone = requestedPortCount == 1
+                ? std::size_t { 3 }
+                : (port * gameand::physics::Soundboard::bridgeZoneCount) / requestedPortCount;
+            const auto position = (static_cast<double>(zone) + 0.5)
+                                / static_cast<double>(gameand::physics::Soundboard::bridgeZoneCount);
+            outputAccumulator += board.bridgeDisplacementAt(position);
+            outputAccumulator += board.bridgeVelocityAt(position);
+        }
+        outputAccumulator += board.render();
+    }
+    const auto end = Clock::now();
+    const auto elapsedMs = std::chrono::duration<double, std::milli>(end - start).count();
+    require(std::isfinite(outputAccumulator),
+        "bridge-port projection benchmark output must remain finite");
+
+    std::cout << "SOUNDBOARD PORT PROJECTION PROFILE: requested-zones="
+              << requestedPortCount << ", voices=" << voices
+              << ", sample-rate=" << sampleRate << ", samples=" << sampleCount
+              << ", elapsed-ms=" << elapsedMs
+              << ", us-per-output-sample="
+              << (elapsedMs * 1000.0 / static_cast<double>(sampleCount))
+              << ", board-modes=" << board.activeModeCount()
+              << ", output-check=" << outputAccumulator << '\n';
+}
+
 }
 
 int main()
@@ -138,5 +185,9 @@ int main()
     runVoiceCount(1);
     runVoiceCount(6);
     runVoiceCount(12);
+    runBridgePortProjectionProfile(0);
+    runBridgePortProjectionProfile(1);
+    runBridgePortProjectionProfile(4);
+    runBridgePortProjectionProfile(8);
     return 0;
 }
