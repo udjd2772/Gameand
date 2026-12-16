@@ -193,6 +193,43 @@ int main()
         return 21;
     }
 
+    // Stulov (1995, Sec. V) models the A3 hammer interacting with one
+    // string of a three-string course. F0 is per-string, while the hammer
+    // equation receives the sum of the individual string forces. Verify
+    // that adding two identical strings triples the initial contact force;
+    // this catches accidental division of F0 by the course string count.
+    auto oneStringContactParameters = p;
+    oneStringContactParameters.stringCount = 1;
+    oneStringContactParameters.hammerGapMetres = 1.0e-6;
+    oneStringContactParameters.feltForceScaleNewtons = 9430.0;
+    oneStringContactParameters.feltCompressionScaleMetres = 1.075e-3;
+    oneStringContactParameters.feltExponent = 3.40;
+    oneStringContactParameters.feltHysteresisRatio = 0.0;
+    oneStringContactParameters.feltRelaxationSeconds = 0.0;
+    auto threeStringContactParameters = oneStringContactParameters;
+    threeStringContactParameters.stringCount = 3;
+    CoupledPianoCourse oneStringContact, threeStringContact;
+    if (!oneStringContact.prepare(oneStringContactParameters)
+        || !threeStringContact.prepare(threeStringContactParameters))
+        return 25;
+    oneStringContact.strike(5.0);
+    threeStringContact.strike(5.0);
+    for (int i = 0; i < 3; ++i)
+    {
+        oneStringContact.renderOneSample();
+        threeStringContact.renderOneSample();
+    }
+    const auto oneStringForce = oneStringContact.hammerContactForceNewtons();
+    const auto threeStringForce = threeStringContact.hammerContactForceNewtons();
+    const auto forceRatio = threeStringForce / std::max(oneStringForce, 1.0e-12);
+    std::printf("Per-string Stulov contact-force scaling: one-string=%.9g three-string=%.9g ratio=%.9g\\n",
+        oneStringForce, threeStringForce, forceRatio);
+    if (!std::isfinite(forceRatio) || forceRatio < 2.7 || forceRatio > 3.3)
+    {
+        std::fprintf(stderr, "FAILED: per-string hammer felt force was diluted by course string count\\n");
+        return 26;
+    }
+
     // The exponential hereditary felt memory must dissipate energy relative
     // to the elastic-contact reference while retaining finite unilateral force.
     auto elasticFeltParameters = p;
