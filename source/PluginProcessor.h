@@ -5,6 +5,7 @@
 
 #include <array>
 #include <cstdint>
+#include <memory>
 
 class GameandAudioProcessor final : public juce::AudioProcessor
 {
@@ -51,6 +52,7 @@ private:
     // Key-specific coupled-course eigenfrequency solve is performed at prepare time,
     // never in the real-time MIDI event callback.
     std::array<double, 88> preparedKeyTensions {};
+    std::unique_ptr<std::array<gameand::physics::CoupledPianoCourse, 88>> preparedCourses;
     gameand::physics::Soundboard soundboard;
     double currentSampleRate = 44100.0;
     std::uint64_t voiceAge = 0;
