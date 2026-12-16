@@ -1458,3 +1458,10 @@ The production coupling audit and docs commit `72b5baad26b83143b1712a78dddbb0873
 #467 artifact: [ZIP](https://github.com/udjd2772/Gameand/actions/runs/49907531473/artifacts/17050627806), 71,562,379 bytes, SHA-256 `c95c1b2b02bcfac19e7584b928a84de0b53c83e5a9613795877117d36a1343d7`; [candidate-build-467](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-467). Diagnostics continue to mark physical/acoustic acceptance as failed or pending; the 0.0322735 Pa peak / 0.0025969 Pa RMS pressure result is provisional and not calibrated SPL. No listening approval exists.
 
 The full production coupling audit remains: reciprocal force signs alone do not prove discrete energy conservation when course substeps hold a stale board port and the board advances after all courses. Next work is an explicit combined course+board energy/work ledger, scale-aware residual and substep convergence tests, followed by a passive discrete-time coupling redesign. No DSP or physical parameters changed in these audit/benchmark documentation updates.
+
+
+## Full soundboard modal-energy diagnostic added — 2026-12-17
+
+Source/test commits `efa0bc21c34098f869dac0c7ec67f719e57df431`, `3f1cf2ebdd3a08b6ed4ed2262ed4f54e673a73cb`, and `23c7719ffdccfb2394b64939fd7ad3b02e320588` add `Soundboard::modalEnergyDiagnosticJoules()`. It traverses the complete active modal bank in FP64 and reports the mechanical proxy Σ[0.5 m v² + 0.5 m ω² q²], with velocity estimated from the recurrence's backward difference. Tests verify zero energy after prepare/reset, positive finite energy after force excitation, and zero after reset.
+
+This is deliberately named and documented as a diagnostic proxy, not an exact invariant of the damped second-order recurrence. It does not yet include a discrete recurrence-consistent energy correction, radiation/damping work, or the course/board interface work. It is an enabling measurement API, not a claim that the coupled system now conserves energy. It does not modify audio rendering, recurrence coefficients, FP64 precision, or the 1,083-mode bank. Windows x64/MSVC validation is pending.
