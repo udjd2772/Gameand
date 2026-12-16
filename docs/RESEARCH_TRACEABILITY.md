@@ -187,3 +187,12 @@ Run #271 source: `bc66ed6e6726455dc8a7abf625a68c169c6cdd3e`; estimated A4 440.31
 - [Stulov DOI](https://doi.org/10.1121/1.411912)
 - [Chabassier et al. 2013 PubMed](https://pubmed.ncbi.nlm.nih.gov/23862839/)
 - [Chabassier et al. 2014 Numdam](https://www.numdam.org/articles/10.1051/m2an/2013136/)
+
+
+### A9. Real-time scheduling of key-specific coupled-course tuning (2026-12-16)
+
+**Code mapping:** `PluginProcessor::prepareToPlay()` populates `preparedKeyTensions[0..87]` by invoking the existing coupled-course Schur-complement tension solver for MIDI keys 21–108. `PluginProcessor::noteOn()` now reads the cached value. The key-to-tension model, string parameters, and subsequent course physics are unchanged.
+
+**Reason for change:** the prior callback ran a 56-step bisection, with each residual evaluating up to 32 modal-compliance terms. That work is unnecessary on the real-time event path and can produce note-on deadline spikes.
+
+**Expected/verified distinction:** moving the calculation to preparation bounds the callback's work more tightly; it does not establish a measured CPU reduction. Course parameter validation and `CoupledPianoCourse::prepare()` still execute in `noteOn()`. Windows build, render diagnostics, worst-case event timing, and listening validation are pending for this change.

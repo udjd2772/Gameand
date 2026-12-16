@@ -572,3 +572,8 @@ Runs #248–#252 (IDs 49678530672, 49678589347, 49678628679, 49678650597, 496786
 ## Documentation standard going forward
 
 Every implementation stage must update the source-to-code research ledger, active architecture, chronological development log and build/validation record. Every substantive change must state prior behavior, new behavior, reason, source files, equations/parameters affected, test evidence, measured outcome and unresolved limitations. Literature entries must include traceable bibliographic details and links; unverified sources or parameter fits must be labelled as such. See [RESEARCH_TRACEABILITY.md](RESEARCH_TRACEABILITY.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
+
+
+## 2026-12-16 — Real-time event-path correction
+
+The latest source commit moves the per-key coupled-course tension/eigenfrequency solve from `noteOn()` into `prepareToPlay()`, caching all 88 values for the current sample rate. This removes a 56-iteration bisection with repeated modal-compliance evaluation from the real-time MIDI callback. The physical tension model is unchanged. Remaining course preparation still occurs in `noteOn()`; this is not yet a fully real-time-safe voice-start path. The exact commit must pass Windows Actions before its build status is marked verified. Acoustic acceptance remains failed/unapproved.

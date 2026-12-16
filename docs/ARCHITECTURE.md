@@ -405,3 +405,10 @@ Run [#271](https://github.com/udjd2772/Gameand/actions/runs/49701838913), source
 - [Production course integration audit](PRODUCTION_COURSE_INTEGRATION_AUDIT.md)
 - [Chronological engineering report](ENGINEERING_REPORT_2026-12-16.md)
 - [Development log](DEVELOPMENT_LOG.md)
+
+
+## Real-time MIDI preparation boundary (2026-12-16)
+
+The processor now computes the 88 key-specific coupled-course string tensions in `prepareToPlay()` and stores them in `preparedKeyTensions`. The calculation is the existing Schur-complement eigenfrequency solve: a bounded 56-step bisection whose residual sums the retained string modal compliance. `noteOn()` indexes this cache by MIDI note (21–108), so it no longer performs that iterative solve while processing a MIDI event. The cache is sample-rate-specific and rebuilt on every host prepare call.
+
+This is an execution-scheduling correction, not a new acoustic model. It reduces one known source of note-on deadline spikes but does not yet move `CoupledPianoCourse::prepare()` off the audio thread. Remaining real-time allocation/locking checks and measured worst-case event latency are still required; no performance or acoustic success is inferred from the code change alone.

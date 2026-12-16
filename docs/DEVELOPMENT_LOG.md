@@ -637,3 +637,16 @@ The latest hot-loop optimization precomputes the complex Rayleigh radiation outp
 ## Architecture and research traceability documentation — 2026-12-16
 
 Added [ARCHITECTURE.md](ARCHITECTURE.md) as a source-level explanation of the active production signal path, host/audio-thread boundary, note lifecycle, shared-hammer course, stiff-string subsystem, scale data, 1,083-mode orthotropic board, Rayleigh radiation, research-only bridge prototypes, test coverage and missing physics. Added [RESEARCH_TRACEABILITY.md](RESEARCH_TRACEABILITY.md) to map published sources to design decisions, exact source/test surfaces, change rationale, observed evidence and limitations. These additions are retrospective and refer to the source baseline `bc66ed6`; they do not claim that the documentation commit changed audio behavior.
+
+
+### 2026-12-16 — Move the coupled-course tension solve out of the MIDI callback
+
+**Source change:** `source/PluginProcessor.cpp`, `source/PluginProcessor.h`.
+
+**Observed engineering risk:** `noteOn()` previously called `coupledCourseTension()`. That routine performs a bounded 56-iteration bisection; each residual evaluation recomputes up to 32 string-mode compliance terms. This work ran synchronously in the audio-thread MIDI event path, creating avoidable note-on CPU spikes and timing risk. This is a real-time scheduling defect even when steady-state render benchmarks pass.
+
+**Modification:** `prepareToPlay()` now computes and caches the 88 key-specific coupled-course tensions for the active sample rate. `noteOn()` reads the precomputed value by MIDI key instead of running the bisection. The physical model and tension equation are unchanged; only the execution phase moved from real-time event handling to preparation. Key-specific tension is recalculated whenever the host prepares the processor at a new sample rate.
+
+**Expected result:** remove the iterative eigenfrequency solve from note-on and make event-time work more bounded. This does not remove the remaining course construction/preparation work from `noteOn()`, and no CPU improvement is claimed until the Windows Actions render/performance diagnostics are rerun.
+
+**Verification status:** source committed; Windows build/test evidence for this exact source commit is pending. Acoustic result: not evaluated and not approved. All build candidates remain failed for project acceptance until listening approval.
