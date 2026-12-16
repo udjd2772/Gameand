@@ -107,6 +107,14 @@ int main()
     require(board.modalFrequency(11) > board.modalFrequency(0),
             "soundboard plate modes must increase in frequency");
 
+    require(board.activeModeCount() == Soundboard::modeCount,
+            "orthotropic plate must retain the complete 1083-mode bank");
+    require(board.modalFrequency(Soundboard::modeCount - 1) < 20000.0,
+            "highest retained soundboard mode must remain below the 20 kHz model limit");
+    for (std::size_t i = 1; i < board.activeModeCount(); ++i)
+        require(board.modalFrequency(i) >= board.modalFrequency(i - 1),
+                "soundboard modal bank must be sorted by increasing frequency");
+
     // Suzuki (1986), p. 1576: first-mode loss factor 0.064 and higher modes
     // approximately 0.02-0.03 for a Steinway Model L board with rim and brace.
     require(std::abs(board.modalLossFactor(0) - 0.064) < 1.0e-12,
