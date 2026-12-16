@@ -288,7 +288,7 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
         (void) voice.course.renderOneSample();
         // Reciprocal bridge port: course reaction drives the shared board;
         // the reduced board state is fed back into every active course next sample.
-        soundboard.addBridgeForce(voice.course.bridgeContactForceNewtons(), keyPosition);
+        soundboard.addBridgeForce(voice.course.bridgeContactForceSampleAverageNewtons(), keyPosition);
 
         if (voice.samplesUntilRetire > 0)
         {
