@@ -224,6 +224,7 @@ void CoupledPianoCourse::reset() noexcept
     boardPosition.fill(0.0);
     boardVelocity.fill(0.0);
     lastBridgeContactForce = 0.0;
+    lastBridgeContactForceSampleAverage = 0.0;
     lastBridgeContactRelativeVelocity = 0.0;
     lastBridgeDriveForce = 0.0;
     released = false;
@@ -479,6 +480,7 @@ double CoupledPianoCourse::renderOneSample() noexcept
             }
         return power;
     };
+    double bridgeContactForceTimeIntegral = 0.0;
     for (int step = 0; step < substeps; ++step)
     {
         const auto damperDecay = damperContactTarget > damperContact
@@ -521,6 +523,7 @@ double CoupledPianoCourse::renderOneSample() noexcept
             bridgePosition, bridgeVelocity, boardPosition, boardVelocity,
             feltMemory, a1, h1, b1, boardA1, f1, contact1,
             contactRelativeVelocity1, drive1);
+        bridgeContactForceTimeIntegral += 0.5 * (contact0 + contact1) * stepSeconds;
         hammerVelocity += half * h1;
         bridgeVelocity += half * b1;
         for (std::size_t s = 0; s < p.stringCount; ++s)
@@ -535,6 +538,9 @@ double CoupledPianoCourse::renderOneSample() noexcept
         if (hammerActive && f1 <= 0.0 && hammerPosition > 0.0)
             hammerActive = false;
     }
+    const auto outputSampleSeconds = stepSeconds * static_cast<double>(substeps);
+    lastBridgeContactForceSampleAverage = outputSampleSeconds > 0.0
+        ? bridgeContactForceTimeIntegral / outputSampleSeconds : 0.0;
     return std::isfinite(bridgeVelocity) ? bridgeVelocity : 0.0;
 }
 
