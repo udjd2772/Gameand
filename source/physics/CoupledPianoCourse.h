@@ -93,6 +93,10 @@ public:
     double boardPointDisplacementMetres() const noexcept;
     double boardPointVelocityMetresPerSecond() const noexcept;
     double bridgeContactForceNewtons() const noexcept { return lastBridgeContactForce; }
+    double bridgeContactRelativeVelocityMetresPerSecond() const noexcept
+    {
+        return lastBridgeContactRelativeVelocity;
+    }
     // Instantaneous non-negative loss in the bridge/board interface dashpot.
     double bridgeContactDissipationWatts() const noexcept
     {
