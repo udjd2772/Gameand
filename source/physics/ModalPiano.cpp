@@ -634,6 +634,42 @@ double Soundboard::modalEnergyDiagnosticJoules() const noexcept
     return std::isfinite(energy) ? energy : 0.0;
 }
 
+double Soundboard::modalDiscreteStorageDiagnosticJoules() const noexcept
+{
+    if (!prepared || !storage || !std::isfinite(sampleRate) || sampleRate <= 0.0)
+        return 0.0;
+
+    // For q[n+1] = 2 r cos(phi) q[n] - r^2 q[n-1] in free decay,
+    // S[n] = q[n]^2 + r^2 q[n-1]^2 - 2 r cos(phi) q[n]q[n-1]
+    // is positive and satisfies S[n+1] = r^2 S[n] exactly. Scale this
+    // recurrence storage to joules using the continuous modal stiffness.
+    // This is a state-storage diagnostic only: forced input work and
+    // radiation/damping output work are not accumulated by this function.
+    double energy = 0.0;
+    for (std::size_t i = 0; i < activeModes; ++i)
+    {
+        const auto& mode = storage->modes[i];
+        const auto radius = std::sqrt(storage->radiusSquared[i]);
+        if (!(radius > 0.0) || !std::isfinite(radius))
+            continue;
+
+        const auto cosine = storage->recurrence[i] / (2.0 * radius);
+        const auto sineSquared = 1.0 - cosine * cosine;
+        if (!(sineSquared > 0.0) || !std::isfinite(sineSquared))
+            continue;
+
+        const auto current = storage->current[i];
+        const auto previous = storage->previous[i];
+        const auto recurrenceStorage = current * current
+            + storage->radiusSquared[i] * previous * previous
+            - storage->recurrence[i] * current * previous;
+        const auto scale = 0.5 * mode.modalMass * mode.angularFrequency
+            * mode.angularFrequency / sineSquared;
+        energy += scale * recurrenceStorage;
+    }
+    return std::isfinite(energy) && energy >= 0.0 ? energy : 0.0;
+}
+
 double Soundboard::modalFrequency(std::size_t index) const noexcept
 {
     return index < activeModes ? storage->modes[index].frequency : 0.0;
