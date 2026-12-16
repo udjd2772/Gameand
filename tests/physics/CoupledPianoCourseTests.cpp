@@ -179,7 +179,7 @@ int main()
     }
     if (!(releasedCourse.storedEnergyJoules() < heldCourse.storedEnergyJoules()))
     {
-        std::fprintf(stderr, "FAILED: note-off release damping did not reduce course energy\\n");
+        std::fprintf(stderr, "FAILED: note-off release damping did not reduce course energy\n");
         return 21;
     }
 
