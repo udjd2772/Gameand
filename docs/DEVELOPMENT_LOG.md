@@ -977,3 +977,8 @@ The documentation policy and historical records were merged into `main` by docum
 **검증 상태**
 - Source commits: d908ecd (API), ceaab56 (evaluation plumbing), 0067d39 (relative-velocity getter), 0b5fc60 (regression).
 - Windows x64/MSVC build/test will be triggered by this branch update. Results are pending and must be recorded separately; no pass is claimed in this entry.
+### Incremental CI / documentation-gate coordination — 2026-12-16
+
+- During sequential source commits for the interface dissipation diagnostic, the policy workflow ran immediately on each intermediate commit before the required cumulative docs updates had landed. The intermediate policy checks failed on runs 49819706089, 49819733087, 49819761104, 49819827389 and 49819836126. These were documentation-ordering failures, not compiler or test failures.
+- After DEVELOPMENT_LOG.md, STATUS.md and the specialist architecture/audit/traceability documents were updated, the cumulative policy checks passed on runs 49819903446, 49819912529, 49819943584, 49819953195, 49819964659 and 49820056923.
+- The Windows builds triggered by intermediate commits were cancelled by the workflow's same-branch concurrency policy as newer commits arrived (runs 49819706042, 49819733124, 49819760819 and 49819827437). The consolidated source/test head 0b5fc60445307aa8ece7701d81290b4533d15a7c is being validated by Windows run 49819836128. At the time of this record, CMake Configure is still running; build and tests have not started. This must not be counted as a pass or failure.
