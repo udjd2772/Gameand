@@ -618,3 +618,6 @@ The hereditary state-space memory is implemented, but its production force scale
 ## 2026-12-16 — Current model state and failed candidate #302
 
 The first production application of Stulov epsilon/tau with the previous unnormalized force coefficient compiled on Windows but failed CTest 1/8. The only failure was the twelve-note real-time gate (factor 1.17174); A4 RMS fell to 0.00696107 and periodicity to 0.98306. This candidate is rejected. The following source revision applies Stulov's full dimensional mapping using y=U/d, F0 converted to newtons, and key-dependent p/d/epsilon/tau. It also precomputes memory integration coefficients and avoids duplicate contact-mode traversal. Current source SHA fe518732f090936443d81d24bd46e3745376e6bc is being verified by Actions #314 (49715538807). Acoustic acceptance remains unapproved.
+
+
+Verification correction: run #314 failed during test-source compilation because escaped newline literals were broken in PianoScaleTests.cpp. The test source is repaired; run #315 (49716244353), source SHA 9ee4d67decbd72ab083d9a030387ee1c22863a62, is pending. Do not treat #314 as a model test result.
