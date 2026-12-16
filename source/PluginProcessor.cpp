@@ -138,8 +138,8 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
         p.bridgeMassKg = bridgeMassKg;
         p.bridgeAngularFrequency = bridgeAngularFrequency;
         p.bridgeLossPerSecond = 0.65;
-        p.bridgeContactStiffnessNPerM = 4.8e6;
-        p.bridgeContactDampingNsPerM = 0.25;
+        p.bridgeContactStiffnessNPerM = 4.8e5;
+        p.bridgeContactDampingNsPerM = 2.5;
         const auto stringLoss = gameand::physics::PianoStringLoss::fromFundamentalHz(
             scale->frequencyHz);
         for (std::size_t i = 0; i < stringCount; ++i)
