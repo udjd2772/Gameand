@@ -286,8 +286,17 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     }
 
     modes.fill(Mode {});
-    for (auto& modeZones : bridgeZoneShapes)
-        modeZones.fill(0.0);
+    for (auto& zone : bridgeZoneShapesByZone)
+        zone.fill(0.0);
+    for (auto& zone : bridgeZoneVelocityShapesByZone)
+        zone.fill(0.0);
+    recurrence.fill(0.0);
+    radiusSquared.fill(0.0);
+    previous.fill(0.0);
+    current.fill(0.0);
+    forceToDisplacementScale.fill(0.0);
+    radiationVelocityScale.fill(0.0);
+    radiationDisplacementScale.fill(0.0);
     pendingZoneForces.fill(0.0);
     bridgeZoneDisplacement.fill(0.0);
     bridgeZoneVelocity.fill(0.0);
@@ -323,8 +332,6 @@ bool Soundboard::prepare(double newSampleRate) noexcept
             // Modal mass is the integral of the squared, peak-normalized
             // separable mode shape over the physical board surface.
             mode.modalMass = arealMass * shapeNormX[m] * shapeNormY[n];
-            mode.forceToDisplacementScale = 1.0
-                / (mode.modalMass * newSampleRate * newSampleRate);
             mode.lossFactor = 0.0;
             mode.recurrence = 0.0;
             mode.radiusSquared = 0.0;
@@ -352,8 +359,10 @@ bool Soundboard::prepare(double newSampleRate) noexcept
         const auto dampedOmega = std::sqrt(std::max(0.0,
             mode.angularFrequency * mode.angularFrequency - sigma * sigma));
         const auto radius = std::exp(-sigma / newSampleRate);
-        mode.recurrence = 2.0 * radius * std::cos(dampedOmega / newSampleRate);
-        mode.radiusSquared = radius * radius;
+        recurrence[i] = 2.0 * radius * std::cos(dampedOmega / newSampleRate);
+        radiusSquared[i] = radius * radius;
+        forceToDisplacementScale[i] = 1.0
+            / (mode.modalMass * newSampleRate * newSampleRate);
     }
 
     // Precompute a small set of spatial bridge drive zones. The audio thread
@@ -367,9 +376,11 @@ bool Soundboard::prepare(double newSampleRate) noexcept
                                    / static_cast<double>(bridgeZoneCount);
             const auto bridgeX = (0.10 + 0.80 * keyPosition) * length;
             const auto bridgeY = 0.12 * width;
-            bridgeZoneShapes[i][zone] =
+            const auto shape =
                 clampedBeamShape(mode.bridgeModeX, bridgeX / length, mode.shapeScaleX)
               * clampedBeamShape(mode.bridgeModeY, bridgeY / width, mode.shapeScaleY);
+            bridgeZoneShapesByZone[zone][i] = shape;
+            bridgeZoneVelocityShapesByZone[zone][i] = shape * newSampleRate;
         }
     }
 
@@ -444,8 +455,8 @@ bool Soundboard::prepare(double newSampleRate) noexcept
         const auto weight = radiationFactor * integral;
         modes[modeIndex].radiationWeightReal = weight.real();
         modes[modeIndex].radiationWeightImag = weight.imag();
-        modes[modeIndex].radiationVelocityScale = weight.real() * (0.5 * newSampleRate);
-        modes[modeIndex].radiationDisplacementScale = -weight.imag() * mode.angularFrequency;
+        radiationVelocityScale[modeIndex] = weight.real() * (0.5 * newSampleRate);
+        radiationDisplacementScale[modeIndex] = -weight.imag() * mode.angularFrequency;
     }
 
     sampleRate = newSampleRate;
@@ -457,8 +468,8 @@ bool Soundboard::prepare(double newSampleRate) noexcept
 
 void Soundboard::reset() noexcept
 {
-    for (std::size_t i = 0; i < activeModes; ++i)
-        modes[i].previous = modes[i].current = 0.0;
+    previous.fill(0.0);
+    current.fill(0.0);
     pendingZoneForces.fill(0.0);
     bridgeZoneDisplacement.fill(0.0);
     bridgeZoneVelocity.fill(0.0);
@@ -510,26 +521,10 @@ double Soundboard::render() noexcept
     if (!prepared)
         return 0.0;
 
-    // Decode active zones once, then combine their adjacent mode-major
-    // residues while advancing each oscillator. This avoids clearing a
-    // 1083-value scratch array and traversing the modal bank twice per sample.
-    std::array<std::size_t, bridgeZoneCount> activeZones {};
-    std::size_t activeZoneCount = 0;
-    auto activeZoneBits = static_cast<unsigned int>(pendingZoneMask);
-    while (activeZoneBits != 0U && activeZoneCount < bridgeZoneCount)
-    {
-        activeZones[activeZoneCount++] =
-            static_cast<std::size_t>(std::countr_zero(activeZoneBits));
-        activeZoneBits &= activeZoneBits - 1U;
-    }
-
-    double pressurePascals = 0.0;
-    std::array<double, bridgeZoneCount> portDisplacement {};
-    std::array<double, bridgeZoneCount> portVelocity {};
-    // Decode both sparse zone masks once per audio sample. In the previous
-    // implementation the requested-port bit scan was repeated for every
-    // retained board mode (1,083 times/sample), even though the mask is
-    // constant throughout this modal update.
+    // The soundboard's modes are independent second-order recurrences.
+    // Keep their FP64 state and coefficients in contiguous arrays (SoA), and
+    // keep bridge transfer rows zone-major. This exposes the long modal loops
+    // to MSVC's auto-vectorizer without changing modal order or precision.
     const auto requestedPortBits = static_cast<unsigned int>(requestedBridgePortMask);
     requestedBridgePortMask = 0;
     std::array<std::size_t, bridgeZoneCount> requestedZones {};
@@ -541,43 +536,50 @@ double Soundboard::render() noexcept
             static_cast<std::size_t>(std::countr_zero(requestedBits));
         requestedBits &= requestedBits - 1U;
     }
+
+    double pressurePascals = 0.0;
     for (std::size_t i = 0; i < activeModes; ++i)
     {
-        auto& mode = modes[i];
-        const auto& zoneShapes = bridgeZoneShapes[i];
-        double modalForce = 0.0;
-        for (std::size_t active = 0; active < activeZoneCount; ++active)
-        {
-            const auto zone = activeZones[active];
-            modalForce += pendingZoneForces[zone] * zoneShapes[zone];
-        }
+        // Explicitly ordered zone reduction replaces the per-mode sparse
+        // index loop. Zero-force zones contribute exactly zero; all eight
+        // physical bridge locations remain available without approximation.
+        const auto modalForce =
+              pendingZoneForces[0] * bridgeZoneShapesByZone[0][i]
+            + pendingZoneForces[1] * bridgeZoneShapesByZone[1][i]
+            + pendingZoneForces[2] * bridgeZoneShapesByZone[2][i]
+            + pendingZoneForces[3] * bridgeZoneShapesByZone[3][i]
+            + pendingZoneForces[4] * bridgeZoneShapesByZone[4][i]
+            + pendingZoneForces[5] * bridgeZoneShapesByZone[5][i]
+            + pendingZoneForces[6] * bridgeZoneShapesByZone[6][i]
+            + pendingZoneForces[7] * bridgeZoneShapesByZone[7][i];
+        const auto next = recurrence[i] * current[i]
+                        - radiusSquared[i] * previous[i]
+                        + modalForce * forceToDisplacementScale[i];
+        pressurePascals += radiationVelocityScale[i] * (next - previous[i])
+                         + radiationDisplacementScale[i] * current[i];
+        previous[i] = current[i];
+        current[i] = next;
+    }
 
-        // Modal mass and sample-rate scaling are constant: precompute their
-        // reciprocal product in prepare(), avoiding one scalar divide per
-        // mode per sample (over 50 million divisions per second at 1083 modes).
-        const auto next = mode.recurrence * mode.current
-                        - mode.radiusSquared * mode.previous
-                        + modalForce * mode.forceToDisplacementScale;
-        // The reciprocal bridge port uses the same complete modal state as
-        // the radiated field. Every requested spatial port still accumulates
-        // every retained mode; only the sparse zone-index decoding moved out
-        // of the 1,083-mode loop.
-        for (std::size_t requested = 0; requested < requestedZoneCount; ++requested)
+    // Project the updated modal field into only the bridge ports requested by
+    // active courses. Each zone is now a contiguous FP64 reduction over modes,
+    // rather than an indirect per-mode gather across an array-of-structures.
+    std::array<double, bridgeZoneCount> portDisplacement {};
+    std::array<double, bridgeZoneCount> portVelocity {};
+    for (std::size_t requested = 0; requested < requestedZoneCount; ++requested)
+    {
+        const auto zone = requestedZones[requested];
+        double displacement = 0.0;
+        double velocity = 0.0;
+        const auto* shape = bridgeZoneShapesByZone[zone].data();
+        const auto* velocityShape = bridgeZoneVelocityShapesByZone[zone].data();
+        for (std::size_t i = 0; i < activeModes; ++i)
         {
-            const auto zone = requestedZones[requested];
-            const auto shape = zoneShapes[zone];
-            portDisplacement[zone] += next * shape;
-            portVelocity[zone] += (next - mode.current) * sampleRate * shape;
+            displacement += current[i] * shape[i];
+            velocity += (current[i] - previous[i]) * velocityShape[i];
         }
-        // Fold the sample-rate and angular-frequency factors into the
-        // radiation coefficients during prepare(). This preserves the full
-        // complex Rayleigh transfer while removing two multiplies from every
-        // mode on every audio sample (over 100 million multiplies/second at
-        // 48 kHz with the 1083-mode board).
-        pressurePascals += mode.radiationVelocityScale * (next - mode.previous)
-                         + mode.radiationDisplacementScale * mode.current;
-        mode.previous = mode.current;
-        mode.current = next;
+        portDisplacement[zone] = displacement;
+        portVelocity[zone] = velocity;
     }
     bridgeZoneDisplacement = portDisplacement;
     bridgeZoneVelocity = portVelocity;
