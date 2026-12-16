@@ -362,3 +362,8 @@ Artifacts: #440 [ZIP](https://github.com/udjd2772/Gameand/actions/runs/498999965
 ## Numerical reference regression under Windows validation — 2026-12-17
 
 Test commit `4be9af587c9b7e70ddb20a7bac867c9c1425aa68` upgrades the complete 1,083-mode impulse-response reference in `ModalPianoTests.cpp` from serial double accumulation to a long-double reference sum. The production path remains four-lane FP64; no engine behavior is changed by this test. Windows Actions #447 has configured and is compiling Standalone/VST3; CTest and numerical tolerance result are pending. Do not infer a pass from compilation.
+
+
+## Validation scheduling note — 2026-12-17
+
+PR Actions #447 was cancelled during compilation after newer commits arrived; no tests ran. Push Actions #446 targets the same test commit and remains in progress during Standalone/VST3 build. The numerical reference test result is pending.
