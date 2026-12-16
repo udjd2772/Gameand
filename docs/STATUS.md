@@ -965,3 +965,8 @@ Found and corrected a stale 192 kHz upper bound in the standalone `StiffString` 
 ### Windows Actions #399 — failed performance gate
 
 Windows x64 / MSVC configured and compiled Standalone + VST3 successfully. CTest result: 7/8 passed. The new high-register 384 kHz `StiffString` regression passed. The sole failure was the production JUCE processor render benchmark: six-note RTF 0.890016; twelve-note RTF 1.36873 (1.36873 s to render 1 s of audio), exceeding the real-time gate. The earlier single-note diagnostic was 0.324056 RTF; this does not compensate for the 12-note failure. The run skipped diagnostic artifact collection and release publication after CTest failed. No build artifact or approved listening build resulted. Treat #399 as FAILED / NOT ACCEPTED.
+
+
+### Performance optimization candidate — Windows run #400 pending
+
+Removed the duplicate per-mode accumulation into the bridge RHS: modal and hammer bridge loads are accumulated once as the course's string-drive total, then added to the bridge RHS once after the modal loop. This is an algebraically equivalent force balance with changed FP64 summation grouping, not a reduction in model order or integration accuracy. Windows Actions #400 is running against this source change. Its complete physics suite and 6-/12-note real-time factors are required before judging the optimization.
