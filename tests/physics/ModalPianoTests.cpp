@@ -107,13 +107,34 @@ int main()
     require(portBoard->bridgeDisplacementAt(0.5) == 0.0
             && portBoard->bridgeVelocityAt(0.5) == 0.0,
             "reset bridge port must begin at zero displacement and velocity");
-    portBoard->addBridgeForce(75.0, 0.5);
+    // A port read registers the spatial location whose state active courses
+    // need on the next sample. The impulse response must include every
+    // retained board mode, not only a truncated low-frequency subset.
+    constexpr double portKeyPosition = 0.5;
+    constexpr double portZoneCentre = 4.5 / 8.0;
+    constexpr double portX = 0.10 + 0.80 * portZoneCentre;
+    constexpr double portY = 0.12;
+    double expectedPortDisplacement = 0.0;
+    for (std::size_t mode = 0; mode < portBoard->activeModeCount(); ++mode)
+    {
+        const auto shape = portBoard->modeShapeAt(mode, portX, portY);
+        expectedPortDisplacement += shape * shape / portBoard->modalMassKg(mode);
+    }
+    expectedPortDisplacement *= 75.0 / (sr * sr);
+    (void) portBoard->bridgeDisplacementAt(portKeyPosition);
+    (void) portBoard->bridgeVelocityAt(portKeyPosition);
+    portBoard->addBridgeForce(75.0, portKeyPosition);
     (void) portBoard->render();
-    require(std::isfinite(portBoard->bridgeDisplacementAt(0.5))
-            && std::isfinite(portBoard->bridgeVelocityAt(0.5))
-            && (std::abs(portBoard->bridgeDisplacementAt(0.5)) > 0.0
-                || std::abs(portBoard->bridgeVelocityAt(0.5)) > 0.0),
+    const auto actualPortDisplacement = portBoard->bridgeDisplacementAt(portKeyPosition);
+    const auto actualPortVelocity = portBoard->bridgeVelocityAt(portKeyPosition);
+    require(std::isfinite(actualPortDisplacement)
+            && std::isfinite(actualPortVelocity)
+            && (std::abs(actualPortDisplacement) > 0.0
+                || std::abs(actualPortVelocity) > 0.0),
             "shared soundboard must expose a finite, force-driven bridge port state");
+    require(std::abs(actualPortDisplacement - expectedPortDisplacement)
+                <= std::max(1.0e-18, std::abs(expectedPortDisplacement) * 1.0e-10),
+            "reciprocal bridge port must include the complete retained modal bank");
     portBoard->reset();
     require(portBoard->bridgeDisplacementAt(0.5) == 0.0
             && portBoard->bridgeVelocityAt(0.5) == 0.0,
