@@ -1438,3 +1438,12 @@ Both runs include diagnostic labels explicitly stating coupled-course / bridge /
 The #455/#457 same-source comparison showed large runner variation, so the one-shot 0/1/4/8-zone profile was not sufficiently controlled. Test commit `5ada1d374ba1e469c0d1d4c85af0f1f355a76daf` replaces the single pass with three warmed trials per zone count, rotates the zone-count order between rounds, and reports median/min/max rather than one elapsed time. Each trial uses a fresh 1,083-mode board, 4,096 untimed warm-up samples, then 48,000 timed samples with the same deterministic 12-voice bridge-force pattern. The engine implementation, FP64 modal state, coefficients and output path are unchanged.
 
 A source-level escaped-newline typo in the first benchmark commit was corrected immediately in `e57a74b548fa06be9598c2aef7cdecdeb506bae0`. Windows run #460 targets the first commit and is not authoritative for the corrected source; Windows run #462 targets the corrected source and is pending. Do not claim benchmark results until #462 finishes.
+
+
+## Production course–soundboard coupling audit — 2026-12-17
+
+Source audit commit `4ee1ec10fad68f9ff978bcbb90b08112be5db774` adds `docs/PRODUCTION_COUPLING_AUDIT_2026-12-17.md`. The audit traces `GameandAudioProcessor::renderVoiceMix()`, `Soundboard::render()`, `CoupledPianoCourse::evaluate()` and `renderOneSample()`. It confirms that the active production path routes equal-and-opposite interface forces but holds the previous soundboard port state throughout the course's multiple internal substeps; the shared soundboard advances only after all courses. This is staggered sample-held coupling, not a simultaneous discrete-time energy-conserving solve.
+
+The local course energy ledger includes its held interface-spring potential but not the shared board's modal energy and exact discrete interface work. Thus it cannot prove global production energy balance. The new audit specifies a measured energy/work ledger, scale-aware residual checks, substep/sample-rate convergence, and single-course → two-zone → chord test progression. A passive discrete-time mobility interconnection or monolithic solve is the redesign direction, but solver selection is deferred until residuals and conditioning are measured.
+
+This is documentation/source-trace work only; no DSP source, FP64 state, modal count, or rendered audio was changed. The corrected warmed/repeated projection benchmark remains pending Windows Actions #462/#464 at the time of this entry. No acoustic or listening approval is claimed.
