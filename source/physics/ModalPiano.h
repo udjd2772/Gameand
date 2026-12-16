@@ -102,6 +102,8 @@ private:
         double forceToDisplacementScale = 0.0;
         double radiationWeightReal = 0.0;
         double radiationWeightImag = 0.0;
+        double radiationVelocityScale = 0.0;
+        double radiationDisplacementScale = 0.0;
         double angularFrequency = 0.0;
         double shapeScaleX = 1.0;
         double shapeScaleY = 1.0;
