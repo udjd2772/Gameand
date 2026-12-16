@@ -1119,3 +1119,8 @@ Next diagnostic change `46149c349aca7886475ff0b3245b03b54403f52b` profiles the s
 ## Energy-ledger correction — 2026-12-17
 
 Source commit `e1b9041bd3c2f83ab5c02cc87fbdcf15e68b5efd` corrects `CoupledPianoCourse::storedEnergyJoules()`: elastic hammer-felt compression potential is now counted when hereditary hysteresis is disabled (`feltHysteresisRatio=0`). The prior conditional omitted this recoverable energy despite the active nonlinear elastic contact force. This is an accounting/diagnostic correction only; it does not change rendered audio or the physical state evolution. The existing lossless energy-range regression now exercises the complete default felt potential. Windows Actions, CTest and the updated energy result are pending. Preserve the test threshold; a failure must be investigated, not waived. Full production course/soundboard energy conservation and listening approval remain open.
+
+
+## Latest build failure and correction — 2026-12-17
+
+Windows Actions [#433](https://github.com/udjd2772/Gameand/actions/runs/49896982534) failed during MSVC compilation: C2181 at `CoupledPianoCourse.cpp:596`, caused by the obsolete `else if` fallback left behind after making the felt potential unconditional. The branch duplicated the elastic term and was removed in source commit `ceb41fc41e6c4914c5f3ecca26949ec64cebdb46`. #433 ran no tests and produced no artifact. The corrected commit must pass a new Windows build and the energy regression before any physics claim is made.
