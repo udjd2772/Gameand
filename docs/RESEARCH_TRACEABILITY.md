@@ -313,3 +313,9 @@ The course still retains its local bridge coordinate. The shared board port is r
 
 
 Validation correction for A22: Actions #321 (49718891705), source SHA 555a1bfc28f3d2f1a0f86fdca21a9c90d846a4f7, built successfully but CTest failed 2/8. ModalPianoTests segfaulted because the additional large Soundboard object overflowed the test stack. The processor test failed the six-note non-clipping gate; the 4.8e6 N/m staggered feedback spring was too stiff for the one-sample partitioned port and shifted A4 to 438.016 Hz. The test board is now heap-allocated and the provisional external-port impedance is reduced to 4.8e5 N/m with 2.5 Ns/m damping. Run #322 (49720121400) validates this correction.
+
+### A23. Capleton two-plane false-beat model and production gap
+
+Capleton (2004), DOI 10.1121/1.1636461, derives a matrix model in which reactive bridge-admittance anisotropy produces two nearby transverse-polarization eigenfrequencies for a single string partial. The false-beat envelope can be inherited by a coupled unison, and the mistuning that minimizes visible beating can differ from the isolated-string frequency difference. The model includes two orthogonal motion planes and a coupled oscillator matrix, not merely three independent scalar strings.
+
+Production gap: CoupledPianoCourse still has one scalar transverse modal bank per physical string and the current shared-board bridge port is scalar. PianoUnisonTuning therefore adds only between-string detuning; it cannot reproduce single-string false beats. Planned next model: two polarization modal subbanks per physical string with measured/fitted 2x2 complex bridge admittance per partial. Avoid arbitrary split values; fit the bridge anisotropy from recordings or measured mobility. Tests should cover isolated-string decay-envelope beating, coupled-unison eigenfrequencies, energy/passivity and spectral decay.
