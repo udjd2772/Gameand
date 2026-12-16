@@ -11,9 +11,10 @@
 | Version | Date (UTC) | Build result | Download / record |
 |---|---|---|---|
 | **candidate-build-253** | 2026-12-16 | Windows 2022 / MSVC Standalone + VST3 rebuilt; CTest 8/8 passed; source commit was README-only, so engine unchanged from #247. **NOT APPROVED FOR LISTENING OR MUSICAL USE**. | [Windows ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-253/Gameand-253-Windows-x64.zip) · [Release](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-253) · [Actions #253](https://github.com/udjd2772/Gameand/actions/runs/49678695241) |
-| **candidate-build-254** | 2026-12-16 | **PENDING** — Suzuki-derived modal damping prior and soundboard calibration audit; Windows build/tests pending. **NOT APPROVED**. | [Actions](https://github.com/udjd2772/Gameand/actions) |
 | **candidate-build-247** | 2026-12-15 | Windows 2022 / MSVC Standalone + VST3 compiled; CTest 8/8 passed; diagnostics and package upload completed. **NOT APPROVED FOR LISTENING OR MUSICAL USE**: acoustic model remains provisional and uncalibrated. | [Windows ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-247/Gameand-247-Windows-x64.zip) · [Release](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-247) · [Actions #247](https://github.com/udjd2772/Gameand/actions/runs/49677145339) |
 | candidate-build-246 | 2026-12-15 | **FAILED** — CTest 7/8; independent Rayleigh test oracle had a real-component sign error. No package published. | [Actions #246](https://github.com/udjd2772/Gameand/actions/runs/49675845503) · [failure analysis](docs/DEVELOPMENT_LOG.md) |
+
+**Unbuilt source work (not a build):** PR #4 now contains a production MIDI course integration at source SHA `9472d9dc0233f07b8715110e5e199fc4bc26ece5`. It has not been compiled or tested; no candidate number or binary exists. See [the integration audit](docs/PRODUCTION_COURSE_INTEGRATION_AUDIT.md). The latest compiled build remains #253 and is not approved for listening.
 | v0.1.0-alpha.1 | 2026-12-15 | **WITHDRAWN** — user listening test reported loud electronic noise without a recognizable piano tone. Do not use. | [Release history](RELEASES.md) · [Actions](https://github.com/udjd2772/Gameand/actions/runs/49528779208) |
 | Windows CI build #48 | 2026-12-15 | **FAILED / NOT ACCEPTED** — runner completed its then-current build/tests, but no acceptable piano sound was established. | [Actions and artifact](https://github.com/udjd2772/Gameand/actions/runs/49534549086) |
 | Windows CI run #49543144055 | 2026-12-15 | **WITHDRAWN** — user listening test again reported electronic noise. | [Actions run](https://github.com/udjd2772/Gameand/actions/runs/49543144055) |
@@ -29,6 +30,7 @@ Do not compensate for model defects by simply raising gain, adding synthetic har
 ## Project records
 
 - [Complete development, failure, measurement and build log](docs/DEVELOPMENT_LOG.md)
+- [Production MIDI course integration audit](docs/PRODUCTION_COURSE_INTEGRATION_AUDIT.md)
 - [Research bibliography and source findings](docs/RESEARCH.md)
 - [Mandatory record-keeping and build-numbering policy](docs/RECORDING_AND_BUILD_POLICY.md)
 - [Current engineering status and next gates](docs/STATUS.md)
