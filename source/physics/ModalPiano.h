@@ -141,7 +141,6 @@ private:
         // Zone-major contiguous transfer rows make each requested bridge-port
         // projection a vectorizable reduction over modes.
         std::array<std::array<double, modeCount>, bridgeZoneCount> bridgeZoneShapesByZone {};
-        std::array<std::array<double, modeCount>, bridgeZoneCount> bridgeZoneVelocityShapesByZone {};
     };
     // The modal bank is large; keep it off the audio/plugin object's stack.
     // Allocate only during prepare(), never from the render callback.
