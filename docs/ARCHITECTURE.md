@@ -430,3 +430,7 @@ A follow-up test commit adds production-processor non-silence/finite-output chec
 ## Hammer velocity calibration and strike input
 
 Production MIDI velocity is converted to a physical initial hammer speed by `physics::PianoDynamics::hammerVelocityFromMidiVelocity()`. The default calibration inverts the instrument-specific Disklavier fit reported by Goebl & Bresin (2001): `midi = 57.96 + 71.3 log10(v_h)`. The implementation bounds the input to 0.15–7.0 m/s; MIDI velocity zero is treated as no strike. This replaces the previous arbitrary linear rule and feeds the actual hammer mass/contact/felt equations. It does not add an audio gain curve. The profile remains provisional because MIDI-to-hammer mapping varies with piano action, key, hammer mass, and recording/reproduction system. The calibration anchors and monotonicity are covered by `PianoScaleTests.cpp`.
+
+## Key-dependent measured string loss
+
+The production course uses `PianoStringLoss::fromFundamentalHz(f0)` to obtain the two modal decay coefficients. The function implements the Bensa et al. (2003) empirical whole-keyboard fits `sigma0 = 4.4e-3*f0 - 4e-2` and `sigma1 = 1.0e-6*f0 + 1.0e-5`, with nonnegative sigma0. For each stiff-string partial, the existing modal law remains `sigma_n = sigma0 + sigma1*k_n^2` and the damping coefficient is `2*m_n*sigma_n`. C2, C4 and C7 anchors are checked against the paper's Table I. This is a measured-piano prior, not a universal parameterization; wrapped bass strings and local bridge impedance require further treatment.
