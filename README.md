@@ -59,3 +59,11 @@ A successful compile, passing test suite, correct A4 estimate, or real-time benc
 ## License
 
 The project is intended to use GPL-3.0-or-later with JUCE under compatible open-source terms. Third-party notices and source/data licenses must be reviewed and maintained.
+
+
+## Current Windows validation update — 2026-12-16
+
+- **Latest completed run #357:** [Actions](https://github.com/udjd2772/Gameand/actions/runs/49808404145) — Standalone/VST3 compiled; CTest 7/8. The corrected half-pedal test now passes. Twelve-note realtime gate still fails at 1.11897×; no artifact was published.
+- **Current source optimization:** [commit `fb9c595`](https://github.com/udjd2772/Gameand/commit/fb9c59504c857926a01a88e1a290f12ef6ba2a6e) precomputes invariant modal damper-damping coefficients without changing the damping equation, modal bank or integration rate.
+- **Windows validation #359:** [Actions](https://github.com/udjd2772/Gameand/actions/runs/49810140301) is running for this optimization. It is pending; no performance improvement is claimed until its diagnostics finish.
+- All outputs remain engineering diagnostics, not a listening-approved piano instrument.
