@@ -38,6 +38,12 @@ double correlation(const std::array<double, 24000>& x, std::size_t start,
 
 int main()
 {
+    static_assert(sizeof(Soundboard) < 16U * 1024U,
+                  "soundboard modal storage must remain off the stack");
+    Soundboard unpreparedBoard;
+    unpreparedBoard.reset();
+    require(unpreparedBoard.render() == 0.0,
+            "reset before prepare must be safe and silent");
     constexpr double sr = 48000.0;
     ModalString string;
     ModalString::Parameters p;
