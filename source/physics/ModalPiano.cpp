@@ -473,6 +473,13 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     return true;
 }
 
+void Soundboard::setDiscreteEnergyLedgerEnabled(bool enabled) noexcept
+{
+    discreteEnergyLedgerEnabled = enabled;
+    modalDiscreteInputWorkJoules = 0.0;
+    modalDiscreteDissipationJoules = 0.0;
+}
+
 void Soundboard::reset() noexcept
 {
     if (storage)
@@ -567,25 +574,29 @@ double Soundboard::render() noexcept
         const auto next = recurrence * current - radiusSquared * previous
                         + modalForce * storage->forceToDisplacementScale[i];
 
-        // Exact per-mode discrete balance for S(q[n],q[n-1]):
-        // S[n+1] = r^2 S[n] + W_net[n], with D[n]=(1-r^2)S[n].
-        // W_net includes the phase-dependent cross term of the discrete
-        // forcing map; it is not interchangeable with F*v sampled in
-        // continuous time. Summing gives Delta S = sum(W_net)-sum(D).
-        const auto radius = std::sqrt(radiusSquared);
-        const auto sineSquared = 1.0 - (recurrence / (2.0 * radius))
-                                      * (recurrence / (2.0 * radius));
-        if (radius > 0.0 && sineSquared > 0.0 && std::isfinite(sineSquared))
+        if (discreteEnergyLedgerEnabled)
         {
-            const auto scale = 0.5 * storage->modes[i].modalMass
-                * storage->modes[i].angularFrequency
-                * storage->modes[i].angularFrequency / sineSquared;
-            const auto oldStorage = current * current + radiusSquared * previous * previous
-                                  - recurrence * current * previous;
-            const auto newStorage = next * next + radiusSquared * current * current
-                                  - recurrence * next * current;
-            modalDiscreteInputWorkJoules += scale * (newStorage - radiusSquared * oldStorage);
-            modalDiscreteDissipationJoules += scale * (1.0 - radiusSquared) * oldStorage;
+            // Exact per-mode discrete balance for S(q[n],q[n-1]):
+            // S[n+1] = r^2 S[n] + W_net[n], with D[n]=(1-r^2)S[n].
+            // W_net includes the phase-dependent cross term of the discrete
+            // forcing map; it is not interchangeable with F*v sampled in
+            // continuous time. Summing gives Delta S = sum(W_net)-sum(D).
+            const auto radius = std::sqrt(radiusSquared);
+            const auto sineSquared = 1.0 - (recurrence / (2.0 * radius))
+                                          * (recurrence / (2.0 * radius));
+            if (radius > 0.0 && sineSquared > 0.0 && std::isfinite(sineSquared))
+            {
+                const auto scale = 0.5 * storage->modes[i].modalMass
+                    * storage->modes[i].angularFrequency
+                    * storage->modes[i].angularFrequency / sineSquared;
+                const auto oldStorage = current * current + radiusSquared * previous * previous
+                                      - recurrence * current * previous;
+                const auto newStorage = next * next + radiusSquared * current * current
+                                      - recurrence * next * current;
+                modalDiscreteInputWorkJoules += scale * (newStorage - radiusSquared * oldStorage);
+                modalDiscreteDissipationJoules += scale * (1.0 - radiusSquared) * oldStorage;
+            }
+    
         }
         pressurePascals += storage->radiationVelocityScale[i] * (next - previous)
                          + storage->radiationDisplacementScale[i] * current;
