@@ -928,3 +928,8 @@ Audited the active PR branch and default branch. The active branch already conta
 - Artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49814096214/artifacts/17008126896), 71,512,876 bytes; SHA-256 `55e746cb65c0801cdf939269d52073bf4d000fc567033b011325fc67ef8a002b`; expires 2026-12-30.
 - Versioned Release publication steps were skipped for this push-triggered run. This is an Actions artifact, not a GitHub Release.
 - **Verdict: engineering candidate only.** No user acoustic listening approval. Diagnostic output itself retains “FAILED pending … validation” labels; passing CTest does not resolve the physical-model or sound-quality gates.
+
+
+## Synchronize documentation after default-branch consolidation — 2026-12-16
+
+The documentation policy and historical records were merged into `main` by documentation-only PR #7. This branch now mirrors the canonical #366 build record, release status, README announcement, index and historical inventory. The source changes in PR #4 are already represented by the cumulative chronology and research/architecture/audit documents now present on `main`; this dated synchronization entry ensures the PR diff itself also carries the required cumulative record update under the newly active documentation gate. No DSP source changed in this synchronization. PR #4 remains an unmerged engineering proposal and its soundboard/bridge limitations remain open.

@@ -795,3 +795,8 @@ Canonical index: [INDEX.md](INDEX.md). Historical reconciliation: [REPOSITORY_HI
 ## Latest Windows build — candidate #366 (2026-12-16)
 
 **CI PASS / NOT LISTENING-APPROVED.** Windows 2022/MSVC Standalone and VST3 compiled; CTest 8/8 passed. Actual JUCE A4 render: 441.799 Hz estimated, periodicity 0.998741, peak 0.292087, RMS 0.0304987. Six-note realtime factor 0.632402; twelve-note 0.902294. Artifact [ZIP](https://github.com/udjd2772/Gameand/actions/runs/49814096214/artifacts/17008126896), SHA-256 `55e746cb65c0801cdf939269d52073bf4d000fc567033b011325fc67ef8a002b`. Release steps skipped. The 0.24 J external interface-spring regression checks one energy-ledger term only. No acoustic acceptance; pressure, bridge coupling and board model remain provisional. See [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) for full evidence.
+
+
+## Documentation branch synchronization — 2026-12-16
+
+PR #7 merged the consolidated documentation and policy into `main`. This branch now mirrors the canonical #366 build result and docs inventory. PR #4 source work is documented in the cumulative log, architecture, research traceability and subsystem audits; this synchronization entry makes that fact explicit in the PR diff for the active documentation gate. No DSP code changed here. PR #4 is still unmerged and acoustically unapproved.
