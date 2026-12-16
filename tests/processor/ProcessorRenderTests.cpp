@@ -228,7 +228,7 @@ int main()
     // Reuse the six-note processor object to avoid placing a third large
     // processor/voice bank on the test thread's limited Windows stack.
     // Twelve simultaneous notes are a hard real-time polyphony gate.
-    chordProcessor.prepareToPlay(sampleRate, blockSize);
+    chordProcessor->prepareToPlay(sampleRate, blockSize);
     double twelvePeak = 0.0, twelveSquareSum = 0.0;
     std::size_t twelveSamples = 0;
     const std::array<int, 12> twelveNotes {{
@@ -246,7 +246,7 @@ int main()
         if (block == noteOffBlock)
             for (const auto note : twelveNotes)
                 midi.addEvent(juce::MidiMessage::noteOff(1, note), noteOffOffset);
-        chordProcessor.processBlock(buffer, midi);
+        chordProcessor->processBlock(buffer, midi);
         require(midi.isEmpty(), "processor must consume twelve-note MIDI events");
         for (int sample = 0; sample < blockSize; ++sample)
         {
@@ -273,7 +273,7 @@ int main()
         "twelve-note output must be non-silent");
     require(twelveRealtimeFactor < 1.0,
         "twelve-note render must complete faster than real time");
-    chordProcessor.releaseResources();
+    chordProcessor->releaseResources();
     return 0;
 }
 
