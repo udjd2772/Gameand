@@ -375,3 +375,12 @@ MSVC long double does not provide precision beyond double. The numerical referen
 
 
 The test now checks both full-modal port displacement and velocity projections against independently compensated reference values (test commit `cc33c7c4a58e3bb1cb979376888b103f622ab556`). Windows/MSVC validation is pending.
+
+
+## Windows/MSVC compensated port regression — runs #455 and #457
+
+The Neumaier-compensated FP64 reference test (including separate displacement and velocity checks) passed on Windows x64/MSVC in [#455](https://github.com/udjd2772/Gameand/actions/runs/49903723915): Standalone/VST3 build succeeded, CTest 9/9. The actual JUCE renderer produced 12-note RTF 0.607107 and six-note RTF 0.441025; A4 estimate 441.887 Hz and periodicity 0.998831. The artifact is [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49903723915/artifacts/17050255318), 71,562,387 bytes, SHA-256 `1da69e404826d5afebf05292f3e4540b1829bc748025a1153d554a8588788c17`.
+
+The identical engine/test source was repeated in [#457](https://github.com/udjd2772/Gameand/actions/runs/49903781658) (docs-only PR head); it also passed CTest 9/9. Its 12-note RTF was 0.921759 (repeat 0.925025), versus #455's 0.607107. Isolated 8-zone projection was 7.42383 µs/output sample in #455 and 10.5041 in #457. The 0-zone baselines were 3.28036 and 4.85174 µs. These large shifts on the same source show runner noise is material; a speedup percentage cannot be claimed from these comparisons. A controlled same-runner A/B or repeated interleaved baseline/experiment is required.
+
+Both logs continue to label acoustic/coupled physical validation as pending or failed pending final acceptance. The processor's diagnostic label also says failed pending final acceptance. Passing CTest validates the implemented assertions, not piano realism, SPL calibration, or global discrete energy balance. The provisional pressure diagnostic (0.0322735 Pa peak / 0.0025969 Pa RMS at 1.5 m) is not calibrated SPL. No user listening approval exists.
