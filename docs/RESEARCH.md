@@ -392,3 +392,10 @@ This is added to the existing frequency-dependent string loss as c_d,k=2m_k σ_d
 The provisional profile uses pad position 0.14 of speaking length, 20 mm pad width, dashpot ratio s_d=0.1, and no damper above MIDI 86 (D6). These are transferred priors from the Unsampled Piano open physical model, not measurements of the Estonia-Minion target. Bank's piano-model thesis discusses a nonlinear moving damper but notes the lack of published damper calibration data; therefore these settings remain provisional. A later calibration must use recorded release envelopes across register and partial number.
 
 The implementation remains one scalar transverse polarization per string. It does not yet distinguish vertical braking from weak horizontal rubbing, nor model felt impact/bounce, half-pedal or sustain-pedal state. The new regression independently checks the finite-pad spatial integral, mode dependence, exact 15 ms exponential release, and zero-damper case.
+
+
+## Sustain and half-pedal control
+
+MIDI CC64 now controls the damper target rather than being ignored. The pedal value is mapped continuously to the residual damper contact target (d_\mathrm{target}=1-P), where (P\in[0,1]). A released note therefore has full damper contact with pedal up, zero contact with pedal fully down, and intermediate damping under half-pedal. Damper lift and fall use separate exact exponential time constants (5 ms lift, 15 ms fall). A key held down always keeps its own damper lifted; pedal-up re-engages dampers only on keys whose note-off has occurred.
+
+This is still a reduced mechanism: pedal/key travel, sostenuto, una corda, damper felt bounce and individual damper geometry are not represented. The processor tracks key-down state per voice so pedal release affects only released notes. A JUCE processor regression compares late release RMS with CC64 held versus pedal up. This is a functional model validation, not acoustic approval.
