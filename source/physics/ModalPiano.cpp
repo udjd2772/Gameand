@@ -309,6 +309,7 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     bridgeZoneDisplacement.fill(0.0);
     bridgeZoneVelocity.fill(0.0);
     requestedBridgePortMask = 0;
+    projectedBridgePortMask = 0;
     pendingBridgeForceMask = 0;
     activeModes = 0;
     std::size_t generated = 0;
@@ -641,6 +642,13 @@ double Soundboard::render() noexcept
         double displacement0 = 0.0, displacement1 = 0.0;
         double displacement2 = 0.0, displacement3 = 0.0;
         const auto* shape = storage->bridgeZoneShapesByZone[zone].data();
+        // Reuse the cached previous projection when this port was requested
+        // on the preceding sample. A newly connected port needs one explicit
+        // projection of q[n-1], otherwise its first velocity would be biased.
+        const auto projectPrevious = (projectedBridgePortMask
+            & static_cast<std::uint8_t>(1U << static_cast<unsigned int>(zone))) == 0;
+        double previous0 = 0.0, previous1 = 0.0;
+        double previous2 = 0.0, previous3 = 0.0;
         std::size_t i = 0;
         for (; i + 3 < activeModes; i += 4)
         {
@@ -648,22 +656,34 @@ double Soundboard::render() noexcept
             displacement1 += storage->current[i + 1] * shape[i + 1];
             displacement2 += storage->current[i + 2] * shape[i + 2];
             displacement3 += storage->current[i + 3] * shape[i + 3];
+            if (projectPrevious)
+            {
+                previous0 += storage->previous[i] * shape[i];
+                previous1 += storage->previous[i + 1] * shape[i + 1];
+                previous2 += storage->previous[i + 2] * shape[i + 2];
+                previous3 += storage->previous[i + 3] * shape[i + 3];
+            }
         }
         for (; i < activeModes; ++i)
         {
             displacement0 += storage->current[i] * shape[i];
+            if (projectPrevious)
+                previous0 += storage->previous[i] * shape[i];
         }
         portDisplacement[zone] = (displacement0 + displacement1)
                               + (displacement2 + displacement3);
-        // The previous projected displacement is the same linear modal
-        // functional evaluated at q[n-1]. Difference the two projections
-        // to obtain the backward-difference velocity, avoiding a second
-        // full modal reduction and a duplicate zone-major transfer bank.
-        portVelocity[zone] = (portDisplacement[zone] - bridgeZoneDisplacement[zone])
+        const auto previousDisplacement = projectPrevious
+            ? (previous0 + previous1) + (previous2 + previous3)
+            : bridgeZoneDisplacement[zone];
+        // Difference consecutive projections of the same linear modal
+        // functional. After the first request this removes the second full
+        // modal reduction and the duplicate zone-major velocity transfer.
+        portVelocity[zone] = (portDisplacement[zone] - previousDisplacement)
                            * sampleRate;
     }
     bridgeZoneDisplacement = portDisplacement;
     bridgeZoneVelocity = portVelocity;
+    projectedBridgePortMask = requestedPortBits;
     pendingZoneForces.fill(0.0);
     return std::isfinite(pressurePascals) ? pressurePascals : 0.0;
 }
