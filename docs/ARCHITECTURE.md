@@ -498,3 +498,10 @@ Each physical string now receives a spatially distributed hammer force instead o
 Each physical string now has a precomputed finite-pad modal damping profile. The damper pad is represented by a spatially averaged dashpot; its partial-dependent damping coefficient is calculated during course preparation, never in the audio callback. MIDI note-on initializes the damper as lifted (key-action lead is abstracted), and MIDI note-off exponentially raises damper contact with a 15 ms time constant. The course integrator applies the resulting time-varying modal damping.
 
 The current provisional grand-piano profile uses damper position 0.14L, 20 mm felt width, impedance ratio 0.1, and damperless upper register above MIDI 86. These values are imported from an open-source physical model, not measured for the target instrument. The current scalar string model does not yet separate vertical and horizontal polarization, damper felt bounce, half-pedal, or sustain pedal. The test suite verifies the analytic finite-pad average, partial-dependent loss, exact release time constant, and disabled damper.
+
+
+## MIDI sustain path
+
+MIDI CC64 is handled in the processor event stream. Each active voice tracks whether its key is still physically held. On note-off, the damper target becomes 1 minus the current normalized pedal value; when CC64 changes, only released active voices receive a new target. The course transitions toward the target with 5 ms lift and 15 ms fall exponential constants. The continuous pedal position therefore yields half-pedal damping rather than a binary sustain latch.
+
+The simplified model does not yet represent pedal linkage dynamics, sostenuto, una corda, damper felt bounce, or the detailed action lead time. The note-on path assumes the damper has already lifted before hammer impact.
