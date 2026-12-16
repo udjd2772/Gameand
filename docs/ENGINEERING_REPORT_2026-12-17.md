@@ -278,3 +278,19 @@ At 48 kHz / 48,000 samples the isolated component profile measured 1 voice cours
 
 A diagnostic-only benchmark extension (`46149c349aca7886475ff0b3245b03b54403f52b`) runs the same 12-voice forcing through 0/1/4/8 requested reciprocal bridge-port zones. It retains all 1,083 modes, FP64 state, identical force input and 48 kHz / 48,000 samples. This isolates the projection overhead without changing the engine. Windows Actions results are pending. Only if measurements confirm a material projection cost should the implementation be changed; preserve all connected ports and exact reciprocal state.
 
+
+## Windows #428 regression and measured bottleneck — 2026-12-17
+
+Actions #428 (run 49887116260), source `8cba34f0df52d43a9523d65d740e73a2be6b4fb8`, completed Windows x64/MSVC configuration and Standalone/VST3 compilation. The first CTest invocation passed 9/9, but the workflow then runs additional standalone diagnostic executables; the repeated actual JUCE processor-render gate failed. This is an overall **CI FAILURE**, and artifact collection/release were skipped. Do not describe this run as a passing build.
+
+The failing executable measured the 12-note render at 1,008.63 ms per approximately one second of audio (RTF 1.00863), just beyond its strict real-time threshold. Six-note render was 704.961 ms (RTF 0.704961). The earlier in-CTest render measured 998.765 ms (RTF 0.998765), showing that the test is close to the threshold and sensitive to run-to-run timing; the final dedicated gate is authoritative and failed. This does not justify relaxing the threshold or reducing model fidelity.
+
+The same run's isolated 48 kHz / 48,000-sample component profile was: one course 93.2977 ms and board 274.465 ms; six courses 562.12 ms and board 446.208 ms; twelve courses 1,146.95 ms and board 645.176 ms. At twelve voices, the isolated course plus board profile totals 1,792.12 ms, so this synthetic component profile is not directly equivalent to the optimized production processor timing. It does show scaling pressure in both the course integration and shared-board update. The separate bridge-port projection profile costs 4.87325, 5.84706, 8.89154 and 12.9412 microseconds/output-sample for 0, 1, 4 and 8 requested zones respectively. Eight-zone projection therefore adds a measurable cost, but the profile alone does not establish that it is the sole production bottleneck.
+
+The run also confirms that all nine CTest targets pass before the additional standalone gate, and that the MIDI integration diagnostic produces finite nonzero output (peak pressure 0.0322735 Pa, RMS 0.0025969 Pa at 1.5 m under provisional radiation parameters). These are software/mechanical diagnostics only: pressure is not calibrated SPL and there is no acoustic acceptance. The external bridge-port sign/symmetry check passed, but global discrete-time energy conservation remains unproven.
+
+### Next profiling action
+
+Do not change the modal count, physical constants, FP64 state, substep accuracy ceiling, sample-rate choices, or polyphony options. Profile the production processBlock by separately timing (a) each course's internal substeps, (b) per-voice board-port projection, (c) shared-board modal recurrence/radiation, and (d) output accumulation. Repeat each case enough times to report median and spread on the same runner. Only then optimize the measured hot path with bit-identical physical state evolution where feasible, and rerun the strict twelve-note gate. The energy-consistent simultaneous port redesign remains a separate physics correctness task, not a performance shortcut.
+
+**Verdict: FAILED real-time gate / NOT APPROVED FOR LISTENING.** No artifact or release exists for Actions #428.
