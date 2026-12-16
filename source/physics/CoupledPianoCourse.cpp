@@ -472,7 +472,12 @@ double CoupledPianoCourse::storedEnergyJoules() const noexcept
                 * boardPosition[i] * boardPosition[i];
         boardAtBridge += boardShape[i] * boardPosition[i];
     }
-    if (p.boardModeCount > 0)
+    // The external production port has no private board modal bank, but
+    // its interface spring still stores recoverable energy. Include that
+    // potential using the same held board displacement used by evaluate().
+    if (p.boardModeCount == 0 && externalBoardPortActive)
+        boardAtBridge = externalBoardDisplacement;
+    if (p.boardModeCount > 0 || externalBoardPortActive)
     {
         const auto relative = bridgePosition - boardAtBridge;
         e += 0.5 * p.bridgeContactStiffnessNPerM * relative * relative;
