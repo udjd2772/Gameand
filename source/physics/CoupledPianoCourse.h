@@ -26,6 +26,7 @@ public:
         double sigma0PerSecond = 0.2;
         double sigma1MetresSquaredPerSecond = 0.0;
         double strikePosition = 0.13;
+        double hammerRadiusMetres = 0.011;
         double detuningRatio = 1.0;
     };
 
@@ -85,6 +86,8 @@ public:
     double bridgeDriveForceNewtons() const noexcept { return lastBridgeDriveForce; }
     std::size_t activeModes(std::size_t stringIndex) const noexcept;
     double modalFrequencyHz(std::size_t stringIndex, std::size_t modeIndex) const noexcept;
+    double hammerContactHalfWidthMetres(std::size_t stringIndex) const noexcept;
+    double modalHammerForceShape(std::size_t stringIndex, std::size_t modeIndex) const noexcept;
     int internalSubsteps() const noexcept { return substeps; }
     bool isPrepared() const noexcept { return prepared; }
 
@@ -104,6 +107,7 @@ private:
                   double& totalContactForce, double& bridgeContactForce,
                   double& stringBridgeDriveForce) const noexcept;
     double stringAtStrike(const ModeArray& q, std::size_t stringIndex) const noexcept;
+    double contactHalfWidth(const ModeArray& q, std::size_t stringIndex) const noexcept;
 
     Parameters p {};
     ModeArray position {}, velocity {}, stiffness {}, damping {}, modalMass {}, coupling {}, inverseModalMass {}, couplingPerMass {}, strikeShape {}, frequencies {};
