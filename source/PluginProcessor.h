@@ -42,6 +42,7 @@ private:
         int samplesUntilRetire = 0;
         std::uint64_t age = 0;
         bool active = false;
+        bool keyDown = false;
     };
 
     void noteOn(int note, float velocity) noexcept;
@@ -56,5 +57,6 @@ private:
     gameand::physics::Soundboard soundboard;
     double currentSampleRate = 44100.0;
     std::uint64_t voiceAge = 0;
+    double sustainPedalAmount = 0.0;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GameandAudioProcessor)
 };
