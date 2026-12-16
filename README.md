@@ -106,3 +106,15 @@ Latest diagnostic candidate #385 failed: [Windows Actions #385](https://github.c
 **FAILED / NOT APPROVED.** The latest checked source branch contains the coupled hammer/string course and reciprocal sample-held port to a shared 1,083-mode soundboard. This is still a reduced, incompletely calibrated model. Windows Actions #392 compiled Standalone/VST3 but failed CTest 7/8: the twelve-note render exceeded real time (RTF 1.13255), so no diagnostic artifact was uploaded. The new modeling audit and remaining physical validation gates are recorded in [docs/ENGINEERING_REPORT_2026-12-17.md](docs/ENGINEERING_REPORT_2026-12-17.md).
 
 The supported product targets remain user-selected 44.1/48/96/192/384 kHz, integer PCM 16/24/32-bit and float32/float64 output, and 32/64/128/256/384 polyphony (default 128). No automatic quality or capacity reduction is used. These targets are not a claim of maximum-setting real-time performance or verified Windows device negotiation.
+
+## Latest Windows diagnostic candidate — #424 (2026-12-17)
+
+**CI PASS / NOT APPROVED FOR LISTENING OR MUSICAL USE.** Windows x64/MSVC Standalone and VST3 compiled; CTest 9/9 passed. Actual JUCE 12-note render: 827.338 ms / RTF 0.827338 (repeat diagnostic 0.828843). A4 estimate 441.887 Hz, periodicity 0.998831. The isolated 12-voice profile measured course 903.222 ms and board 532.922 ms for one second at 48 kHz; this is not closed-loop timing. The soundboard remains uncalibrated and no acoustic/listening acceptance is claimed.
+
+- Actions: [#424](https://github.com/udjd2772/Gameand/actions/runs/49880263535)
+- Versioned diagnostic prerelease: [candidate-build-424](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-424)
+- Windows ZIP artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49880263535/artifacts/17036884172)
+- SHA-256: `88e0a10d8ca2e9d9a1633968363aacbf972052168ebcfc09a0e5c0811c83570e`
+
+The prior #392 status above is historical and superseded by this #424 result. A single real-time pass is not a robust performance margin; repeat measurements and acoustic validation remain required.
+
