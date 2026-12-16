@@ -129,3 +129,10 @@ Extended the source audit across every production file currently under `source/p
 The only production-source float declarations found in the broader `source/` directory are the JUCE host callback buffer type and the normalized MIDI velocity parameter in `PluginProcessor.h/.cpp`. The callback's float buffer is already traced above: physical pressure and calibration remain double and conversion occurs only at the final host output write. The MIDI velocity is an ingress control representation, converted to double before hammer-velocity/physical calculations. UI files contain no float declarations in this sweep.
 
 **Scope/limitations:** this is a source-text/type audit of the complete current `source/physics/` directory and the processor/editor entry files, not a proof about every third-party/JUCE internal, compiler register behavior, generated code, or every test/utility file. It does not establish numerical accuracy, solver conditioning, acoustic realism, or real-time capability. Those require separate numerical reference, convergence, energy/passivity, Windows benchmark, and listening gates.
+
+
+## 384 kHz compatibility audit and correction — 2026-12-17
+
+A cross-check against the requested 44.1/48/96/192/384 kHz sample-rate set found one remaining inconsistent ceiling in the legacy standalone `StiffString::prepare()`: it rejected rates above 192 kHz even though the current coupled-course and modal soundboard path had already been extended to 384 kHz. Although the active plugin processor currently renders through `CoupledPianoCourse` rather than this standalone solver, leaving a compiled physics solver with a contradictory ceiling would make the engine's sample-rate contract inconsistent.
+
+Corrected the `StiffString` input ceiling to 384000 Hz and added a regression case that prepares a high-register string at 384 kHz, strikes it, and checks 4096 output samples for finiteness. No physical precision, spatial order, substep policy, or quality setting was reduced. This is a source/test change only: Windows compilation and CTest have not yet run, so the regression is pending execution and must not be counted as passed.
