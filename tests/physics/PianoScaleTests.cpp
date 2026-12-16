@@ -1,4 +1,5 @@
 #include "PianoScale.h"
+#include "PianoDynamics.h"
 #include "StiffString.h"
 
 #include <cmath>
@@ -22,6 +23,26 @@ void require(bool condition, const char* message)
 
 int main()
 {
+    const auto softHammer = gameand::physics::PianoDynamics::hammerVelocityFromMidiVelocity(1);
+    const auto mezzoHammer = gameand::physics::PianoDynamics::hammerVelocityFromMidiVelocity(80);
+    const auto forteHammer = gameand::physics::PianoDynamics::hammerVelocityFromMidiVelocity(127);
+    require(gameand::physics::PianoDynamics::hammerVelocityFromMidiVelocity(0) == 0.0,
+            "MIDI velocity zero must not create a hammer strike");
+    require(softHammer > 0.15 && softHammer < 0.20,
+            "softest MIDI velocity must map to the measured Disklavier hammer-speed range");
+    require(mezzoHammer > 1.9 && mezzoHammer < 2.2,
+            "MIDI 80 must map near the measured mezzo-forte hammer speed");
+    require(forteHammer == 7.0,
+            "hammer speed must remain inside the measured model calibration domain");
+    double previousHammer = 0.0;
+    for (int velocity = 1; velocity <= 127; ++velocity)
+    {
+        const auto hammer = gameand::physics::PianoDynamics::hammerVelocityFromMidiVelocity(velocity);
+        require(std::isfinite(hammer) && hammer >= previousHammer,
+                "MIDI-to-hammer velocity calibration must be finite and monotonic");
+        previousHammer = hammer;
+    }
+
     const auto& scale = PianoScale::entries();
     require(scale.size() == 88, "scale must contain all 88 piano notes");
     require(PianoScale::find(20) == nullptr, "notes below A0 must be rejected");
