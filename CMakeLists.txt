@@ -38,6 +38,7 @@ target_sources(Gameand PRIVATE
   source/physics/PianoDynamics.cpp
   source/physics/PianoStringLoss.cpp
   source/physics/PianoHammerFeltCalibration.cpp
+  source/physics/PianoUnisonTuning.cpp
   source/physics/PianoScale.h
   source/physics/ModalPiano.cpp
   source/physics/ModalPiano.h
@@ -84,6 +85,7 @@ if(BUILD_TESTING)
     source/physics/PianoDynamics.cpp
     source/physics/PianoStringLoss.cpp
     source/physics/PianoHammerFeltCalibration.cpp
+    source/physics/PianoUnisonTuning.cpp
     source/physics/StiffString.cpp
     source/physics/PassiveStringBridge.cpp
     tests/physics/PianoScaleTests.cpp
