@@ -1403,3 +1403,8 @@ Source experiment: `4b58a9b5c5f2090539b49753d7ea1d7a900f3086` in `source/physics
 Test commit `4be9af587c9b7e70ddb20a7bac867c9c1425aa68` changes only `tests/physics/ModalPianoTests.cpp`: the independent expected first-sample displacement for the full 1,083-mode bridge port is now accumulated in long double before comparison with the production FP64 four-lane reduction. This avoids validating the optimized sum against a reference that uses the same FP64 summation precision/order. The physical model and rendered audio are unchanged.
 
 Windows PR Actions [#447](https://github.com/udjd2772/Gameand/actions/runs/49902875685) is running against this test commit. At the time of this entry, configure succeeded and Standalone/VST3 compilation was in progress; CTest, diagnostics, and artifact status remain pending. Documentation-policy check [#201](https://github.com/udjd2772/Gameand/actions/runs/49902875526) passed. Do not claim the new regression passes until #447 completes.
+
+
+### Run scheduling correction — Windows test build #447 / #446
+
+PR validation [#447](https://github.com/udjd2772/Gameand/actions/runs/49902875685) was cancelled during the build when newer commits arrived on the branch; it did not reach CTest and is not a source failure. The push-triggered Windows run [#446](https://github.com/udjd2772/Gameand/actions/runs/49902865314), on the same test commit `4be9af587c9b7e70ddb20a7bac867c9c1425aa68`, remains in progress after configure and while building Standalone/VST3. CTest and the long-double regression result are still pending.
