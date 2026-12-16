@@ -120,13 +120,21 @@ int main()
     constexpr double portZoneCentre = 4.5 / 8.0;
     constexpr double portX = 0.10 + 0.80 * portZoneCentre;
     constexpr double portY = 0.12;
-    double expectedPortDisplacement = 0.0;
+    // Use extended precision for the independent reference so the
+    // four-lane FP64 production reduction is checked against a higher-
+    // precision full-bank sum, not against the same reduction grouping.
+    long double expectedPortDisplacementReference = 0.0L;
     for (std::size_t mode = 0; mode < portBoard->activeModeCount(); ++mode)
     {
         const auto shape = portBoard->modeShapeAt(mode, portX, portY);
-        expectedPortDisplacement += shape * shape / portBoard->modalMassKg(mode);
+        expectedPortDisplacementReference +=
+            static_cast<long double>(shape) * static_cast<long double>(shape)
+            / static_cast<long double>(portBoard->modalMassKg(mode));
     }
-    expectedPortDisplacement *= 75.0 / (sr * sr);
+    expectedPortDisplacementReference *= 75.0L
+        / (static_cast<long double>(sr) * static_cast<long double>(sr));
+    const auto expectedPortDisplacement =
+        static_cast<double>(expectedPortDisplacementReference);
     (void) portBoard->bridgeDisplacementAt(portKeyPosition);
     (void) portBoard->bridgeVelocityAt(portKeyPosition);
     portBoard->addBridgeForce(75.0, portKeyPosition);
