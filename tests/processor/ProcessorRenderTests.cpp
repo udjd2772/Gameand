@@ -154,6 +154,35 @@ int main()
 
     processor.releaseResources();
 
+    // Explicitly exercise the top four keys through the production processor.
+    // The per-key course cache must not silently reject notes whose retained
+    // stiff-string partial count is smaller near Nyquist.
+    for (int note = 105; note <= 108; ++note)
+    {
+        GameandAudioProcessor highNoteProcessor;
+        highNoteProcessor.prepareToPlay(sampleRate, blockSize);
+        juce::AudioBuffer<float> highNoteBuffer(2, blockSize);
+        juce::MidiBuffer highNoteMidi;
+        highNoteMidi.addEvent(juce::MidiMessage::noteOn(
+            1, note, static_cast<juce::uint8>(102)), 0);
+        highNoteProcessor.processBlock(highNoteBuffer, highNoteMidi);
+        double highNotePeak = 0.0;
+        for (int sample = 0; sample < blockSize; ++sample)
+        {
+            const auto left = highNoteBuffer.getSample(0, sample);
+            const auto right = highNoteBuffer.getSample(1, sample);
+            require(std::isfinite(left) && std::isfinite(right),
+                    "top-register processor output must remain finite");
+            highNotePeak = std::max(highNotePeak,
+                std::abs(static_cast<double>(left)));
+        }
+        std::cout << "TOP-REGISTER MIDI NOTE diagnostic: note=" << note
+                  << ", peak=" << highNotePeak << "\n";
+        require(highNotePeak > 20.0e-6,
+                "top four piano keys must produce non-silent processor output");
+        highNoteProcessor.releaseResources();
+    }
+
     // Worst-case production voice-count check: six simultaneous notes.
     GameandAudioProcessor chordProcessor;
     chordProcessor.prepareToPlay(sampleRate, blockSize);
