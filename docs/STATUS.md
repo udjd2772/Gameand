@@ -673,3 +673,8 @@ Windows run #343 (49797419206), source SHA 262ecdded23c86b5570ccb760135ce4e26b02
 MIDI note-off now activates a finite-width, mode-dependent damper dashpot instead of the former uniform instantaneous 18 s⁻¹ damping. The modal loss is calculated from the average sin² motion over the pad and a characteristic-impedance matching factor. Contact settles exponentially over 15 ms. At note-on the damper is assumed lifted before hammer impact; key/action timing is still abstracted.
 
 The transferred profile (position 0.14L, 20 mm width, impedance ratio 0.1, damperless above MIDI 86) is provisional and must be fitted to actual piano release recordings. The Windows validation run for this source change is pending. This is a physical-model improvement, not acoustic acceptance.
+
+
+## Sustain-pedal status
+
+MIDI CC64 now maps continuously to released-note damper contact, including half-pedal. Voice key-down state prevents pedal-up from damping notes whose keys remain held. Lift/fall time constants are 5 ms/15 ms. The latest source commit is bfb952d45da23137be55eea41711f5ec3cf751b2; Windows Actions run 49802565243 is pending. This is a physical-model feature under validation, not user-approved acoustic quality.
