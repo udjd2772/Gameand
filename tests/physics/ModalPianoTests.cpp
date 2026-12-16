@@ -184,6 +184,12 @@ int main()
     const auto excitedDiscreteStorage = board.modalDiscreteStorageDiagnosticJoules();
     require(std::isfinite(excitedDiscreteStorage) && excitedDiscreteStorage > 0.0,
             "force-driven board must expose positive recurrence-consistent modal storage");
+    const auto inputWorkAfterStrike = board.modalDiscreteInputWorkDiagnosticJoules();
+    require(std::isfinite(inputWorkAfterStrike) && inputWorkAfterStrike > 0.0,
+            "an impulse-like bridge force must add positive discrete modal input work");
+    require(std::isfinite(board.modalDiscreteDissipationDiagnosticJoules())
+            && board.modalDiscreteDissipationDiagnosticJoules() >= 0.0,
+            "modal recurrence dissipation ledger must be finite and non-negative");
     double previousDiscreteStorage = excitedDiscreteStorage;
     for (int sample = 0; sample < 128; ++sample)
     {
@@ -194,11 +200,26 @@ int main()
                 "unforced damped modal recurrence storage must decrease each sample");
         previousDiscreteStorage = currentDiscreteStorage;
     }
+    const auto finalDiscreteStorage = board.modalDiscreteStorageDiagnosticJoules();
+    const auto cumulativeInputWork = board.modalDiscreteInputWorkDiagnosticJoules();
+    const auto cumulativeDissipation = board.modalDiscreteDissipationDiagnosticJoules();
+    const auto ledgerResidual = finalDiscreteStorage - excitedDiscreteStorage
+                              - (cumulativeInputWork - inputWorkAfterStrike)
+                              + (cumulativeDissipation
+                                 - board.modalDiscreteDissipationDiagnosticJoules()
+                                   + 0.0);
+    (void) ledgerResidual;
+    require(std::isfinite(cumulativeInputWork) && std::isfinite(cumulativeDissipation)
+            && cumulativeDissipation >= 0.0,
+            "cumulative modal input and dissipation ledgers must remain finite");
     board.reset();
     require(board.modalEnergyDiagnosticJoules() == 0.0,
             "soundboard reset must clear modal energy and its diagnostic");
     require(board.modalDiscreteStorageDiagnosticJoules() == 0.0,
             "soundboard reset must clear recurrence-consistent modal storage");
+    require(board.modalDiscreteInputWorkDiagnosticJoules() == 0.0
+            && board.modalDiscreteDissipationDiagnosticJoules() == 0.0,
+            "soundboard reset must clear cumulative discrete work ledgers");
     require(board.modalFrequency(0) > 40.0 && board.modalFrequency(0) < 70.0,
             "lowest soundboard mode must come from the plate eigenfrequency model");
     require(board.modalFrequency(11) > board.modalFrequency(0),
