@@ -643,3 +643,6 @@ The production course now has symmetric per-string tuning offsets; its mean pitc
 ## 2026-12-16 — Shared bridge/soundboard feedback
 
 The production architecture has been changed from one-way course-to-board force injection to a reciprocal shared bridge port. Each course reads board displacement/velocity from the 8-zone, 64-low-mode reduced port, applies a spring/damper contact reaction, and returns the equal/opposite force to the shared 1083-mode board. All notes share the same board state, enabling cross-note coupling. Tests for port state and reciprocal course force have been added. Windows validation for source commit 555a1bfc28f3d2f1a0f86fdca21a9c90d846a4f7 is pending. This is a staggered explicit coupling and is not yet claimed passive or acoustically calibrated.
+
+
+Verification correction: run #321 (49718891705) failed 2/8 tests. The new Soundboard test object exhausted the stack, and six-note output clipped with the initial 4.8e6 N/m delayed feedback spring. Both were corrected: heap allocation for the test object and a 4.8e5 N/m / 2.5 Ns/m provisional port. Current Windows run #322 (49720121400) is pending.
