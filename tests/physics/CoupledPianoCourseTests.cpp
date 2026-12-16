@@ -340,5 +340,30 @@ int main()
         std::fprintf(stderr, "FAILED: coupled bridge/board damping did not remove energy\n");
         return 19;
     }
+
+    // Production-style external shared-board port exchanges reciprocal force
+    // without allocating a duplicate soundboard modal bank per active note.
+    auto externalBoardParameters = coupled;
+    externalBoardParameters.boardModeCount = 0;
+    externalBoardParameters.bridgeContactStiffnessNPerM = 4.8e6;
+    externalBoardParameters.bridgeContactDampingNsPerM = 0.25;
+    CoupledPianoCourse externalBoardCourse;
+    if (!externalBoardCourse.prepare(externalBoardParameters))
+    {
+        std::fprintf(stderr, "FAILED: external shared-board port prepare\n");
+        return 20;
+    }
+    externalBoardCourse.strike(1.25);
+    externalBoardCourse.setExternalBoardPortState(1.0e-5, 2.0e-3);
+    for (int i = 0; i < 64; ++i)
+        (void) externalBoardCourse.renderOneSample();
+    if (!std::isfinite(externalBoardCourse.bridgeContactForceNewtons())
+        || !std::isfinite(externalBoardCourse.boardPointDisplacementMetres())
+        || !std::isfinite(externalBoardCourse.boardPointVelocityMetresPerSecond())
+        || std::abs(externalBoardCourse.bridgeContactForceNewtons()) <= 0.0)
+    {
+        std::fprintf(stderr, "FAILED: external board port did not exchange finite reciprocal force\n");
+        return 21;
+    }
     return 0;
 }
