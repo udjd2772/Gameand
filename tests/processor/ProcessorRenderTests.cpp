@@ -161,7 +161,8 @@ int main()
     // Exercise JUCE's negotiated double-precision host path.
     require(processor->supportsDoublePrecisionProcessing(),
         "processor must advertise its implemented float64 host path");
-    for (const auto selectedRate : selectableSampleRates)
+    constexpr std::array<double, 4> doubleSampleRates {{ 44100.0, 48000.0, 96000.0, 192000.0 }};
+    for (const auto selectedRate : doubleSampleRates)
     {
         auto doubleProcessor = std::make_unique<GameandAudioProcessor>();
         doubleProcessor->prepareToPlay(selectedRate, blockSize);
