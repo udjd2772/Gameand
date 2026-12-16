@@ -801,3 +801,12 @@ The provisional values (pad at 0.14L, width 20 mm, impedance ratio 0.1, no dampe
 ## 2026-12-16 — MIDI sustain and half-pedal
 
 Added key-down state to each processor voice and MIDI CC64 handling. The normalized pedal value controls the released-note damper target continuously, so full pedal holds dampers clear and intermediate values provide half-pedal. Damper lift and fall are integrated with separate exact exponential time constants of 5 ms and 15 ms. Pedal-up only re-engages dampers on released keys. Added a processor-level comparison of late release RMS with sustain pedal held versus pedal up. Source changes: CoupledPianoCourse.h/.cpp, PluginProcessor.h/.cpp, CoupledPianoCourseTests.cpp, ProcessorRenderTests.cpp. Windows Actions run 49802097852 was superseded/cancelled by later source commits; run 49802565243 validates the combined update.
+
+
+## Sustain lifetime and free-decay CPU correction — 2026-12-16
+
+Source audit found that MIDI CC64 lifted the damper but the processor still retired released voices after five seconds. A pedal held longer than that could therefore become silent despite the damper remaining lifted. Full CC64 now suspends the retirement countdown; releasing the pedal starts the normal release-tail countdown. Half-pedal retains its finite release behavior and partial damper contact.
+
+The coupled-course modal evaluator also computed the hammer contact-patch sinc for every partial on every integration substep after the corresponding string's contact force had become zero. The evaluator now skips the contact-patch square-root/sine work when there is no positive hammer force; the free-decay modal force equation is unchanged.
+
+A processor-level regression now holds CC64 beyond five seconds and measures the final 250 ms before pedal release. Windows Actions validation is required. No CPU improvement or acoustic acceptance is claimed until the 12-note real-time gate and listening/physical validation are complete.

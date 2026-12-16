@@ -236,3 +236,12 @@ The former immediate, uniform note-off damping has been replaced with a finite-w
 ## MIDI sustain update
 
 Added MIDI CC64 sustain and half-pedal behavior, with per-voice key-down tracking and independent damper lift/fall dynamics. A processor-level late-release RMS test checks that the pedal-held note rings longer than an ordinary note-off. The combined Windows build/test run is 49802565243 and is pending; no acoustic acceptance is claimed.
+
+
+## Sustain lifetime and free-decay CPU correction — 2026-12-16
+
+Source audit found that MIDI CC64 lifted the damper but the processor still retired released voices after five seconds. A pedal held longer than that could therefore become silent despite the damper remaining lifted. Full CC64 now suspends the retirement countdown; releasing the pedal starts the normal release-tail countdown. Half-pedal retains its finite release behavior and partial damper contact.
+
+The coupled-course modal evaluator also computed the hammer contact-patch sinc for every partial on every integration substep after the corresponding string's contact force had become zero. The evaluator now skips the contact-patch square-root/sine work when there is no positive hammer force; the free-decay modal force equation is unchanged.
+
+A processor-level regression now holds CC64 beyond five seconds and measures the final 250 ms before pedal release. Windows Actions validation is required. No CPU improvement or acoustic acceptance is claimed until the 12-note real-time gate and listening/physical validation are complete.

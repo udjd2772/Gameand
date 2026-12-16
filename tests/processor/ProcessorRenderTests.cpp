@@ -165,7 +165,10 @@ int main()
         juce::MidiBuffer pedalMidi;
         double lateSquares = 0.0;
         std::size_t lateCount = 0;
-        for (int block = 0; block < 80; ++block)
+        // Hold CC64 beyond the former five-second retirement deadline and
+        // measure only the final 250 ms of the hold.
+        constexpr int pedalReleaseBlock = 999;
+        for (int block = 0; block <= pedalReleaseBlock; ++block)
         {
             pedalBuffer.clear();
             pedalMidi.clear();
@@ -176,11 +179,11 @@ int main()
                 pedalMidi.addEvent(juce::MidiMessage::controllerEvent(1, 64, 127), 0);
             if (block == 2)
                 pedalMidi.addEvent(juce::MidiMessage::noteOff(1, 69), 0);
-            if (pedalDown && block == 70)
+            if (pedalDown && block == pedalReleaseBlock)
                 pedalMidi.addEvent(juce::MidiMessage::controllerEvent(1, 64, 0), 0);
             pedalProcessor->processBlock(pedalBuffer, pedalMidi);
             require(pedalMidi.isEmpty(), "processor must consume sustain-pedal MIDI events");
-            if (block >= 20 && block < 70)
+            if (block >= 950 && block < pedalReleaseBlock)
                 for (int sample = 0; sample < blockSize; ++sample)
                 {
                     const auto value = static_cast<double>(pedalBuffer.getSample(0, sample));

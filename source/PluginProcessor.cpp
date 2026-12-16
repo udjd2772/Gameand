@@ -246,7 +246,8 @@ void GameandAudioProcessor::noteOff(int note) noexcept
             voice.keyDown = false;
             voice.course.release();
             voice.course.setDamperContactTarget(1.0 - sustainPedalAmount);
-            if (voice.samplesUntilRetire == 0)
+            // A fully depressed sustain pedal keeps the released course alive.
+            if (voice.samplesUntilRetire == 0 && sustainPedalAmount < 1.0)
                 voice.samplesUntilRetire = static_cast<int>(currentSampleRate * 5.0);
         }
     }
@@ -330,10 +331,18 @@ void GameandAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
         else if (message.isController()
             && message.getControllerNumber() == juce::MidiMessage::controllerSustain)
         {
+            const auto previousPedalAmount = sustainPedalAmount;
             sustainPedalAmount = static_cast<double>(message.getControllerValue()) / 127.0;
             for (auto& voice : voices)
-                if (voice.active && !voice.keyDown && voice.samplesUntilRetire > 0)
-                    voice.course.setDamperContactTarget(1.0 - sustainPedalAmount);
+            {
+                if (!voice.active || voice.keyDown)
+                    continue;
+                voice.course.setDamperContactTarget(1.0 - sustainPedalAmount);
+                if (sustainPedalAmount >= 1.0)
+                    voice.samplesUntilRetire = 0;
+                else if (previousPedalAmount >= 1.0 && voice.samplesUntilRetire == 0)
+                    voice.samplesUntilRetire = static_cast<int>(currentSampleRate * 5.0);
+            }
         }
         cursor = eventSample;
     }

@@ -678,3 +678,12 @@ The transferred profile (position 0.14L, 20 mm width, impedance ratio 0.1, dampe
 ## Sustain-pedal status
 
 MIDI CC64 now maps continuously to released-note damper contact, including half-pedal. Voice key-down state prevents pedal-up from damping notes whose keys remain held. Lift/fall time constants are 5 ms/15 ms. The latest source commit is bfb952d45da23137be55eea41711f5ec3cf751b2; Windows Actions run 49802565243 is pending. This is a physical-model feature under validation, not user-approved acoustic quality.
+
+
+## Sustain lifetime and free-decay CPU correction — 2026-12-16
+
+Source audit found that MIDI CC64 lifted the damper but the processor still retired released voices after five seconds. A pedal held longer than that could therefore become silent despite the damper remaining lifted. Full CC64 now suspends the retirement countdown; releasing the pedal starts the normal release-tail countdown. Half-pedal retains its finite release behavior and partial damper contact.
+
+The coupled-course modal evaluator also computed the hammer contact-patch sinc for every partial on every integration substep after the corresponding string's contact force had become zero. The evaluator now skips the contact-patch square-root/sine work when there is no positive hammer force; the free-decay modal force equation is unchanged.
+
+A processor-level regression now holds CC64 beyond five seconds and measures the final 250 ms before pedal release. Windows Actions validation is required. No CPU improvement or acoustic acceptance is claimed until the 12-note real-time gate and listening/physical validation are complete.

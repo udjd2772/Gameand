@@ -341,19 +341,26 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
     hammerAcceleration = -totalContactForce / p.hammerMassKg;
     for (std::size_t s = 0; s < p.stringCount; ++s)
     {
-        const auto halfWidth = contactHalfWidth(q, s);
+        // Once hammer contact force is zero, the contact-patch sinc contributes
+        // exactly zero. Skip its square-root/sine evaluation during free decay.
+        const auto hasHammerContact = contact[s] > 0.0;
+        const auto halfWidth = hasHammerContact ? contactHalfWidth(q, s) : 0.0;
         for (std::size_t n = 0; n < modeCounts[s]; ++n)
         {
             const auto modalDamping = damping[s][n]
                 + 2.0 * modalMass[s][n] * damperDecayRates[s][n]
                     * damperContact;
-            const auto waveNumber = static_cast<double>(n + 1) * pi
-                / p.strings[s].lengthMetres;
-            const auto widthArgument = waveNumber * halfWidth;
-            const auto widthAverage = std::abs(widthArgument) > 1.0e-12
-                ? std::sin(widthArgument) / widthArgument : 1.0;
-            const auto distributedStrikeShape = strikeShape[s][n] * widthAverage;
-            const auto net = contact[s] * distributedStrikeShape
+            double hammerModalForce = 0.0;
+            if (hasHammerContact)
+            {
+                const auto waveNumber = static_cast<double>(n + 1) * pi
+                    / p.strings[s].lengthMetres;
+                const auto widthArgument = waveNumber * halfWidth;
+                const auto widthAverage = std::abs(widthArgument) > 1.0e-12
+                    ? std::sin(widthArgument) / widthArgument : 1.0;
+                hammerModalForce = contact[s] * strikeShape[s][n] * widthAverage;
+            }
+            const auto net = hammerModalForce
                 - stiffness[s][n] * q[s][n] - modalDamping * qv[s][n];
             const auto bridgeModalLoad = -couplingPerMass[s][n] * net;
             bridgeRhs += bridgeModalLoad;
