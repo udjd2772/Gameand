@@ -1186,3 +1186,8 @@ Inspected the full per-sample render section of `source/PluginProcessor.cpp`. `r
 ### Full production physics-directory precision sweep — 2026-12-17
 
 Inspected all production files in `source/physics/` (MovingBridgeString, PassiveStringBridge, PianoDynamics, PianoHammerFeltCalibration, PianoScale, PianoStringLoss, PianoUnisonTuning, StiffString, CoupledPianoCourse and ModalPiano; headers and implementations). No FP32 declarations, float complex types, float state containers or explicit float casts were found in that directory. All reviewed physical model APIs/state/calculations are double, with complex modal/acoustic quantities represented as `std::complex<double>`. In the plugin/editor entry files, float is limited to the host's float buffer overload and the MIDI normalized-velocity ingress API; both boundaries convert to/from double as already documented. The audit is source-level only and does not prove solver accuracy, acoustic fidelity, or performance. It is recorded as a type-policy compliance result, not a quality pass.
+
+
+### Correct stale StiffString sample-rate ceiling — 2026-12-17
+
+The full physics-source audit found `StiffString::prepare()` still rejected sample rates above 192000 Hz, inconsistent with the user-selected 384000 Hz maximum and the already-updated coupled/modal path. Raised only this accepted-input ceiling to 384000 Hz and added a high-register 384 kHz prepare/render-finiteness regression (4096 samples). This does not change solver precision or lower model quality. The standalone solver is compiled/tested but is not the active plugin's current voice path. Windows build/CTest has not been run; keep this change pending until CI executes.
