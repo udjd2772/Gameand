@@ -151,8 +151,11 @@ int main()
     CoupledPianoCourse externalPortCourse;
     if (!externalPortCourse.prepare(externalPortParameters))
         return 39;
-    externalPortCourse.setExternalBoardPortState(-1.0e-4, 0.0);
+    // strike() resets the complete course, including any previously
+    // configured external port. Establish the port after striking so the
+    // regression actually exercises the production external-board path.
     externalPortCourse.strike(2.0);
+    externalPortCourse.setExternalBoardPortState(-1.0e-4, 0.0);
     (void) externalPortCourse.renderOneSample();
     const auto sampleAverageReaction =
         externalPortCourse.bridgeContactForceSampleAverageNewtons();
