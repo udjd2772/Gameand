@@ -479,3 +479,18 @@ Importantly, several diagnostic programs still print explicit **FAILED pending p
 Artifact: [Windows x64 CI artifact](https://github.com/udjd2772/Gameand/actions/runs/49923255200/artifacts/17056007777), SHA-256 `916325a6a01e0f974238b76dddd6727018e4704092b6c46dd0b9fefadfe11761`.
 
 **Verdict: CI PASS; physical/acoustic validation and user listening approval remain NOT APPROVED.**
+
+
+## Sparse bridge-force zone optimization and Actions #519 — 2026-12-17
+
+The board's modal force accumulation previously visited every bridge zone for every active mode, although most zones had zero force. The implementation now records submitted force zones in a bit mask and iterates only those active zones while still updating every retained board mode. Bridge-port projection continues to include every active mode. This is an exact sparse-input optimization, not a reduced-order approximation: all 1,083 modes, FP64 state, and recurrence coefficients are preserved.
+
+A two-zone linear superposition regression was added: the simultaneous two-zone response is compared with the sum of independently excited boards for radiated pressure and both bridge-port displacement and velocity. Its tolerance uses the sum of individual response magnitudes so cancellation does not cause a false failure. Windows Actions #519 passed the build and all nine CTest targets.
+
+The #519 processor diagnostic measured 12-note RTF 0.976561 (repeat 0.980302), six-note RTF 0.665066 (repeat 0.657916). The 12-voice isolated course+board component profile still totals 1,806.59 ms per 48,000-sample second; eight-zone port projection costs a median 13.1565 µs/sample. These measurements are not contradictory: the component profile isolates a path and has different call/measurement boundaries than the complete JUCE processor render. The 12-note render is only narrowly under real time on this hosted runner and requires more headroom and repeated-run stability.
+
+The run's MIDI diagnostics estimate A4 at 441.785 Hz with periodicity 0.998846 and report peak 0.280964 / RMS 0.0296588. The test still explicitly labels final JUCE MIDI acceptance pending. Coupled-course energy conservation, damped calibration, two-way board coupling calibration and moving-bridge full-piano validation also remain open. The 9/9 CTest result confirms coded regression execution, not physical validity or acoustic acceptance.
+
+Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49932688346/artifacts/17060608349), 71,565,402 bytes, SHA-256 `a44539fb7e6e4dc48466182a5c14f54d7e10f7237d069ec3de44245f0929b3b4`.
+
+**Verdict: sparse input optimization and superposition regression pass; real-time performance has insufficient margin; physical/acoustic acceptance remains open.**
