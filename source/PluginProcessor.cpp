@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "physics/PianoScale.h"
+#include "physics/PianoDynamics.h"
 
 #include <algorithm>
 #include <cmath>
