@@ -185,7 +185,8 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
     ModeArray& qAcceleration, double& hammerAcceleration,
     double& bridgeAcceleration,
     std::array<double, maximumBoardModes>& boardAcceleration,
-    double& totalContactForce, double& bridgeContactForce,\n    double& stringBridgeDriveForce) const noexcept
+    double& totalContactForce, double& bridgeContactForce,
+    double& stringBridgeDriveForce) const noexcept
 {
     (void) hammerV;
     double bridgeRhs = -bridgeStiffness * bridgeX - bridgeDamping * bridgeV;
@@ -216,7 +217,9 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
             contact[s] = p.feltStiffnessNPerM
                 * std::pow(compression, p.feltExponent);
         totalContactForce += contact[s];
-        const auto hammerBridgeLoad = contact[s] * p.strings[s].strikePosition;\n        bridgeRhs += hammerBridgeLoad;\n        stringBridgeDriveForce += hammerBridgeLoad;
+        const auto hammerBridgeLoad = contact[s] * p.strings[s].strikePosition;
+        bridgeRhs += hammerBridgeLoad;
+        stringBridgeDriveForce += hammerBridgeLoad;
     }
 
     hammerAcceleration = -totalContactForce / p.hammerMassKg;
@@ -243,7 +246,8 @@ double CoupledPianoCourse::renderOneSample() noexcept
     ModeArray a0 {}, a1 {};
     std::array<double, maximumBoardModes> boardA0 {}, boardA1 {};
     double h0 = 0.0, h1 = 0.0, b0 = 0.0, b1 = 0.0;
-    double f0 = 0.0, f1 = 0.0, contact0 = 0.0, contact1 = 0.0;\n    double drive0 = 0.0, drive1 = 0.0;
+    double f0 = 0.0, f1 = 0.0, contact0 = 0.0, contact1 = 0.0;
+    double drive0 = 0.0, drive1 = 0.0;
     for (int step = 0; step < substeps; ++step)
     {
         evaluate(position, velocity, hammerPosition, hammerVelocity,
@@ -277,7 +281,8 @@ double CoupledPianoCourse::renderOneSample() noexcept
         for (std::size_t i = 0; i < p.boardModeCount; ++i)
             boardVelocity[i] += half * boardA1[i];
         lastTotalHammerForce = f1;
-        lastBridgeContactForce = contact1;\n        lastBridgeDriveForce = drive1;
+        lastBridgeContactForce = contact1;
+        lastBridgeDriveForce = drive1;
         if (hammerActive && f1 <= 0.0 && hammerPosition > 0.0)
             hammerActive = false;
     }
