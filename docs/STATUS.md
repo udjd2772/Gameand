@@ -1021,3 +1021,9 @@ Windows Actions #414 (`49873387890`, commit `c6d415fe28470f9b1dbbef9b9589483e006
 PR #4 is still open and GitHub currently reports `mergeable_state=dirty`; its branch conflicts with the current `main` base and requires a separate reconciliation before merge. This is independent of the acoustic acceptance gate.
 
 **Current project verdict: FAILED / not approved for listening.** Next decision depends on actual Windows compilation and isolated timing output. Optimize only the measured dominant component while retaining FP64 and the full physical model.
+
+
+
+## Research addendum — soundboard prestress (2026-12-17)
+
+Added Mamou-Mani, Frelat & Besnainou (2008), JASA 123(4), DOI 10.1121/1.2836787, to the research traceability. It shows why string downbearing, crown, ribs and bridges must be represented as a prestressed structural state rather than patched by individual modal-frequency offsets. The current generic board has no such prestress state; this remains a design limitation, not a validated model.
