@@ -349,7 +349,7 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
         // exactly zero. Skip its square-root/sine evaluation during free decay.
         const auto hasHammerContact = contact[s] > 0.0;
         const auto halfWidth = hasHammerContact ? contactHalfWidth(q, s) : 0.0;
-        for (std::size_t n = 0; n < modeCounts[s]; ++n)
+        const auto evaluateMode = [&](std::size_t n) noexcept
         {
             const auto modalDamping = hasDamperContact
                 ? damping[s][n] + damperDampingCoefficient[s][n] * damperContact
@@ -366,10 +366,37 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
             }
             const auto net = hammerModalForce
                 - stiffness[s][n] * q[s][n] - modalDamping * qv[s][n];
-            const auto bridgeModalLoad = -couplingPerMass[s][n] * net;
-            stringBridgeDriveForce += bridgeModalLoad;
             qAcceleration[s][n] = net * inverseModalMass[s][n];
+            return -couplingPerMass[s][n] * net;
+        };
+
+        // Four independent FP64 reductions remove the single long dependency
+        // chain in the modal-to-bridge force sum. Every mode is still evaluated
+        // once, in ascending order, with the same physical terms. The fixed
+        // pairwise final reduction is deterministic and generally lowers
+        // summation error relative to a single left-to-right accumulator.
+        double bridgeLoad0 = 0.0, bridgeLoad1 = 0.0;
+        double bridgeLoad2 = 0.0, bridgeLoad3 = 0.0;
+        std::size_t n = 0;
+        for (; n + 3 < modeCounts[s]; n += 4)
+        {
+            bridgeLoad0 += evaluateMode(n);
+            bridgeLoad1 += evaluateMode(n + 1);
+            bridgeLoad2 += evaluateMode(n + 2);
+            bridgeLoad3 += evaluateMode(n + 3);
         }
+        for (; n < modeCounts[s]; ++n)
+        {
+            switch (n & 3U)
+            {
+                case 0: bridgeLoad0 += evaluateMode(n); break;
+                case 1: bridgeLoad1 += evaluateMode(n); break;
+                case 2: bridgeLoad2 += evaluateMode(n); break;
+                default: bridgeLoad3 += evaluateMode(n); break;
+            }
+        }
+        stringBridgeDriveForce += (bridgeLoad0 + bridgeLoad1)
+                                + (bridgeLoad2 + bridgeLoad3);
     }
     // Accumulate all string-to-bridge loads in one reduction, then add the
     // aggregate once to the bridge RHS. This preserves every force term while
