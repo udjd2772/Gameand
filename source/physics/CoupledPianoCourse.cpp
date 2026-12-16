@@ -16,6 +16,7 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
         || !finite(parameters.hammerGapMetres) || parameters.hammerGapMetres <= 0.0
         || !finite(parameters.feltStiffnessNPerM) || parameters.feltStiffnessNPerM <= 0.0
         || !finite(parameters.feltExponent) || parameters.feltExponent < 1.0 || parameters.feltExponent > 4.0
+        || !finite(parameters.feltRelaxationSeconds) || parameters.feltRelaxationSeconds < 0.0
         || !finite(parameters.bridgeMassKg) || parameters.bridgeMassKg <= 0.0
         || !finite(parameters.bridgeAngularFrequency) || parameters.bridgeAngularFrequency <= 0.0
         || !finite(parameters.bridgeLossPerSecond) || parameters.bridgeLossPerSecond < 0.0
@@ -190,7 +191,6 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
     double& totalContactForce, double& bridgeContactForce,
     double& stringBridgeDriveForce) const noexcept
 {
-    (void) hammerV;
     double bridgeRhs = -bridgeStiffness * bridgeX - bridgeDamping * bridgeV;
     totalContactForce = 0.0;
     stringBridgeDriveForce = 0.0;
@@ -217,8 +217,18 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
             y += q[s][n] * strikeShape[s][n];
         const auto compression = hammerActive ? hammerX - y : 0.0;
         if (compression > 0.0)
-            contact[s] = p.feltStiffnessNPerM
-                * std::pow(compression, p.feltExponent);
+        {
+            double stringVelocityAtHammer = p.strings[s].strikePosition * bridgeV;
+            for (std::size_t n = 0; n < modeCounts[s]; ++n)
+                stringVelocityAtHammer += qv[s][n] * strikeShape[s][n];
+            const auto compressionRate = hammerV - stringVelocityAtHammer;
+            const auto compressionPower = std::pow(compression, p.feltExponent);
+            const auto compressionPowerRate = p.feltExponent
+                * std::pow(compression, p.feltExponent - 1.0) * compressionRate;
+            const auto hereditaryForce = p.feltStiffnessNPerM
+                * (compressionPower + p.feltRelaxationSeconds * compressionPowerRate);
+            contact[s] = std::clamp(hereditaryForce, 0.0, 5000.0);
+        }
         totalContactForce += contact[s];
         const auto hammerBridgeLoad = contact[s] * p.strings[s].strikePosition;
         bridgeRhs += hammerBridgeLoad;
