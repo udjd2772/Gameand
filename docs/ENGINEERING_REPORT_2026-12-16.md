@@ -231,3 +231,8 @@ The current source replaces point-only hammer modal excitation with a compressio
 ## Damper mechanics update
 
 The former immediate, uniform note-off damping has been replaced with a finite-width modal dashpot whose loss varies with each partial's displacement beneath the damper felt. Contact rises exponentially over 15 ms after note-off. Note-on assumes the action has lifted the damper before hammer impact. The profile is provisional, transferred from the Unsampled Piano open model, and requires target-instrument release-envelope fitting. Tests were added for the analytic modal projection, partial dependence, time constant and disabled-damper behavior. Windows Actions validation pending.
+
+
+## MIDI sustain update
+
+Added MIDI CC64 sustain and half-pedal behavior, with per-voice key-down tracking and independent damper lift/fall dynamics. A processor-level late-release RMS test checks that the pedal-held note rings longer than an ordinary note-off. The combined Windows build/test run is 49802565243 and is pending; no acoustic acceptance is claimed.
