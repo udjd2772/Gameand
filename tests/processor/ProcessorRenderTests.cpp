@@ -234,4 +234,4 @@ int main()
     return 0;
 }
 
-// CI trigger commit: ensure the six-note realtime gate is exercised on Windows.
+// CI trigger commit: ensure the twelve-note realtime gate is exercised on Windows.
