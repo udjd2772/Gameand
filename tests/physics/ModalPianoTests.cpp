@@ -185,6 +185,7 @@ int main()
     require(std::isfinite(excitedDiscreteStorage) && excitedDiscreteStorage > 0.0,
             "force-driven board must expose positive recurrence-consistent modal storage");
     const auto inputWorkAfterStrike = board.modalDiscreteInputWorkDiagnosticJoules();
+    const auto dissipationAfterStrike = board.modalDiscreteDissipationDiagnosticJoules();
     require(std::isfinite(inputWorkAfterStrike) && inputWorkAfterStrike > 0.0,
             "an impulse-like bridge force must add positive discrete modal input work");
     require(std::isfinite(board.modalDiscreteDissipationDiagnosticJoules())
@@ -203,15 +204,18 @@ int main()
     const auto finalDiscreteStorage = board.modalDiscreteStorageDiagnosticJoules();
     const auto cumulativeInputWork = board.modalDiscreteInputWorkDiagnosticJoules();
     const auto cumulativeDissipation = board.modalDiscreteDissipationDiagnosticJoules();
+    const auto inputWorkDuringDecay = cumulativeInputWork - inputWorkAfterStrike;
+    const auto dissipationDuringDecay = cumulativeDissipation - dissipationAfterStrike;
     const auto ledgerResidual = finalDiscreteStorage - excitedDiscreteStorage
-                              - (cumulativeInputWork - inputWorkAfterStrike)
-                              + (cumulativeDissipation
-                                 - board.modalDiscreteDissipationDiagnosticJoules()
-                                   + 0.0);
-    (void) ledgerResidual;
+                              - inputWorkDuringDecay + dissipationDuringDecay;
+    const auto ledgerScale = std::max({std::abs(finalDiscreteStorage),
+        std::abs(excitedDiscreteStorage), std::abs(inputWorkDuringDecay),
+        std::abs(dissipationDuringDecay), 1.0e-30});
     require(std::isfinite(cumulativeInputWork) && std::isfinite(cumulativeDissipation)
-            && cumulativeDissipation >= 0.0,
-            "cumulative modal input and dissipation ledgers must remain finite");
+            && cumulativeDissipation >= dissipationAfterStrike,
+            "cumulative modal input and dissipation ledgers must remain finite and monotone");
+    require(std::abs(ledgerResidual) <= 1.0e-10 * ledgerScale,
+            "discrete modal storage change must equal net recurrence input minus damping loss");
     board.reset();
     require(board.modalEnergyDiagnosticJoules() == 0.0,
             "soundboard reset must clear modal energy and its diagnostic");
