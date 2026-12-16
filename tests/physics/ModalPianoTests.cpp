@@ -190,6 +190,12 @@ int main()
             (void) delayedPortBoard.render();
             (void) continuouslyProjectedBoard.render();
         }
+        (void) delayedPortBoard.bridgeDisplacementAt(lateZone);
+        (void) delayedPortBoard.bridgeVelocityAt(lateZone);
+        (void) continuouslyProjectedBoard.bridgeDisplacementAt(lateZone);
+        (void) continuouslyProjectedBoard.bridgeVelocityAt(lateZone);
+        (void) delayedPortBoard.render();
+        (void) continuouslyProjectedBoard.render();
         const auto delayedDisplacement = delayedPortBoard.bridgeDisplacementAt(lateZone);
         const auto referenceDisplacement = continuouslyProjectedBoard.bridgeDisplacementAt(lateZone);
         const auto delayedVelocity = delayedPortBoard.bridgeVelocityAt(lateZone);
