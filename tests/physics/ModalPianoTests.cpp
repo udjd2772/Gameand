@@ -166,6 +166,18 @@ int main()
 
     Soundboard board;
     require(board.prepare(sr), "shared soundboard modal bank must prepare");
+    require(board.modalEnergyDiagnosticJoules() == 0.0,
+            "prepared and reset soundboard must begin with zero modal-energy diagnostic");
+    const auto initialModalEnergy = board.modalEnergyDiagnosticJoules();
+    require(std::isfinite(initialModalEnergy) && initialModalEnergy >= 0.0,
+            "soundboard modal-energy diagnostic must be finite and non-negative");
+    (void) board.render(75.0);
+    const auto excitedModalEnergy = board.modalEnergyDiagnosticJoules();
+    require(std::isfinite(excitedModalEnergy) && excitedModalEnergy > initialModalEnergy,
+            "a force-driven soundboard must expose positive modal-energy diagnostic");
+    board.reset();
+    require(board.modalEnergyDiagnosticJoules() == 0.0,
+            "soundboard reset must clear modal energy and its diagnostic");
     require(board.modalFrequency(0) > 40.0 && board.modalFrequency(0) < 70.0,
             "lowest soundboard mode must come from the plate eigenfrequency model");
     require(board.modalFrequency(11) > board.modalFrequency(0),
