@@ -115,11 +115,14 @@ private:
     };
     std::array<Mode, modeCount> modes {};
     std::array<std::array<double, bridgeZoneCount>, modeCount> bridgeZoneShapes {};
-    static constexpr std::size_t bridgePortModeCount = 64;
     std::array<double, bridgeZoneCount> pendingZoneForces {};
     std::array<double, bridgeZoneCount> bridgeZoneDisplacement {};
     std::array<double, bridgeZoneCount> bridgeZoneVelocity {};
     std::uint8_t pendingZoneMask = 0;
+    // Zones queried by active courses before the next shared-board render.
+    // This lets the reciprocal port include every retained board mode while
+    // evaluating only the spatial ports that are actually connected.
+    mutable std::uint8_t requestedBridgePortMask = 0;
     std::size_t activeModes = 0;
     double sampleRate = 48000.0;
     bool prepared = false;
