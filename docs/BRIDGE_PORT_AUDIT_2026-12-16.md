@@ -96,3 +96,46 @@ The radiation model also changes regime. For a localized guide, the spatial spec
 **Implementation consequence:** the next model should use actual guide widths and lengths at each bridge/key position, compute each of the three local guide impedances independently, and derive the radiated pressure from their localized velocity fields and dispersion. Do not use a universal 13 cm guide, repeat one guide three times, or invent a smooth EQ curve to emulate the radiation transition.
 
 Primary source sections: Boutillon & Ege (2013), Sections 2.1–2.3 (sub-plate/bridge-bar model), 3.1–3.3 (waveguide dispersion and transition), 4.1–4.2 (bridge and local mobility), and 5.1 (radiation regimes), pp. 4263–4274.
+
+
+
+## Additional grand-piano validation reference: Fazioli F278 — Corradi et al. (2017)
+
+A second, especially useful reference was located: R. Corradi, S. Miccoli, G. Squicciarini and P. Fazioli, “Modal analysis of a grand piano soundboard at successive manufacturing stages,” *Applied Acoustics* 125 (2017), 113–127, DOI 10.1016/j.apacoust.2017.04.010. Author postprint: https://re.public.polimi.it/retrieve/e0c31c0a-c6ac-4599-e053-1705fe0aef77/20160514-postprint.pdf
+
+The work studies an actual Fazioli F278 grand-piano board through manufacturing stages. It explicitly includes variable thickness/diaphragming, ribs, bridge gluing, compression crown, residual stress, rim attachment and downbearing. The FE model was updated against measured modal frequencies and shapes at the free-board stage, then used to predict later stages without additional tuning. The paper reports:
+- Stage 1: 52 identified modes up to 450 Hz; damping ratios 0.4–1.0%.
+- Stage 2 (bridges attached): 39 modes up to 386 Hz; damping ratios 0.4–1.0%.
+- Stage 3 (board attached to rim): 34 modes up to 348 Hz; damping ratios 0.8–2.8%.
+- Bridge point mobility at the G3 string attachment was measured at the successive stages. Stage 2/3 trends were similar above 200 Hz; the mean mobility declined around 5 dB per decade up to approximately 2–3 kHz, then changed behavior. The FE bridge mobility agreed with experiment up to 4 kHz.
+
+The paper's first 20 Stage-3 frequencies/damping ratios are:
+
+| Mode | Frequency (Hz) | Damping ratio (%) |
+|---:|---:|---:|
+| 1 | 43.1 | 0.8 |
+| 2 | 46.0 | 1.0 |
+| 3 | 60.8 | 1.1 |
+| 4 | 65.7 | 2.8 |
+| 5 | 75.7 | 1.0 |
+| 6 | 81.3 | 1.7 |
+| 7 | 93.5 | 1.2 |
+| 8 | 103.9 | 2.2 |
+| 9 | 112.9 | 1.8 |
+| 10 | 126.3 | 1.2 |
+| 11 | 135.9 | 0.9 |
+| 12 | 142.3 | 0.9 |
+| 13 | 151.5 | 1.4 |
+| 14 | 153.6 | 0.9 |
+| 15 | 157.1 | 1.5 |
+| 16 | 161.5 | 0.9 |
+| 17 | 170.9 | 1.4 |
+| 18 | 174.8 | 1.3 |
+| 19 | 185.0 | 1.1 |
+| 20 | 191.2 | 1.2 |
+
+This is a much stronger grand-piano reference than an arbitrary rectangular plate, but it is **not** a direct target for the current generic 1.70 × 1.30 m board: F278 is a different instrument with its own bridge/rib geometry and manufacturing state. Use it as an independent benchmark for a separate Fazioli-like research profile or for broad model-structure checks, not as a calibration dataset for the current board. The postprint is CC BY-NC-ND 4.0; retain attribution and license restrictions, and do not redistribute adapted figures or claim access to raw experimental FRF arrays. The paper provides plots and identified low-mode data, not a downloadable numerical broadband FRF dataset.
+
+### Engineering consequence
+
+The present global Ritz plate's first mode (61.6369 Hz) and first several modes do not reproduce this Fazioli Stage-3 low-mode sequence. That discrepancy is expected because the geometry, bridges, ribs, rim and manufacturing state differ; it nevertheless reinforces that the current generic modal bank cannot be described as a fitted grand-piano board. A valid calibration campaign needs one target instrument's actual board geometry, modal shapes/frequencies, bridge mobility, and radiation measurements at consistent manufacturing/assembly conditions.
