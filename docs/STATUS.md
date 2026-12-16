@@ -533,8 +533,12 @@ Runs #248–#252 (IDs 49678530672, 49678589347, 49678628679, 49678650597, 496786
 - Release: https://github.com/udjd2772/Gameand/releases/tag/candidate-build-253 ; ZIP SHA-256 68fffe7f696a17bda5ace85e7783ef609b442cd87ea541208792c60fe9aa9b1b.
 - Repeated render factors: A4 0.218744; six-note 0.732146; twelve-note 0.566781. No acoustic improvement. Verdict remains FAILED / NOT APPROVED.
 
-## Candidate #254 — pending Windows validation
 
-- Source commit 4439c280359d99ae9613da4c51edcfb7d9b74f5e changes production soundboard damping: first mode η=0.064; higher modes η=0.025, grounded in Suzuki (1986). Tests verify loss factor and T60.
-- Current board low modes are printed against the Suzuki Steinway L reference. The 85.3 Hz rim resonance is absent from the current model; this remains a calibration gap.
-- Actions has not yet reported a run for this source SHA. Windows build/test and versioned release remain pending; do not claim success.
+## Unbuilt production MIDI course integration — 2026-12-16
+
+- Source SHA: `9472d9dc0233f07b8715110e5e199fc4bc26ece5`; full audit: [PRODUCTION_COURSE_INTEGRATION_AUDIT.md](PRODUCTION_COURSE_INTEGRATION_AUDIT.md).
+- Production MIDI path now uses a 1/2/3-string shared-hammer course model per note, one course-level bridge coordinate, 12 voice slots, a rate-dependent felt term, and a note-off damping proxy.
+- Course bridge drive is routed to the shared soundboard, but coupling remains one-way. The bridge parameters, felt values, unison tuning, soundboard modal residues and radiation remain uncalibrated.
+- Regression tests were added for bridge-force transfer, note-off damping, felt dissipation, and invalid relaxation parameters.
+- **NOT COMPILED / NOT TESTED:** no Actions run is associated with this SHA. No candidate build number has been assigned. Do not call it candidate-build-254.
+- Latest compiled package is still candidate-build-253; its engine source was unchanged from #247. Product/acoustic acceptance remains FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE.
