@@ -251,3 +251,23 @@ This fixes an energy-accounting omission in the diagnostic API; it does not chan
 - Scope: four-lane FP64 unrolling of full-mode bridge-port displacement/velocity reductions; all 1,083 soundboard modes remain included. No state precision or physical resolution reduction.
 - Actions #440 (push) and #441 (PR): https://github.com/udjd2772/Gameand/actions/runs/49900009551 and https://github.com/udjd2772/Gameand/actions/runs/49900009640.
 - Build, CTest, numerical equivalence, performance and artifact status: **PENDING**. Do not claim the optimization is effective until measured.
+
+
+## Windows candidate #440 — 2026-12-17 — CI PASS / NOT LISTENING-APPROVED
+
+- Actions: [#440](https://github.com/udjd2772/Gameand/actions/runs/49899996599); source `4b58a9b5c5f2090539b49753d7ea1d7a900f3086`.
+- Windows x64/MSVC Standalone/VST3 build succeeded; CTest 9/9 passed.
+- Twelve-note JUCE render RTF 0.7644 (repeat 0.7613); A4 estimate 441.887 Hz, periodicity 0.998831.
+- 12-voice isolated profile: course 950.710 ms, board 430.505 ms; 8-zone projection 8.87518 µs/output sample.
+- [Artifact](https://github.com/udjd2772/Gameand/actions/runs/49899996599/artifacts/17046263970), 71,562,429 bytes; SHA-256 `60d639df7ace40d5b3d73db5e6b1d49bcb29da956aefaa03e795703776c8acf0`.
+- Diagnostic candidate only. No acoustic or listening acceptance.
+
+## Windows candidate #443 — 2026-12-17 — CI PASS / NOT LISTENING-APPROVED
+
+- Actions: [#443](https://github.com/udjd2772/Gameand/actions/runs/49900281716); source head `3afa48361f3fe30d2d81b6f5f86931d9261ae564`, containing the same engine experiment.
+- Windows x64/MSVC Standalone/VST3 build succeeded; CTest 9/9 passed.
+- Twelve-note JUCE render RTF 0.8409; six-note RTF 0.5955; A4 estimate 441.887 Hz, periodicity 0.998831.
+- 12-voice isolated profile: course 998.071 ms, board 444.802 ms; 8-zone projection 9.40485 µs/output sample.
+- [Versioned diagnostic prerelease](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-443).
+- [Artifact](https://github.com/udjd2772/Gameand/actions/runs/49900281716/artifacts/17045109469), 71,562,380 bytes; SHA-256 `0944aefcfcad8290e545de85fdcca569e4b0c99ab686ea49f5281d69564e2389`.
+- Diagnostic candidate only. No acoustic or listening acceptance.
