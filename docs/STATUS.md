@@ -1197,3 +1197,10 @@ Latest audit/documentation source commit `72b5baad26b83143b1712a78dddbb0873170a7
 The older #462/#464 pending status is superseded by #462's completed PASS and #464's cancellation. #465 was cancelled by a newer branch update; #467 is the successful Windows validation for the audit commit. Documentation-policy checks #243 and #248 passed.
 
 Next gate remains a measured full production-interface energy/work ledger and a passive/simultaneous coupling redesign based on its residual. Preserve FP64 and all active board modes.
+
+
+## Full soundboard modal-energy diagnostic added — 2026-12-17
+
+Source/test commits `efa0bc21c34098f869dac0c7ec67f719e57df431`, `3f1cf2ebdd3a08b6ed4ed2262ed4f54e673a73cb`, and `23c7719ffdccfb2394b64939fd7ad3b02e320588` add `Soundboard::modalEnergyDiagnosticJoules()`. It traverses the complete active modal bank in FP64 and reports the mechanical proxy Σ[0.5 m v² + 0.5 m ω² q²], with velocity estimated from the recurrence's backward difference. Tests verify zero energy after prepare/reset, positive finite energy after force excitation, and zero after reset.
+
+This is deliberately named and documented as a diagnostic proxy, not an exact invariant of the damped second-order recurrence. It does not yet include a discrete recurrence-consistent energy correction, radiation/damping work, or the course/board interface work. It is an enabling measurement API, not a claim that the coupled system now conserves energy. It does not modify audio rendering, recurrence coefficients, FP64 precision, or the 1,083-mode bank. Windows x64/MSVC validation is pending.
