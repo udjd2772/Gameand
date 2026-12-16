@@ -950,3 +950,8 @@ Performance work must instead target algorithmic complexity, cache/data layout, 
 ### Processor FP64 audio-path trace — 2026-12-17
 
 Verified in `PluginProcessor.cpp`: `renderVoiceMix()` returns double; per-sample acoustic pressure and calibration remain double in the shared templated float/double JUCE callback; conversion to the host's `Sample` type occurs only at the final output-buffer write. The output buffer is never read back into the physical solver. Therefore the traced processor path satisfies FP64 internal audio generation/mixing with FP32 only as the selected final host-output format. This is a focused source-path verification, not an exhaustive repository-wide DSP audit or acoustic acceptance. Windows validation remains pending; this session could inspect the workflow's `workflow_dispatch` declaration but had no dispatch action available to start a run.
+
+
+### Production physics source FP32 sweep — 2026-12-17
+
+A sweep of all current production files under `source/physics/` found no float declarations, float complex types, float state containers, or explicit float casts. The reviewed physical APIs, parameters, state and arithmetic use double (complex board quantities use `std::complex<double>`). In the processor/editor entry files, float appears only in the JUCE host float-buffer callback and normalized MIDI velocity ingress; the former converts only at final output write, and the latter is converted to double before physical use. This is a source-level type audit, not numerical/acoustic validation. Windows build, convergence/energy validation, performance and listening acceptance remain open.
