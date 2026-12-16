@@ -348,3 +348,10 @@ Provisional prior values transferred from the Unsampled Piano model: x_d/L=0.14,
 Sources:
 - Unsampled Piano, “Dampers,” https://unsampled.mgth.fr/docs/parameters/dampers/ (model equations and provisional parameter priors).
 - Balázs Bank, Piano Modeling thesis, §5.2.4, https://home.mit.bme.hu/~bank/thesis/pianomod.pdf (discusses physical damper modeling and calibration limitations).
+
+
+### A25. MIDI CC64 sustain and half-pedal
+
+The processor now consumes MIDI controller 64. Its normalized value P sets the released-note damper target to 1−P, allowing full sustain and intermediate half-pedal. The course uses exact exponential transitions with separate 5 ms lift and 15 ms fall time constants. A per-voice keyDown state ensures that pedal release re-engages only notes whose keys have been released. Regression tests validate the damper target transitions and compare actual JUCE processBlock late-release RMS with CC64 down versus no pedal.
+
+Scope limits: key/action and pedal mechanical travel, sostenuto, una corda, felt bounce, and individual damper geometry remain unmodeled. These timings are transferred priors and require target-instrument calibration.
