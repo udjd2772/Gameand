@@ -222,3 +222,7 @@ The Windows x64/MSVC build and all eight tests passed. The new external shared-b
 ## Model correction: per-string hammer contact force
 
 Stulov (1995) demonstrates the A3 medium hammer interacting with one string of a three-string course. F0 is therefore applied to each local string contact, and the common hammer reacts to the sum. Removed the erroneous 1/stringCount division from force and hereditary energy. Added a one-vs-three-string force scaling regression. Source commit 02ad32e58c4c97ed0b088d15b99dba47eea7104f; Windows run #333 is pending.
+
+## Dynamic finite-width hammer excitation
+
+The current source replaces point-only hammer modal excitation with a compression-dependent spatial window. Circular crown radii from Stulov (1995), DOI 10.3176/eng.1995.2.05, interpolate A0/A3/A6 anchors 17/11/5 mm. The half-width is a=sqrt(2Ru-u²); uniform spatial averaging yields the modal sinc factor sin(k*a)/(k*a). Chaigne & Askenfelt (1994), DOI 10.1121/1.408459, supports finite spatial force-density excitation. The pressure window is a reduced uniform approximation, not an instrument-measured felt contact profile. Source SHA 262ecdded23c86b5570ccb760135ce4e26b022ae; Windows run #343 pending.
