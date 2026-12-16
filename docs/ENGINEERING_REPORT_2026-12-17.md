@@ -251,3 +251,22 @@ Source commit: `c6d415fe28470f9b1dbbef9b9589483e0064f7c4`. Windows Actions #414 
 - source/physics/CoupledPianoCourse.cpp 커밋 a2dd6f82d9629f29a985aecf446771c27f5faff3에서 hammer contact와 damper contact가 모두 없는 자유진동 구간을 별도 FP64 모달 경로로 분리했다. 이 경로는 각 모드의 강성·기본 감쇠·역모달질량·브리지 결합을 모두 계산하고 4-lane 고정 합산을 유지한다. 비활성 해머 felt 형상 및 댐퍼 분기만 모드 루프 밖으로 제거했으며 모드 수, 물리 항, 서브스텝, 샘플레이트, 정밀도를 낮추지 않았다. 접촉이 활성화되면 기존 contact-aware 계산을 그대로 사용한다.
 - 새 Windows Actions #422 (49880046849)는 위 커밋을 대상으로 실행 중이며, 빌드·CTest·프로파일 결과는 아직 확인되지 않았다. 문서 정책 실행 #144 (49880046918)는 성공했다.
 - #421은 엔지니어링 후보일 뿐 음향 승인 빌드가 아니다. 후보 릴리스도 청음 승인/음악적 사용 승인을 명시적으로 보류한다. 실제 피아노 음색의 물리적 타당성과 사용자의 청음 평가는 여전히 미완료다.
+
+## Candidate #424 verification and next measured bottleneck — 2026-12-17
+
+Windows Actions #424 (run 49880263535, source `3419874c01aec07acd1ba64e2dea9215bd57619d`) completed on Windows x64/MSVC: Standalone/VST3 build passed, CTest 9/9 passed, artifact upload and candidate prerelease publication succeeded. Actual JUCE A4 diagnostic: 441.887 Hz estimated, periodicity 0.998831, peak 0.280905, RMS 0.030139. Six-note RTF 0.58561; twelve-note RTF 0.827338 (repeat diagnostic 0.828843). This is a useful improvement over the preceding failed twelve-note runs, but only one PR runner pass; retain a margin and repeat measurements.
+
+The independent component profile at 48 kHz for 48,000 samples measured:
+- 1 voice: course 75.3338 ms, board 228.928 ms.
+- 6 voices: course 451.833 ms, board 359.661 ms.
+- 12 voices: course 903.222 ms, board 532.922 ms.
+- Normalized 12-voice costs: 1.56809 microseconds per course voice-sample and 11.1025 microseconds per board output sample.
+
+Compared with #414, isolated 12-voice course time decreased about 34.0% (1,367.630 to 903.222 ms), while board time increased about 19.3% (446.606 to 532.922 ms). The course remains the larger isolated component at 12 voices; the soundboard is still a material cost. Since the isolated replay does not reproduce closed-loop feedback and the #420/#421 measurements varied, the next optimization must first repeat/profile the actual callback and identify hot subregions rather than changing the physics by intuition.
+
+The #424 temporal-convergence check reported relative errors 0.00100766425 (1x) and 0.000201733197 (2x). Mechanical-only reciprocity and non-negative interface dissipation checks passed. Coupled acoustic validation remains open. All internal physical states, modal order, integration substeps, sample-rate options and polyphony capacity remain unchanged; no float32 narrowing was introduced into the physical state.
+
+Artifact ZIP SHA-256: `88e0a10d8ca2e9d9a1633968363aacbf972052168ebcfc09a0e5c0811c83570e`. [Actions #424](https://github.com/udjd2772/Gameand/actions/runs/49880263535) · [candidate-build-424](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-424).
+
+**Acceptance status: CI PASS / NOT APPROVED FOR LISTENING.** The soundboard geometry/radiation and bridge mobility remain uncalibrated against a specified piano. The measured pressure estimate is not calibrated SPL, and passing CTest does not establish realistic piano timbre.
+
