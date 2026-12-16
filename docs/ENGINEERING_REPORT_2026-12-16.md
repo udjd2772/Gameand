@@ -195,3 +195,7 @@ The Windows build of source SHA 86dbf52294b96d37cc6582ee49a6602a9380db0c succeed
 
 
 Verification correction: the normalized felt model run #314 (49715538807) failed in test compilation due malformed newline escapes in PianoScaleTests.cpp. The plugin/model compilation outcome is not accepted from that run; the corrected test source is under run #315 (49716244353), source SHA 9ee4d67decbd72ab083d9a030387ee1c22863a62.
+
+## 2026-12-16 — Windows candidate #315 results
+
+The normalized Stulov hammer-felt model compiled for Windows Standalone/VST3 and passed all eight tests, including the real JUCE processor event/render path. The A4 diagnostic was 440.414 Hz with periodicity 0.996829, peak 0.326358 and RMS 0.0585484. Six- and twelve-note realtime factors were 0.489872 and 0.727274. The top-register notes 105–108 each rendered nonzero output. Artifact ID 16961527303 was uploaded. These results show the software pipeline is active and below real time in the CI environment, but do not prove acoustic piano quality or calibrated SPL.
