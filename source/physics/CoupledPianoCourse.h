@@ -91,7 +91,8 @@ private:
                   ModeArray& qAcceleration, double& hammerAcceleration,
                   double& bridgeAcceleration,
                   std::array<double, maximumBoardModes>& boardAcceleration,
-                  double& totalContactForce, double& bridgeContactForce,\n                  double& stringBridgeDriveForce) const noexcept;
+                  double& totalContactForce, double& bridgeContactForce,
+                  double& stringBridgeDriveForce) const noexcept;
     double stringAtStrike(const ModeArray& q, std::size_t stringIndex) const noexcept;
 
     Parameters p {};
@@ -104,7 +105,9 @@ private:
     double bridgeEffectiveMass = 0.0, bridgeStiffness = 0.0, bridgeDamping = 0.0;
     double schurComplement = 0.0;
     double lastTotalHammerForce = 0.0;
-    double lastBridgeContactForce = 0.0;\n    double lastBridgeDriveForce = 0.0;\n    bool released = false;
+    double lastBridgeContactForce = 0.0;
+    double lastBridgeDriveForce = 0.0;
+    bool released = false;
     double stepSeconds = 1.0 / 48000.0;
     int substeps = 1;
     bool hammerActive = false, prepared = false;
