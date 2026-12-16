@@ -367,3 +367,8 @@ Test commit `4be9af587c9b7e70ddb20a7bac867c9c1425aa68` upgrades the complete 1,0
 ## Validation scheduling note — 2026-12-17
 
 PR Actions #447 was cancelled during compilation after newer commits arrived; no tests ran. Push Actions #446 targets the same test commit and remains in progress during Standalone/VST3 build. The numerical reference test result is pending.
+
+
+## MSVC precision portability correction — 2026-12-17
+
+MSVC long double does not provide precision beyond double. The numerical reference test was therefore corrected to use Neumaier-compensated FP64 accumulation instead of relying on long double. Test commit `eb4b7296af523a33e593da2d92e34d7eb5b7447a` contains this correction; a fresh Windows validation is required.
