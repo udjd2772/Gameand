@@ -240,3 +240,13 @@ Actions #276 built successfully but failed CTest because the actual JUCE process
 **Reason and outcome:** replaces identical uncalibrated loss coefficients for every key with a measured register-dependent fit. It changes the physical decay envelope and partial-dependent damping; it is not a gain or equalizer change.
 
 **Limit:** the fit is transferred from the grand piano studied by Bensa et al. and cannot be assumed universal. Wrapped bass strings and frequency-/position-dependent bridge losses need separate modeling. The new source SHA `738710a5b56fcacf083ea032a9c56029755a9fca` is awaiting Windows build and tests.
+
+### A15. Stulov hereditary felt kernel — implementation derivation, pending
+
+**Source:** Stulov (1995), Eqs. 3–14 and Table II. The exponential kernel is `R(t)=(epsilon/tau0)*exp(-t/tau0)`. With `g(u)=u^p`, define the memory state `z(t)=(1/tau0) integral_0^t exp(-(t-s)/tau0) g(u(s)) ds`; then `tau0*z_dot=g(u)-z` and `F=F0*(g(u)-epsilon*z)`. This is a first-order state-space realization of the hereditary convolution, not a dashpot term proportional to compression rate.
+
+**Numerical plan:** use the exact first-order-hold update for linearly interpolated `g(u)` over substep `h`: `a=exp(-h/tau0)`, `z1=a*z0+(1-a)*g0+[1-(tau0/h)*(1-a)]*(g1-g0)`. This avoids explicit-Euler instability when the measured relaxation time is shorter than the internal step. Store one memory state per local string/felt contact and decay it after separation. Keep the contact force unilateral and nonnegative.
+
+**Energy check:** for the unclipped hereditary law with monotone `g(u)=u^p`, a candidate free-energy functional is `Psi=F0*[u^(p+1)/(p+1)-epsilon*u*z+epsilon*p/(p+1)*z^((p+1)/p)]`. Using `tau0*z_dot=u^p-z`, its dissipation rate is `D=F0*epsilon/tau0*(u-z^(1/p))*(u^p-z) >= 0`. The implementation must verify this energy accounting numerically and separately handle the unilateral separation clamp; the formula must not be assumed valid across a contact-state discontinuity without tests.
+
+**Parameter transfer:** Stulov Table II provides medium-hammer anchors at A0/A3/A6 (MIDI 21/57/93): `(epsilon,tau0)=(0.947,11.5 us),(0.968,5.5 us),(0.985,2.1 us)`. A provisional interpolation can populate only the dimensionless hysteresis ratio and relaxation time. Do not copy the tabulated stiffness coefficient directly: the paper uses compression normalized by string diameter and instrument-specific force scaling. The project's stiffness and exponent must be calibrated independently. This research item is not yet implemented in the production code.
