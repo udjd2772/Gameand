@@ -158,6 +158,35 @@ int main()
 
     processor->releaseResources();
 
+    // Exercise JUCE's negotiated double-precision host path.
+    require(processor->supportsDoublePrecisionProcessing(),
+        "processor must advertise its implemented float64 host path");
+    for (const auto selectedRate : selectableSampleRates)
+    {
+        auto doubleProcessor = std::make_unique<GameandAudioProcessor>();
+        doubleProcessor->prepareToPlay(selectedRate, blockSize);
+        juce::AudioBuffer<double> doubleBuffer(2, blockSize);
+        juce::MidiBuffer doubleMidi;
+        double doublePeak = 0.0;
+        for (int block = 0; block < 16; ++block)
+        {
+            doubleBuffer.clear(); doubleMidi.clear();
+            if (block == 0) doubleMidi.addEvent(juce::MidiMessage::noteOn(1, 69, static_cast<juce::uint8>(102)), 0);
+            doubleProcessor->processBlock(doubleBuffer, doubleMidi);
+            require(doubleMidi.isEmpty(), "float64 processor must consume MIDI events");
+            for (int sample = 0; sample < blockSize; ++sample)
+            {
+                const auto left = doubleBuffer.getSample(0, sample);
+                const auto right = doubleBuffer.getSample(1, sample);
+                require(std::isfinite(left) && std::isfinite(right), "float64 output must remain finite");
+                require(left == right, "float64 mono radiation must remain coherent in stereo");
+                doublePeak = std::max(doublePeak, std::abs(left));
+            }
+        }
+        std::cout << "Selectable sample-rate float64 processor diagnostic: rate=" << selectedRate << ", peak=" << doublePeak << "\\n";
+        require(doublePeak > 20.0e-6, "all selectable rates must produce non-silent float64 output");
+        doubleProcessor->releaseResources();
+    }
     // Sustain-pedal integration: with CC64 down, note-off must leave the
     // damper lifted; without the pedal the same note must decay faster.
     const auto measureLateReleaseRms = [&](bool pedalDown)

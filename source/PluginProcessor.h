@@ -21,6 +21,8 @@ public:
     void releaseResources() override;
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
     void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    void processBlock(juce::AudioBuffer<double>&, juce::MidiBuffer&) override;
+    bool supportsDoublePrecisionProcessing() const override { return true; }
 
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
@@ -52,6 +54,8 @@ private:
     void noteOn(int note, float velocity) noexcept;
     void noteOff(int note) noexcept;
     double renderVoiceMix() noexcept;
+    template <typename Sample>
+    void processBlockImpl(juce::AudioBuffer<Sample>&, juce::MidiBuffer&);
 
     std::array<Voice, voiceCount> voices {};
     // Keep the sample loop proportional to active voices, not configured capacity.

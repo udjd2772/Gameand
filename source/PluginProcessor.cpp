@@ -295,7 +295,8 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
     return soundboard.render();
 }
 
-void GameandAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
+template <typename Sample>
+void GameandAudioProcessor::processBlockImpl(juce::AudioBuffer<Sample>& buffer, juce::MidiBuffer& midi)
 {
     juce::ScopedNoDenormals noDenormals;
     buffer.clear();
@@ -307,7 +308,7 @@ void GameandAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
         return;
     }
 
-    std::array<float*, 2> output {};
+    std::array<Sample*, 2> output {};
     for (int channel = 0; channel < std::min(numChannels, 2); ++channel)
         output[static_cast<std::size_t>(channel)] = buffer.getWritePointer(channel);
 
@@ -322,7 +323,7 @@ void GameandAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
         for (int sample = begin; sample < end; ++sample)
         {
             const auto pressurePascals = renderVoiceMix();
-            const auto value = static_cast<float>(
+            const auto value = static_cast<Sample>(
                 pressurePascals * pascalsToFullScale);
             for (int channel = 0; channel < std::min(numChannels, 2); ++channel)
                 output[static_cast<std::size_t>(channel)][sample] = value;
@@ -359,6 +360,16 @@ void GameandAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
     }
     renderRange(cursor, numSamples);
     midi.clear();
+}
+
+void GameandAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
+{
+    processBlockImpl(buffer, midi);
+}
+
+void GameandAudioProcessor::processBlock(juce::AudioBuffer<double>& buffer, juce::MidiBuffer& midi)
+{
+    processBlockImpl(buffer, midi);
 }
 
 juce::AudioProcessorEditor* GameandAudioProcessor::createEditor()

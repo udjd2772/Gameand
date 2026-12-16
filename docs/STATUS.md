@@ -870,3 +870,8 @@ Actions [#386 / 49830855233](https://github.com/udjd2772/Gameand/actions/runs/49
 ### Expanded output encoding options — 2026-12-16
 
 The output requirements now include both integer and floating-point encodings. Sample rates: **44.1 / 48 / 96 / 192 kHz**. Integer PCM: **16 / 24 / 32 bit**. Floating-point: **32-bit float / 64-bit float**. The 32-bit integer and 32-bit float choices must be clearly distinguished in the UI. Internal physics and mix accumulation remain float64; a no-narrowing float64 output is available only when the actual host/device path accepts float64. VST3 follows host negotiation; standalone must query the Windows endpoint and show the actual negotiated format. These output selectors and the complete conversion/negotiation path are not yet implemented or verified.
+
+
+### JUCE double-precision host path — implementation added
+
+The processor now advertises and implements AudioBuffer<double> processing in addition to float32. Both paths use one shared renderer, so the double callback does not narrow samples through float32 before writing the host buffer. Regression coverage exercises float64 output at 44.1/48/96/192 kHz. Host negotiation is still controlled by the DAW; actual host negotiation must be tested separately. The Windows standalone device's accepted format is independent and may still require a final-boundary conversion. Integer PCM 16/24/32 and device-format negotiation are not yet implemented.

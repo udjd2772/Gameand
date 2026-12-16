@@ -1083,3 +1083,8 @@ The user accepted the addition of floating-point output choices alongside intege
 - Internal physical state, force/energy calculations and mixing remain float64. Float64 output is intended to avoid narrowing only when the host/device actually accepts that format; otherwise conversion is deferred to the final output boundary and the negotiated format must be shown.
 
 Do not conflate 32-bit integer PCM with 32-bit float. VST3 double processing is host-negotiated; standalone device support must be queried and negotiated. The output UI, JUCE double callback path, Windows endpoint format negotiation, integer conversion, and actual loopback verification are still implementation tasks, not completed features. The float64 option must never be presented as conversion-free when the downstream path silently converts it.
+
+
+### JUCE float64 host-processing path — 2026-12-16
+
+Implemented a separate AudioBuffer<double> processor callback and advertised JUCE double-precision processing support. Both float32 and float64 callbacks share the same sample/event renderer; the physical model and pressure mix remain double, and the double callback writes directly to the host's double buffer without a float32 intermediate. Added production processor smoke checks for non-silent, finite, stereo-coherent double output at all four requested sample rates (44.1/48/96/192 kHz). This proves the processor's double callback path in the test harness only; it does not prove that a particular VST3 host negotiates double processing or that a Windows hardware endpoint accepts float64. Integer PCM 16/24/32, float32 standalone endpoint negotiation, and device loopback verification remain outstanding.
