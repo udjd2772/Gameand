@@ -1431,3 +1431,10 @@ PR validation [#457](https://github.com/udjd2772/Gameand/actions/runs/4990378165
 Both runs include diagnostic labels explicitly stating coupled-course / bridge / acoustic physical validation remains FAILED or pending final acceptance. #455's actual JUCE MIDI diagnostic also carries "FAILED pending final acceptance"; CI pass must not be read as acoustic approval. Pressure output remains provisional (0.0322735 Pa peak, 0.0025969 Pa RMS at 1.5 m) and is not calibrated SPL. No global discrete-time energy proof or user listening approval exists.
 
 **Verdict: Windows CI PASS for #455/#457; numerical projection regression passes; performance gain remains inconclusive; NOT APPROVED FOR LISTENING.**
+
+
+## Projection benchmark methodology revision — 2026-12-17
+
+The #455/#457 same-source comparison showed large runner variation, so the one-shot 0/1/4/8-zone profile was not sufficiently controlled. Test commit `5ada1d374ba1e469c0d1d4c85af0f1f355a76daf` replaces the single pass with three warmed trials per zone count, rotates the zone-count order between rounds, and reports median/min/max rather than one elapsed time. Each trial uses a fresh 1,083-mode board, 4,096 untimed warm-up samples, then 48,000 timed samples with the same deterministic 12-voice bridge-force pattern. The engine implementation, FP64 modal state, coefficients and output path are unchanged.
+
+A source-level escaped-newline typo in the first benchmark commit was corrected immediately in `e57a74b548fa06be9598c2aef7cdecdeb506bae0`. Windows run #460 targets the first commit and is not authoritative for the corrected source; Windows run #462 targets the corrected source and is pending. Do not claim benchmark results until #462 finishes.
