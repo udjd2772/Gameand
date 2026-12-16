@@ -345,8 +345,8 @@ int main()
     // without allocating a duplicate soundboard modal bank per active note.
     auto externalBoardParameters = coupled;
     externalBoardParameters.boardModeCount = 0;
-    externalBoardParameters.bridgeContactStiffnessNPerM = 4.8e6;
-    externalBoardParameters.bridgeContactDampingNsPerM = 0.25;
+    externalBoardParameters.bridgeContactStiffnessNPerM = 4.8e5;
+    externalBoardParameters.bridgeContactDampingNsPerM = 2.5;
     CoupledPianoCourse externalBoardCourse;
     if (!externalBoardCourse.prepare(externalBoardParameters))
     {
