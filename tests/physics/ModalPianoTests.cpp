@@ -168,6 +168,43 @@ int main()
     // each bridge zone independently. This exercises two distinct force-mask
     // bits, all 1,083 modal recurrences, and the corresponding reciprocal
     // displacement/velocity projections over a nontrivial transient.
+    // A bridge port that becomes connected after the board is already moving
+    // must report the true q[n]-q[n-1] velocity on its first requested sample.
+    {
+        Soundboard delayedPortBoard, continuouslyProjectedBoard;
+        require(delayedPortBoard.prepare(sr) && continuouslyProjectedBoard.prepare(sr),
+                "delayed-port projection boards must prepare");
+        constexpr double drivenZone = 0.08;
+        constexpr double lateZone = 0.82;
+        for (int sample = 0; sample < 96; ++sample)
+        {
+            const auto force = 1.3 * std::sin(0.073 * static_cast<double>(sample));
+            delayedPortBoard.addBridgeForce(force, drivenZone);
+            continuouslyProjectedBoard.addBridgeForce(force, drivenZone);
+            (void) delayedPortBoard.bridgeDisplacementAt(drivenZone);
+            (void) delayedPortBoard.bridgeVelocityAt(drivenZone);
+            (void) continuouslyProjectedBoard.bridgeDisplacementAt(drivenZone);
+            (void) continuouslyProjectedBoard.bridgeVelocityAt(drivenZone);
+            (void) continuouslyProjectedBoard.bridgeDisplacementAt(lateZone);
+            (void) continuouslyProjectedBoard.bridgeVelocityAt(lateZone);
+            (void) delayedPortBoard.render();
+            (void) continuouslyProjectedBoard.render();
+        }
+        const auto delayedDisplacement = delayedPortBoard.bridgeDisplacementAt(lateZone);
+        const auto referenceDisplacement = continuouslyProjectedBoard.bridgeDisplacementAt(lateZone);
+        const auto delayedVelocity = delayedPortBoard.bridgeVelocityAt(lateZone);
+        const auto referenceVelocity = continuouslyProjectedBoard.bridgeVelocityAt(lateZone);
+        const auto displacementScale = std::max({1.0e-18, std::abs(delayedDisplacement),
+                                                   std::abs(referenceDisplacement)});
+        const auto velocityScale = std::max({1.0e-18, std::abs(delayedVelocity),
+                                               std::abs(referenceVelocity)});
+        require(std::abs(delayedDisplacement - referenceDisplacement)
+                    <= 2.0e-11 * displacementScale
+                && std::abs(delayedVelocity - referenceVelocity)
+                    <= 2.0e-11 * velocityScale,
+                "first request of a previously unprojected bridge port must recover current and previous modal projections");
+    }
+
     Soundboard combinedZoneBoard, firstZoneBoard, secondZoneBoard;
     require(combinedZoneBoard.prepare(sr) && firstZoneBoard.prepare(sr)
             && secondZoneBoard.prepare(sr),
