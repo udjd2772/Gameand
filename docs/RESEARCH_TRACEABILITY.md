@@ -355,3 +355,8 @@ Sources:
 The processor now consumes MIDI controller 64. Its normalized value P sets the released-note damper target to 1−P, allowing full sustain and intermediate half-pedal. The course uses exact exponential transitions with separate 5 ms lift and 15 ms fall time constants. A per-voice keyDown state ensures that pedal release re-engages only notes whose keys have been released. Regression tests validate the damper target transitions and compare actual JUCE processBlock late-release RMS with CC64 down versus no pedal.
 
 Scope limits: key/action and pedal mechanical travel, sostenuto, una corda, felt bounce, and individual damper geometry remain unmodeled. These timings are transferred priors and require target-instrument calibration.
+
+ 
+## Validation correction — Actions #49802565243
+
+Windows configuration succeeded but the build stopped in PluginProcessor.cpp because JUCE 8 does not expose MidiMessage::controllerSustain as a class member. The MIDI controller number is the standardized literal 64. Replaced the unavailable symbol with the explicit CC64 number in commit 9f5fb77f9c2536a0fb415c3f245449e8465eca9a. No test was reached in run #49802565243; the corrected Windows run #49803364390 is pending. 
