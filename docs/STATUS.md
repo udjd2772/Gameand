@@ -633,3 +633,9 @@ The dimensional Stulov transfer resolved the under-excitation seen in the prior 
 ## 2026-12-16 — Unison detuning model
 
 The engine no longer forces every string in a unison course to the exact same frequency. A literature-derived symmetric tuning spread is now applied per string while preserving the geometric-mean course pitch. The spread envelope is 1 cent through MIDI 50, 2 cents at F6, and 5 cents at C8. The source test verifies all 88 notes, two-/three-string symmetry and single-string bass behavior. This is a tuning prior only; individual per-key string offsets and shared-bridge feedback still need measurement and calibration. Windows Actions #320 (49717274532) is pending.
+
+## Windows candidate #320 — unison detuning integrated
+
+CI status: passed. Source SHA aa95683e5011e6426bdfac0b9b87e3b73961f946; Actions 49717274532. Windows Standalone/VST3 build and all eight tests passed. Actual JUCE A4 diagnostic: 439.584 Hz, periodicity 0.999127, peak 0.326241, RMS 0.0579981. Six-note and twelve-note realtime factors: 0.677941 and 0.896937. Top-register notes 105–108 all rendered. Artifact ID 16961738577, SHA-256 8c12e20ea94aa799f6c6395d0525a3756c51605fc3eff673a5fbea1717e27079.
+
+The production course now has symmetric per-string tuning offsets; its mean pitch remains unchanged. The spread is an evidence-based prior, not per-key measurement of this specific piano. Acoustic approval remains pending.
