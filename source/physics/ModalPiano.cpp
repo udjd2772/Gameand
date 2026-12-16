@@ -380,6 +380,7 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     for (std::size_t modeIndex = 0; modeIndex < activeModes; ++modeIndex)
     {
         const auto& mode = modes[modeIndex];
+        const auto waveNumber = mode.angularFrequency / soundSpeed;
         // Resolve both the structural mode shape and the outgoing acoustic
         // phase. Eight points per structural half-wave alone are insufficient:
         // at high audio frequencies the Rayleigh kernel oscillates faster than
@@ -418,7 +419,6 @@ bool Soundboard::prepare(double newSampleRate) noexcept
         }
 
         std::complex<double> integral {};
-        const auto waveNumber = mode.angularFrequency / soundSpeed;
         const auto dArea = gridStepX * gridStepY;
         for (std::size_t iy = 0; iy < gridY; ++iy)
         {
