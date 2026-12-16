@@ -232,7 +232,7 @@ void runBridgePortProjectionProfiles()
                   << ", median-us-per-output-sample="
                   << (medianMs * 1000.0 / static_cast<double>(sampleCount))
                   << ", board-modes=" << gameand::physics::Soundboard::modeCount
-                  << ", output-check=" << outputChecks[zoneIndex] << '\\n';
+                  << ", output-check=" << outputChecks[zoneIndex] << '\n';
     }
 }
 
