@@ -357,3 +357,8 @@ Windows x64/MSVC Standalone/VST3 and CTest 9/9 passed in Actions #440 and #443. 
 The profile is component-isolated and does not measure the full production callback or prove that projection dominates end-to-end cost. A follow-up must compare repeated runs of the same binary, preserve all zone-count conditions, and test numerical error against a reference summation. Keep this experiment only if repeatable performance improvement and bounded numerical residual are both demonstrated.
 
 Artifacts: #440 [ZIP](https://github.com/udjd2772/Gameand/actions/runs/49899996599/artifacts/17046263970), SHA-256 `60d639df7ace40d5b3d73db5e6b1d49bcb29da956aefaa03e795703776c8acf0`; #443 [ZIP](https://github.com/udjd2772/Gameand/actions/runs/49900281716/artifacts/17045109469), SHA-256 `0944aefcfcad8290e545de85fdcca569e4b0c99ab686ea49f5281d69564e2389`. Neither is listening-approved. The coupled energy and acoustic validation warnings remain open.
+
+
+## Numerical reference regression under Windows validation — 2026-12-17
+
+Test commit `4be9af587c9b7e70ddb20a7bac867c9c1425aa68` upgrades the complete 1,083-mode impulse-response reference in `ModalPianoTests.cpp` from serial double accumulation to a long-double reference sum. The production path remains four-lane FP64; no engine behavior is changed by this test. Windows Actions #447 has configured and is compiling Standalone/VST3; CTest and numerical tolerance result are pending. Do not infer a pass from compilation.
