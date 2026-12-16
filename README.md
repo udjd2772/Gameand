@@ -142,3 +142,12 @@ A new diagnostic-only test is measuring the soundboard reciprocal-port projectio
 **#437 remains a failed run**, not superseded: it compiled but failed CTest 8/9 because the twelve-note RTF was 1.00587 and produced no artifact. [Actions #437](https://github.com/udjd2772/Gameand/actions/runs/49897972501).
 
 Next engineering work: repeated same-source profile runs, zone-count slope comparison, numerical reduction-error checks, and generated-code inspection. Preserve FP64 and all physical modes. The coupled soundboard/radiation model remains uncalibrated; full discrete-time energy conservation and user listening approval are still open. No candidate is approved for listening or musical use.
+
+
+## Latest Windows test candidate — #457 (2026-12-17)
+
+**Windows CI PASS / NOT APPROVED FOR LISTENING OR MUSICAL USE.** The compensated full-modal bridge displacement and velocity reference regression passed in #455 and repeated docs-only PR run #457; both Windows x64/MSVC builds passed CTest 9/9. #455 artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49903723915/artifacts/17050255318), SHA-256 `1da69e404826d5afebf05292f3e4540b1829bc748025a1153d554a8588788c17`. Latest versioned prerelease: [candidate-build-457](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-457), [ZIP](https://github.com/udjd2772/Gameand/actions/runs/49903781658/artifacts/17049921153), SHA-256 `74cf2d88a3b57e80561ba1451fb30287ff1cbe8337d05e277ba67d658c67d47c`.
+
+The four-lane FP64 projection keeps all 1,083 soundboard modes. But identical-source runs show substantial runner variability: 8-zone projection 7.42383 µs/sample (#455) versus 10.5041 (#457), 12-note RTF 0.6071 versus 0.9218. Therefore no fixed speedup is claimed; controlled same-runner A/B measurements remain necessary.
+
+Physical validation is still incomplete: coupled discrete energy conservation, measured modal/acoustic calibration, and user listening approval remain open. The provisional pressure output is not calibrated SPL. Keep FP64 and all modes; no candidate is approved for listening or musical use.
