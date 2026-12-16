@@ -982,3 +982,18 @@ The documentation policy and historical records were merged into `main` by docum
 - During sequential source commits for the interface dissipation diagnostic, the policy workflow ran immediately on each intermediate commit before the required cumulative docs updates had landed. The intermediate policy checks failed on runs 49819706089, 49819733087, 49819761104, 49819827389 and 49819836126. These were documentation-ordering failures, not compiler or test failures.
 - After DEVELOPMENT_LOG.md, STATUS.md and the specialist architecture/audit/traceability documents were updated, the cumulative policy checks passed on runs 49819903446, 49819912529, 49819943584, 49819953195, 49819964659 and 49820056923.
 - The Windows builds triggered by intermediate commits were cancelled by the workflow's same-branch concurrency policy as newer commits arrived (runs 49819706042, 49819733124, 49819760819 and 49819827437). The consolidated source/test head 0b5fc60445307aa8ece7701d81290b4533d15a7c is being validated by Windows run 49819836128. At the time of this record, CMake Configure is still running; build and tests have not started. This must not be counted as a pass or failure.
+
+### Windows 12-note realtime regression and bounded integration-step experiment — 2026-12-16
+
+**Observed failure**
+- Windows Actions run [49819836128](https://github.com/udjd2772/Gameand/actions/runs/49819836128), source `0b5fc60445307aa8ece7701d81290b4533d15a7c`, compiled Standalone and VST3 successfully.
+- CTest passed 7/8. The only failing test was `gameand_processor_render_tests`: 12-note render took 1,134.33 ms for approximately 1 second of audio (real-time factor 1.13433). Six-note render was 744.786 ms (0.744786).
+- Single-note JUCE MIDI output remained finite and periodic (A4 441.887 Hz, periodicity 0.998831; peak 0.280905, RMS 0.030139). These are signal/continuity diagnostics, not acoustic-quality acceptance.
+- Since CTest failed, later dedicated diagnostics and artifact upload were skipped. This run is not a successful build candidate.
+- The same test reported the 1083-mode board MIDI integration pressure diagnostic at 1.5 m as peak 0.0322735 Pa and RMS 0.0025969 Pa; the geometry/radiation model is still provisional, so these numbers are not a calibrated SPL claim.
+
+**Source experiment**
+- Raised the stability-selected maximum substep cycles from 0.10 to 0.125 (eight integration points per highest retained modal cycle), a bounded 25% step-count reduction where the selected count changes from four to three.
+- This is an experiment to address the measured 12-note overrun, not a relaxation of the realtime test. The existing convergence, energy, and production MIDI render gates remain mandatory.
+- Source commit: `c054d6444c1eef4f7c3f5f501b5511133f027bdb`.
+- The new Windows build must determine whether this integration step is numerically acceptable and whether the 12-note render meets real time. No pass is claimed until that run completes.
