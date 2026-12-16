@@ -168,3 +168,18 @@ This fixes an energy-accounting omission in the diagnostic API; it does not chan
 - `c05a7691060008f2654f083f06242ec49996ae31` adds an independent full-complex mobility reconstruction using each prepared mode's frequency, modal mass, shape and loss factor. It detects future divergence between the frequency-domain diagnostic and the time-domain modal bank.
 - `dd696a1243dca4317bfa455ce2163e8f0cf6417f` corrects diagnostic line endings in the external-port energy regression.
 - Windows Actions #366: https://github.com/udjd2772/Gameand/actions/runs/49814096214 — pending. Do not claim these source changes pass until this run completes.
+
+
+
+## Windows candidate #366 — 2026-12-16 — CI PASS / NOT LISTENING-APPROVED
+
+- Actions run: [#366 / 49814096214](https://github.com/udjd2772/Gameand/actions/runs/49814096214)
+- Source commit: `dd696a1243dca4317bfa455ce2163e8f0cf6417f` on `physics/soundboard-modal-redesign`.
+- Windows 2022 / MSVC: Standalone and VST3 build succeeded; **8/8 CTest suites passed**; coupled-course, moving-bridge, MIDI/soundboard and actual JUCE processor diagnostics completed.
+- Actual JUCE A4 MIDI render: peak 0.292087, RMS 0.0304987, estimated pitch 441.799 Hz, periodicity 0.998741; single-note realtime factor 0.23895.
+- Six-note render: peak 0.204227, RMS 0.0387904, realtime factor 0.632402. Twelve-note render: peak 0.388103, RMS 0.0636844, realtime factor 0.902294.
+- MIDI → string → bridge → soundboard diagnostic at 1.5 m: pressure peak 0.0322735 Pa, RMS 0.0025969 Pa; bridge-force peak 0.72194 N; mean mobility 0.00103617 s/kg. Board geometry/radiation remain provisional.
+- External shared-board port spring-energy regression: 0.24 J for 1 mm displacement at provisional 480,000 N/m stiffness. This verifies the interface-spring term only, not complete course+board passivity.
+- Artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49814096214/artifacts/17008126896), 71,512,876 bytes; SHA-256 `55e746cb65c0801cdf939269d52073bf4d000fc567033b011325fc67ef8a002b`; expires 2026-12-30.
+- Versioned Release publication steps were skipped for this push-triggered run. This is an Actions artifact, not a GitHub Release.
+- **Verdict: engineering candidate only.** No user acoustic listening approval. Diagnostic output itself retains “FAILED pending … validation” labels; passing CTest does not resolve the physical-model or sound-quality gates.
