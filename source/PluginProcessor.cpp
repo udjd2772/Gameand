@@ -138,6 +138,8 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
         p.bridgeMassKg = bridgeMassKg;
         p.bridgeAngularFrequency = bridgeAngularFrequency;
         p.bridgeLossPerSecond = 0.65;
+        p.bridgeContactStiffnessNPerM = 4.8e6;
+        p.bridgeContactDampingNsPerM = 0.25;
         const auto stringLoss = gameand::physics::PianoStringLoss::fromFundamentalHz(
             scale->frequencyHz);
         for (std::size_t i = 0; i < stringCount; ++i)
@@ -243,12 +245,14 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
         if (!voice.active)
             continue;
 
-        (void) voice.course.renderOneSample();
-        // Feed the shared-course bridge reaction into the spatial modal bank.
-        // The board remains one-way here: measured board mobility feedback and
-        // modal residues must be fitted before reciprocal production coupling.
         const auto keyPosition = static_cast<double>(voice.note - 21) / 87.0;
-        soundboard.addBridgeForce(voice.course.bridgeDriveForceNewtons(), keyPosition);
+        voice.course.setExternalBoardPortState(
+            soundboard.bridgeDisplacementAt(keyPosition),
+            soundboard.bridgeVelocityAt(keyPosition));
+        (void) voice.course.renderOneSample();
+        // Reciprocal bridge port: course reaction drives the shared board;
+        // the reduced board state is fed back into every active course next sample.
+        soundboard.addBridgeForce(voice.course.bridgeContactForceNewtons(), keyPosition);
 
         if (voice.samplesUntilRetire > 0)
         {
