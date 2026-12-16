@@ -479,3 +479,7 @@ The first reciprocal external-board attempt (#321) built but failed two tests: o
 ## Next polarization-model milestone
 
 The current string state has one transverse polarization per physical string. Capleton (2004) shows that anisotropic reactive bridge admittance can split a single string partial into two close transverse modes, causing false beats that then interact with ordinary unison mistuning. A scalar bridge port cannot reproduce this. The next major model revision should add two orthogonal transverse modal banks per string and a 2x2 complex bridge-admittance coupling, fitted from measured bridge mobility rather than arbitrary detuning. Until then, the current unison profile captures only between-string beating.
+
+## Shared bridge feedback candidate #322
+
+The shared board now feeds displacement and velocity back into each active course and receives the equal/opposite bridge contact reaction. The 64-mode feedback port passes the Windows build and all eight tests at the reduced coupling impedance. The first stiffer trial clipped the six-note chord; the current 4.8e5 N/m port avoids clipping and keeps twelve-note rendering below real time, but the A4 pitch shift and reduced RMS show that the impedance is still provisional. The port is not yet instrument-calibrated.
