@@ -119,7 +119,6 @@ private:
     std::array<double, bridgeZoneCount> pendingZoneForces {};
     std::array<double, bridgeZoneCount> bridgeZoneDisplacement {};
     std::array<double, bridgeZoneCount> bridgeZoneVelocity {};
-    std::uint8_t pendingZoneMask = 0;
     // Zones queried by active courses before the next shared-board render.
     // This lets the reciprocal port include every retained board mode while
     // evaluating only the spatial ports that are actually connected.
