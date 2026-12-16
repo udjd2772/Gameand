@@ -685,3 +685,13 @@ Added [ARCHITECTURE.md](ARCHITECTURE.md) as a source-level explanation of the ac
 - New scale/dynamics tests assert zero-velocity behavior, soft and mezzo-forte anchors, bounded maximum speed, and monotonicity across all 127 MIDI velocities.
 - Source commits: `b6d21658782796562f84ba8365f5e70e71321a15`, `841aada91cecaac71a87147d16134c942802a619`, `bf108f130af7cbb66ce33cc3dc90c649fde162e0`, `1ea7d53b0b044705b39d7d57068fac1c6cb3fffd`, `a195b147a79e2de689a245ef0db94c1039f29446`, `2cf3414434a681267f4ca590f8d79411572f57c9`, and `757351769231bd7f67d6d382bcd2112057c4a304`.
 - Validation state: the newest source requires a fresh Windows build and all CTest suites. No acoustic acceptance is claimed; no build is approved until the user listens.
+
+## 2026-12-16 — Measured key-dependent string loss law
+
+- Research inspection of Bensa et al. (2003), JASA 114(2), Table I and Eqs. 36–37, identified empirical fits `b1 = 4.4e-3 f0 - 4e-2` s^-1 and `b2 = 1.0e-6 f0 + 1.0e-5` m^2/s. Their Table I C2/C4/C7 values independently validate these fits.
+- The production engine previously used the same `sigma0=1.2 s^-1` and `sigma1=2e-5 m^2/s` for every piano key. This contradicted the measured register dependence: the cited fit predicts approximately (0.25, 7.54e-5) at C2, (1.11, 2.72e-4) at C4, and (9.17, 2.10e-3) at C7.
+- New `PianoStringLoss` class implements the empirical key-dependent coefficients from the scale fundamental. Production `CoupledPianoCourse` already computes modal loss as `sigma(k)=sigma0+sigma1*k^2` and `c_n=2*m_n*sigma(k_n)`, so this change replaces the uncalibrated per-key constants without changing the modal damping equation.
+- New scale tests compare C2/C4/C7 against Bensa Table I and check finite, nonnegative, nondecreasing coefficients across all 88 keys.
+- Source commits: `cea0f30d5a37c65280180f52ec7f98c14b36d42c`, `db191f2101b03bd1c989846ea0f8b1145ef46c50`, `b41e9efae34df7579716fbc0eba66bd9044f1e3b`, `22995e90d275c923cd7f808df42a632b9e01abd1`, and `738710a5b56fcacf083ea032a9c56029755a9fca`.
+- This is a measured fit transferred from one grand piano and is not universal. Wound-string construction and spatially varying bridge/soundboard impedance remain unresolved. No timbre acceptance is claimed.
+- Windows Actions for the final source SHA `738710a5b56fcacf083ea032a9c56029755a9fca` is queued; build and tests remain pending.
