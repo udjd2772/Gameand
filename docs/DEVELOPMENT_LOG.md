@@ -762,3 +762,7 @@ A second pass through the original paper established that the felt force scale i
 - Current source commit 555a1bfc28f3d2f1a0f86fdca21a9c90d846a4f7; Windows x64/MSVC build and actual processor diagnostics pending.
 
 - Shared-board feedback attempt #321 (49718891705): Windows Standalone/VST3 build passed; CTest failed 2/8. ModalPianoTests stack-segfaulted after adding a fourth large Soundboard object; six-note processor output clipped with 4.8e6 N/m one-sample feedback stiffness and A4 shifted to 438.016 Hz. Corrected the test allocation to heap and reduced provisional staggered-port stiffness to 4.8e5 N/m with damping 2.5 Ns/m. Retry #322 (49720121400) is pending.
+
+## 2026-12-16 — False-beat research review
+
+Capleton (2004), DOI 10.1121/1.1636461, reviewed in detail. The paper's central point is that anisotropic reactive bridge admittance can split each string partial into two transverse-polarization modes, producing false beating even when one string is played alone. The coupled-unison response is a matrix problem, not just scalar string detuning. Current production model has one polarization per string and one scalar bridge port per zone, so this effect is not yet implemented. Planned next: dual-polarization modal states and 2x2 bridge admittance, calibrated from measured or fitted mobility. Do not choose arbitrary split values.
