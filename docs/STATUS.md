@@ -1114,3 +1114,8 @@ Next diagnostic change `46149c349aca7886475ff0b3245b03b54403f52b` profiles the s
 - Artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49894187378/artifacts/17045301218), 71,560,397 bytes; SHA-256 `d86cc939ef520fb151d4d866f13948a41a456e3768ca9cc0ef311c2f50995ee0`.
 - **Verdict: CI PASS / 12-note timing PASS in this run / NOT APPROVED FOR LISTENING.** Provisional radiation pressure is not calibrated SPL; global discrete-time energy conservation and measured piano-board calibration remain open.
 - Next: repeat callback measurements and instrument the production path into course integration, board modal recurrence/radiation, port projection and output accumulation. Preserve FP64 and all physical resolution.
+
+
+## Energy-ledger correction — 2026-12-17
+
+Source commit `e1b9041bd3c2f83ab5c02cc87fbdcf15e68b5efd` corrects `CoupledPianoCourse::storedEnergyJoules()`: elastic hammer-felt compression potential is now counted when hereditary hysteresis is disabled (`feltHysteresisRatio=0`). The prior conditional omitted this recoverable energy despite the active nonlinear elastic contact force. This is an accounting/diagnostic correction only; it does not change rendered audio or the physical state evolution. The existing lossless energy-range regression now exercises the complete default felt potential. Windows Actions, CTest and the updated energy result are pending. Preserve the test threshold; a failure must be investigated, not waived. Full production course/soundboard energy conservation and listening approval remain open.
