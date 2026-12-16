@@ -93,6 +93,13 @@ public:
     double boardPointDisplacementMetres() const noexcept;
     double boardPointVelocityMetresPerSecond() const noexcept;
     double bridgeContactForceNewtons() const noexcept { return lastBridgeContactForce; }
+    // Time-average of the interface reaction over the most recently integrated
+    // output sample. Its impulse matches the trapezoidal internal-substep force
+    // integral and is the load supplied to the once-per-sample shared board.
+    double bridgeContactForceSampleAverageNewtons() const noexcept
+    {
+        return lastBridgeContactForceSampleAverage;
+    }
     double bridgeContactRelativeVelocityMetresPerSecond() const noexcept
     {
         return lastBridgeContactRelativeVelocity;
@@ -146,6 +153,7 @@ private:
     double schurComplement = 0.0;
     double lastTotalHammerForce = 0.0;
     double lastBridgeContactForce = 0.0;
+    double lastBridgeContactForceSampleAverage = 0.0;
     double lastBridgeContactRelativeVelocity = 0.0;
     double lastBridgeDriveForce = 0.0;
     bool released = false;
