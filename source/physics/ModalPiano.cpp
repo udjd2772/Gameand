@@ -589,7 +589,6 @@ Soundboard::Mobility Soundboard::mobilityAt(double normalizedX, double normalize
     constexpr double piLocal = 3.1415926535897932384626433832795;
     constexpr double length = 1.70;
     constexpr double width = 1.30;
-    constexpr double lossFactor = 0.02;
     const auto x = std::clamp(normalizedX, 0.0, 1.0) * length;
     const auto y = std::clamp(normalizedY, 0.0, 1.0) * width;
     const auto omega = 2.0 * piLocal * frequencyHz;
@@ -601,7 +600,7 @@ Soundboard::Mobility Soundboard::mobilityAt(double normalizedX, double normalize
                          * clampedBeamShape(mode.bridgeModeY, y / width, mode.shapeScaleY);
         const auto denominator = std::complex<double>(
             mode.angularFrequency * mode.angularFrequency - omega * omega,
-            lossFactor * mode.angularFrequency * omega);
+            mode.lossFactor * mode.angularFrequency * omega);
         mobility += std::complex<double>(0.0, omega) * shape * shape
                   / (mode.modalMass * denominator);
     }
@@ -620,6 +619,11 @@ Soundboard::RadiationTransfer Soundboard::radiationTransferForMode(std::size_t i
 double Soundboard::modalLossFactor(std::size_t index) const noexcept
 {
     return index < activeModes ? modes[index].lossFactor : 0.0;
+}
+
+double Soundboard::modalMassKg(std::size_t index) const noexcept
+{
+    return index < activeModes ? modes[index].modalMass : 0.0;
 }
 
 double Soundboard::modalT60Seconds(std::size_t index) const noexcept
