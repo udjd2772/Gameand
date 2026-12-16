@@ -47,7 +47,8 @@ public:
         std::array<StringParameters, maximumStrings> strings {};
         double hammerMassKg = 0.008;
         double hammerGapMetres = 0.002;
-        double feltStiffnessNPerM = 2.0e8;
+        double feltForceScaleNewtons = 2.0e8;
+        double feltCompressionScaleMetres = 1.0;
         double feltExponent = 2.5;
         // Exponential hereditary felt memory: tau*z_dot = u^p-z,
         // F=F0*(u^p-epsilon*z). Epsilon=0 disables hysteresis.
@@ -115,7 +116,7 @@ private:
     double lastBridgeContactForce = 0.0;
     double lastBridgeDriveForce = 0.0;
     bool released = false;
-    double stepSeconds = 1.0 / 48000.0;
+    double stepSeconds = 1.0 / 48000.0;\n    double feltMemoryDecay = 0.0, feltMemoryOneMinusDecay = 0.0, feltMemoryRamp = 0.0;
     int substeps = 1;
     bool hammerActive = false, prepared = false;
 };
