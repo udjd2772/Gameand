@@ -123,3 +123,15 @@ Top-register production MIDI tests for MIDI notes 105–108 were added after can
 - Actions run: https://github.com/udjd2772/Gameand/actions/runs/49810140301
 - Source optimization: precomputed the per-mode damper damping coefficient and removed invariant multiplication from the modal evaluation loop when damper contact is zero. The physical damping equation and integration settings are unchanged.
 - Result not yet available. Do not treat this candidate as passed or as a performance improvement until the Windows run and 12-note gate complete.
+
+
+## Windows candidate #359 — 2026-12-16 — CI PASS / NOT LISTENING-APPROVED
+
+- Actions: https://github.com/udjd2772/Gameand/actions/runs/49810140301
+- Source commit: `fb9c59504c857926a01a88e1a290f12ef6ba2a6e`
+- Windows 2022 / MSVC: Standalone and VST3 compiled; all **8/8 CTest suites passed**.
+- Twelve-note processor gate: **0.76859×** realtime (768.59 ms per simulated second); separate post-test diagnostic: 0.773374×. Six-note gate: 0.54890×; separate diagnostic: 0.548668×.
+- Single A4 processor diagnostic: estimated 441.799 Hz, periodicity 0.998741, peak 0.292087, RMS 0.0304987. These are signal-path measurements only, not timbre or acoustic validation.
+- Artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49810140301/artifacts/17007576015), 71,512,672 bytes; SHA-256 `6011023283f419d1d3f64fe221b35821448b88cd7bedbedc148189bcc15d6851`.
+- The PR-release step was skipped for this push-triggered run. This is an Actions artifact, not a published GitHub Release.
+- **Verdict: engineering candidate only.** No acoustic validation or user listening approval. The diagnostic labels “FAILED pending … validation” in the test output denote unresolved product-validation gates, not failed CTest assertions.
