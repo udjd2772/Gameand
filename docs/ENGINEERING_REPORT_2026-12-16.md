@@ -192,3 +192,6 @@ Verification correction: the initial felt-model CI attempt #300 was cancelled wh
 ## 2026-12-16 — First hereditary felt build failure and dimensional model correction
 
 The Windows build of source SHA 86dbf52294b96d37cc6582ee49a6602a9380db0c succeeded, but one of eight tests failed: the actual JUCE twelve-note render ran at 1.17174x real time. A4 peak/RMS fell to 0.0380337/0.00696107 and periodicity to 0.98306. This showed the inherited force scale/exponent were not compatible with the new hereditary memory parameters. The model was then corrected to use Stulov's dimensionless compression U/d and Table I-II F0, d and p anchors, with force divided across course strings. Exact memory coefficients are now precomputed, and the per-state felt power is calculated once. Current run #314 (49715538807), source SHA fe518732f090936443d81d24bd46e3745376e6bc, is pending.
+
+
+Verification correction: the normalized felt model run #314 (49715538807) failed in test compilation due malformed newline escapes in PianoScaleTests.cpp. The plugin/model compilation outcome is not accepted from that run; the corrected test source is under run #315 (49716244353), source SHA 9ee4d67decbd72ab083d9a030387ee1c22863a62.
