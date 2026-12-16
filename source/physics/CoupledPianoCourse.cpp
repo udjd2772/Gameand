@@ -200,7 +200,8 @@ double CoupledPianoCourse::stringAtStrike(const ModeArray& q, std::size_t s) con
 }
 
 void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
-    double hammerX, double bridgeX, double bridgeV,
+    const std::array<double, maximumStrings>& feltPower,
+    double bridgeX, double bridgeV,
     const std::array<double, maximumBoardModes>& boardX,
     const std::array<double, maximumBoardModes>& boardV,
     const std::array<double, maximumStrings>& memory,
