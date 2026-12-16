@@ -624,7 +624,7 @@ Verification correction: run #314 failed during test-source compilation because 
 
 ## Windows candidate #315 — dimensional felt model
 
-<badge>CI passed</badge>
+CI status: passed.
 
 Source SHA 9ee4d67decbd72ab083d9a030387ee1c22863a62; Actions run 49716244353. Windows x64/MSVC Standalone/VST3 build passed and CTest passed 8/8. Actual JUCE processor diagnostics report A4 440.414 Hz, periodicity 0.996829, peak 0.326358, RMS 0.0585484. Six-note realtime factor 0.489872; twelve-note factor 0.727274. Top notes 105–108 all rendered nonzero peaks. Artifact Gameand-Windows-x64 (ID 16961527303), SHA-256 294125000f0fe6e987593461e1ffc1f513a15fc8d1318b8e77354dce4e01dd85.
 
