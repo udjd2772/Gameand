@@ -35,6 +35,15 @@ int main()
         return 12;
     }
 
+    auto invalidFeltRelaxation = p;
+    invalidFeltRelaxation.feltRelaxationSeconds = -0.001;
+    CoupledPianoCourse invalidFeltModel;
+    if (invalidFeltModel.prepare(invalidFeltRelaxation))
+    {
+        std::fprintf(stderr, "FAILED: negative felt relaxation was accepted\n");
+        return 22;
+    }
+
     // Exercise all valid piano-course cardinalities before the full unison case.
     for (std::size_t count = 1; count <= CoupledPianoCourse::maximumStrings; ++count)
     {
