@@ -1071,3 +1071,15 @@ Replaced the failed 384 kHz-only smoke test with a production `processBlock(Audi
 - Scope: replace the failed 384 kHz-only smoke test with non-silent finite float32 processBlock checks at each requested rate (44.1/48/96/192 kHz).
 - At this entry the Windows run is **in progress**; build, CTest, diagnostics and artifact status are pending. Do not infer a pass.
 - Documentation policy run [49 / 49830855220](https://github.com/udjd2772/Gameand/actions/runs/49830855220) for the source/test documentation update completed successfully.
+
+
+### Expanded output encoding matrix — 2026-12-16
+
+The user accepted the addition of floating-point output choices alongside integer PCM. The required UI matrix is now:
+
+- Sample rates: 44.1, 48, 96 and 192 kHz.
+- Integer PCM: 16, 24 and 32 bit.
+- Floating point: 32-bit float and 64-bit float.
+- Internal physical state, force/energy calculations and mixing remain float64. Float64 output is intended to avoid narrowing only when the host/device actually accepts that format; otherwise conversion is deferred to the final output boundary and the negotiated format must be shown.
+
+Do not conflate 32-bit integer PCM with 32-bit float. VST3 double processing is host-negotiated; standalone device support must be queried and negotiated. The output UI, JUCE double callback path, Windows endpoint format negotiation, integer conversion, and actual loopback verification are still implementation tasks, not completed features. The float64 option must never be presented as conversion-free when the downstream path silently converts it.
