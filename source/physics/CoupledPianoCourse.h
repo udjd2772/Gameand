@@ -62,6 +62,7 @@ public:
         double feltRelaxationSeconds = 0.00025;
         double feltHysteresisRatio = 0.0;
         double damperFallTimeSeconds = 0.015;
+        double damperLiftTimeSeconds = 0.005;
         double bridgeMassKg = 0.12;
         double bridgeAngularFrequency = 2.0 * 3.14159265358979323846 * 180.0;
         double bridgeLossPerSecond = 0.5;
@@ -78,6 +79,7 @@ public:
     void reset() noexcept;
     void strike(double hammerVelocityMetresPerSecond) noexcept;
     void release() noexcept;
+    void setDamperContactTarget(double contact) noexcept;
     double renderOneSample() noexcept;
     void setExternalBoardPortState(double displacementMetres,
                                    double velocityMetresPerSecond) noexcept;
@@ -135,7 +137,8 @@ private:
     bool released = false;
     double stepSeconds = 1.0 / 48000.0;
     double feltMemoryDecay = 0.0, feltMemoryOneMinusDecay = 0.0, feltMemoryRamp = 0.0;
-    double damperContact = 1.0, damperContactDecay = 0.0;
+    double damperContact = 1.0, damperContactTarget = 1.0;
+    double damperContactDecay = 0.0, damperLiftDecay = 0.0;
     int substeps = 1;
     bool externalBoardPortActive = false;
     double externalBoardDisplacement = 0.0, externalBoardVelocity = 0.0;
