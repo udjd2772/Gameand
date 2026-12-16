@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <complex>
 #include <cstdlib>
 #include <iostream>
 #include <memory>
@@ -207,10 +208,36 @@ int main()
     require(transferMagnitude > 0.0 && transferError < transferMagnitude * 1.0e-9,
             "modal radiation transfer must equal the baffled front-face Rayleigh integral");
 
-    const auto firstModeMobility = board.mobilityAt(0.5, 0.12, board.modalFrequency(0));
+    constexpr double mobilityPi = 3.1415926535897932384626433832795;
+    constexpr double mobilityX = 0.5, mobilityY = 0.12;
+    const auto firstModeMobility = board.mobilityAt(
+        mobilityX, mobilityY, board.modalFrequency(0));
     require(firstModeMobility.conductanceSecondsPerKg > 0.0
             && std::isfinite(firstModeMobility.susceptanceSecondsPerKg),
             "driving-point mobility at a retained mode must be passive and finite");
+
+    // Independently reconstruct the full complex point mobility using each
+    // prepared mode's own modal mass and loss factor. This ensures the
+    // frequency-domain diagnostic is the response of the time-domain bank,
+    // rather than a second bank with a hard-coded common damping value.
+    const auto mobilityOmega = 2.0 * mobilityPi * board.modalFrequency(0);
+    std::complex<double> expectedMobility {};
+    for (std::size_t i = 0; i < board.activeModeCount(); ++i)
+    {
+        const auto modeOmega = 2.0 * mobilityPi * board.modalFrequency(i);
+        const auto shape = board.modeShapeAt(i, mobilityX, mobilityY);
+        const auto denominator = std::complex<double>(
+            modeOmega * modeOmega - mobilityOmega * mobilityOmega,
+            board.modalLossFactor(i) * modeOmega * mobilityOmega);
+        expectedMobility += std::complex<double>(0.0, mobilityOmega) * shape * shape
+            / (board.modalMassKg(i) * denominator);
+    }
+    const std::complex<double> actualMobility(
+        firstModeMobility.conductanceSecondsPerKg,
+        firstModeMobility.susceptanceSecondsPerKg);
+    require(std::abs(actualMobility - expectedMobility)
+                < std::abs(expectedMobility) * 1.0e-11,
+            "frequency-domain mobility must use the time-domain modal masses and per-mode loss factors");
 
     // The same bridge force at two different key positions must excite different
     // spatial mode mixtures; a position-independent bell bank cannot pass this.
