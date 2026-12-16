@@ -764,3 +764,24 @@ This fixes an energy-accounting omission in the diagnostic API; it does not chan
 The source audit found a mismatch: the time-domain soundboard bank uses per-mode loss factors (0.064 for its first mode and 0.025 for higher modes), while `Soundboard::mobilityAt()` currently hard-codes 0.02 for every mode. Consequently, its positive-conductance/mean-mobility test is not a frequency-domain evaluation of the exact time-domain modal bank. The current 0.00075–0.00120 s/kg mean-conductance window is only a generic scalar sanity envelope, not a measured complex-FRF fit. This is documented in `docs/BRIDGE_PORT_AUDIT_2026-12-16.md`.
 
 Next source task after Windows #362 completes: use each prepared `mode.lossFactor` in `mobilityAt()` and add a regression proving the frequency-domain response uses the same damping parameters as the time-domain bank. Do not alter the runtime renderer's damping until independent measurements justify it.
+
+
+## Windows candidate #362 — 2026-12-16 — CI PASS / NOT LISTENING-APPROVED
+
+- Actions: https://github.com/udjd2772/Gameand/actions/runs/49812807150
+- Source: `d423b59063af05bc2d849607912dc088e91da3dc`
+- Windows 2022 / MSVC: Standalone and VST3 compilation passed; **8/8 CTest suites passed**.
+- The new production external-port energy regression passed: 1 mm held board displacement with the course at rest produced the expected interface spring energy **0.24 J** for the provisional 480,000 N/m spring.
+- Twelve-note processor gate: **0.785525×** realtime (separate post-test diagnostic 0.790021×). Six-note gate: **0.533465×** (separate diagnostic 0.535635×). Single-note A4 processor render: 0.172415×.
+- A4 estimate 441.799 Hz, periodicity 0.998741, peak 0.292087, RMS 0.0304987. These remain signal-path diagnostics, not acoustic/timbre evidence.
+- Artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49812807150/artifacts/17006739947), 71,512,944 bytes; SHA-256 `6e453aac4e248b257a4ba5b4743353aaaac1304bfee8c8134ec63bc41bd9e21e`.
+- Release publication steps were skipped for this push-triggered run. This is an Actions artifact, not a published GitHub Release.
+- **Verdict: engineering candidate only.** No acoustic validation or user listening approval. “FAILED pending … validation” diagnostic labels are explicit product-validation gates, not failed CTest assertions.
+
+## Source changes under Windows candidate #366 — PENDING
+
+- `8791430e5ac53de32826073b68576f34fc668cc5` exposes the prepared soundboard modal mass for independent frequency-response diagnostics.
+- `52434876ca913f5bd3712b36309c6dd40e8a2fdf` fixes `Soundboard::mobilityAt()` to use each mode's prepared loss factor instead of a second hard-coded 0.02 damping value. The time-domain renderer is unchanged.
+- `c05a7691060008f2654f083f06242ec49996ae31` adds an independent full-complex mobility reconstruction using each prepared mode's frequency, modal mass, shape and loss factor. It detects future divergence between the frequency-domain diagnostic and the time-domain modal bank.
+- `dd696a1243dca4317bfa455ce2163e8f0cf6417f` corrects diagnostic line endings in the external-port energy regression.
+- Windows Actions #366: https://github.com/udjd2772/Gameand/actions/runs/49814096214 — pending. Do not claim these source changes pass until this run completes.
