@@ -607,3 +607,6 @@ The physical strike input now uses an empirical Disklavier MIDI-to-hammer-speed 
 ## 2026-12-16 — Stulov felt-memory implementation
 
 A new production state-space model replaces the compression-rate felt proxy. Each course string has a local exponential memory state, advanced with an exact first-order-hold update. The key-dependent epsilon/tau values interpolate the Stulov (1995) medium-hammer anchors at A0/A3/A6. The existing force scale and exponent are not copied from the paper because its compression/force normalization differs. Added calibration-anchor and hereditary-course tests. Windows Actions run #300 (49713812859) is in progress; the implementation is not accepted until build/tests complete. Even if CI passes, no acoustic acceptance is claimed.
+
+
+Verification correction: run #300 (49713812859) was cancelled after a final compile-signature correction. Current Windows run #302 (49714148490) targets source SHA 86dbf52294b96d37cc6582ee49a6602a9380db0c and is still pending completion. No build success is claimed yet.
