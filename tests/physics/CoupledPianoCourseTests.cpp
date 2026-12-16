@@ -527,5 +527,33 @@ int main()
         std::fprintf(stderr, "FAILED: external board port did not exchange finite reciprocal force\n");
         return 21;
     }
+    // The production external board port has no internal board modes,
+    // but its bridge contact spring still stores potential energy. Verify
+    // the course energy ledger includes that interface term at rest.
+    auto externalEnergyParameters = externalBoardParameters;
+    externalEnergyParameters.bridgeContactDampingNsPerM = 0.0;
+    CoupledPianoCourse externalEnergyCourse;
+    if (!externalEnergyCourse.prepare(externalEnergyParameters))
+    {
+        std::fprintf(stderr, "FAILED: external-port energy regression prepare\\n");
+        return 39;
+    }
+    constexpr double imposedBoardDisplacement = 1.0e-3;
+    externalEnergyCourse.setExternalBoardPortState(imposedBoardDisplacement, 0.0);
+    const auto expectedExternalSpringEnergy = 0.5
+        * externalEnergyParameters.bridgeContactStiffnessNPerM
+        * imposedBoardDisplacement * imposedBoardDisplacement;
+    const auto measuredExternalSpringEnergy = externalEnergyCourse.storedEnergyJoules();
+    if (std::abs(measuredExternalSpringEnergy - expectedExternalSpringEnergy)
+        > expectedExternalSpringEnergy * 1.0e-12)
+    {
+        std::fprintf(stderr,
+            "FAILED: external board-port spring energy missing from course ledger; expected=%.12g measured=%.12g\\n",
+            expectedExternalSpringEnergy, measuredExternalSpringEnergy);
+        return 40;
+    }
+    std::printf("External shared-board port stored-energy regression: spring-energy=%.9g J\\n",
+        measuredExternalSpringEnergy);
+
     return 0;
 }
