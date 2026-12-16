@@ -1,5 +1,30 @@
 # Development status
 
+> **Current source snapshot (2026-12-16):** Windows Actions #271 on `bc66ed6e6726455dc8a7abf625a68c169c6cdd3e` completed successfully: Standalone/VST3 build, 8/8 CTest suites, and artifact upload. Actual processor timing factors: single 0.224798, six-note 0.612159, twelve-note 0.876374. This clears the short-run Windows 12-note timing gate. It does **not** pass acoustic acceptance. The user has not approved the sound by listening; all builds remain FAILED / NOT ACCEPTED FOR LISTENING OR MUSICAL USE. Full measurements and retrospective chronology: [ENGINEERING_REPORT_2026-12-16.md](ENGINEERING_REPORT_2026-12-16.md).
+
+## Current source architecture (supersedes older snapshots below)
+
+- Production processor: 12 voices, one shared-hammer `CoupledPianoCourse` per played key, 1/2/3 stiff-string modal banks, one course bridge coordinate.
+- Shared body: 1,083-mode orthotropic clamped-Ritz soundboard approximation, eight spatial bridge-force zones, complex baffled-front-face Rayleigh transfer to a reference receiver.
+- Latest source: `bc66ed6e6726455dc8a7abf625a68c169c6cdd3e`; active PR #4.
+- The soundboard receives bridge drive one-way in the production route. It is not yet a fully reciprocal, measured bridge/soundboard network. Bridge and felt values, board geometry/modal residues and radiation pressure are not calibrated to a named piano.
+- No measured unison detuning, full damper/pedal mechanism, sympathetic inter-note coupling, case/lid/rear radiation or room model.
+
+## Recent Windows gate history
+
+| Run | 6-note factor | 12-note factor | Result |
+|---|---:|---:|---|
+| #264 / 49697772857 | 0.827 | 1.142 | Failed 12-note real-time gate |
+| #269 / 49700045956 | 0.738 | 1.073 | Failed 12-note real-time gate |
+| #270 / 49701832585 | — | — | Cancelled intermediate commit |
+| #271 / 49701838913 | 0.612 | 0.876 | Windows build/tests passed; acoustic status still rejected |
+
+Run #271 artifact: [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49701838913/artifacts/16955173724). No Release was published. Do not equate the successful runner result with user acceptance.
+
+---
+
+# Development status
+
 ## Current verdict
 
 **All current listening builds are rejected.** The user reports that the latest build has reverted to electronic noise rather than a recognizable piano tone. Windows CI run [49546025733](https://github.com/udjd2772/Gameand/actions/runs/49546025733) completed its runner steps, but this is diagnostic metadata only and has no project acceptance value. It does not validate acoustic quality. The associated modal-engine build [49543144055](https://github.com/udjd2772/Gameand/actions/runs/49543144055) is withdrawn as an instrument build and must not be recommended for listening use.

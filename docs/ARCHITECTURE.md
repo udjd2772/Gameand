@@ -183,3 +183,12 @@ The hammer/felt contact includes a rate-dependent term with a provisional 0.25 m
 This is an intermediate production integration, not a completed piano model. Each note still owns a reduced bridge coordinate rather than a global continuous bridge; the soundboard receives force one-way and does not feed mobility back into the course. Bridge parameters and board modal residues remain provisional. The full commit trail, test definitions, equations, and uncalibrated assumptions are recorded in [PRODUCTION_COURSE_INTEGRATION_AUDIT.md](PRODUCTION_COURSE_INTEGRATION_AUDIT.md).
 
 **Build status:** source SHA `9472d9dc0233f07b8715110e5e199fc4bc26ece5` has no associated Windows Actions run. The new production path is not compiled or tested yet. It has no candidate build number and must not be presented as a successful build.
+
+
+## Current production source snapshot — 2026-12-16
+
+The current source differs materially from the older six-voice / 12-mode descriptions above. The active processor now allocates 12 voices, each holding one shared-hammer `CoupledPianoCourse` with 1/2/3 stiff-string modal banks and a course-level bridge coordinate. The course bridge load is sent to a shared 1,083-mode orthotropic clamped-Ritz soundboard model using eight spatial drive zones. The board uses complex baffled-front-face Rayleigh radiation weights to a reference receiver.
+
+The production bridge-to-board path remains one-way; the board's measured mobility is not fed back into the course bridge. The bridge parameters, felt relaxation, board material/geometry priors and radiation calibration remain provisional. The modal basis is not a fitted named-piano board and does not yet include explicit rib-waveguide transition, full rim/case/lid, rear radiation or room. The 12-voice short-run Windows real-time gate passed in run #271, but sustained worst-case performance and audio-thread safety are still open.
+
+Exact source/run provenance and the implementation chronology are in [ENGINEERING_REPORT_2026-12-16.md](ENGINEERING_REPORT_2026-12-16.md) and [PRODUCTION_COURSE_INTEGRATION_AUDIT.md](PRODUCTION_COURSE_INTEGRATION_AUDIT.md). This source state remains NOT ACCEPTED FOR LISTENING.

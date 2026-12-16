@@ -609,3 +609,26 @@ This is a source-development record, **not a build record**. The production MIDI
 A temporary validation mirror branch `ci/coupled-course-validation` and draft PR #6 were created at SHA `76c4ec20af435ece5e198ee69b95b61f86093001`; no Actions run was generated and PR #6 was closed to avoid a duplicate open PR. PR #4 remains the active development PR.
 
 The user acceptance rule remains unchanged: **every build not explicitly accepted by listening is a failure**. Runner results are diagnostic metadata only.
+
+
+## Retrospective engineering report — 2026-12-16 (source SHA bc66ed6)
+
+The consolidated report [ENGINEERING_REPORT_2026-12-16.md](ENGINEERING_REPORT_2026-12-16.md) now records the development chronology, source architecture, research provenance, optimization sequence, failed/cancelled Windows runs, #271 measurements, and remaining physical/acoustic gates. This is a retrospective addition; earlier per-candidate entries are preserved unchanged.
+
+### Windows Actions #271 — current diagnostic baseline
+
+- Run: [49701838913](https://github.com/udjd2772/Gameand/actions/runs/49701838913); source SHA `bc66ed6e6726455dc8a7abf625a68c169c6cdd3e`; Windows 2022/MSVC.
+- Configure and Standalone/VST3 build passed; CTest **8/8 passed**; all diagnostic and artifact-upload steps completed.
+- Actual JUCE MIDI render (48 kHz): peak 0.204131, RMS 0.0481633, max adjacent delta 0.018845, A4 440.311 Hz, periodicity 0.998856; factor 0.224798.
+- Six-note factor 0.612159; twelve-note factor **0.876374**. This is the first recorded current-source short-run 12-note measurement below the 1.0 gate after #264 (1.142) and #269 (1.073) failed. It is not a sustained-performance guarantee.
+- MIDI-to-board diagnostic: bridge force peak 0.72194 N; pressure peak 0.0322735 Pa / RMS 0.0025969 Pa at 1.5 m; mean mobility 0.00103969 s/kg. Pressure is uncalibrated model output, not SPL.
+- Artifact: [Gameand-Windows-x64, ID 16955173724](https://github.com/udjd2772/Gameand/actions/runs/49701838913/artifacts/16955173724), 71,077,901 bytes, 14-day retention. No versioned Release was published.
+- #269 (run 49700045956, SHA `36ffa02`) failed the 12-note gate at 1.073; six-note factor 0.738. #264 (run 49697772857, SHA `28d6c28`) measured six-note 0.827 and twelve-note 1.142. Intermediate #270 was cancelled when the final coefficient-folding commit superseded it.
+
+### Source changes through #271
+
+The latest hot-loop optimization precomputes the complex Rayleigh radiation output scales during soundboard preparation and uses them directly in the per-sample 1,083-mode recurrence. It removes two multiplies per mode per sample without replacing the complex transfer with scalar gain. Commits: `c2eaee8` (add coefficients) and `bc66ed6` (fold factors into coefficients). Earlier commits `f82bfc9`, `28d6c28`, and `36ffa02` reduce scratch clearing, inactive hammer-contact work, and internal course substeps. The temporal-convergence and energy tests were retained.
+
+### Classification
+
+#271 is a Windows build/test pass and a diagnostic artifact, **not an acoustically accepted piano build**. The coupled-course diagnostics still explicitly state pending physical calibration; bridge and board parameters remain provisional; no user listening acceptance exists. Preserve the project's FAILED / NOT ACCEPTED classification until final physical validation and explicit user approval.
