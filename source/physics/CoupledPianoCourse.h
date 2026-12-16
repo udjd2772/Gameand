@@ -28,6 +28,12 @@ public:
         double strikePosition = 0.13;
         double hammerRadiusMetres = 0.011;
         double detuningRatio = 1.0;
+        // Modal dashpot representation of the felt damper. Position is a
+        // fraction of speaking length from the agraffe; width is physical.
+        double damperPosition = 0.14;
+        double damperWidthMetres = 0.02;
+        // c/(2*sqrt(T*mu)); 0.1 is a provisional Disklavier-derived prior.
+        double damperStrength = 0.1;
     };
 
     struct BoardModeParameters
@@ -55,6 +61,7 @@ public:
         // F=F0*(u^p-epsilon*z). Epsilon=0 disables hysteresis.
         double feltRelaxationSeconds = 0.00025;
         double feltHysteresisRatio = 0.0;
+        double damperFallTimeSeconds = 0.015;
         double bridgeMassKg = 0.12;
         double bridgeAngularFrequency = 2.0 * 3.14159265358979323846 * 180.0;
         double bridgeLossPerSecond = 0.5;
@@ -87,6 +94,9 @@ public:
     std::size_t activeModes(std::size_t stringIndex) const noexcept;
     double modalFrequencyHz(std::size_t stringIndex, std::size_t modeIndex) const noexcept;
     double hammerContactHalfWidthMetres(std::size_t stringIndex) const noexcept;
+    double damperContactAmount() const noexcept { return damperContact; }
+    double modalDamperDecayRatePerSecond(std::size_t stringIndex,
+                                         std::size_t modeIndex) const noexcept;
     double modalHammerForceShape(std::size_t stringIndex, std::size_t modeIndex) const noexcept;
     int internalSubsteps() const noexcept { return substeps; }
     bool isPrepared() const noexcept { return prepared; }
@@ -110,7 +120,7 @@ private:
     double contactHalfWidth(const ModeArray& q, std::size_t stringIndex) const noexcept;
 
     Parameters p {};
-    ModeArray position {}, velocity {}, stiffness {}, damping {}, modalMass {}, coupling {}, inverseModalMass {}, couplingPerMass {}, strikeShape {}, frequencies {};
+    ModeArray position {}, velocity {}, stiffness {}, damping {}, damperDecayRates {}, modalMass {}, coupling {}, inverseModalMass {}, couplingPerMass {}, strikeShape {}, frequencies {};
     std::array<std::size_t, maximumStrings> modeCounts {};
     std::array<double, maximumStrings> feltMemory {};
     std::array<double, maximumBoardModes> boardPosition {}, boardVelocity {};
@@ -125,6 +135,7 @@ private:
     bool released = false;
     double stepSeconds = 1.0 / 48000.0;
     double feltMemoryDecay = 0.0, feltMemoryOneMinusDecay = 0.0, feltMemoryRamp = 0.0;
+    double damperContact = 1.0, damperContactDecay = 0.0;
     int substeps = 1;
     bool externalBoardPortActive = false;
     double externalBoardDisplacement = 0.0, externalBoardVelocity = 0.0;
