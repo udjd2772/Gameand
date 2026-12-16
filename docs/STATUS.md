@@ -660,3 +660,9 @@ The shared-board feedback now passes CI at the reduced provisional port impedanc
 ## Current physics correction — per-string hammer contact
 
 Stulov's 1995 A3 example is explicitly one string of a three-string set. Its fitted F0 is a per-string contact coefficient. Production previously divided F0 by the course string count, weakening the local force law and preventing the shared hammer reaction from scaling with the number of struck strings. The current source removes that division in both force and stored-energy calculations and adds a one-vs-three-string force-ratio regression. Windows run #333 (49795818102), source SHA 02ad32e58c4c97ed0b088d15b99dba47eea7104f, is pending. The correction is not acoustically accepted until rendered results are reviewed and user listening approval is obtained.
+
+## Current physical-modeling update — finite hammer width
+
+Production excitation now uses a dynamic finite-width hammer contact window derived from key-specific hammer crown radius and instantaneous felt compression. The prior point strike shape is multiplied by sinc(k*a), where a=sqrt(2Ru-u²), to represent the average of a uniform spatial force window. Crown radius anchors A0/A3/A6 (17/11/5 mm) are from Stulov (1995), DOI 10.3176/eng.1995.2.05. The finite spatial excitation method is supported by Chaigne & Askenfelt (1994), DOI 10.1121/1.408459. The uniform window is an approximation and remains uncalibrated against real hammer pressure profiles.
+
+Windows run #343 (49797419206), source SHA 262ecdded23c86b5570ccb760135ce4e26b022ae, is pending. Previous #333 passed CTest 8/8 and produced a 2.899:1 initial force ratio for three-string versus one-string courses after correcting per-string Stulov F0 normalization. Acoustic acceptance remains pending user listening approval.
