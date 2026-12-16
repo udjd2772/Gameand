@@ -22,12 +22,19 @@ jobs:
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           PUSH_BASE: ${{ github.event.before }}
           EVENT_HEAD: ${{ github.sha }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
           if [ "$EVENT_NAME" = "pull_request" ]; then
             echo "DOCS_BASE_SHA=$PR_BASE" >> "$GITHUB_ENV"
             echo "DOCS_HEAD_SHA=$PR_HEAD" >> "$GITHUB_ENV"
           else
-            echo "DOCS_BASE_SHA=$PUSH_BASE" >> "$GITHUB_ENV"
+            if [ "$REF_NAME" = "main" ]; then
+              DOCS_BASE="$PUSH_BASE"
+            else
+              git fetch origin main
+              DOCS_BASE="$(git merge-base origin/main "$EVENT_HEAD")"
+            fi
+            echo "DOCS_BASE_SHA=$DOCS_BASE" >> "$GITHUB_ENV"
             echo "DOCS_HEAD_SHA=$EVENT_HEAD" >> "$GITHUB_ENV"
           fi
       - name: Enforce documentation updates
