@@ -173,6 +173,14 @@ int main()
             "soundboard modal-energy diagnostic must be finite and non-negative");
     require(board.modalDiscreteStorageDiagnosticJoules() == 0.0,
             "prepared soundboard must begin with zero recurrence storage");
+    require(board.modalDiscreteInputWorkDiagnosticJoules() == 0.0
+            && board.modalDiscreteDissipationDiagnosticJoules() == 0.0,
+            "prepared soundboard ledger counters must begin at zero");
+    (void) board.render(75.0);
+    require(board.modalDiscreteInputWorkDiagnosticJoules() == 0.0
+            && board.modalDiscreteDissipationDiagnosticJoules() == 0.0,
+            "normal soundboard rendering must leave the opt-in ledger disabled");
+    board.reset();
     board.setDiscreteEnergyLedgerEnabled(true);
     (void) board.render(75.0);
     const auto excitedModalEnergy = board.modalEnergyDiagnosticJoules();
@@ -217,6 +225,11 @@ int main()
             "cumulative modal input and dissipation ledgers must remain finite and monotone");
     require(std::abs(ledgerResidual) <= 1.0e-10 * ledgerScale,
             "discrete modal storage change must equal net recurrence input minus damping loss");
+    board.setDiscreteEnergyLedgerEnabled(false);
+    (void) board.render();
+    require(board.modalDiscreteInputWorkDiagnosticJoules() == 0.0
+            && board.modalDiscreteDissipationDiagnosticJoules() == 0.0,
+            "disabling the diagnostic ledger must clear and freeze its counters");
     board.reset();
     require(board.modalEnergyDiagnosticJoules() == 0.0,
             "soundboard reset must clear modal energy and its diagnostic");
