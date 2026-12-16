@@ -843,3 +843,8 @@ PR #7 merged the consolidated documentation and policy into `main`. This branch 
 ## Updated product ceiling — 2026-12-16
 
 Target: Windows x64, 32-bit floating-point host audio, up to 384 kHz, and 256 simultaneous voices. maximumPolyphony is now 256 and the renderer iterates a compact active-voice list. A Windows processor regression now exercises one A4 note at 384 kHz through the float32 processBlock path. These are implementation and smoke-test additions only; the 256-voice / 384 kHz real-time target is not certified. The last measured 12-note run was over the real-time budget, so 256-note throughput is a major unresolved engineering gate. See DEVELOPMENT_LOG.md for scope and acceptance requirements. No listening approval.
+
+
+### Documentation gate sequencing — 2026-12-16
+
+The 384 kHz smoke-test ordering correction is recorded in DEVELOPMENT_LOG.md. A policy run on the test-only follow-up initially failed because the required log/status updates were outside that push range; both cumulative records are now changed together in one follow-up commit for the gate.

@@ -1036,3 +1036,8 @@ No claim is made that 256 voices at 384 kHz currently meet real time. The earlie
 ### 384 kHz regression ordering correction — 2026-12-16
 
 The 384 kHz float32 smoke check is placed before the 12-note real-time assertion in the processor regression executable. This ensures the maximum-rate format path is exercised and its diagnostics are emitted even when the later, known-difficult polyphony gate fails. Its one-note result remains separate from the 256-voice real-time acceptance gate.
+
+
+### Documentation gate follow-up — 2026-12-16
+
+The first documentation-policy run for the regression-ordering-only test commit failed because its push range contained only the test file; the required cumulative log/status files had been committed in earlier pushes and therefore were outside that range. The current follow-up commit changes both mandatory cumulative records together so the policy gate sees them in the same comparison range. This is a documentation sequencing correction, not a source-code failure.
