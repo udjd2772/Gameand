@@ -1418,3 +1418,16 @@ A platform audit caught that MSVC implements long double with the same precision
 ### Port velocity reduction regression added — 2026-12-17
 
 Test commit `cc33c7c4a58e3bb1cb979376888b103f622ab556` extends the independent compensated full-bank impulse check to both port outputs. For the first impulse sample, the velocity reference is derived from the displacement reference multiplied by the sample rate; the test now verifies displacement and velocity separately at a relative tolerance of 1e-10 (with absolute floors). This specifically covers the four-lane velocity reduction as well as the displacement reduction. The test remains pending a completed Windows run.
+
+
+## Windows verification of compensated port regression — #455 and repeat #457 — 2026-12-17
+
+The corrected test commit `cc33c7c4a58e3bb1cb979376888b103f622ab556` was validated by Windows x64/MSVC run [#455](https://github.com/udjd2772/Gameand/actions/runs/49903723915): Standalone and VST3 built successfully, CTest passed 9/9, and the full-modal bridge displacement and velocity checks passed. The run's 12-note actual JUCE render was 607.107 ms per 1 s audio (RTF 0.6071); six-note RTF was 0.4410. A4 estimate 441.887 Hz, periodicity 0.998831. The Windows ZIP artifact is [#455](https://github.com/udjd2772/Gameand/actions/runs/49903723915/artifacts/17050255318), 71,562,387 bytes, SHA-256 `1da69e404826d5afebf05292f3e4540b1829bc748025a1153d554a8588788c17`.
+
+PR validation [#457](https://github.com/udjd2772/Gameand/actions/runs/49903781658), on docs-only head `3fa7dee0066d3cb7978a5472c3cd199abd104b97` with identical engine/test source, also passed Windows build and CTest 9/9 and published [candidate-build-457](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-457). Its 12-note RTF was 0.9218 (repeat 0.9250), six-note RTF 0.6605. However its 8-zone isolated projection measured 10.5041 µs/output sample versus 7.42383 in #455; its 0-zone result was 4.85174 versus 3.28036. This spread on identical source demonstrates substantial hosted-runner noise. Therefore the four-lane reduction's apparent speedup is not yet repeatably established; do not report a fixed percentage improvement. Preserve the implementation only provisionally pending same-runner controlled A/B or repeated interleaved baseline/experiment trials.
+
+#455's full profile at 12 voices: course 697.567 ms, board 344.917 ms, 8-zone projection 7.42383 µs/sample. #457: course 1,183.06 ms, board 502.972 ms, 8-zone projection 10.5041 µs/sample. These isolated measurements are not the real-time callback budget.
+
+Both runs include diagnostic labels explicitly stating coupled-course / bridge / acoustic physical validation remains FAILED or pending final acceptance. #455's actual JUCE MIDI diagnostic also carries "FAILED pending final acceptance"; CI pass must not be read as acoustic approval. Pressure output remains provisional (0.0322735 Pa peak, 0.0025969 Pa RMS at 1.5 m) and is not calibrated SPL. No global discrete-time energy proof or user listening approval exists.
+
+**Verdict: Windows CI PASS for #455/#457; numerical projection regression passes; performance gain remains inconclusive; NOT APPROVED FOR LISTENING.**
