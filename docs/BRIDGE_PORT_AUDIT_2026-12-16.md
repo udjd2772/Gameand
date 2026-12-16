@@ -174,3 +174,27 @@ The existing regression averages the real part over 901 frequencies from 100 to 
 ## Windows candidate #366 verification — 2026-12-16
 
 Actions #366 [run 49814096214](https://github.com/udjd2772/Gameand/actions/runs/49814096214) built Standalone/VST3 on Windows 2022/MSVC and passed 8/8 CTest suites. The external board-port spring energy test reported 0.24 J for 1 mm at the provisional 480,000 N/m. Coupled course/board diagnostics remained explicitly pending measured residues and full physical validation. Actual processor MIDI diagnostic gave A4 441.799 Hz, periodicity 0.998741; 12-note realtime factor 0.902294. MIDI/soundboard estimated pressure at 1.5 m was 0.0322735 Pa peak / 0.0025969 Pa RMS using provisional board geometry. These results do not establish a measured mobility fit, full coupled passivity, calibrated SPL, or listening acceptance. Artifact SHA-256: `55e746cb65c0801cdf939269d52073bf4d000fc567033b011325fc67ef8a002b`. Artifact only; Release publication skipped.
+
+
+## 8. Reciprocal bridge-port modal coverage correction — 2026-12-16
+
+### Source-level finding
+
+The shared soundboard time-domain state and radiation sum advance the full active bank (1,083 modes at 48 kHz). However, the bridge port returned to active piano courses previously accumulated only `i < bridgePortModeCount`, with `bridgePortModeCount = 64`. Consequently, the force/velocity feedback seen by the strings omitted all higher retained modes even though those modes contributed to the soundboard's radiated pressure. This was an arbitrary implementation truncation, not a measured bridge-port bandwidth or physical cutoff.
+
+### Implementation change
+
+- `Soundboard::bridgeDisplacementAt()` and `bridgeVelocityAt()` register the requested one-of-eight bridge zones in a mutable bitmask. The processor queries these ports for each active course before advancing the shared board.
+- `Soundboard::render()` snapshots and clears that request mask, advances the complete modal bank once, and accumulates displacement/velocity only for the requested zones. It no longer limits port accumulation to the first 64 modal indices.
+- This preserves the shared modal state and spatial bridge shape while avoiding eight port sums when only a subset of bridge zones is connected to active voices.
+- `tests/physics/ModalPianoTests.cpp` independently reconstructs the first-sample impulse displacement from all active modes: `F / Fs^2 * sum(phi_i^2 / m_i)`. The test compares that full-bank result with the actual port output; a 64-mode cutoff fails.
+
+### Interpretation and remaining risk
+
+This correction makes the port's modal coverage consistent with the soundboard renderer. It does not prove that the port is passive or that the full piano model is physically accurate. The course reads the previous sample's board displacement/velocity, then its reaction force is applied to the next board sample. That staggered one-sample coupling can create or remove discrete energy and requires an explicit coupled work residual and convergence study. No measured F278 or other named-piano modal residues are being substituted into the generic board. The existing 4.8e5 N/m and 2.5 Ns/m interface constants remain provisional.
+
+### Verification record
+
+- Source/test head: `3b4b18aaabefd1d5395d90afe6414d8a074863c8`.
+- Windows Actions: [49818282803](https://github.com/udjd2772/Gameand/actions/runs/49818282803), pending at the time of the initial source record. Results must be appended only after the workflow completes.
+- No acoustic listening approval is implied.
