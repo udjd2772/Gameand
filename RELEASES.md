@@ -74,6 +74,9 @@ The production soundboard still uses a provisional clamped Ritz basis and ideal 
 - The source commit changed README.md only; no production engine code changed relative to #247. Repeated render factors: A4 0.218744; six-note 0.732146; twelve-note 0.566781. Pressure remains an uncalibrated estimate, not SPL.
 - **Verdict:** FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE. Documentation-only rebuild; no acoustic improvement.
 
-## candidate-build-254 — pending
 
-Source commit 4439c280359d99ae9613da4c51edcfb7d9b74f5e applies Suzuki-derived soundboard damping (first mode η=0.064, higher modes η=0.025) and adds testable loss-factor/T60 diagnostics. Windows build/test and versioned Release are pending. The README carries the pending announcement. No product approval is implied.
+## Unbuilt source revision — no candidate number or release assigned — 2026-12-16
+
+The active PR #4 source branch contains the production MIDI course integration at source SHA `9472d9dc0233f07b8715110e5e199fc4bc26ece5`. It replaces per-string bridge instances with a shared-hammer 1/2/3-string course per note, routes course bridge drive into the shared soundboard, expands the voice pool to 12, and adds rate-dependent felt and note-off damping proxies. See [the full integration audit](docs/PRODUCTION_COURSE_INTEGRATION_AUDIT.md).
+
+No GitHub Actions run is associated with this source SHA. It has not been compiled or tested on Windows, has no candidate build number, and has no release asset. Do not create or describe a candidate-build-254 until an actual Actions run exists. The latest compiled release remains candidate-build-253 and is **FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE**.
