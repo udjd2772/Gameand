@@ -252,8 +252,12 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
             - boardDamping[i] * boardV[i]
             + boardShape[i] * bridgeContactForce / boardMass[i];
     double contact[maximumStrings];
-    const auto perStringForceScale = p.feltForceScaleNewtons
-        / static_cast<double>(p.stringCount);
+    // Stulov's A3/A6 examples explicitly model one string belonging to a
+    // multi-string course. F0 is therefore a per-string contact law; the
+    // shared hammer feels the sum of all string reactions. Dividing F0 by
+    // stringCount would incorrectly hold total hammer force constant as
+    // strings are added and under-excite 2/3-string courses.
+    const auto perStringForceScale = p.feltForceScaleNewtons;
     for (std::size_t s = 0; s < p.stringCount; ++s)
     {
         contact[s] = 0.0;
@@ -399,8 +403,11 @@ double CoupledPianoCourse::storedEnergyJoules() const noexcept
                 / p.feltCompressionScaleMetres : 0.0;
         const auto power = p.feltExponent;
         const auto memory = std::max(0.0, feltMemory[s]);
+        // Each string has its own felt contact patch; sum the stored
+        // hereditary free energy over strings without diluting F0 by course
+        // cardinality.
         const auto perStringScale = p.feltForceScaleNewtons
-            * p.feltCompressionScaleMetres / static_cast<double>(p.stringCount);
+            * p.feltCompressionScaleMetres;
         if (p.feltHysteresisRatio > 0.0)
             e += perStringScale * (
                 std::pow(compression, power + 1.0) / (power + 1.0)
