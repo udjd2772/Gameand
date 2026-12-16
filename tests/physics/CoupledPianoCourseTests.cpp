@@ -193,11 +193,12 @@ int main()
         return 21;
     }
 
-    // The rate-dependent felt term must dissipate energy relative to the
-    // elastic-contact reference while leaving the string/bridge topology intact.
+    // The exponential hereditary felt memory must dissipate energy relative
+    // to the elastic-contact reference while retaining finite unilateral force.
     auto elasticFeltParameters = p;
     auto relaxedFeltParameters = p;
-    relaxedFeltParameters.feltRelaxationSeconds = 0.00025;
+    relaxedFeltParameters.feltRelaxationSeconds = 5.5e-6;
+    relaxedFeltParameters.feltHysteresisRatio = 0.968;
     CoupledPianoCourse elasticFelt, relaxedFelt;
     if (!elasticFelt.prepare(elasticFeltParameters)
         || !relaxedFelt.prepare(relaxedFeltParameters))
@@ -209,9 +210,11 @@ int main()
         elasticFelt.renderOneSample();
         relaxedFelt.renderOneSample();
     }
-    if (!(relaxedFelt.storedEnergyJoules() < elasticFelt.storedEnergyJoules()))
+    if (!(relaxedFelt.storedEnergyJoules() < elasticFelt.storedEnergyJoules())
+        || !std::isfinite(relaxedFelt.hammerContactForceNewtons())
+        || relaxedFelt.hammerContactForceNewtons() < 0.0)
     {
-        std::fprintf(stderr, "FAILED: rate-dependent felt term did not dissipate energy\n");
+        std::fprintf(stderr, "FAILED: hereditary felt memory did not dissipate energy or force became invalid\n");
         return 24;
     }
 
