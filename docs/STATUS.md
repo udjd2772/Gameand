@@ -1148,3 +1148,8 @@ Next: repeat same-source profile runs, compare zone-count slopes, validate numer
 ## Pending numerical regression — Windows Actions #447
 
 Test-only commit `4be9af587c9b7e70ddb20a7bac867c9c1425aa68` upgrades the independent full-modal bridge-port displacement reference sum to long double. This checks the production four-lane FP64 reduction against a higher-precision reference without changing physical state or audio. [Actions #447](https://github.com/udjd2772/Gameand/actions/runs/49902875685) has completed configure and is building Standalone/VST3; tests and diagnostics are pending. Documentation-policy check #201 passed. No outcome is claimed yet.
+
+
+### Windows test validation scheduling update
+
+PR run #447 was cancelled during build by a newer branch update; it ran no tests. The push-triggered run [#446](https://github.com/udjd2772/Gameand/actions/runs/49902865314) checks the same test commit `4be9af587c9b7e70ddb20a7bac867c9c1425aa68` and remains in progress at Standalone/VST3 compilation. The long-double reference regression remains unverified until #446 completes.
