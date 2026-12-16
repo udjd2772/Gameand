@@ -456,3 +456,14 @@ The new [shared-board energy ledger design](SHARED_BOARD_PORT_ENERGY_LEDGER_DESI
 This step changes documentation only. No code has yet implemented the ledger or synchronized board/course solve. Actions #486 passed on docs head `0d937360e08467c4f9c4abdc55810be4d5a012c1`, which contains the same engine source validated in #483; it is not evidence of new physics behavior. Documentation policy #288 passed.
 
 **Current verdict: documentation/design audit complete; energy-ledger implementation and acoustic validation remain open. No physical or listening success claim.**
+
+
+## Recurrence-consistent soundboard storage diagnostic — 2026-12-17
+
+Implemented a second soundboard energy diagnostic derived from the discrete recurrence itself, rather than the prior backward-difference velocity proxy. For a free damped modal recurrence with roots (r e^{\pm i\phi}), the quadratic form (q_n^2+r^2q_{n-1}^2-2r\cos(\phi)q_nq_{n-1}) is positive definite for the retained non-degenerate modes and contracts by (r^2) per unforced step. It is scaled by the modal continuous stiffness factor to report a joule-scaled state-storage diagnostic. The implementation derives (r) and (cos\phi) from the actual stored recurrence coefficients and traverses every active mode in FP64.
+
+This is an exact homogeneous-recurrence storage identity, not a complete forced-system energy/work balance. Input force work and damping/radiation work are not accumulated; no course/board interface passivity claim follows. The previous backward-difference diagnostic remains unchanged. A test now checks positive finite storage after excitation, strict reduction during 128 unforced recurrence steps, and reset-to-zero. All 1,083 modes and the audio recurrence are unchanged.
+
+Commits: `42939f1` API, `911f6e2` implementation, `b5df756` regression. Final Windows build/test is queued in [Actions #494](https://github.com/udjd2772/Gameand/actions/runs/49919250405); earlier intermediate runs #491–#493 do not supersede the final test run.
+
+**Verdict: new diagnostic and regression committed; Windows validation pending; global energy ledger, synchronized coupling, acoustic calibration and listening acceptance remain incomplete.**
