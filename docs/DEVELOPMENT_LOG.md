@@ -1339,3 +1339,24 @@ Documentation commits: `478542dfad96a82ee938950fd1ca9f1366fdfee7` and `ca5c4c0bf
 
 A new diagnostic-only test change at `46149c349aca7886475ff0b3245b03b54403f52b` adds a controlled 12-voice soundboard profile with 0/1/4/8 requested reciprocal bridge-port zones. It keeps all 1,083 modes and identical forcing, to isolate the cost of the requested-port projection pass from the modal recurrence. Results are pending a new Windows Actions run; do not infer the outcome before that run completes.
 
+
+
+## Elastic felt potential added to the course energy ledger — 2026-12-17
+
+Source commit: `e1b9041bd3c2f83ab5c02cc87fbdcf15e68b5efd`.
+
+### Finding
+
+A source audit of `CoupledPianoCourse::storedEnergyJoules()` found that the per-string felt-contact free-energy expression was added only when `feltHysteresisRatio > 0`. That incorrectly omitted the recoverable elastic felt compression potential for the default non-hereditary case (`epsilon = 0`). The contact force still contains the elastic term `F = F0 u^p`, so its potential `V_f = F0 delta0 u^(p+1)/(p+1)` must be present even when the hereditary memory correction is disabled.
+
+### Change
+
+The complete per-string potential is now included unconditionally:
+
+`V_f = F0 delta0 [u^(p+1)/(p+1) - epsilon u z + epsilon p z^((p+1)/p)/(p+1)]`.
+
+For `epsilon = 0`, this reduces to the required elastic compression potential rather than zero. The state equations, felt force law, integration scheme, modal coefficients, FP64 state, and audio rendering path are unchanged; only the diagnostic stored-energy accounting was corrected.
+
+### Verification status
+
+The existing lossless course energy-range regression now evaluates the corrected complete ledger for the default `epsilon = 0` case. Windows Actions validation for source commit `e1b9041bd3c2f83ab5c02cc87fbdcf15e68b5efd` has been triggered by the source change; build, CTest and the updated energy-range result are **pending**. No physical passivity, full shared-board energy conservation, acoustic calibration, or listening approval is claimed. If the regression fails, investigate the energy balance and integration/coupling terms rather than relaxing its tolerance.
