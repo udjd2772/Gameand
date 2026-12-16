@@ -91,7 +91,8 @@ private:
     using ModeArray = std::array<std::array<double, maximumModesPerString>, maximumStrings>;
 
     void evaluate(const ModeArray& q, const ModeArray& qv,
-                  double hammerX, double bridgeX, double bridgeV,
+                  const std::array<double, maximumStrings>& feltPower,
+                  double bridgeX, double bridgeV,
                   const std::array<double, maximumBoardModes>& boardX,
                   const std::array<double, maximumBoardModes>& boardV,
                   const std::array<double, maximumStrings>& feltMemory,
@@ -116,7 +117,8 @@ private:
     double lastBridgeContactForce = 0.0;
     double lastBridgeDriveForce = 0.0;
     bool released = false;
-    double stepSeconds = 1.0 / 48000.0;\n    double feltMemoryDecay = 0.0, feltMemoryOneMinusDecay = 0.0, feltMemoryRamp = 0.0;
+    double stepSeconds = 1.0 / 48000.0;
+    double feltMemoryDecay = 0.0, feltMemoryOneMinusDecay = 0.0, feltMemoryRamp = 0.0;\n    double feltMemoryDecay = 0.0, feltMemoryOneMinusDecay = 0.0, feltMemoryRamp = 0.0;
     int substeps = 1;
     bool hammerActive = false, prepared = false;
 };
