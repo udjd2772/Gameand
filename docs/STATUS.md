@@ -1204,3 +1204,12 @@ Next gate remains a measured full production-interface energy/work ledger and a 
 Source/test commits `efa0bc21c34098f869dac0c7ec67f719e57df431`, `3f1cf2ebdd3a08b6ed4ed2262ed4f54e673a73cb`, and `23c7719ffdccfb2394b64939fd7ad3b02e320588` add `Soundboard::modalEnergyDiagnosticJoules()`. It traverses the complete active modal bank in FP64 and reports the mechanical proxy Σ[0.5 m v² + 0.5 m ω² q²], with velocity estimated from the recurrence's backward difference. Tests verify zero energy after prepare/reset, positive finite energy after force excitation, and zero after reset.
 
 This is deliberately named and documented as a diagnostic proxy, not an exact invariant of the damped second-order recurrence. It does not yet include a discrete recurrence-consistent energy correction, radiation/damping work, or the course/board interface work. It is an enabling measurement API, not a claim that the coupled system now conserves energy. It does not modify audio rendering, recurrence coefficients, FP64 precision, or the 1,083-mode bank. Windows x64/MSVC validation is pending.
+
+
+## Current coupling change — 2026-12-17
+
+Latest source/test head: `d8f91984d315633fbbf2fb3df41b62b575373cf4`. The course now computes the shared-board reaction as the trapezoidal time-average across all internal course substeps in each output sample. The production processor sends this sample-average force to the once-per-sample soundboard instead of using only the last substep's instantaneous reaction. A regression exercises the external board port and checks that the averaged reaction is finite and positive.
+
+**Windows validation pending:** [Actions #477](https://github.com/udjd2772/Gameand/actions/runs/49911307246). Runs #474/#475 were cancelled by later commits; they are not source/test failures. The latest completed Windows build before this change is #473: [Actions #473](https://github.com/udjd2772/Gameand/actions/runs/49909671489), CTest 9/9, artifact [ZIP](https://github.com/udjd2772/Gameand/actions/runs/49909671489/artifacts/17052185699), release [candidate-build-473](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-473). #473 does not validate the new force-average code.
+
+This improves temporal force integration but does not resolve the sample-held board port or establish global energy conservation. FP64 state/audio calculations and all 1,083 board modes are retained. The model remains uncalibrated and no build is approved for listening or musical use.
