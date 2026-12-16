@@ -72,6 +72,7 @@ int main()
             "A6 felt parameters must match Stulov Tables I-II medium-hammer anchor");
     double previousEpsilon = 0.0;
     double previousTau = 1.0;
+    double previousHammerRadius = 1.0;
     for (int note = 21; note <= 108; ++note) {
         const auto felt = gameand::physics::PianoHammerFeltCalibration::fromMidiNote(note);
         require(std::isfinite(felt.forceScaleNewtons) && felt.forceScaleNewtons > 0.0
