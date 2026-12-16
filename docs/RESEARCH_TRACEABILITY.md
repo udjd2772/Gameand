@@ -1,0 +1,189 @@
+# Research source-to-code traceability ledger
+
+**Audit date:** 2026-12-16  
+**Source baseline:** `bc66ed6e6726455dc8a7abf625a68c169c6cdd3e`  
+**Status:** literature-informed reduced model; not a fully validated physical piano.
+
+## How to read this ledger
+
+Each entry separates: (1) what a cited work actually investigates, (2) the design decision taken here, (3) the code/test surface, (4) why the implementation changed, and (5) what remains unproven. A citation is not proof that the paper's complete equations or parameters were copied. Where source-code parameters have not been fitted against the paper's measurements, this is stated.
+
+## A. Primary technical sources
+
+### A1. Chaigne & Askenfelt — piano string/hammer simulation
+
+**References**
+- A. Chaigne and A. Askenfelt, “Numerical simulations of piano strings. I. A physical model for a struck string using finite difference methods,” *JASA* 95(2), 1112–1118 (1994), [DOI 10.1121/1.408459](https://doi.org/10.1121/1.408459).
+- A. Chaigne and A. Askenfelt, “Numerical simulations of piano strings. II. Comparisons with measurements and systematic exploration of some hammer-string parameters,” *JASA* 95(3), 1631–1640 (1994), [DOI 10.1121/1.408549](https://doi.org/10.1121/1.408549).
+
+**Research content:** nonlinear hammer/string interaction, damped stiff-string dynamics, finite-difference time integration, bridge force, and comparison of simulated behavior with measurements. Part II explores hammer/string parameters and their effect on sound.
+
+**Applied here:** a stiff-string core, velocity-dependent strike/contact, compression-only hammer/felt force, and explicit force transfer through a course bridge. The project moved away from free-running oscillators because they do not establish a mechanical excitation/bridge path.
+
+**Code/test:** `StiffString.*`, `CoupledPianoCourse.*`, `CoupledPianoCourseTests.cpp`, `MidiSoundboardIntegrationTests.cpp`.
+
+**Change reason:** user audition reports described weak, striking/ticking, noise-like or FM-like results; earlier nonzero/pitch checks did not establish piano-like output. A mechanical contact and bridge-load path was introduced so diagnostics could inspect force and energy rather than only audio amplitude.
+
+**Observed result:** course topology, force/contact, convergence and energy tests exist; actual processor MIDI rendering is measured. This is a reduced modal implementation, not the full finite-difference model. Hammer parameters and bridge are not fitted to the papers' measurement sets. No claim of measured waveform agreement.
+
+### A2. Bensa et al. — stiff strings and dispersion
+
+**Reference:** J. Bensa, S. Bilbao, R. Kronland-Martinet and J. O. Smith III, “The simulation of piano string vibration: from physical models to finite difference schemes and digital waveguides,” *JASA* 114(2), 1095–1107 (2003), [DOI 10.1121/1.1587146](https://doi.org/10.1121/1.1587146).
+
+**Research content:** stiff-string dispersion, frequency-dependent loss, stable finite-difference schemes, relation to digital waveguides, and coupled-string extensions.
+
+**Applied here:** inharmonic stiff-string modal frequencies and reduced modal damping, with key-dependent scale parameters; a course is treated as a multi-string mechanical entity rather than a chorus effect.
+
+**Code/test:** `StiffString.*`, `PianoScale.*`, `CoupledPianoCourse.*`, their physics regression tests.
+
+**Change reason:** an ideal harmonic oscillator cannot reproduce stretched partials or register-dependent decay. Multiple strings need a physical course/bridge relation, not just pitch detuning.
+
+**Observed result:** 1/2/3 string course topology and modal pitch/stability checks. Production detuning remains nominally zero; full longitudinal/geometric nonlinear behavior and measured decay fitting are absent.
+
+### A3. Boutillon — experimental hammer felt
+
+**Reference:** X. Boutillon, “Model for piano hammers: Experimental determination and digital simulation,” *JASA* 83(2), 746–754 (1988), [DOI 10.1121/1.396117](https://doi.org/10.1121/1.396117).
+
+**Research content:** experimental force/deformation behavior of piano hammer felt and a nonlinear hysteretic spring representation.
+
+**Applied here:** nonlinear compression-only contact with explicit hammer mass and force law. The implementation uses a reduced exponent law, not a fitted per-hammer measured curve.
+
+**Code/test:** `CoupledPianoCourse.h/.cpp`, `CoupledPianoCourseTests.cpp`.
+
+**Change reason:** linear contact/gain scaling cannot represent nonlinear hammer compression and contact separation.
+
+**Observed result:** contact sign/validity, force diagnostics and energy behavior are tested. No per-register measured felt curve or flexible shank is implemented.
+
+### A4. Stulov — hereditary felt hysteresis
+
+**Reference:** A. Stulov, “Hysteretic model of the grand piano hammer felt,” *JASA* 97(4), 2577–2585 (1995), [DOI 10.1121/1.411912](https://doi.org/10.1121/1.411912).
+
+**Research content:** felt has history-dependent hysteresis; a hereditary memory-kernel model is compared with dynamic felt behavior.
+
+**Applied here:** one reduced relaxation/history state to make contact rate/history-sensitive.
+
+**Code/test:** `CoupledPianoCourse.h/.cpp` felt state and relaxation parameter; course tests.
+
+**Change reason:** a static power spring cannot represent loading/unloading history.
+
+**Observed result:** this is not Stulov's full exponential memory kernel and has not been fitted to measured force loops. Explicitly provisional.
+
+### A5. Chabassier, Chaigne & Joly — coupled piano and vibroacoustics
+
+**References**
+- J. Chabassier, A. Chaigne and P. Joly, “Modeling and simulation of a grand piano,” *JASA* 134(1), 648–665 (2013), [PubMed record](https://pubmed.ncbi.nlm.nih.gov/23862839/).
+- J. Chabassier, A. Chaigne and P. Joly, “Time domain simulation of a piano. Part 1: model description,” *ESAIM: M2AN* 48(5), 1241–1278 (2014), [DOI 10.1051/m2an/2013136](https://doi.org/10.1051/m2an/2013136); [open Numdam record](https://www.numdam.org/articles/10.1051/m2an/2013136/).
+
+**Research content:** coupled string/hammer/bridge/soundboard/vibroacoustic modeling; orthotropic heterogeneous Reissner–Mindlin board, nonlinear damping/contact, energy-consistent time-domain methods and comparison with grand-piano recordings.
+
+**Applied here:** separate course and shared-board subsystems; bridge force as the mechanical interface; spatially distributed board drive; modal structural response and radiated pressure. This motivated replacing arbitrary oscillators and ad hoc rear-radiation sources.
+
+**Code/test:** `CoupledPianoCourse.*`, `ModalPiano.*`, `PluginProcessor.*`, course, modal, integration and processor render tests.
+
+**Change reason:** the prior architecture did not have a defensible force path from hammer to string to bridge to radiated pressure.
+
+**Observed result:** a reduced one-way course-to-board route and actual JUCE MIDI render exist. The production board is not yet reciprocally coupled to the course; per-note bridge coordinates are not one global bridge; no full heterogeneous Reissner–Mindlin board, longitudinal strings, full acoustic field/PML or named-piano calibration. This is not a reproduction of the complete Chabassier model.
+
+### A6. Orthotropic plate / Ritz modal methods
+
+**Source class:** classical orthotropic Kirchhoff–Love plate theory and Rayleigh–Ritz variational modal methods; the project-specific basis and assumptions are described in `SOUNDBOARD_MEASUREMENT_AUDIT.md` and `REALTIME_MODAL_ENGINE_RESEARCH.md`. These are theory families, not a claim to have implemented a particular paper verbatim.
+
+**Research content:** anisotropic bending stiffness, areal mass, boundary conditions, variational mode shapes and eigenfrequencies.
+
+**Applied here:** clamped Ritz basis, orthotropic stiffness terms, mode normalization and modal recurrence. The idealized clamped plate was selected as a tractable real-time approximation to a complex ribbed soundboard.
+
+**Code/test:** `ModalPiano.h/.cpp`, `ModalPianoTests.cpp`.
+
+**Change reason:** the earlier 12-mode isotropic board had inadequate spatial/modal richness and did not represent orthotropic bending.
+
+**Observed result:** active model contains up to 1,083 modes, eight drive zones and clamped boundary regressions. Its generic first modes differ from measured Suzuki Model L values; the board has not been fitted to a named instrument. It omits explicit rib-waveguide behavior and realistic bridge/rim/case boundaries.
+
+### A7. Suzuki — measured piano soundboard modal data
+
+**Reference:** H. Suzuki, “The velocity of sound propagation in the soundboard of a piano,” *JASA* 80 (1986), as cited in the project's soundboard measurement audit. See the original bibliographic trail and measurement context in `SOUNDBOARD_MEASUREMENT_AUDIT.md`.
+
+**Research content used:** measured modal/propagation behavior of an actual piano soundboard, used as a comparison anchor for low-order modal frequencies and damping assumptions. The measured board includes real rim/brace/support conditions, unlike the idealized free-standing plate.
+
+**Applied here:** a sanity comparison, not a direct parameter fit.
+
+**Code/test:** soundboard modal diagnostics and `ModalPianoTests.cpp`.
+
+**Reason:** a generic plate needs comparison with actual piano measurements; otherwise plausible equations may still produce unrealistic modal spacing.
+
+**Observed result:** current generic first modes 61.6369, 112.228, 119.313, 169.904, 188.477, 206.24 Hz versus the audit's Model L comparison values 49.7, 76.5, 85.3 (rim), 116.1, 135.6, 161.1 Hz. These are not strictly like-for-like boundary conditions. The mismatch demonstrates the need for a fitted structural model, not a valid calibration.
+
+### A8. Rayleigh integral and baffled-piston radiation
+
+**Source class:** Rayleigh integral for a vibrating surface in an infinite rigid baffle; standard linear acoustics. The project uses a complex transfer from each modal surface velocity/displacement to a reference receiver.
+
+**Applied here:** complex baffled-front-face radiation weights, retaining real and imaginary terms and a reference receiver position. Coefficients are precomputed during `Soundboard::prepare`.
+
+**Code/test:** `ModalPiano.cpp/.h`, `ModalPianoTests.cpp`, `MidiSoundboardIntegrationTests.cpp`.
+
+**Change reason:** earlier arbitrary delayed negative-source/rear-radiation constructions were not a physically grounded substitute for acoustic radiation. The complex integral gives a defined structural-to-pressure path.
+
+**Observed result:** numerical quadrature and coefficient regression pass; #271 estimates peak pressure 0.0322735 Pa and RMS 0.0025969 Pa at 1.5 m in one integration diagnostic. This is uncalibrated model pressure, not calibrated SPL. Only baffled front-face radiation is represented; full case/lid, rear hemisphere, room and microphone response are missing.
+
+### A9. Pianolib — open-source model as research reference
+
+**Reference:** Pianolib project source and license metadata in its upstream repository; consulted as an architectural/research reference. The project records the GPLv3 status and does not include Pianolib as a linked runtime dependency.
+
+**Research content used:** comparison of physical-model decomposition and implementation trade-offs, not a source of verified measured parameters for this engine.
+
+**Applied here:** design review only; no code copied or linked on the basis of this research note.
+
+**Reason:** inspect mature physical-model approaches without silently importing incompatible licensing or representing borrowed code as original.
+
+**Observed result:** no dependency claim. Before any future code reuse, re-audit the exact upstream revision, license obligations and provenance.
+
+## B. Parameter and data provenance
+
+| Parameter/data | Current origin | What is justified | Missing validation |
+|---|---|---|---|
+| 88-key scale table | project scale dataset and analytic consistency checks | internally consistent key-frequency/geometry priors | named piano's measured speaking lengths, string gauges, tension and winding |
+| String bending stiffness | core-diameter/material approximation | plausible inharmonicity trend | composite wound-string measurement per register |
+| String damping | reduced model parameters | stable decay behavior in tests | measured partial decay curves |
+| Hammer exponent/relaxation | provisional reduced felt law, informed by cited literature | nonlinear unilateral contact behavior | fitted dynamic force-compression loops by hammer/velocity |
+| Bridge mass/loss/resonance | provisional physical priors | stable course-level coupling fixture | measured bridge admittance, phase and passivity fit |
+| Soundboard orthotropic constants | generic plate priors | anisotropic plate calculation | actual wood/rib geometry, moisture, crown, residual stress |
+| Board modal damping | literature-informed prior | plausible initial decay | modal bandwidth/decay fit for a named board |
+| Radiation transfer | baffled-front Rayleigh integral | defined front-face structural radiation approximation | measured pressure/velocity transfer, microphone and room calibration |
+
+## C. Historical architecture changes and reasons
+
+1. **Free-running oscillator / isolated-string stage → stiff-string mechanics.** Reason: pitch and nonzero audio are insufficient; piano partials and decay require stiffness/loss and physically interpretable excitation.
+2. **Independent string strikes → shared hammer/course.** Reason: one piano hammer excites a unison course; separate independent strikes distort energy distribution and contact timing.
+3. **Detached string output → bridge-force output.** Reason: body radiation must be excited through a mechanical interface, not arbitrary direct audio summation.
+4. **Low-order isotropic board → orthotropic high-order Ritz bank.** Reason: the old board had inadequate modal/spatial degrees of freedom and no anisotropic bending.
+5. **Ad hoc delayed rear source → complex Rayleigh front-face transfer.** Reason: avoid arbitrary phase/gain sources and define a structural radiation calculation.
+6. **Repeated per-sample radiation constants → precomputed mode coefficients.** Reason: reduce hot-loop arithmetic while preserving the same complex transfer.
+7. **Isolated component tests → actual JUCE MIDI processor render.** Reason: prove the production event-to-audio route is active and measure its CPU cost.
+
+## D. Verification history and interpretation
+
+| Windows run | SHA prefix | 6-note factor | 12-note factor | Outcome |
+|---|---|---:|---:|---|
+| #264 / 49697772857 | `28d6c28` | 0.827 | 1.142 | failed 12-note real-time gate |
+| #269 / 49700045956 | `36ffa02` | 0.738 | 1.073 | failed 12-note real-time gate |
+| #270 / 49701832585 | `c2eaee8` | — | — | cancelled when superseded |
+| #271 / 49701838913 | `bc66ed6` | 0.612 | 0.876 | Windows build, 8/8 tests and short-run timing gate passed |
+
+Run #271 source: `bc66ed6e6726455dc8a7abf625a68c169c6cdd3e`; estimated A4 440.311 Hz; periodicity 0.998856; peak 0.204131; RMS 0.0481633; twelve-note real-time factor 0.876374. This is CI evidence only. It is not a listening approval or a sustained performance guarantee.
+
+## E. Source and verification links
+
+- [Active architecture](ARCHITECTURE.md)
+- [Chronological engineering report](ENGINEERING_REPORT_2026-12-16.md)
+- [Development log](DEVELOPMENT_LOG.md)
+- [Soundboard measurement audit](SOUNDBOARD_MEASUREMENT_AUDIT.md)
+- [Production course integration audit](PRODUCTION_COURSE_INTEGRATION_AUDIT.md)
+- [Research bibliography](RESEARCH.md)
+- [Windows run #271](https://github.com/udjd2772/Gameand/actions/runs/49701838913)
+- [PR #4 commit history](https://github.com/udjd2772/Gameand/pull/4/commits)
+- [Chaigne & Askenfelt DOI 1994-I](https://doi.org/10.1121/1.408459)
+- [Chaigne & Askenfelt DOI 1994-II](https://doi.org/10.1121/1.408549)
+- [Bensa et al. DOI](https://doi.org/10.1121/1.1587146)
+- [Boutillon DOI](https://doi.org/10.1121/1.396117)
+- [Stulov DOI](https://doi.org/10.1121/1.411912)
+- [Chabassier et al. 2013 PubMed](https://pubmed.ncbi.nlm.nih.gov/23862839/)
+- [Chabassier et al. 2014 Numdam](https://www.numdam.org/articles/10.1051/m2an/2013136/)

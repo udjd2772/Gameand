@@ -192,3 +192,216 @@ The current source differs materially from the older six-voice / 12-mode descrip
 The production bridge-to-board path remains one-way; the board's measured mobility is not fed back into the course bridge. The bridge parameters, felt relaxation, board material/geometry priors and radiation calibration remain provisional. The modal basis is not a fitted named-piano board and does not yet include explicit rib-waveguide transition, full rim/case/lid, rear radiation or room. The 12-voice short-run Windows real-time gate passed in run #271, but sustained worst-case performance and audio-thread safety are still open.
 
 Exact source/run provenance and the implementation chronology are in [ENGINEERING_REPORT_2026-12-16.md](ENGINEERING_REPORT_2026-12-16.md) and [PRODUCTION_COURSE_INTEGRATION_AUDIT.md](PRODUCTION_COURSE_INTEGRATION_AUDIT.md). This source state remains NOT ACCEPTED FOR LISTENING.
+
+
+---
+
+# Active engine architecture — detailed source-level design
+
+**Snapshot:** 2026-12-16  
+**Source baseline:** `bc66ed6e6726455dc8a7abf625a68c169c6cdd3e`  
+**Current diagnostic build:** Windows Actions [#271](https://github.com/udjd2772/Gameand/actions/runs/49701838913)  
+**Acceptance:** CI pass; acoustically NOT ACCEPTED.
+
+This document describes the implementation that exists in the source snapshot, not the intended final piano. The implementation is a reduced real-time physical model. All parameter classes called *provisional* must be calibrated before claiming a named-instrument reproduction.
+
+## 1. Signal and mechanics overview
+
+```text
+MIDI events
+   |
+   v
+PluginProcessor::processBlock
+   |
+   +--> noteOn: select voice, derive key/scale parameters, prepare course, strike hammer
+   |       |
+   |       v
+   |   CoupledPianoCourse (one per active note / voice)
+   |       |
+   |       +-- hammer point-mass / unilateral nonlinear felt contact
+   |       |
+   |       +-- 1, 2 or 3 stiff-string modal subsystems
+   |       |       |
+   |       |       +-- transverse modal coordinates / damping / stiffness
+   |       |
+   |       +-- one course-level moving bridge coordinate
+   |               |
+   |               +-- net bridge reaction / bridge-drive force
+   |
+   +--> renderVoiceMix: sum each active course's bridge drive into spatial zones
+           |
+           v
+      Soundboard (one shared object)
+           |
+           +-- orthotropic clamped-Ritz modal bank (up to 1,083 modes)
+           +-- eight spatial bridge-drive zones
+           +-- modal recurrence and damping
+           +-- complex baffled-front Rayleigh radiation transfer
+           |
+           v
+      reference-microphone pressure estimate
+           |
+           v
+      JUCE output buffer (scaled pressure -> floating point audio)
+```
+
+The course-to-board transfer is currently **one-way** in the production render route: course bridge forces excite the board, but board mobility is not fed back into the course bridge equation. The per-note course bridge coordinate is not one globally continuous bridge shared by every key. These are fundamental architecture limits, not documentation omissions.
+
+## 2. Plugin host and real-time boundary
+
+### Files and responsibilities
+
+| File | Responsibility |
+|---|---|
+| `source/PluginProcessor.h` | Processor declaration, voice storage, shared soundboard and host-facing state |
+| `source/PluginProcessor.cpp` | MIDI event handling, note allocation, course preparation/strike, sample rendering, output conversion |
+| `source/PluginEditor.h/.cpp` | JUCE editor/UI; not part of the physical sound-generation equations |
+| `source/physics/PianoScale.h/.cpp` | Key-specific scale/material/geometric parameter data and lookup |
+| `source/physics/CoupledPianoCourse.h/.cpp` | Production per-note coupled hammer/string/course-bridge model |
+| `source/physics/StiffString.h/.cpp` | Stiff-string modal mechanics and frequency/damping parameterization |
+| `source/physics/ModalPiano.h/.cpp` | Shared modal soundboard, spatial drive and acoustic radiation |
+| `source/physics/MovingBridgeString.h/.cpp` | Moving bridge/string mechanics prototype and regression surface |
+| `source/physics/PassiveStringBridge.h/.cpp` | Passive bridge/string coupling prototype and energy/passivity tests |
+
+The audio callback is responsible for rendering. Expensive model construction should be moved to preparation time wherever possible. The current `noteOn()` path still computes key-dependent physical parameters and calls course preparation when a MIDI event arrives. This is a real-time risk under dense simultaneous note-on events and remains a profiling/refactoring target. No heap allocation, lock, file I/O, or unbounded solver should be introduced into the callback.
+
+## 3. Voice and note lifecycle
+
+- The processor owns 12 voice slots.
+- A note-on selects an available/reusable voice, maps MIDI note to a scale row, derives course parameters and initializes the physical course.
+- The course is struck with velocity-dependent hammer initial conditions/contact.
+- The active course advances for each output sample; its bridge-drive force is accumulated into the appropriate soundboard zone(s).
+- Note-off currently uses a simplified damping/release proxy and a retirement countdown. It is **not** a physical damper contacting all strings.
+- Voice stealing/retirement is a bounded voice-management policy, not a full piano action model.
+- The processor's test harness exercises the actual JUCE `processBlock()` MIDI route. This is materially stronger than testing a detached oscillator, but does not prove perceptual quality.
+
+## 4. CoupledPianoCourse: per-note mechanics
+
+### State topology
+
+A `CoupledPianoCourse` represents one played key/course. It contains:
+1. A shared hammer point-mass/contact state.
+2. A scale-dependent group of one, two or three strings.
+3. A modal representation for each string, with up to 32 modes per string in the current reduced implementation.
+4. One course-level bridge displacement/velocity coordinate.
+5. Reduced bridge coupling and force accumulation state.
+
+The shared hammer is intentional: a piano action hammer strikes a unison course, not three unrelated independent instruments. The model tracks the course as a mechanical system. The three strings' detailed interaction, tuning offsets and bridge connection are still reduced.
+
+### Time stepping
+
+The course uses a kick-drift-kick style integration loop with internal substeps. Its evaluation computes:
+- hammer/string contact kinematics and unilateral contact force while contact remains active;
+- modal string displacement/velocity and restoring/damping forces;
+- net course bridge load;
+- bridge acceleration and its coupling back to the course strings/hammer within the course subsystem.
+
+The internal cycle ceiling was changed from 0.08 to 0.10 in commit `36ffa02` to reduce substep count. This change was retained only with temporal-convergence and energy regressions; it is not permission to further reduce integration quality without evidence. The course's internal energy checks do not validate the provisional bridge parameters against a real piano.
+
+### Hammer and felt
+
+The current contact is a reduced nonlinear compression-only felt approximation with a rate/history-sensitive relaxation state. Contact force is unilateral (no tensile hammer-string force). The current exponent/relaxation constants are provisional. This is not a full measured hysteretic felt kernel, flexible hammer shank, or action geometry model.
+
+### Bridge interface
+
+The course exports a net bridge-drive force. Production integration maps that force into one or more of eight spatial board drive zones. The board's velocity/mobility is not currently returned as a reciprocal force/velocity boundary condition to the course. Bridge mass, resonance and loss values are not a measured bridge-admittance fit.
+
+## 5. StiffString subsystem
+
+The string core uses a stiff-string representation rather than a pure harmonic oscillator. Modal frequencies account for bending stiffness/inharmonicity; modal damping/loss is represented in reduced form. The course selects key-specific scale parameters such as speaking length, string count, linear density/tension priors and core/bending assumptions.
+
+The reduced modal bank is efficient and testable, but it is not a full finite-difference PDE or a complete digital-waveguide implementation. Wound-string composite stiffness, longitudinal vibration, geometric nonlinearity, measured frequency-dependent losses, and fitted per-string partial decay remain incomplete.
+
+## 6. PianoScale subsystem
+
+The scale table provides per-key physical priors used to construct string/course parameters. The project recorded a consistency comparison with a published frequency column: 0.554% RMS relative frequency error and 1.318% worst error for the stated analytic comparison. This validates arithmetic consistency of that table under its assumptions, not the complete string construction or a real piano's inharmonicity/decay. The scale must not be described as a fully measured factory scale.
+
+## 7. ModalPiano / soundboard subsystem
+
+### Modal structural model
+
+The active soundboard approximation is a clamped orthotropic Ritz plate:
+- orthotropic bending stiffness and areal mass priors;
+- clamped basis functions with zero displacement and slope at the idealized edges;
+- modal frequency, shape and normalization;
+- up to 1,083 modes, subject to sample-rate/Nyquist activation;
+- eight spatial bridge-drive zones;
+- modal damping and a shared recurrence state.
+
+This is an idealized plate representation. It does not explicitly solve a heterogeneous ribbed Reissner–Mindlin board, bridge/rim attachments, crown and residual stress, or a complete case/lid structure. The material and geometric parameters are generic starting values, not a fit to a named instrument.
+
+### Radiation model
+
+The output uses a complex baffled-front-face Rayleigh transfer from modal velocity/displacement to a declared reference receiver. Complex real and imaginary contributions are retained; the model is not reduced to arbitrary gain or a single resonator.
+
+The latest performance commits `c2eaee8` and `bc66ed6` precompute the radiation velocity/displacement scales during board preparation. This folds sample-rate and angular-frequency constants into mode coefficients and removes repeated per-sample multiplications while preserving the same complex transfer algebra. It is an optimization, not a new acoustic calibration.
+
+### Important missing physics
+
+- reciprocal bridge/soundboard feedback in the production path;
+- measured modal shapes, residues and damping for a named piano;
+- explicit ribs and high-frequency waveguide/transition behavior;
+- spatially varying bridge and boundary conditions;
+- rim, case, lid and sound-hole/cavity diffraction;
+- rear radiation and room response;
+- calibrated microphone response and absolute SPL verification.
+
+## 8. Legacy / research subsystems
+
+`MovingBridgeString` and `PassiveStringBridge` are retained as research/prototype components with dedicated tests. They are useful for exploring passivity and coupling and must not be mistaken for proof that their full reciprocal formulation is the one currently used by the production MIDI path. The active production route is described in sections 3–7.
+
+## 9. Test architecture and what each layer proves
+
+| Test file | Main subject | Evidence provided | Does not prove |
+|---|---|---|---|
+| `StiffStringTests.cpp` | stiff-string modal behavior | frequency/stability regression | measured timbre |
+| `PianoScaleTests.cpp` | scale lookup and key parameters | table consistency and bounds | named-piano calibration |
+| `CoupledPianoCourseTests.cpp` | hammer/course/bridge mechanics | contact, force, energy and convergence checks | real hammer/bridge fit |
+| `MovingBridgeStringTests.cpp` | moving bridge prototype | mechanical integration properties | production path equivalence |
+| `PassiveStringBridgeTests.cpp` | passive bridge prototype | passivity/energy properties | measured bridge impedance |
+| `ModalPianoTests.cpp` | modal board | boundary, modes, radiation/math checks | fitted ribbed board or calibrated SPL |
+| `MidiSoundboardIntegrationTests.cpp` | course-to-board integration | bridge force reaches board and pressure is finite | acoustic acceptability |
+| `ProcessorRenderTests.cpp` | actual JUCE processor MIDI rendering | MIDI event path produces measurable output and timing | recognizable acoustic piano |
+
+A passing CTest suite means its assertions passed for the tested model and fixtures. It does not mean the equations are complete, parameters measured, or timbre accepted.
+
+## 10. Current measured CI snapshot
+
+Run [#271](https://github.com/udjd2772/Gameand/actions/runs/49701838913), source `bc66ed6e6726455dc8a7abf625a68c169c6cdd3e`:
+- Windows 2022 / MSVC configure and Standalone/VST3 build passed.
+- CTest 8/8 passed.
+- Actual processor MIDI render: estimated A4 440.311 Hz; periodicity 0.998856; peak 0.204131; RMS 0.0481633.
+- Timing factor: one note 0.224798, six notes 0.612159, twelve notes 0.876374. This passes the short-run test threshold on this runner, not a sustained worst-case guarantee.
+- Integration diagnostic pressure at 1.5 m: peak 0.0322735 Pa, RMS 0.0025969 Pa. This is uncalibrated model pressure, not a calibrated SPL result.
+- Artifact: [Gameand-Windows-x64, ID 16955173724](https://github.com/udjd2772/Gameand/actions/runs/49701838913/artifacts/16955173724).
+
+## 11. Architecture decisions and change rationale
+
+| Previous approach / problem | Change | Reason | Current outcome |
+|---|---|---|---|
+| Isolated oscillators / weak non-physical output | Stiff-string and course mechanics | Need physically interpretable excitation and bridge load | More explicit mechanics; not yet acoustically accepted |
+| Independent per-string strike states | One shared hammer per course | Piano hammer strikes a unison course | Course-level model implemented |
+| Detached string output | Course bridge-force interface | Acoustic body must be excited through bridge | One-way spatial drive implemented |
+| 12-mode isotropic board | 1,083-mode orthotropic clamped-Ritz board | Better modal coverage and anisotropic plate behavior | Generic plate, still not a measured ribbed board |
+| Arbitrary delayed negative rear source | Complex baffled-front Rayleigh transfer | Use a physically interpretable radiation integral | Front-face approximation only |
+| Per-sample repeated radiation constants | Precomputed mode radiation scales | Reduce hot-loop arithmetic without changing transfer | #271 12-note short-run gate passes |
+| Tests only on isolated components | Actual JUCE MIDI processBlock test | Verify production event/render route | Output and timing measured; listening remains rejected |
+
+## 12. Immediate engineering priorities
+
+1. Profile the entire 12-note and dense-chord callback over long durations, including allocation/lock checks and all keyboard registers.
+2. Fit a passive bridge admittance to measured bridge mobility/impulse data; preserve phase and passivity.
+3. Close reciprocal course/bridge/soundboard coupling with energy accounting and a stable port formulation.
+4. Fit board frequencies, modal residues, damping and radiation to a named piano dataset with rib/case/lid boundary conditions.
+5. Fit hammer/felt response, unison offsets, dampers and pedal behavior against measurements.
+6. Compare bass/middle/treble attack, spectra, partial decay, dynamics and calibrated pressure against independent reference recordings.
+7. Keep the status NOT ACCEPTED until the user explicitly approves a listening build.
+
+## Related documents
+
+- [Research source-to-code ledger](RESEARCH_TRACEABILITY.md)
+- [Research bibliography](RESEARCH.md)
+- [Soundboard measurement audit](SOUNDBOARD_MEASUREMENT_AUDIT.md)
+- [Production course integration audit](PRODUCTION_COURSE_INTEGRATION_AUDIT.md)
+- [Chronological engineering report](ENGINEERING_REPORT_2026-12-16.md)
+- [Development log](DEVELOPMENT_LOG.md)

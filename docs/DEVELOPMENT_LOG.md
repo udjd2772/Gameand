@@ -632,3 +632,8 @@ The latest hot-loop optimization precomputes the complex Rayleigh radiation outp
 ### Classification
 
 #271 is a Windows build/test pass and a diagnostic artifact, **not an acoustically accepted piano build**. The coupled-course diagnostics still explicitly state pending physical calibration; bridge and board parameters remain provisional; no user listening acceptance exists. Preserve the project's FAILED / NOT ACCEPTED classification until final physical validation and explicit user approval.
+
+
+## Architecture and research traceability documentation — 2026-12-16
+
+Added [ARCHITECTURE.md](ARCHITECTURE.md) as a source-level explanation of the active production signal path, host/audio-thread boundary, note lifecycle, shared-hammer course, stiff-string subsystem, scale data, 1,083-mode orthotropic board, Rayleigh radiation, research-only bridge prototypes, test coverage and missing physics. Added [RESEARCH_TRACEABILITY.md](RESEARCH_TRACEABILITY.md) to map published sources to design decisions, exact source/test surfaces, change rationale, observed evidence and limitations. These additions are retrospective and refer to the source baseline `bc66ed6`; they do not claim that the documentation commit changed audio behavior.

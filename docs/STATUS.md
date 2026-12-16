@@ -567,3 +567,8 @@ Runs #248–#252 (IDs 49678530672, 49678589347, 49678628679, 49678650597, 496786
 - Regression tests were added for bridge-force transfer, note-off damping, felt dissipation, and invalid relaxation parameters.
 - **NOT COMPILED / NOT TESTED:** no Actions run is associated with this SHA. No candidate build number has been assigned. Do not call it candidate-build-254.
 - Latest compiled package is still candidate-build-253; its engine source was unchanged from #247. Product/acoustic acceptance remains FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE.
+
+
+## Documentation standard going forward
+
+Every implementation stage must update the source-to-code research ledger, active architecture, chronological development log and build/validation record. Every substantive change must state prior behavior, new behavior, reason, source files, equations/parameters affected, test evidence, measured outcome and unresolved limitations. Literature entries must include traceable bibliographic details and links; unverified sources or parameter fits must be labelled as such. See [RESEARCH_TRACEABILITY.md](RESEARCH_TRACEABILITY.md) and [ARCHITECTURE.md](ARCHITECTURE.md).

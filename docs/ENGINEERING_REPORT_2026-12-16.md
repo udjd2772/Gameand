@@ -160,3 +160,9 @@ The cumulative log already contains detailed earlier per-candidate measurements 
 ## Source provenance
 
 The current verified source SHA is `bc66ed6e6726455dc8a7abf625a68c169c6cdd3e`. The preceding performance changes are recorded by commits `36ffa02`, `28d6c28`, `f82bfc9`, `c57a0bb`, `423417b`, `28e5050`, `306791a`, and `6929877`. Earlier soundboard, scale, bridge and course implementation details are retained in the linked docs and PR #4 commit history. This report is a retrospective engineering record, not a claim of acoustic success.
+
+
+## Additional architecture and research traceability documents
+
+- [ARCHITECTURE.md](ARCHITECTURE.md): detailed source-level production architecture, mechanics, audio path, module responsibilities, tests, and missing physical components.
+- [RESEARCH_TRACEABILITY.md](RESEARCH_TRACEABILITY.md): source-by-source research evidence, implementation decisions, code/test mapping, reasons for modifications, results, and limitations. This is a retrospective traceability ledger, not proof that cited papers were fully reproduced.
