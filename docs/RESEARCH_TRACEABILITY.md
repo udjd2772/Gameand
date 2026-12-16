@@ -444,11 +444,11 @@ This fixes an energy-accounting omission in the diagnostic API; it does not chan
 - Detailed findings and first-20 Stage-3 modal data are recorded in [BRIDGE_PORT_AUDIT_2026-12-16.md](BRIDGE_PORT_AUDIT_2026-12-16.md).
 
 
-### Additional soundboard mobility audit finding — 2026-12-16
+### Additional soundboard mobility audit finding — resolved before Windows candidate #366
 
-The source audit found a mismatch: the time-domain soundboard bank uses per-mode loss factors (0.064 for its first mode and 0.025 for higher modes), while `Soundboard::mobilityAt()` currently hard-codes 0.02 for every mode. Consequently, its positive-conductance/mean-mobility test is not a frequency-domain evaluation of the exact time-domain modal bank. The current 0.00075–0.00120 s/kg mean-conductance window is only a generic scalar sanity envelope, not a measured complex-FRF fit. This is documented in `docs/BRIDGE_PORT_AUDIT_2026-12-16.md`.
+The original audit found that the time-domain soundboard bank used per-mode loss factors (0.064 for its first mode and 0.025 for higher modes), while `Soundboard::mobilityAt()` hard-coded 0.02 for every mode. This inconsistency was corrected by commit `52434876ca913f5bd3712b36309c6dd40e8a2fdf`, which uses each prepared `mode.lossFactor`; commit `c05a7691060008f2654f083f06242ec49996ae31` added an independent full-complex response reconstruction regression. Windows candidate #366 (run [49814096214](https://github.com/udjd2772/Gameand/actions/runs/49814096214)) completed the Windows Standalone/VST3 build and passed 8/8 CTest suites.
 
-Next source task after Windows #362 completes: use each prepared `mode.lossFactor` in `mobilityAt()` and add a regression proving the frequency-domain response uses the same damping parameters as the time-domain bank. Do not alter the runtime renderer's damping until independent measurements justify it.
+The 0.00075–0.00120 s/kg mean-conductance window remains a generic scalar sanity envelope, not a measured complex-FRF fit. The code/test consistency defect is resolved; measured point-specific mobility calibration is still open. See `docs/BRIDGE_PORT_AUDIT_2026-12-16.md`.
 
 
 ## Windows candidate #362 — 2026-12-16 — CI PASS / NOT LISTENING-APPROVED
