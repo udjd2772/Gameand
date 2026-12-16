@@ -210,6 +210,15 @@ int main()
             && highString.activeSpatialNodes() <= StiffString::nodeCount,
             "adaptive spatial node count must stay within fixed storage");
     require(highString.internalSubsteps() >= 1, "internal substep count must be valid");
+    // The user-selectable 384 kHz ceiling must be accepted by this solver too.
+    StiffString highRateString;
+    require(highRateString.prepare(384000.0, high),
+            "384 kHz high-register string configuration must prepare");
+    highRateString.strike(4.0);
+    for (int i = 0; i < 4096; ++i)
+        require(std::isfinite(highRateString.renderOneSample()),
+                "384 kHz high-register output must remain finite");
+
     highString.strike(4.0);
     bool observedHighContact = false;
     for (int i = 0; i < 48000; ++i)
