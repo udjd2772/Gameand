@@ -172,12 +172,12 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
     }
 
     // The staggered kick-drift-kick integrator is stable beyond this
-    // accuracy bound. A 0.10 cycles/sample ceiling keeps ten integration
-    // points per highest retained modal cycle. The previous 0.08 ceiling
-    // passed six-note realtime but failed twelve-note playback; this modest
-    // step increase targets the remaining polyphony bottleneck. The
-    // independent 1x/2x/4x trajectory convergence and energy tests gate it.
-    constexpr double maximumSubstepCycles = 0.10;
+    // accuracy bound. A 0.125 cycles/sample ceiling keeps eight integration
+    // points per highest retained modal cycle. Windows profiling showed the
+    // ten-point setting still missed the twelve-note realtime gate by 13.4%.
+    // This bounded step increase is provisional and must pass the existing
+    // temporal-convergence, energy, and production-render regressions.
+    constexpr double maximumSubstepCycles = 0.125;
     substeps = 1;
     while (highestFrequency / (p.sampleRate * static_cast<double>(substeps))
             > maximumSubstepCycles
