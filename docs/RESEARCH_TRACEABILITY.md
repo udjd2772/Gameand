@@ -470,3 +470,16 @@ Next source task after Windows #362 completes: use each prepared `mode.lossFacto
 - `c05a7691060008f2654f083f06242ec49996ae31` adds an independent full-complex mobility reconstruction using each prepared mode's frequency, modal mass, shape and loss factor. It detects future divergence between the frequency-domain diagnostic and the time-domain modal bank.
 - `dd696a1243dca4317bfa455ce2163e8f0cf6417f` corrects diagnostic line endings in the external-port energy regression.
 - Windows Actions #366: https://github.com/udjd2772/Gameand/actions/runs/49814096214 — pending. Do not claim these source changes pass until this run completes.
+
+
+## A8. Complete modal coverage in the reciprocal soundboard bridge port — 2026-12-16
+
+**Research/design basis:** the reduced soundboard modal expansion used by the renderer represents the board state as a sum over its retained mode shapes. A port displacement or velocity derived from that state must use the same retained basis at the queried point; an arbitrary index cutoff changes the represented mechanical subsystem. This is a consistency requirement of the modal expansion, not a claim that any one paper specifies this software's eight-zone implementation.
+
+**Source finding:** the production soundboard advanced and radiated all 1,083 retained modes but returned bridge displacement/velocity to the courses from only the first 64. The feedback port therefore did not represent the same modal state as the output renderer.
+
+**Code/test:** `source/physics/ModalPiano.h/.cpp` now tracks queried bridge zones and reduces every active mode at those requested locations. `tests/physics/ModalPianoTests.cpp` independently computes the first-sample impulse displacement from the full sum `F/Fs^2 * sum(phi_i^2/m_i)` and compares it with the port output.
+
+**Change reason:** remove a non-physical, unvalidated 64-mode cutoff while avoiding the unnecessary cost of reducing all eight spatial ports when only a few are connected to active voices.
+
+**Observed result:** source-level behavior and regression expectation are established. Windows compilation/CTest for source head `3b4b18aaabefd1d5395d90afe6414d8a074863c8` is tracked by Actions run `49818282803`; do not mark as passed until the run completes. Even after CI, this change does not validate passivity, simultaneous coupling, measured mobility, or acoustic quality. The one-sample stagger and generic uncalibrated board parameters remain open limitations.
