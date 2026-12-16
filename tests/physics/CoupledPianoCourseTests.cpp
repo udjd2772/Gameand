@@ -136,7 +136,7 @@ int main()
     if (!std::isfinite(error1x) || !std::isfinite(error2x)
         || error1x <= 1.0e-10 || error2x >= error1x * 0.8)
     {
-        std::fprintf(stderr, "FAILED: refining the coupled-course time step did not converge\\n");
+        std::fprintf(stderr, "FAILED: refining the coupled-course time step did not converge\n");
         return 11;
     }
 
@@ -199,7 +199,7 @@ int main()
         || damperModel.modalDamperDecayRatePerSecond(0, 0)
             == damperModel.modalDamperDecayRatePerSecond(0, 1))
     {
-        std::fprintf(stderr, "FAILED: distributed damper modal projection mismatch\\n");
+        std::fprintf(stderr, "FAILED: distributed damper modal projection mismatch\n");
         return 32;
     }
     damperModel.strike(2.0);
@@ -213,7 +213,7 @@ int main()
     if (std::abs(damperModel.damperContactAmount() - expectedContactAfterSample)
         > 1.0e-10)
     {
-        std::fprintf(stderr, "FAILED: damper fall time did not follow its exponential time constant\\n");
+        std::fprintf(stderr, "FAILED: damper fall time did not follow its exponential time constant\n");
         return 34;
     }
     auto undampedParameters = damperParameters;
@@ -241,7 +241,7 @@ int main()
     const auto halfPedalExpected = 0.5 + 0.5 * liftDecay;
     if (std::abs(pedalCourse.damperContactAmount() - halfPedalExpected) > 1.0e-10)
     {
-        std::fprintf(stderr, "FAILED: half-pedal lift did not follow its exponential time constant\\n");
+        std::fprintf(stderr, "FAILED: half-pedal lift did not follow its exponential time constant\n");
         return 37;
     }
     // Releasing the pedal returns the damper to the string with the separate
@@ -254,7 +254,7 @@ int main()
         + (halfPedalExpected - 1.0) * fallDecay;
     if (std::abs(pedalCourse.damperContactAmount() - reengagedExpected) > 1.0e-10)
     {
-        std::fprintf(stderr, "FAILED: damper re-engagement did not follow its fall time constant\\n");
+        std::fprintf(stderr, "FAILED: damper re-engagement did not follow its fall time constant\n");
         return 38;
     }
 
@@ -311,11 +311,11 @@ int main()
     const auto oneStringForce = oneStringContact.hammerContactForceNewtons();
     const auto threeStringForce = threeStringContact.hammerContactForceNewtons();
     const auto forceRatio = threeStringForce / std::max(oneStringForce, 1.0e-12);
-    std::printf("Per-string Stulov contact-force scaling: one-string=%.9g three-string=%.9g ratio=%.9g\\n",
+    std::printf("Per-string Stulov contact-force scaling: one-string=%.9g three-string=%.9g ratio=%.9g\n",
         oneStringForce, threeStringForce, forceRatio);
     if (!std::isfinite(forceRatio) || forceRatio < 2.7 || forceRatio > 3.3)
     {
-        std::fprintf(stderr, "FAILED: per-string hammer felt force was diluted by course string count\\n");
+        std::fprintf(stderr, "FAILED: per-string hammer felt force was diluted by course string count\n");
         return 26;
     }
 
@@ -351,7 +351,7 @@ int main()
         > std::max(1.0e-12, std::abs(pointShape) * 1.0e-10)
         || std::abs(measuredShape) >= std::abs(pointShape))
     {
-        std::fprintf(stderr, "FAILED: finite hammer width did not apply the expected modal sinc window\\n");
+        std::fprintf(stderr, "FAILED: finite hammer width did not apply the expected modal sinc window\n");
         return 30;
     }
 
@@ -535,7 +535,7 @@ int main()
     CoupledPianoCourse externalEnergyCourse;
     if (!externalEnergyCourse.prepare(externalEnergyParameters))
     {
-        std::fprintf(stderr, "FAILED: external-port energy regression prepare\\n");
+        std::fprintf(stderr, "FAILED: external-port energy regression prepare\n");
         return 39;
     }
     constexpr double imposedBoardDisplacement = 1.0e-3;
@@ -548,11 +548,11 @@ int main()
         > expectedExternalSpringEnergy * 1.0e-12)
     {
         std::fprintf(stderr,
-            "FAILED: external board-port spring energy missing from course ledger; expected=%.12g measured=%.12g\\n",
+            "FAILED: external board-port spring energy missing from course ledger; expected=%.12g measured=%.12g\n",
             expectedExternalSpringEnergy, measuredExternalSpringEnergy);
         return 40;
     }
-    std::printf("External shared-board port stored-energy regression: spring-energy=%.9g J\\n",
+    std::printf("External shared-board port stored-energy regression: spring-energy=%.9g J\n",
         measuredExternalSpringEnergy);
 
     return 0;
