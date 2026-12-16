@@ -17,8 +17,7 @@ void require(bool condition, const char* message)
 {
     if (!condition)
     {
-        std::cerr << "FAIL: " << message << '
-';
+        std::cerr << "FAIL: " << message << '\n';
         std::exit(1);
     }
 }
@@ -196,7 +195,6 @@ int main()
     require(std::abs(PianoScale::find(108)->frequencyHz - 4186.0) < 1.0e-9,
             "C8 reference frequency must match the published scale");
 
-    std::cout << "Published 88-note piano scale tests passed.
-";
+    std::cout << "Published 88-note piano scale tests passed.\n";
     return 0;
 }
