@@ -226,33 +226,40 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
     for (std::size_t s = 0; s < p.stringCount; ++s)
     {
         contact[s] = 0.0;
-        double y = p.strings[s].strikePosition * bridgeX;
-        double stringVelocityAtHammer = p.strings[s].strikePosition * bridgeV;
-        for (std::size_t n = 0; n < modeCounts[s]; ++n)
+        // Once the felt has separated from the strings, hammer contact is
+        // identically zero. Do not keep traversing every string mode merely
+        // to recompute a displacement that can no longer affect the force.
+        // This is the steady-state path for almost the entire note release.
+        if (hammerActive)
         {
-            const auto shape = strikeShape[s][n];
-            y += q[s][n] * shape;
-            stringVelocityAtHammer += qv[s][n] * shape;
-        }
-        const auto compression = hammerActive ? hammerX - y : 0.0;
-        if (compression > 0.0)
-        {
-            const auto compressionRate = hammerV - stringVelocityAtHammer;
-            // The production piano hammer uses the common 2.5-power felt law.
-            // Evaluate that branch with multiply/sqrt rather than two generic
-            // libm pow calls at every active contact substep; retain the general
-            // exponent path for alternate physical-model test configurations.
-            const auto rootCompression = std::sqrt(compression);
-            const auto compressionPower = p.feltExponent == 2.5
-                ? compression * compression * rootCompression
-                : std::pow(compression, p.feltExponent);
-            const auto compressionPowerRate = p.feltExponent == 2.5
-                ? 2.5 * compression * rootCompression * compressionRate
-                : p.feltExponent
-                    * std::pow(compression, p.feltExponent - 1.0) * compressionRate;
-            const auto hereditaryForce = p.feltStiffnessNPerM
-                * (compressionPower + p.feltRelaxationSeconds * compressionPowerRate);
-            contact[s] = std::clamp(hereditaryForce, 0.0, 5000.0);
+            double y = p.strings[s].strikePosition * bridgeX;
+            double stringVelocityAtHammer = p.strings[s].strikePosition * bridgeV;
+            for (std::size_t n = 0; n < modeCounts[s]; ++n)
+            {
+                const auto shape = strikeShape[s][n];
+                y += q[s][n] * shape;
+                stringVelocityAtHammer += qv[s][n] * shape;
+            }
+            const auto compression = hammerX - y;
+            if (compression > 0.0)
+            {
+                const auto compressionRate = hammerV - stringVelocityAtHammer;
+                // The production piano hammer uses the common 2.5-power felt law.
+                // Evaluate that branch with multiply/sqrt rather than two generic
+                // libm pow calls at every active contact substep; retain the general
+                // exponent path for alternate physical-model test configurations.
+                const auto rootCompression = std::sqrt(compression);
+                const auto compressionPower = p.feltExponent == 2.5
+                    ? compression * compression * rootCompression
+                    : std::pow(compression, p.feltExponent);
+                const auto compressionPowerRate = p.feltExponent == 2.5
+                    ? 2.5 * compression * rootCompression * compressionRate
+                    : p.feltExponent
+                        * std::pow(compression, p.feltExponent - 1.0) * compressionRate;
+                const auto hereditaryForce = p.feltStiffnessNPerM
+                    * (compressionPower + p.feltRelaxationSeconds * compressionPowerRate);
+                contact[s] = std::clamp(hereditaryForce, 0.0, 5000.0);
+            }
         }
         totalContactForce += contact[s];
         const auto hammerBridgeLoad = contact[s] * p.strings[s].strikePosition;
