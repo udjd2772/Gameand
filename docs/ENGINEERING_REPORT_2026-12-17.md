@@ -88,3 +88,21 @@ The model direction is grounded in the existing `docs/RESEARCH.md` and `docs/RES
 The Windows run #49839609492 compiled the VST3 and Standalone targets and passed 7/8 CTest cases. The new external bridge-port sign/symmetry regression passed. The remaining failure is the 12-note processor render: 1,359.98 ms for approximately 1 second of audio (real-time factor 1.35998); the six-note render was 875.997 ms (factor 0.875997). The 1-note processor diagnostic was 336.377 ms for the test's approximately one-second render. The failure is therefore specifically the higher-polyphony production path, not a missing note or silent output.
 
 A semantics-preserving soundboard hot-loop optimization was committed: decode the requested bridge-port zone bitmask once per sample rather than re-running the bit scan for each of the 1,083 retained board modes. Every requested port still accumulates every retained mode; no mode count, physical coefficient, integration substep, sample rate, or output level was reduced. This is a targeted CPU optimization hypothesis and remains unverified until the next Windows timing run. See the engineering report for full context.
+
+
+## Precision policy and source audit — 2026-12-17
+
+The user clarified that numerical precision may be increased but must never be reduced; high-precision physical simulation and realistic reproduction are central product requirements. This is a hard invariant for all future engineering work.
+
+A direct source inspection of the current branch confirms FP64 (double) state and calculations in the inspected core paths:
+
+- CoupledPianoCourse.h/.cpp: string modal coordinates, hammer and bridge state, felt-memory state, board modal state, accelerations, contact forces, substep time, and stored-energy ledger use double.
+- ModalPiano.h/.cpp: string modal recurrence/state, soundboard modal coordinates and coefficients, bridge-zone state, complex radiation integrals and mobility use double / std::complex<double>.
+- PluginProcessor.cpp: physical parameter preparation, coupled-course tension solve, voice pressure sum and pressure-to-output scaling use double; both float and double JUCE processBlock entry points are present.
+- PluginProcessor.h: the processor exposes float and double buffers and stores sample rate, sustain state and prepared key tensions as double.
+
+The MIDI velocity API currently receives a float normalized MIDI control value, which is converted to double for subsequent physical calculations. This input representation is not a reason to demote any physical state or solver arithmetic. Likewise, float audio output is an optional external boundary format only; double processing is also exposed. This inspection covers the listed core files and is not a claim that every source file in the repository has been exhaustively type-audited.
+
+**Binding rule:** FP64 remains the minimum precision for all internal physical state and intermediate simulation arithmetic. FP32 must not be used as an internal storage/compute optimization, and final output conversion must not feed back into the solver. Higher precision can be explored when supported by conditioning/error analysis and regression evidence. Performance work must preserve FP64 and physical-model order/accuracy; do not lower precision, mode count, integration accuracy or selected quality settings to mask real-time failures.
+
+The two documentation commits recording this policy are present on physics/soundboard-modal-redesign. The commit-specific workflow lookup returned no push-event runs for the documentation-only commit; this is not a build result and does not validate the current code. The prior Windows performance failure remains unresolved until a new Windows source-validation run is observed.
