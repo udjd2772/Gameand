@@ -148,3 +148,21 @@ The active render path advances each active course using velocity-Verlet integra
 ## Modal force reduction optimization candidate — 2026-12-17
 
 The coupled-course force evaluator previously updated two scalar reductions inside every retained string-mode iteration: the physical bridge RHS and the diagnostic string-to-bridge drive total. Since the second quantity is precisely the aggregate hammer-plus-modal string drive, the evaluator now accumulates it once and adds the aggregate to the bridge RHS after the modal traversal. The governing bridge equation is unchanged; only the order/grouping of FP64 summation changes. This removes a duplicate dependent accumulation from the mode hot loop and may help MSVC optimization. All modes, substeps, damping, contact laws, and FP64 precision are retained. Windows Actions #400 is the required verification; no performance gain or numerical pass is claimed before its results.
+
+## Windows Actions #400 — optimization verification and bottleneck isolation — 2026-12-17
+
+[Run #400](https://github.com/udjd2772/Gameand/actions/runs/49855544076), source commit `b7d64cd341b1344ff6c37c44ba7b0704ed8effe7`, completed as **failure**. Windows x64/MSVC configuration and Standalone/VST3 compilation succeeded. Seven of eight CTest cases passed; the only failure was the actual JUCE processor real-time render gate. One-note: 330.675 ms / RTF .330675. Six-note: 921.277 ms / RTF .921277. Twelve-note: 1,399.55 ms / RTF 1.39955. The required twelve-note RTF is below 1.0. The physics and MIDI/soundboard diagnostics that ran remained finite and non-silent; A4 estimate was 441.887 Hz with periodicity .998831. The run skipped artifact collection and release publication.
+
+### Interpretation
+
+The preceding force-reduction rewrite did not establish a performance gain. Run #399 measured 324.056 / 890.016 / 1,368.73 ms for 1 / 6 / 12 notes, respectively, so #399 and #400 are close. An earlier successful CTest run measured 238.95 / 632.402 / 902.294 ms, a nearly uniform 1.4–1.5x difference across workload sizes. This strongly cautions against attributing the full difference to a source change: hosted Windows CPU contention/frequency variation is a plausible confounder. Nevertheless, #400 itself fails the strict real-time gate and cannot be accepted.
+
+### Next profiling boundary
+
+The production render has two dominant candidate cost domains that must be measured separately before another optimization is chosen:
+
+1. Every active note advances its `CoupledPianoCourse` with velocity-Verlet integration, currently three stability-selected internal substeps at 48 kHz and two full force evaluations per substep. Each evaluation traverses the retained modes for up to three strings and performs the coupled bridge reduction/correction.
+2. The shared `Soundboard::render()` advances all 1,083 retained board modes every output sample, then projects the requested bridge-port zones and sums acoustic radiation. This cost is present even with a single active note and is shared across polyphony.
+
+The next experiment should add component-level timing/operation diagnostics around these exact production components and compare repeated measurements on the same runner. Only then should data layout, vectorization, or algorithmic restructuring be selected. Preserve all FP64 state and calculations, modal order, physical contact/damping terms, integration accuracy, and the user's manual polyphony/rate choices. No artifact was uploaded; no acoustic listening acceptance is implied.
+
