@@ -692,3 +692,8 @@ A processor-level regression now holds CC64 beyond five seconds and measures the
 ## Validation correction — Actions #49802565243
 
 Windows configuration succeeded but the build stopped in PluginProcessor.cpp because JUCE 8 does not expose MidiMessage::controllerSustain as a class member. The MIDI controller number is the standardized literal 64. Replaced the unavailable symbol with the explicit CC64 number in commit 9f5fb77f9c2536a0fb415c3f245449e8465eca9a. No test was reached in run #49802565243; the corrected Windows run #49803364390 is pending. 
+
+
+## Next high-impact model gap
+
+The next major string-physics milestone is longitudinal/transverse geometric coupling. Current production models only transverse string modes. Literature shows the missing longitudinal wave field contributes phantom partials and precursors. A proper implementation needs longitudinal modal states, energy-consistent coupling and a longitudinal bridge-force/radiation channel. A scalar transverse tension correction is not a substitute. This remains planned; no code or acoustic result is claimed.
