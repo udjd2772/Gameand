@@ -760,3 +760,5 @@ A second pass through the original paper established that the felt force scale i
 - Added soundboard port force/reset tests and course external-port reciprocal-force tests.
 - Numerical caveat: this is a staggered one-sample partitioned coupling, not a monolithic passive solve. The port uses 64 low modes for feedback while all 1083 modes remain in the sound/radiation model. The contact stiffness/damping are provisional.
 - Current source commit 555a1bfc28f3d2f1a0f86fdca21a9c90d846a4f7; Windows x64/MSVC build and actual processor diagnostics pending.
+
+- Shared-board feedback attempt #321 (49718891705): Windows Standalone/VST3 build passed; CTest failed 2/8. ModalPianoTests stack-segfaulted after adding a fourth large Soundboard object; six-note processor output clipped with 4.8e6 N/m one-sample feedback stiffness and A4 shifted to 438.016 Hz. Corrected the test allocation to heap and reduced provisional staggered-port stiffness to 4.8e5 N/m with damping 2.5 Ns/m. Retry #322 (49720121400) is pending.
