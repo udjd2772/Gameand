@@ -171,11 +171,19 @@ void GameandAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
     for (int channel = 0; channel < std::min(numChannels, 2); ++channel)
         output[static_cast<std::size_t>(channel)] = buffer.getWritePointer(channel);
 
+    // Soundboard::render() returns acoustic pressure in pascals. Align
+    // 1 Pa (approximately 94 dB SPL) to -18 dBFS, a conservative studio
+    // reference level that preserves headroom for coherent multi-note sums.
+    // This is a unit conversion/calibration, not a limiter or per-chord
+    // normalizer; the physical pressure sum remains linear and unclipped.
+    constexpr double pascalsToFullScale = 0.12589254117941673; // -18 dBFS / Pa
     auto renderRange = [&](int begin, int end)
     {
         for (int sample = begin; sample < end; ++sample)
         {
-            const auto value = static_cast<float>(renderVoiceMix());
+            const auto pressurePascals = renderVoiceMix();
+            const auto value = static_cast<float>(
+                pressurePascals * pascalsToFullScale);
             for (int channel = 0; channel < std::min(numChannels, 2); ++channel)
                 output[static_cast<std::size_t>(channel)][sample] = value;
         }
