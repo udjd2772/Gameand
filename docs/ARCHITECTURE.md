@@ -505,3 +505,8 @@ The current provisional grand-piano profile uses damper position 0.14L, 20 mm fe
 MIDI CC64 is handled in the processor event stream. Each active voice tracks whether its key is still physically held. On note-off, the damper target becomes 1 minus the current normalized pedal value; when CC64 changes, only released active voices receive a new target. The course transitions toward the target with 5 ms lift and 15 ms fall exponential constants. The continuous pedal position therefore yields half-pedal damping rather than a binary sustain latch.
 
 The simplified model does not yet represent pedal linkage dynamics, sostenuto, una corda, damper felt bounce, or the detailed action lead time. The note-on path assumes the damper has already lifted before hammer impact.
+
+
+## Remaining major string-physics gap: longitudinal coupling
+
+The production engine currently models only transverse string displacement. Published grand-piano models include geometric coupling between transverse and longitudinal waves; this mechanism produces longitudinal bridge force, phantom partials and precursors. The correct extension requires longitudinal modal states, an energy-consistent strain coupling, a longitudinal bridge-force path and a suitable radiation response. A simple amplitude-dependent transverse stiffness is not an equivalent substitute. This remains planned and unimplemented.
