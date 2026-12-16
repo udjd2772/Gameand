@@ -543,11 +543,26 @@ double Soundboard::render() noexcept
     }
 
     double pressurePascals = 0.0;
+    std::array<double, bridgeZoneCount> portDisplacement {};
+    std::array<double, bridgeZoneCount> portVelocity {};
+    std::array<const double*, bridgeZoneCount> requestedShapes {};
+    std::array<const double*, bridgeZoneCount> requestedVelocityShapes {};
+    for (std::size_t requested = 0; requested < requestedZoneCount; ++requested)
+    {
+        const auto zone = requestedZones[requested];
+        requestedShapes[requested] = storage->bridgeZoneShapesByZone[zone].data();
+        requestedVelocityShapes[requested] =
+            storage->bridgeZoneVelocityShapesByZone[zone].data();
+    }
+
+    // Advance each retained board mode once and accumulate every requested
+    // reciprocal bridge port during that same traversal. This removes the
+    // former second full modal pass per connected zone without changing the
+    // recurrence, transfer shapes, modal order, or FP64 state.
     for (std::size_t i = 0; i < activeModes; ++i)
     {
-        // Explicitly ordered zone reduction replaces the per-mode sparse
-        // index loop. Zero-force zones contribute exactly zero; all eight
-        // physical bridge locations remain available without approximation.
+        // Explicitly ordered zone reduction retains all eight physical bridge
+        // drive locations; zero-force zones contribute exactly zero.
         const auto modalForce =
               pendingZoneForces[0] * storage->bridgeZoneShapesByZone[0][i]
             + pendingZoneForces[1] * storage->bridgeZoneShapesByZone[1][i]
@@ -557,35 +572,23 @@ double Soundboard::render() noexcept
             + pendingZoneForces[5] * storage->bridgeZoneShapesByZone[5][i]
             + pendingZoneForces[6] * storage->bridgeZoneShapesByZone[6][i]
             + pendingZoneForces[7] * storage->bridgeZoneShapesByZone[7][i];
-        const auto next = storage->recurrence[i] * storage->current[i]
+        const auto oldDisplacement = storage->current[i];
+        const auto next = storage->recurrence[i] * oldDisplacement
                         - storage->radiusSquared[i] * storage->previous[i]
                         + modalForce * storage->forceToDisplacementScale[i];
         pressurePascals += storage->radiationVelocityScale[i] * (next - storage->previous[i])
-                         + storage->radiationDisplacementScale[i] * storage->current[i];
-        storage->previous[i] = storage->current[i];
+                         + storage->radiationDisplacementScale[i] * oldDisplacement;
+        for (std::size_t requested = 0; requested < requestedZoneCount; ++requested)
+        {
+            portDisplacement[requestedZones[requested]] +=
+                next * requestedShapes[requested][i];
+            portVelocity[requestedZones[requested]] +=
+                (next - oldDisplacement) * requestedVelocityShapes[requested][i];
+        }
+        storage->previous[i] = oldDisplacement;
         storage->current[i] = next;
     }
 
-    // Project the updated modal field into only the bridge ports requested by
-    // active courses. Each zone is now a contiguous FP64 reduction over storage->modes,
-    // rather than an indirect per-mode gather across an array-of-structures.
-    std::array<double, bridgeZoneCount> portDisplacement {};
-    std::array<double, bridgeZoneCount> portVelocity {};
-    for (std::size_t requested = 0; requested < requestedZoneCount; ++requested)
-    {
-        const auto zone = requestedZones[requested];
-        double displacement = 0.0;
-        double velocity = 0.0;
-        const auto* shape = storage->bridgeZoneShapesByZone[zone].data();
-        const auto* velocityShape = storage->bridgeZoneVelocityShapesByZone[zone].data();
-        for (std::size_t i = 0; i < activeModes; ++i)
-        {
-            displacement += storage->current[i] * shape[i];
-            velocity += (storage->current[i] - storage->previous[i]) * velocityShape[i];
-        }
-        portDisplacement[zone] = displacement;
-        portVelocity[zone] = velocity;
-    }
     bridgeZoneDisplacement = portDisplacement;
     bridgeZoneVelocity = portVelocity;
     pendingZoneForces.fill(0.0);
