@@ -1145,3 +1145,8 @@ Changed the initial polyphony selection from 256 to **128** in the processor's a
 ## Engineering continuation — 2026-12-17
 
 Audited the active production renderer, course model, shared soundboard and Windows Actions #392. Corrected the earlier one-way-coupling description: current `PluginProcessor.cpp` reads each active course's shared-board displacement/velocity, feeds them to `CoupledPianoCourse::setExternalBoardPortState`, then routes the course/board contact reaction back to the shared 1,083-mode board. This is reciprocal force routing with an eight-zone, sample-held port, not yet a simultaneous globally energy-preserving solve. The latest Windows run compiled Standalone/VST3 but CTest failed 7/8 because the 12-note render took 1,132.55 ms per approximately one second of audio (RTF 1.13255). No artifact was uploaded and the candidate remains FAILED / NOT APPROVED. Added a two-direction force-sign/antisymmetry regression for the external bridge port; it still requires Windows Actions validation. Full details and next physical-model gates: [Engineering report 2026-12-17](ENGINEERING_REPORT_2026-12-17.md).
+
+
+## Documentation policy correction — 2026-12-17
+
+The external bridge-port force-sign regression and its cumulative engineering records are now committed together in one Git tree update. Earlier split commits caused the repository's range-based documentation gate to report missing `docs/DEVELOPMENT_LOG.md` and `docs/STATUS.md`; this combined update corrects the sequencing error without changing or weakening the policy. The Windows source/test validation remains a separate gate.

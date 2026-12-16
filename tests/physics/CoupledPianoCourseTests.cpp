@@ -615,7 +615,7 @@ int main()
             positivePort[0], positivePort[1], negativePort[0], negativePort[1]);
         return 42;
     }
-    std::printf("External bridge-port reciprocity sign/symmetry: +F=%.9g N +x=%.9g m -F=%.9g N -x=%.9g m\n",
+    std::printf("External bridge-port reciprocity sign/symmetry (mechanical-only): +F=%.9g N +x=%.9g m -F=%.9g N -x=%.9g m\n",
         positivePort[0], positivePort[1], negativePort[0], negativePort[1]);
 
     return 0;
