@@ -1160,4 +1160,13 @@ PR run #447 was cancelled during build by a newer branch update; it ran no tests
 MSVC long double has the same precision as double; the initial extended-precision reference assumption was incorrect for this Windows-only project. Test commit `eb4b7296af523a33e593da2d92e34d7eb5b7447a` now uses an independent Neumaier-compensated FP64 sum. The previous #446 run targets the superseded test version; the compensated-reference test still requires its own Windows build and CTest result.
 
 
-The compensated full-bank impulse regression now checks both bridge displacement and bridge velocity against independent reference values (test commit `cc33c7c4a58e3bb1cb979376888b103f622ab556`). Windows validation is pending.
+The compensated full-bank impulse regression checks both bridge displacement and velocity against independent reference values (test commit `cc33c7c4a58e3bb1cb979376888b103f622ab556`). It passed Windows/MSVC CTest 9/9 in run #455.
+
+
+## Latest Windows test evidence — #455 and #457
+
+The Neumaier-compensated full-modal bridge displacement and velocity reference checks are now validated: [Windows Actions #455](https://github.com/udjd2772/Gameand/actions/runs/49903723915) built Standalone/VST3 and passed CTest 9/9 on source/test commit `cc33c7c4a58e3bb1cb979376888b103f622ab556`. Actual JUCE 12-note RTF was 0.6071, six-note 0.4410; A4 441.887 Hz, periodicity 0.998831. [Artifact](https://github.com/udjd2772/Gameand/actions/runs/49903723915/artifacts/17050255318), SHA-256 `1da69e404826d5afebf05292f3e4540b1829bc748025a1153d554a8588788c17`.
+
+Identical source/test was repeated in PR [#457](https://github.com/udjd2772/Gameand/actions/runs/49903781658), which also passed CTest 9/9 and produced [candidate-build-457](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-457). Its 12-note RTF was 0.9218 (repeat 0.9250), while #455 was 0.6071. Isolated 8-zone projection was 7.42383 µs/sample in #455 and 10.5041 µs/sample in #457. This large variance on identical source means hosted-runner measurements are noisy; the four-lane optimization's performance benefit is not yet proven. Numerical tests pass; performance conclusion is open.
+
+Neither candidate is listening-approved. Coupled interface energy conservation, measured modal/acoustic calibration, and user listening acceptance remain open. Keep FP64 and all 1,083 board modes.
