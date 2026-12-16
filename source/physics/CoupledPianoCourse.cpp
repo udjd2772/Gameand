@@ -17,6 +17,9 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
         || !finite(parameters.feltStiffnessNPerM) || parameters.feltStiffnessNPerM <= 0.0
         || !finite(parameters.feltExponent) || parameters.feltExponent < 1.0 || parameters.feltExponent > 4.0
         || !finite(parameters.feltRelaxationSeconds) || parameters.feltRelaxationSeconds < 0.0
+        || !finite(parameters.feltHysteresisRatio) || parameters.feltHysteresisRatio < 0.0
+        || parameters.feltHysteresisRatio > 1.0
+        || (parameters.feltHysteresisRatio > 0.0 && parameters.feltRelaxationSeconds <= 0.0)
         || !finite(parameters.bridgeMassKg) || parameters.bridgeMassKg <= 0.0
         || !finite(parameters.bridgeAngularFrequency) || parameters.bridgeAngularFrequency <= 0.0
         || !finite(parameters.bridgeLossPerSecond) || parameters.bridgeLossPerSecond < 0.0
@@ -41,6 +44,7 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
     for (auto& row : strikeShape) row.fill(0.0);
     for (auto& row : frequencies) row.fill(0.0);
     modeCounts.fill(0);
+    feltMemory.fill(0.0);
     boardPosition.fill(0.0);
     boardVelocity.fill(0.0);
     boardOmega.fill(0.0);
@@ -158,6 +162,7 @@ void CoupledPianoCourse::reset() noexcept
 {
     for (auto& row : position) row.fill(0.0);
     for (auto& row : velocity) row.fill(0.0);
+    feltMemory.fill(0.0);
     hammerPosition = -p.hammerGapMetres;
     hammerVelocity = 0.0;
     bridgePosition = bridgeVelocity = 0.0;
@@ -198,6 +203,7 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
     double hammerX, double hammerV, double bridgeX, double bridgeV,
     const std::array<double, maximumBoardModes>& boardX,
     const std::array<double, maximumBoardModes>& boardV,
+    const std::array<double, maximumStrings>& memory,
     ModeArray& qAcceleration, double& hammerAcceleration,
     double& bridgeAcceleration,
     std::array<double, maximumBoardModes>& boardAcceleration,
@@ -243,21 +249,9 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
             const auto compression = hammerX - y;
             if (compression > 0.0)
             {
-                const auto compressionRate = hammerV - stringVelocityAtHammer;
-                // The production piano hammer uses the common 2.5-power felt law.
-                // Evaluate that branch with multiply/sqrt rather than two generic
-                // libm pow calls at every active contact substep; retain the general
-                // exponent path for alternate physical-model test configurations.
-                const auto rootCompression = std::sqrt(compression);
-                const auto compressionPower = p.feltExponent == 2.5
-                    ? compression * compression * rootCompression
-                    : std::pow(compression, p.feltExponent);
-                const auto compressionPowerRate = p.feltExponent == 2.5
-                    ? 2.5 * compression * rootCompression * compressionRate
-                    : p.feltExponent
-                        * std::pow(compression, p.feltExponent - 1.0) * compressionRate;
+                const auto compressionPower = std::pow(compression, p.feltExponent);
                 const auto hereditaryForce = p.feltStiffnessNPerM
-                    * (compressionPower + p.feltRelaxationSeconds * compressionPowerRate);
+                    * (compressionPower - p.feltHysteresisRatio * memory[s]);
                 contact[s] = std::clamp(hereditaryForce, 0.0, 5000.0);
             }
         }
@@ -304,7 +298,12 @@ double CoupledPianoCourse::renderOneSample() noexcept
     {
         evaluate(position, velocity, hammerPosition, hammerVelocity,
             bridgePosition, bridgeVelocity, boardPosition, boardVelocity,
-            a0, h0, b0, boardA0, f0, contact0, drive0);
+            feltMemory, a0, h0, b0, boardA0, f0, contact0, drive0);
+        std::array<double, maximumStrings> feltInput0 {};
+        if (p.feltHysteresisRatio > 0.0 && hammerActive)
+            for (std::size_t s = 0; s < p.stringCount; ++s)
+                feltInput0[s] = std::pow(std::max(0.0,
+                    hammerPosition - stringAtStrike(position, s)), p.feltExponent);
         const auto half = 0.5 * stepSeconds;
         hammerVelocity += half * h0;
         hammerPosition += stepSeconds * hammerVelocity;
@@ -322,9 +321,26 @@ double CoupledPianoCourse::renderOneSample() noexcept
             boardPosition[i] += stepSeconds * boardVelocity[i];
         }
 
+        if (p.feltHysteresisRatio > 0.0)
+        {
+            const auto x = stepSeconds / p.feltRelaxationSeconds;
+            const auto oneMinusA = -std::expm1(-x);
+            const auto a = 1.0 - oneMinusA;
+            const auto ramp = 1.0 - oneMinusA / x;
+            for (std::size_t s = 0; s < p.stringCount; ++s)
+            {
+                const auto compression1 = hammerActive
+                    ? std::max(0.0, hammerPosition - stringAtStrike(position, s)) : 0.0;
+                const auto g1 = std::pow(compression1, p.feltExponent);
+                feltMemory[s] = a * feltMemory[s] + oneMinusA * feltInput0[s]
+                    + ramp * (g1 - feltInput0[s]);
+                if (!std::isfinite(feltMemory[s]) || feltMemory[s] < 0.0)
+                    feltMemory[s] = 0.0;
+            }
+        }
         evaluate(position, velocity, hammerPosition, hammerVelocity,
             bridgePosition, bridgeVelocity, boardPosition, boardVelocity,
-            a1, h1, b1, boardA1, f1, contact1, drive1);
+            feltMemory, a1, h1, b1, boardA1, f1, contact1, drive1);
         hammerVelocity += half * h1;
         bridgeVelocity += half * b1;
         for (std::size_t s = 0; s < p.stringCount; ++s)
@@ -371,10 +387,18 @@ double CoupledPianoCourse::storedEnergyJoules() const noexcept
                 + 0.5 * stiffness[s][n] * position[s][n] * position[s][n];
         }
         const auto compression = hammerActive
-            ? hammerPosition - stringAtStrike(position, s) : 0.0;
-        if (compression > 0.0)
-            e += p.feltStiffnessNPerM * std::pow(compression, p.feltExponent + 1.0)
-                / (p.feltExponent + 1.0);
+            ? std::max(0.0, hammerPosition - stringAtStrike(position, s)) : 0.0;
+        const auto power = p.feltExponent;
+        const auto memory = std::max(0.0, feltMemory[s]);
+        if (p.feltHysteresisRatio > 0.0)
+            e += p.feltStiffnessNPerM * (
+                std::pow(compression, power + 1.0) / (power + 1.0)
+                - p.feltHysteresisRatio * compression * memory
+                + p.feltHysteresisRatio * power / (power + 1.0)
+                    * std::pow(memory, (power + 1.0) / power));
+        else if (compression > 0.0)
+            e += p.feltStiffnessNPerM * std::pow(compression, power + 1.0)
+                / (power + 1.0);
     }
     return std::isfinite(e) ? e : 0.0;
 }
