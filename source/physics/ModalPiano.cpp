@@ -333,9 +333,6 @@ bool Soundboard::prepare(double newSampleRate) noexcept
             // separable mode shape over the physical board surface.
             mode.modalMass = arealMass * shapeNormX[m] * shapeNormY[n];
             mode.lossFactor = 0.0;
-            mode.recurrence = 0.0;
-            mode.radiusSquared = 0.0;
-            mode.previous = mode.current = 0.0;
             mode.radiationWeightReal = 0.0;
             mode.radiationWeightImag = 0.0;
         }
