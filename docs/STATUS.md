@@ -1005,3 +1005,19 @@ Actions run [#411](https://github.com/udjd2772/Gameand/actions/runs/49869905610)
 ### Soundboard physical-model audit — redesign required before acoustic claims
 
 Research reviewed on 2026-12-17 (Berthaut et al. 2003; Corradi et al. 2017) reinforces that a generic clamped orthotropic plate is not an instrument-specific grand-piano soundboard. The current source does not model explicit instrument-specific rib/bridge/rim geometry, crown, manufacturing residual stress or frame attachment. Do not hand-tune a few frequencies or add arbitrary modes. The next model milestone is a geometry-informed reduced FE/substructure basis or a measured modal basis for a specified piano/configuration, calibrated against complex bridge point mobility at multiple positions and validated on withheld positions/frequencies. The current board remains provisional; no listening approval is claimed.
+
+
+
+## 2026-12-17 — profiling work in progress
+
+The latest source change adds a test-only component profiling executable:
+- 1/6/12 representative three-string courses measured independently for one second at 48 kHz.
+- Their bridge-contact force traces are replayed into the shared soundboard in a separate timing pass.
+- The soundboard pass exercises the retained 1,083-mode bank and active bridge-port projection.
+- No production audio callback instrumentation or physics-quality reduction was introduced.
+
+Windows Actions #414 (`49873387890`, commit `c6d415fe28470f9b1dbbef9b9589483e0064f7c4`) was still running when this status was written. No timing results, build result, artifact, or acoustic improvement are claimed yet. The preceding #413 was cancelled and is not a valid result.
+
+PR #4 is still open and GitHub currently reports `mergeable_state=dirty`; its branch conflicts with the current `main` base and requires a separate reconciliation before merge. This is independent of the acoustic acceptance gate.
+
+**Current project verdict: FAILED / not approved for listening.** Next decision depends on actual Windows compilation and isolated timing output. Optimize only the measured dominant component while retaining FP64 and the full physical model.
