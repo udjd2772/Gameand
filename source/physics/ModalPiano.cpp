@@ -254,6 +254,16 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     if (!std::isfinite(newSampleRate) || newSampleRate < 22050.0 || newSampleRate > 384000.0)
         return false;
 
+    try
+    {
+        if (!storage)
+            storage = std::make_unique<Storage>();
+    }
+    catch (...)
+    {
+        return false;
+    }
+
     // Research-based reduced model for a large grand soundboard. The clamped
     // orthotropic plate approximation follows Boutillon & Ege (2013) and the
     // modal-density/mobility calibration reported by Ege et al. (2013).
@@ -285,18 +295,18 @@ bool Soundboard::prepare(double newSampleRate) noexcept
         shapeNormY[i] = clampedBeamShapeNorm(i, shapeScaleY[i], width);
     }
 
-    modes.fill(Mode {});
-    for (auto& zone : bridgeZoneShapesByZone)
+    storage->modes.fill(Mode {});
+    for (auto& zone : storage->bridgeZoneShapesByZone)
         zone.fill(0.0);
-    for (auto& zone : bridgeZoneVelocityShapesByZone)
+    for (auto& zone : storage->bridgeZoneVelocityShapesByZone)
         zone.fill(0.0);
-    recurrence.fill(0.0);
-    radiusSquared.fill(0.0);
-    previous.fill(0.0);
-    current.fill(0.0);
-    forceToDisplacementScale.fill(0.0);
-    radiationVelocityScale.fill(0.0);
-    radiationDisplacementScale.fill(0.0);
+    storage->recurrence.fill(0.0);
+    storage->radiusSquared.fill(0.0);
+    storage->previous.fill(0.0);
+    storage->current.fill(0.0);
+    storage->forceToDisplacementScale.fill(0.0);
+    storage->radiationVelocityScale.fill(0.0);
+    storage->radiationDisplacementScale.fill(0.0);
     pendingZoneForces.fill(0.0);
     bridgeZoneDisplacement.fill(0.0);
     bridgeZoneVelocity.fill(0.0);
@@ -321,7 +331,7 @@ bool Soundboard::prepare(double newSampleRate) noexcept
             if (generated >= modeCount)
                 return false;
 
-            auto& mode = modes[generated++];
+            auto& mode = storage->modes[generated++];
             mode.frequency = frequency;
             mode.angularFrequency = omega;
             mode.bridgeModeX = m;
@@ -340,24 +350,24 @@ bool Soundboard::prepare(double newSampleRate) noexcept
         return false;
     activeModes = generated;
 
-    std::sort(modes.begin(), modes.begin() + static_cast<std::ptrdiff_t>(activeModes),
+    std::sort(storage->modes.begin(), storage->modes.begin() + static_cast<std::ptrdiff_t>(activeModes),
         [](const Mode& a, const Mode& b) { return a.frequency < b.frequency; });
 
     // Suzuki (1986), p. 1576: first Steinway Model L board mode loss factor
-    // 0.064; higher modes approximately 0.02-0.03. Use 0.025 as a provisional
-    // empirical prior for higher modes, not as a fit to this generic board.
+    // 0.064; higher storage->modes approximately 0.02-0.03. Use 0.025 as a provisional
+    // empirical prior for higher storage->modes, not as a fit to this generic board.
     // The reference board included a rim and brace; this damping prior alone does not add either structure.
     for (std::size_t i = 0; i < activeModes; ++i)
     {
-        auto& mode = modes[i];
+        auto& mode = storage->modes[i];
         mode.lossFactor = (i == 0) ? 0.064 : 0.025;
         const auto sigma = 0.5 * mode.lossFactor * mode.angularFrequency;
         const auto dampedOmega = std::sqrt(std::max(0.0,
             mode.angularFrequency * mode.angularFrequency - sigma * sigma));
         const auto radius = std::exp(-sigma / newSampleRate);
-        recurrence[i] = 2.0 * radius * std::cos(dampedOmega / newSampleRate);
-        radiusSquared[i] = radius * radius;
-        forceToDisplacementScale[i] = 1.0
+        storage->recurrence[i] = 2.0 * radius * std::cos(dampedOmega / newSampleRate);
+        storage->radiusSquared[i] = radius * radius;
+        storage->forceToDisplacementScale[i] = 1.0
             / (mode.modalMass * newSampleRate * newSampleRate);
     }
 
@@ -365,7 +375,7 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     // accumulates forces by zone; it never loops over every mode per voice.
     for (std::size_t i = 0; i < activeModes; ++i)
     {
-        const auto& mode = modes[i];
+        const auto& mode = storage->modes[i];
         for (std::size_t zone = 0; zone < bridgeZoneCount; ++zone)
         {
             const auto keyPosition = (static_cast<double>(zone) + 0.5)
@@ -375,8 +385,8 @@ bool Soundboard::prepare(double newSampleRate) noexcept
             const auto shape =
                 clampedBeamShape(mode.bridgeModeX, bridgeX / length, mode.shapeScaleX)
               * clampedBeamShape(mode.bridgeModeY, bridgeY / width, mode.shapeScaleY);
-            bridgeZoneShapesByZone[zone][i] = shape;
-            bridgeZoneVelocityShapesByZone[zone][i] = shape * newSampleRate;
+            storage->bridgeZoneShapesByZone[zone][i] = shape;
+            storage->bridgeZoneVelocityShapesByZone[zone][i] = shape * newSampleRate;
         }
     }
 
@@ -389,7 +399,7 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     std::vector<double> shapeX, shapeY, xDistanceSquared, yDistanceSquared;
     for (std::size_t modeIndex = 0; modeIndex < activeModes; ++modeIndex)
     {
-        const auto& mode = modes[modeIndex];
+        const auto& mode = storage->modes[modeIndex];
         const auto waveNumber = mode.angularFrequency / soundSpeed;
         // Resolve both the structural mode shape and the outgoing acoustic
         // phase. Eight points per structural half-wave alone are insufficient:
@@ -449,10 +459,10 @@ bool Soundboard::prepare(double newSampleRate) noexcept
         const std::complex<double> radiationFactor(0.0,
             mode.angularFrequency * airDensity / (2.0 * piLocal));
         const auto weight = radiationFactor * integral;
-        modes[modeIndex].radiationWeightReal = weight.real();
-        modes[modeIndex].radiationWeightImag = weight.imag();
-        radiationVelocityScale[modeIndex] = weight.real() * (0.5 * newSampleRate);
-        radiationDisplacementScale[modeIndex] = -weight.imag() * mode.angularFrequency;
+        storage->modes[modeIndex].radiationWeightReal = weight.real();
+        storage->modes[modeIndex].radiationWeightImag = weight.imag();
+        storage->radiationVelocityScale[modeIndex] = weight.real() * (0.5 * newSampleRate);
+        storage->radiationDisplacementScale[modeIndex] = -weight.imag() * mode.angularFrequency;
     }
 
     sampleRate = newSampleRate;
@@ -463,8 +473,8 @@ bool Soundboard::prepare(double newSampleRate) noexcept
 
 void Soundboard::reset() noexcept
 {
-    previous.fill(0.0);
-    current.fill(0.0);
+    storage->previous.fill(0.0);
+    storage->current.fill(0.0);
     pendingZoneForces.fill(0.0);
     bridgeZoneDisplacement.fill(0.0);
     bridgeZoneVelocity.fill(0.0);
@@ -513,7 +523,7 @@ double Soundboard::render() noexcept
     if (!prepared)
         return 0.0;
 
-    // The soundboard's modes are independent second-order recurrences.
+    // The soundboard's storage->modes are independent second-order recurrences.
     // Keep their FP64 state and coefficients in contiguous arrays (SoA), and
     // keep bridge transfer rows zone-major. This exposes the long modal loops
     // to MSVC's auto-vectorizer without changing modal order or precision.
@@ -536,25 +546,25 @@ double Soundboard::render() noexcept
         // index loop. Zero-force zones contribute exactly zero; all eight
         // physical bridge locations remain available without approximation.
         const auto modalForce =
-              pendingZoneForces[0] * bridgeZoneShapesByZone[0][i]
-            + pendingZoneForces[1] * bridgeZoneShapesByZone[1][i]
-            + pendingZoneForces[2] * bridgeZoneShapesByZone[2][i]
-            + pendingZoneForces[3] * bridgeZoneShapesByZone[3][i]
-            + pendingZoneForces[4] * bridgeZoneShapesByZone[4][i]
-            + pendingZoneForces[5] * bridgeZoneShapesByZone[5][i]
-            + pendingZoneForces[6] * bridgeZoneShapesByZone[6][i]
-            + pendingZoneForces[7] * bridgeZoneShapesByZone[7][i];
-        const auto next = recurrence[i] * current[i]
-                        - radiusSquared[i] * previous[i]
-                        + modalForce * forceToDisplacementScale[i];
-        pressurePascals += radiationVelocityScale[i] * (next - previous[i])
-                         + radiationDisplacementScale[i] * current[i];
-        previous[i] = current[i];
-        current[i] = next;
+              pendingZoneForces[0] * storage->bridgeZoneShapesByZone[0][i]
+            + pendingZoneForces[1] * storage->bridgeZoneShapesByZone[1][i]
+            + pendingZoneForces[2] * storage->bridgeZoneShapesByZone[2][i]
+            + pendingZoneForces[3] * storage->bridgeZoneShapesByZone[3][i]
+            + pendingZoneForces[4] * storage->bridgeZoneShapesByZone[4][i]
+            + pendingZoneForces[5] * storage->bridgeZoneShapesByZone[5][i]
+            + pendingZoneForces[6] * storage->bridgeZoneShapesByZone[6][i]
+            + pendingZoneForces[7] * storage->bridgeZoneShapesByZone[7][i];
+        const auto next = storage->recurrence[i] * storage->current[i]
+                        - storage->radiusSquared[i] * storage->previous[i]
+                        + modalForce * storage->forceToDisplacementScale[i];
+        pressurePascals += storage->radiationVelocityScale[i] * (next - storage->previous[i])
+                         + storage->radiationDisplacementScale[i] * storage->current[i];
+        storage->previous[i] = storage->current[i];
+        storage->current[i] = next;
     }
 
     // Project the updated modal field into only the bridge ports requested by
-    // active courses. Each zone is now a contiguous FP64 reduction over modes,
+    // active courses. Each zone is now a contiguous FP64 reduction over storage->modes,
     // rather than an indirect per-mode gather across an array-of-structures.
     std::array<double, bridgeZoneCount> portDisplacement {};
     std::array<double, bridgeZoneCount> portVelocity {};
@@ -563,12 +573,12 @@ double Soundboard::render() noexcept
         const auto zone = requestedZones[requested];
         double displacement = 0.0;
         double velocity = 0.0;
-        const auto* shape = bridgeZoneShapesByZone[zone].data();
-        const auto* velocityShape = bridgeZoneVelocityShapesByZone[zone].data();
+        const auto* shape = storage->bridgeZoneShapesByZone[zone].data();
+        const auto* velocityShape = storage->bridgeZoneVelocityShapesByZone[zone].data();
         for (std::size_t i = 0; i < activeModes; ++i)
         {
-            displacement += current[i] * shape[i];
-            velocity += (current[i] - previous[i]) * velocityShape[i];
+            displacement += storage->current[i] * shape[i];
+            velocity += (storage->current[i] - storage->previous[i]) * velocityShape[i];
         }
         portDisplacement[zone] = displacement;
         portVelocity[zone] = velocity;
@@ -581,7 +591,7 @@ double Soundboard::render() noexcept
 
 double Soundboard::modalFrequency(std::size_t index) const noexcept
 {
-    return index < activeModes ? modes[index].frequency : 0.0;
+    return index < activeModes ? storage->modes[index].frequency : 0.0;
 }
 
 double Soundboard::modeShapeAt(std::size_t index, double normalizedX,
@@ -589,7 +599,7 @@ double Soundboard::modeShapeAt(std::size_t index, double normalizedX,
 {
     if (index >= activeModes || !std::isfinite(normalizedX) || !std::isfinite(normalizedY))
         return 0.0;
-    const auto& mode = modes[index];
+    const auto& mode = storage->modes[index];
     return clampedBeamShape(mode.bridgeModeX, normalizedX, mode.shapeScaleX)
          * clampedBeamShape(mode.bridgeModeY, normalizedY, mode.shapeScaleY);
 }
@@ -611,7 +621,7 @@ Soundboard::Mobility Soundboard::mobilityAt(double normalizedX, double normalize
     std::complex<double> mobility {};
     for (std::size_t i = 0; i < activeModes; ++i)
     {
-        const auto& mode = modes[i];
+        const auto& mode = storage->modes[i];
         const auto shape = clampedBeamShape(mode.bridgeModeX, x / length, mode.shapeScaleX)
                          * clampedBeamShape(mode.bridgeModeY, y / width, mode.shapeScaleY);
         const auto denominator = std::complex<double>(
@@ -629,25 +639,25 @@ Soundboard::RadiationTransfer Soundboard::radiationTransferForMode(std::size_t i
 {
     if (index >= activeModes)
         return {};
-    return { modes[index].radiationWeightReal, modes[index].radiationWeightImag };
+    return { storage->modes[index].radiationWeightReal, storage->modes[index].radiationWeightImag };
 }
 
 double Soundboard::modalLossFactor(std::size_t index) const noexcept
 {
-    return index < activeModes ? modes[index].lossFactor : 0.0;
+    return index < activeModes ? storage->modes[index].lossFactor : 0.0;
 }
 
 double Soundboard::modalMassKg(std::size_t index) const noexcept
 {
-    return index < activeModes ? modes[index].modalMass : 0.0;
+    return index < activeModes ? storage->modes[index].modalMass : 0.0;
 }
 
 double Soundboard::modalT60Seconds(std::size_t index) const noexcept
 {
-    if (index >= activeModes || modes[index].lossFactor <= 0.0
-        || modes[index].angularFrequency <= 0.0)
+    if (index >= activeModes || storage->modes[index].lossFactor <= 0.0
+        || storage->modes[index].angularFrequency <= 0.0)
         return 0.0;
-    const auto sigma = 0.5 * modes[index].lossFactor * modes[index].angularFrequency;
+    const auto sigma = 0.5 * storage->modes[index].lossFactor * storage->modes[index].angularFrequency;
     return std::log(1000.0) / sigma;
 }
 
