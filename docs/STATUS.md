@@ -955,3 +955,8 @@ Verified in `PluginProcessor.cpp`: `renderVoiceMix()` returns double; per-sample
 ### Production physics source FP32 sweep — 2026-12-17
 
 A sweep of all current production files under `source/physics/` found no float declarations, float complex types, float state containers, or explicit float casts. The reviewed physical APIs, parameters, state and arithmetic use double (complex board quantities use `std::complex<double>`). In the processor/editor entry files, float appears only in the JUCE host float-buffer callback and normalized MIDI velocity ingress; the former converts only at final output write, and the latter is converted to double before physical use. This is a source-level type audit, not numerical/acoustic validation. Windows build, convergence/energy validation, performance and listening acceptance remain open.
+
+
+### 384 kHz compatibility correction — pending Windows test
+
+Found and corrected a stale 192 kHz upper bound in the standalone `StiffString` solver: its preparation limit now matches the project's 384 kHz maximum, and a high-register 384 kHz finite-output regression was added. The active plugin path uses the coupled-course/modal engine, but all compiled physics solvers should honor the same selectable rate range. Source/test commits are present; Windows build and test execution are still pending. Not a verified pass.
