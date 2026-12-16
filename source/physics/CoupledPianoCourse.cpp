@@ -152,6 +152,8 @@ void CoupledPianoCourse::reset() noexcept
     boardPosition.fill(0.0);
     boardVelocity.fill(0.0);
     lastBridgeContactForce = 0.0;
+    lastBridgeDriveForce = 0.0;
+    released = false;
 }
 
 void CoupledPianoCourse::release() noexcept
@@ -191,6 +193,7 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
     (void) hammerV;
     double bridgeRhs = -bridgeStiffness * bridgeX - bridgeDamping * bridgeV;
     totalContactForce = 0.0;
+    stringBridgeDriveForce = 0.0;
     double boardAtBridge = 0.0, boardVelocityAtBridge = 0.0;
     for (std::size_t i = 0; i < p.boardModeCount; ++i)
     {
@@ -227,9 +230,13 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
     {
         for (std::size_t n = 0; n < modeCounts[s]; ++n)
         {
+            const auto modalDamping = damping[s][n]
+                + (released ? 2.0 * modalMass[s][n] * 18.0 : 0.0);
             const auto net = contact[s] * strikeShape[s][n]
-                - stiffness[s][n] * q[s][n] - damping[s][n] * qv[s][n];
-            bridgeRhs -= coupling[s][n] / modalMass[s][n] * net;
+                - stiffness[s][n] * q[s][n] - modalDamping * qv[s][n];
+            const auto bridgeModalLoad = -coupling[s][n] / modalMass[s][n] * net;
+            bridgeRhs += bridgeModalLoad;
+            stringBridgeDriveForce += bridgeModalLoad;
             qAcceleration[s][n] = net / modalMass[s][n];
         }
     }
