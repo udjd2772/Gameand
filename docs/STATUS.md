@@ -629,3 +629,7 @@ CI status: passed.
 Source SHA 9ee4d67decbd72ab083d9a030387ee1c22863a62; Actions run 49716244353. Windows x64/MSVC Standalone/VST3 build passed and CTest passed 8/8. Actual JUCE processor diagnostics report A4 440.414 Hz, periodicity 0.996829, peak 0.326358, RMS 0.0585484. Six-note realtime factor 0.489872; twelve-note factor 0.727274. Top notes 105–108 all rendered nonzero peaks. Artifact Gameand-Windows-x64 (ID 16961527303), SHA-256 294125000f0fe6e987593461e1ffc1f513a15fc8d1318b8e77354dce4e01dd85.
 
 The dimensional Stulov transfer resolved the under-excitation seen in the prior epsilon/tau-only candidate. CI success does not establish piano timbre; the artifact remains a test candidate pending listening approval and instrument-specific calibration.
+
+## 2026-12-16 — Unison detuning model
+
+The engine no longer forces every string in a unison course to the exact same frequency. A literature-derived symmetric tuning spread is now applied per string while preserving the geometric-mean course pitch. The spread envelope is 1 cent through MIDI 50, 2 cents at F6, and 5 cents at C8. The source test verifies all 88 notes, two-/three-string symmetry and single-string bass behavior. This is a tuning prior only; individual per-key string offsets and shared-bridge feedback still need measurement and calibration. Windows Actions #320 (49717274532) is pending.
