@@ -215,3 +215,14 @@ This fixes an energy-accounting omission in the diagnostic API; it does not chan
 - Versioned diagnostic prerelease: [candidate-build-424](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-424).
 - **Verdict: CI PASS / engineering candidate only.** No acoustic calibration, measured piano soundboard fit, listening approval, or musical-use approval. The benchmark is not a substitute for full physical validation.
 
+## Windows candidate #425 — 2026-12-17 — CI PASS / NOT LISTENING-APPROVED
+
+- Actions: [#425 / run 49883827665](https://github.com/udjd2772/Gameand/actions/runs/49883827665)
+- Source: `f246ee20ee41e9870bb053eeef9818216d37f4d0`; branch `physics/soundboard-modal-redesign`.
+- Windows x64/MSVC: Standalone and VST3 compiled; CTest 9/9 passed; diagnostics, artifact upload and versioned PR prerelease succeeded.
+- Actual JUCE processor: A4 estimate 441.887 Hz, periodicity 0.998831, peak 0.280905, RMS 0.030139. Six-note render 456.720 ms (RTF 0.456720); twelve-note render 637.818 ms (RTF 0.637818).
+- Independent 48 kHz / 48,000-sample profile: 1 voice course 59.175 ms / board 179.553 ms; 6 voices course 382.567 ms / board 257.388 ms; 12 voices course 722.806 ms / board 359.935 ms. This is isolated component timing, not closed-loop callback performance.
+- Artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49883827665/artifacts/17039669290), 71,560,495 bytes; SHA-256 `313e009c5937154612058e636c41d5733f55086ddca4f9955cea25070d6bccb4`; expires 2026-12-30.
+- Versioned diagnostic prerelease: [candidate-build-425](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-425).
+- **Verdict: CI PASS / engineering candidate only.** No acoustic calibration, measured soundboard modal residues, listening approval, or musical-use approval.
+
