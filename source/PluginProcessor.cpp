@@ -206,7 +206,8 @@ void GameandAudioProcessor::noteOn(int note, float velocity) noexcept
     // Copy the fully validated, sample-rate-specific course state prepared
     // off the audio thread. No modal setup or parameter solve occurs on note-on.
     selected->course = (*preparedCourses)[keyIndex];
-    selected->course.strike(0.55 + 4.0 * static_cast<double>(velocity));
+    selected->course.strike(gameand::physics::PianoDynamics::hammerVelocityFromMidiVelocity(
+        static_cast<int>(std::lround(static_cast<double>(velocity) * 127.0))));
     selected->note = note;
     selected->samplesUntilRetire = 0;
     selected->age = ++voiceAge;
