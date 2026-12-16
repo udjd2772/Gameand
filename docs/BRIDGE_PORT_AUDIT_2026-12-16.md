@@ -1,0 +1,73 @@
+# Production bridge-port and soundboard regime audit — 2026-12-16
+
+## Scope and verdict
+
+This audit examines the actual production MIDI path after Windows candidate #359. It is a source-level architecture audit, not a claim that the instrument sounds or behaves like a calibrated piano.
+
+The source now has a substantial structural model, but its bridge feedback and high-frequency soundboard regime are still provisional. The correct next task is not another arbitrary gain, damping or modal-count adjustment. It is to validate the actual energy exchange at the production bridge port, then replace the global high-frequency plate approximation with a regime-appropriate local waveguide model.
+
+## 1. What the current source actually computes
+
+### Soundboard forward/radiation path
+
+- `Soundboard::render()` advances every active global clamped-Ritz mode. At 48 kHz the configured generic board has 1,083 modes below 20 kHz.
+- Each mode receives the sum of active spatial bridge-zone forces and contributes to the complex Rayleigh radiation output.
+- The model parameters are generic starting values: board dimensions 1.70 × 1.30 m, areal mass 7 kg/m², and orthotropic rigidities 3,825 and 1,700 N·m. They are not fitted to a named piano.
+
+### Soundboard feedback path
+
+- The same renderer accumulates bridge-zone displacement and velocity only for `i < bridgePortModeCount`, where `bridgePortModeCount = 64`.
+- The 64-mode boundary is frequency sorted. Re-evaluating the source's clamped-beam roots and orthotropic frequency equation gives 1,433.606735 Hz for mode 64 and 1,439.977896 Hz for mode 65.
+- Therefore, modes 65–1083 contribute to radiation but do not contribute to the displacement/velocity fed back to the course bridge. The 64-mode port is a low-frequency reduced port, not the full mobility of the 1,083-mode board.
+
+### Production string/bridge/board connection
+
+- Each MIDI voice owns a separate `CoupledPianoCourse`, including its own course bridge mass, stiffness and damping.
+- The per-note bridge coordinate is connected to the shared board point through a provisional contact spring/dashpot: 480,000 N/m and 2.5 N·s/m.
+- The processor supplies the shared board point displacement and velocity once per output sample. The course holds those values while it performs its internal integration substeps.
+- The course reaction force is then queued as a spatial force on the shared board; the board advances once after the voices have been evaluated. Thus the feedback loop is reciprocal in sign and force routing, but delayed by one output sample and held across the course substeps. It is not a monolithic simultaneous solve.
+- The course has one bridge coordinate per note; the soundboard is shared. This is a reduced approximation to the real distributed bridge, not a continuous shared bridge structure.
+
+## 2. Why the current high-frequency board model is structurally incomplete
+
+Boutillon & Ege (2013) distinguish two regimes:
+
+- Below approximately 1.1 kHz, the soundboard response can be represented by coupled global sub-plates; the modal shapes are spatially extended.
+- Above the limiting frequency, ribs confine propagation and response becomes localized in inter-rib structural waveguides.
+- The transition occupies roughly 1–1.5 kHz.
+- For a local excitation/observation point in the high-frequency regime, the reduced model uses the three adjacent waveguides. The local impedance is the sum of their impedances, (Z_Q=Z_{i-1}+Z_i+Z_{i+1}). The neighboring guide lengths differ, so multiplying one guide's modal density by three is not equivalent.
+
+The current 64-mode feedback boundary at 1.434 kHz falls inside the reported transition band. More importantly, the 1,083-mode global clamped-Ritz plate basis continues to 20 kHz for radiation. Its high-frequency mode shapes therefore assume a global plate regime where the cited measurements and reduced theory instead indicate localization. Increasing the mode count or changing gain cannot repair that structural mismatch.
+
+The model also lacks the real grand-piano outline, main/bass bridge geometry, rib spacing and height variation, cut-off bars/corners, bridge bending/torsion and named-board modal residues. The current radiation integral is a useful numerical framework, but it is not a calibrated high-frequency radiation model for a ribbed piano board.
+
+## 3. What the current tests establish—and do not establish
+
+Windows candidate #359 passed compilation and all eight CTest suites. The actual processor MIDI test measured A4 periodicity and short-run CPU cost. The soundboard test checks finite modal output, generic modal coverage, a positive-conductance frequency-domain mobility result, and a pressure floor.
+
+These tests do not yet establish:
+- production external-port passivity or a closed course+board energy balance;
+- agreement between time-domain port response and frequency-domain mobility;
+- correct transition behavior through 1–1.5 kHz;
+- correct local high-frequency mobility or radiation;
+- measured soundboard pressure, SPL, timbre or decay;
+- recognizable acoustic-piano sound.
+
+The existing `mobilityAt()` function is not used by the production renderer to generate the sample-held bridge feedback port. Its non-negative conductance test is not a substitute for testing the actual coupled audio path.
+
+## 4. Required implementation sequence
+
+1. Add an isolated production-port energy regression. Track course mechanical energy, board modal energy, coupling spring energy, damping work and interface power. Check the energy residual for lossless and damped cases.
+2. Run the same regression at successively refined course substeps and compare bridge velocity, board point velocity and exchanged work. The current zero-order-held board state must be measured for its numerical error before changing it.
+3. Replace the arbitrary per-note bridge spring/dashpot only after a documented bridge/board mobility or a defensible passive reduced bridge model is available. Preserve force sign, phase, and positive-real behavior.
+4. Split the soundboard model into a low-frequency sub-plate model, a controlled 1–1.5 kHz transition, and a local three-adjacent-waveguide high-frequency model.
+5. Derive radiation from the corresponding structural velocity field. Do not project localized high-frequency waveguide motion onto the old global plate modes without a justified mapping.
+6. Validate modal frequencies, local driving-point mobility, radiation efficiency/directivity, decay, and pressure against independent measurements. Keep all interim builds marked not approved until user listening acceptance.
+
+## 5. Sources and traceability
+
+- X. Boutillon and K. Ege, “Vibroacoustics of the piano soundboard: Reduced models, mobility synthesis, and acoustical radiation regime,” *Journal of Sound and Vibration* 332 (2013), 4261–4279, DOI 10.1016/j.jsv.2013.03.015. Full paper: https://ppi-lms.polytechnique.fr/xavier.boutillon/Annexes/Boutillon2013.pdf. Relevant discussion: low-frequency sub-plate model, Section 3 high-frequency coupled waveguides, Equation (20), and Section 3.3 transition.
+- A. Chaigne, B. Cotté and R. Viggiano, “Dynamical properties of piano soundboards,” *JASA* 133 (2013), 2456–2466, DOI 10.1121/1.4794387. https://pubmed.ncbi.nlm.nih.gov/23556610/
+- P. Miranda Valiente, G. Squicciarini and D. J. Thompson, “Influence of soundboard modelling approaches on piano string vibration,” *JASA* 155 (2024), 3213–3232, DOI 10.1121/10.0025925. https://pubmed.ncbi.nlm.nih.gov/38742965/
+
+All parameter values described above as provisional remain provisional. This audit does not authorize tuning them by ear or claiming acoustic validity.
