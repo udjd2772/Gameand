@@ -456,3 +456,9 @@ The preceding epsilon/tau-only candidate is explicitly rejected: Windows run #30
 ## Candidate #315 verification
 
 The Windows x64/MSVC candidate passed Standalone/VST3 build, all eight CTest suites, and actual JUCE MIDI processor diagnostics. The active hammer model now uses normalized compression U/d and Stulov medium-hammer F0/p/epsilon/tau anchors; the exact memory state is advanced with precomputed exponential coefficients. CI A4 periodicity is 0.996829, and the twelve-note real-time factor is 0.727274. Artifact ID 16961527303 was uploaded. No change was made to the downstream one-way bridge-to-soundboard architecture, per-key unison detuning remains 1.0, and the current result is not acoustic approval.
+
+## Unison string tuning profile
+
+Production course setup now assigns individual string frequency ratios from PianoUnisonTuning rather than setting every string to exactly 1.0. The symmetric profile preserves the geometric mean of the course pitch. One-string bass notes are unchanged; two-string courses are symmetric about the scale pitch; three-string courses use a centered middle string and symmetric outer strings. The spread envelope follows published tuning ranges: approximately 1-2 cents through F6 and up to 5 cents in the high treble. The current envelope is smoothed and provisional; it is not a measured per-note profile for this instrument.
+
+The strings already share a per-course bridge coordinate, so this change enables beating within the course. It does not yet implement a common bridge state shared by different notes, nor full reciprocal bridge/soundboard mobility. Capleton's false-beat analysis demonstrates why bridge admittance anisotropy must eventually be included rather than assuming detuning alone explains every beat.
