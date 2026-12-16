@@ -1150,3 +1150,10 @@ Audited the active production renderer, course model, shared soundboard and Wind
 ## Documentation policy correction — 2026-12-17
 
 The external bridge-port force-sign regression and its cumulative engineering records are now committed together in one Git tree update. Earlier split commits caused the repository's range-based documentation gate to report missing `docs/DEVELOPMENT_LOG.md` and `docs/STATUS.md`; this combined update corrects the sequencing error without changing or weakening the policy. The Windows source/test validation remains a separate gate.
+
+
+## Real-time profiling follow-up — 2026-12-17
+
+The Windows run #49839609492 compiled the VST3 and Standalone targets and passed 7/8 CTest cases. The new external bridge-port sign/symmetry regression passed. The remaining failure is the 12-note processor render: 1,359.98 ms for approximately 1 second of audio (real-time factor 1.35998); the six-note render was 875.997 ms (factor 0.875997). The 1-note processor diagnostic was 336.377 ms for the test's approximately one-second render. The failure is therefore specifically the higher-polyphony production path, not a missing note or silent output.
+
+A semantics-preserving soundboard hot-loop optimization was committed: decode the requested bridge-port zone bitmask once per sample rather than re-running the bit scan for each of the 1,083 retained board modes. Every requested port still accumulates every retained mode; no mode count, physical coefficient, integration substep, sample rate, or output level was reduced. This is a targeted CPU optimization hypothesis and remains unverified until the next Windows timing run. See the engineering report for full context.
