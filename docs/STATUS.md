@@ -586,3 +586,12 @@ Windows Actions run #273: [run](https://github.com/udjd2772/Gameand/actions/runs
 Actual processor render: A4 440.311 Hz, periodicity 0.998856, peak 0.204131, RMS 0.0481633; six-note real-time factor 0.611; twelve-note factor 0.905. The latter passes the current <1.0 gate but leaves limited margin. Run #271's twelve-note factor was 0.876; this single comparison does not demonstrate improvement and timing variance remains possible. The model-generated 1.5 m pressure estimate (0.0322735 Pa peak / 0.0025969 Pa RMS) uses provisional geometry and is not calibrated SPL. No listening acceptance has been granted; the build remains a failed/unapproved instrument candidate.
 
 **Unbuilt follow-up:** source commit `6c82dce9967bf727f32e845d5e663589a0cecd8f` moves full per-key course preparation to host preparation and caches the prepared states. Await its separate Windows build and diagnostic results before calling it verified.
+
+
+## 2026-12-16 — Candidate #275 validated; #276 pending
+
+Latest completed source build: candidate #275, Actions run [49705369389](https://github.com/udjd2772/Gameand/actions/runs/49705369389), source SHA `6c82dce9967bf727f32e845d5e663589a0cecd8f`. Windows Standalone/VST3 build and CTest 8/8 passed; all diagnostic executables and artifact upload succeeded. Artifact ID `16957108252`, 71,087,799 bytes, SHA-256 `89dbda7eb8e2d6ff0c04c187f7ea66e62c10e3bff70130d557952994f1ca5bae`.
+
+Twelve-note actual processor render factor was 0.865826 (explicit run), compared with 0.905382 in #273. Six-note factor was 0.605327. A4 estimate remained 440.311 Hz with periodicity 0.998856. This is a limited measured real-time improvement, not acoustic approval. Model pressure estimate remains provisional and uncalibrated.
+
+**Current validation:** commit `6a27ffc8db7eafcbd5d1e67656f0af38b62d6833` adds top-register processor checks for MIDI notes 105–108. Actions [#276](https://github.com/udjd2772/Gameand/actions/runs/49706394428) is in progress. The latest source branch includes this test commit, so #275 is not the build of the exact current HEAD. No listening build is approved.

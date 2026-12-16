@@ -166,3 +166,10 @@ The current verified source SHA is `bc66ed6e6726455dc8a7abf625a68c169c6cdd3e`. T
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): detailed source-level production architecture, mechanics, audio path, module responsibilities, tests, and missing physical components.
 - [RESEARCH_TRACEABILITY.md](RESEARCH_TRACEABILITY.md): source-by-source research evidence, implementation decisions, code/test mapping, reasons for modifications, results, and limitations. This is a retrospective traceability ledger, not proof that cited papers were fully reproduced.
+
+
+## Candidate #275 and follow-up register test — 2026-12-16
+
+Windows Actions #275 completed successfully for source `6c82dce9967bf727f32e845d5e663589a0cecd8f`: Standalone/VST3 build, CTest 8/8, four diagnostic executables, and artifact upload. The twelve-note render factor improved from 0.905382 (#273) to 0.865826 (#275) in the explicit diagnostic rerun. This is a narrow timing improvement; it does not establish a convincing piano timbre. Pressure remains provisional and uncalibrated. Candidate #275 remains failed/unapproved for listening.
+
+A subsequent test-only source commit `6a27ffc8db7eafcbd5d1e67656f0af38b62d6833` adds non-silent finite-output tests for the top four MIDI notes (105–108). Actions #276 is running. The current source branch therefore has newer test code than candidate #275.

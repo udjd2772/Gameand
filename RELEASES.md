@@ -80,3 +80,30 @@ The production soundboard still uses a provisional clamped Ritz basis and ideal 
 The active PR #4 source branch contains the production MIDI course integration at source SHA `9472d9dc0233f07b8715110e5e199fc4bc26ece5`. It replaces per-string bridge instances with a shared-hammer 1/2/3-string course per note, routes course bridge drive into the shared soundboard, expands the voice pool to 12, and adds rate-dependent felt and note-off damping proxies. See [the full integration audit](docs/PRODUCTION_COURSE_INTEGRATION_AUDIT.md).
 
 No GitHub Actions run is associated with this source SHA. It has not been compiled or tested on Windows, has no candidate build number, and has no release asset. Do not create or describe a candidate-build-254 until an actual Actions run exists. The latest compiled release remains candidate-build-253 and is **FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE**.
+
+
+## candidate-build-273 — Windows x64 diagnostic artifact — FAILED / NOT APPROVED — 2026-12-16
+
+- **Actions:** [#273 / run 49704438603](https://github.com/udjd2772/Gameand/actions/runs/49704438603)
+- **Tested source:** `5f384dd6b3fbcd1e238ef76095c62bebf6caecde`
+- **Artifact:** [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49704438603/artifacts/16957545039), 71,079,821 bytes
+- **Artifact SHA-256:** `4539a4599ba80fe1ab3d980b67698b6d5395b0a555dbc9a7a3fcd7684c3c7b86`
+- Windows Standalone/VST3 compile passed; CTest 8/8 passed; all four explicit diagnostics passed; artifact upload succeeded. This was a push event, so the PR-release step was skipped.
+- Actual JUCE A4: 440.311 Hz, periodicity 0.998856, peak 0.204131, RMS 0.0481633. Six-note factor 0.610; twelve-note factor 0.905 (explicit diagnostic rerun: 0.905382).
+- Model pressure at 1.5 m: 0.0322735 Pa peak / 0.0025969 Pa RMS; provisional geometry, not calibrated SPL.
+- **Verdict:** FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE. CI success is not acoustic acceptance.
+
+## candidate-build-275 — Windows x64 diagnostic artifact — FAILED / NOT APPROVED — 2026-12-16
+
+- **Actions:** [#275 / run 49705369389](https://github.com/udjd2772/Gameand/actions/runs/49705369389)
+- **Tested source:** `6c82dce9967bf727f32e845d5e663589a0cecd8f`
+- **Artifact:** [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49705369389/artifacts/16957108252), 71,087,799 bytes
+- **Artifact SHA-256:** `89dbda7eb8e2d6ff0c04c187f7ea66e62c10e3bff70130d557952994f1ca5bae`
+- Windows Standalone/VST3 compile passed; CTest 8/8 passed; coupled-course, moving-bridge, MIDI-to-board and actual processor diagnostics passed; artifact upload succeeded. This was a push event, so the PR-release step was skipped.
+- Actual JUCE A4: 440.311 Hz, periodicity 0.998856, peak 0.204131, RMS 0.0481633. Six-note factor 0.605 (explicit rerun 0.605327); twelve-note factor 0.866 (explicit rerun 0.865826). Compared with #273's explicit twelve-note factor 0.905382, the new prebuilt-course path reduced this measured factor by about 4.4%. One runner comparison is not a universal performance guarantee; retain repeated measurements.
+- Model pressure at 1.5 m: 0.0322735 Pa peak / 0.0025969 Pa RMS, provisional geometry and not calibrated SPL.
+- **Verdict:** FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE. CI success and improved timing do not establish a convincing piano tone.
+
+## Current unbuilt test change — source SHA 6a27ffc — 2026-12-16
+
+Top-register production MIDI tests for MIDI notes 105–108 were added after candidate #275. They prepare a fresh processor for each note and require finite, non-silent output. Actions #276 is the first validation of this test change. It is not a new engine build until that run completes and produces an artifact.
