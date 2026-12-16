@@ -471,7 +471,7 @@ PianoUnisonTuning now provides per-string frequency ratios, replacing the produc
 
 The production path now has a feedback port between each note's local bridge coordinate and the one shared Soundboard modal bank. The board exposes displacement and velocity at eight key-position zones, accumulated from its lowest 64 modes during the normal 1083-mode modal update. Each course applies a spring/damper reaction against the shared board state and returns the equal-and-opposite force to the board. All active notes read the same previous-sample board state, then their forces are summed before the board advances.
 
-This closes the prior one-way coupling gap and permits cross-note transfer through a common board. It remains a reduced-order, staggered one-sample scheme; the feedback port excludes higher board modes and has not yet been validated against measured bridge mobility. The 4.8e6 N/m contact stiffness and 0.25 Ns/m damping are provisional. A monolithic passive coupling and measured modal residues remain future work.
+This closes the prior one-way coupling gap and permits cross-note transfer through a common board. It remains a reduced-order, staggered one-sample scheme; the feedback port is not an energy-conserving simultaneous mobility solve and has not yet been validated against measured bridge mobility. As of 2026-12-16, all retained board modes contribute to the queried port zones; see the complete modal coverage correction below. The 4.8e6 N/m contact stiffness and 0.25 Ns/m damping are provisional. A monolithic passive coupling and measured modal residues remain future work.
 
 
 The first reciprocal external-board attempt (#321) built but failed two tests: one test stack overflow from an extra large Soundboard object, and six-note clipping/pitch shift from an excessively stiff one-sample delayed coupling spring. The test object is now heap-backed and the provisional port impedance has been reduced by 10x (4.8e5 N/m, 2.5 Ns/m damping). The staggered coupling remains provisional; run #322 is pending.
@@ -510,3 +510,12 @@ The simplified model does not yet represent pedal linkage dynamics, sostenuto, u
 ## Remaining major string-physics gap: longitudinal coupling
 
 The production engine currently models only transverse string displacement. Published grand-piano models include geometric coupling between transverse and longitudinal waves; this mechanism produces longitudinal bridge force, phantom partials and precursors. The correct extension requires longitudinal modal states, an energy-consistent strain coupling, a longitudinal bridge-force path and a suitable radiation response. A simple amplitude-dependent transverse stiffness is not an equivalent substitute. This remains planned and unimplemented.
+
+
+## Complete modal coverage at active reciprocal bridge ports — 2026-12-16
+
+The production Soundboard bridge port previously summed only the first 64 board modes while the radiated-pressure renderer advanced all 1,083 modes. That made the board state returned to the strings a low-frequency truncation of a richer board model. The arbitrary 64-mode limit has been removed.
+
+Each active course reads displacement and velocity at its key-position bridge zone. Those reads set a bit in `requestedBridgePortMask`. On the following `Soundboard::render()`, every retained mode is advanced once for radiation and contributes its displacement and velocity to each requested zone. Unrequested zones are skipped, so the full modal feedback is calculated only where active courses are connected. The request mask is cleared after consumption and during prepare/reset.
+
+The independent impulse regression in `tests/physics/ModalPianoTests.cpp` computes the expected first-sample port displacement from the complete modal sum, using the public modal masses and mode shapes. It is specifically designed to fail if a low-mode truncation returns. This is a modal-coverage correction only: the port remains sample-held, course and board updates are staggered by one sample, and a full coupled work/energy residual plus substep-convergence study is still required. The generic board constants and radiation transfer remain uncalibrated to a named instrument.
