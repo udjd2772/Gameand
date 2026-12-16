@@ -1143,3 +1143,8 @@ At 12 voices / 48 kHz / 48,000 samples, #440 measured course 950.710 ms, board 4
 #443 artifact: [Windows ZIP](https://github.com/udjd2772/Gameand/actions/runs/49900281716/artifacts/17045109469), SHA-256 `0944aefcfcad8290e545de85fdcca569e4b0c99ab686ea49f5281d69564e2389`; [candidate-build-443](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-443). #440 artifact: [Windows ZIP](https://github.com/udjd2772/Gameand/actions/runs/49899996599/artifacts/17046263970), SHA-256 `60d639df7ace40d5b3d73db5e6b1d49bcb29da956aefaa03e795703776c8acf0`.
 
 Next: repeat same-source profile runs, compare zone-count slopes, validate numerical reduction error, and inspect generated code. Do not lower FP64, modal resolution, or physical accuracy. No acoustic calibration, global coupled energy proof, or user listening approval exists.
+
+
+## Pending numerical regression — Windows Actions #447
+
+Test-only commit `4be9af587c9b7e70ddb20a7bac867c9c1425aa68` upgrades the independent full-modal bridge-port displacement reference sum to long double. This checks the production four-lane FP64 reduction against a higher-precision reference without changing physical state or audio. [Actions #447](https://github.com/udjd2772/Gameand/actions/runs/49902875685) has completed configure and is building Standalone/VST3; tests and diagnostics are pending. Documentation-policy check #201 passed. No outcome is claimed yet.
