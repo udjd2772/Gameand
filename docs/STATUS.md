@@ -1213,3 +1213,10 @@ Latest source/test head: `d8f91984d315633fbbf2fb3df41b62b575373cf4`. The course 
 **Windows validation pending:** [Actions #477](https://github.com/udjd2772/Gameand/actions/runs/49911307246). Runs #474/#475 were cancelled by later commits; they are not source/test failures. The latest completed Windows build before this change is #473: [Actions #473](https://github.com/udjd2772/Gameand/actions/runs/49909671489), CTest 9/9, artifact [ZIP](https://github.com/udjd2772/Gameand/actions/runs/49909671489/artifacts/17052185699), release [candidate-build-473](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-473). #473 does not validate the new force-average code.
 
 This improves temporal force integration but does not resolve the sample-held board port or establish global energy conservation. FP64 state/audio calculations and all 1,083 board modes are retained. The model remains uncalibrated and no build is approved for listening or musical use.
+
+
+## Windows regression follow-up — 2026-12-17
+
+Actions [#477](https://github.com/udjd2772/Gameand/actions/runs/49911307246) compiled the new production source but CTest failed **1/9**. The failing assertion was the new external-board reaction regression. Investigation found its fixture configured the external board port before calling `strike()`; `strike()` resets the course and clears that port. The fixture now strikes first and sets the port afterward in commit `6f21169cc20266bfe673a0250bb05fe98e78c456`. This is a test setup correction, not a relaxation of the expected reaction. Corrected Windows validation is pending.
+
+The same #477 run measured a 12-note JUCE render RTF of 0.94029 and board profile cost 10.57 µs/output sample at twelve voices. These are diagnostic numbers on that runner; no controlled baseline or optimization claim is made. FP64 and all 1,083 board modes remain unchanged. No current build is approved for listening.
