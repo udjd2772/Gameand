@@ -154,6 +154,12 @@ void CoupledPianoCourse::reset() noexcept
     lastBridgeContactForce = 0.0;
 }
 
+void CoupledPianoCourse::release() noexcept
+{
+    if (prepared)
+        released = true;
+}
+
 void CoupledPianoCourse::strike(double hammerVelocityMetresPerSecond) noexcept
 {
     if (!prepared || !std::isfinite(hammerVelocityMetresPerSecond)
@@ -179,7 +185,7 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
     ModeArray& qAcceleration, double& hammerAcceleration,
     double& bridgeAcceleration,
     std::array<double, maximumBoardModes>& boardAcceleration,
-    double& totalContactForce, double& bridgeContactForce) const noexcept
+    double& totalContactForce, double& bridgeContactForce,\n    double& stringBridgeDriveForce) const noexcept
 {
     (void) hammerV;
     double bridgeRhs = -bridgeStiffness * bridgeX - bridgeDamping * bridgeV;
@@ -210,7 +216,7 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
             contact[s] = p.feltStiffnessNPerM
                 * std::pow(compression, p.feltExponent);
         totalContactForce += contact[s];
-        bridgeRhs += contact[s] * p.strings[s].strikePosition;
+        const auto hammerBridgeLoad = contact[s] * p.strings[s].strikePosition;\n        bridgeRhs += hammerBridgeLoad;\n        stringBridgeDriveForce += hammerBridgeLoad;
     }
 
     hammerAcceleration = -totalContactForce / p.hammerMassKg;
@@ -237,12 +243,12 @@ double CoupledPianoCourse::renderOneSample() noexcept
     ModeArray a0 {}, a1 {};
     std::array<double, maximumBoardModes> boardA0 {}, boardA1 {};
     double h0 = 0.0, h1 = 0.0, b0 = 0.0, b1 = 0.0;
-    double f0 = 0.0, f1 = 0.0, contact0 = 0.0, contact1 = 0.0;
+    double f0 = 0.0, f1 = 0.0, contact0 = 0.0, contact1 = 0.0;\n    double drive0 = 0.0, drive1 = 0.0;
     for (int step = 0; step < substeps; ++step)
     {
         evaluate(position, velocity, hammerPosition, hammerVelocity,
             bridgePosition, bridgeVelocity, boardPosition, boardVelocity,
-            a0, h0, b0, boardA0, f0, contact0);
+            a0, h0, b0, boardA0, f0, contact0, drive0);
         const auto half = 0.5 * stepSeconds;
         hammerVelocity += half * h0;
         hammerPosition += stepSeconds * hammerVelocity;
@@ -262,7 +268,7 @@ double CoupledPianoCourse::renderOneSample() noexcept
 
         evaluate(position, velocity, hammerPosition, hammerVelocity,
             bridgePosition, bridgeVelocity, boardPosition, boardVelocity,
-            a1, h1, b1, boardA1, f1, contact1);
+            a1, h1, b1, boardA1, f1, contact1, drive1);
         hammerVelocity += half * h1;
         bridgeVelocity += half * b1;
         for (std::size_t s = 0; s < p.stringCount; ++s)
@@ -271,7 +277,7 @@ double CoupledPianoCourse::renderOneSample() noexcept
         for (std::size_t i = 0; i < p.boardModeCount; ++i)
             boardVelocity[i] += half * boardA1[i];
         lastTotalHammerForce = f1;
-        lastBridgeContactForce = contact1;
+        lastBridgeContactForce = contact1;\n        lastBridgeDriveForce = drive1;
         if (hammerActive && f1 <= 0.0 && hammerPosition > 0.0)
             hammerActive = false;
     }
