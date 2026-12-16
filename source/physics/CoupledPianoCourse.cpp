@@ -593,9 +593,6 @@ double CoupledPianoCourse::storedEnergyJoules() const noexcept
             - p.feltHysteresisRatio * compression * memory
             + p.feltHysteresisRatio * power / (power + 1.0)
                 * std::pow(memory, (power + 1.0) / power));
-        else if (compression > 0.0)
-            e += perStringScale * std::pow(compression, power + 1.0)
-                / (power + 1.0);
     }
     return std::isfinite(e) ? e : 0.0;
 }
