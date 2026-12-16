@@ -970,3 +970,10 @@ Windows x64 / MSVC configured and compiled Standalone + VST3 successfully. CTest
 ### Performance optimization candidate — Windows run #400 pending
 
 Removed the duplicate per-mode accumulation into the bridge RHS: modal and hammer bridge loads are accumulated once as the course's string-drive total, then added to the bridge RHS once after the modal loop. This is an algebraically equivalent force balance with changed FP64 summation grouping, not a reduction in model order or integration accuracy. Windows Actions #400 is running against this source change. Its complete physics suite and 6-/12-note real-time factors are required before judging the optimization.
+
+### Windows Actions #400 — duplicate-accumulation optimization did not clear real-time gate
+
+Actions run [#400](https://github.com/udjd2772/Gameand/actions/runs/49855544076), source head `b7d64cd341b1344ff6c37c44ba7b0704ed8effe7`, completed with **failure**. Windows x64/MSVC configuration and Standalone/VST3 builds passed; seven of eight CTest cases passed, including the coupled-course, bridge, MIDI/soundboard and 384 kHz string regressions. The sole failure remained `gameand_processor_render_tests`: one-note 330.675 ms / RTF 0.330675, six-note 921.277 ms / RTF 0.921277, twelve-note 1,399.55 ms / RTF 1.39955. The twelve-note gate requires RTF below 1.0. Artifact collection and release publication were skipped. No installable test build resulted.
+
+The duplicate bridge-load accumulation change therefore has **not demonstrated a performance improvement**. Its twelve-note timing (1.39955) is effectively the same as run #399 (1.36873), while all three timing points are about 1.4–1.5 times slower than the earlier Windows run that measured 0.902294 at twelve notes. The consistent shift across 1/6/12 notes suggests substantial hosted-runner timing variability; it is not evidence that the latest code regressed by that full amount. Preserve both the hard real-time gate and the raw results. Next work must isolate course-modal cost from the shared 1,083-mode board cost before changing solver algorithms. Do not lower FP64 precision, mode count, integration substeps or default polyphony.
+
