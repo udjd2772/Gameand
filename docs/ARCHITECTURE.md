@@ -519,3 +519,9 @@ The production Soundboard bridge port previously summed only the first 64 board 
 Each active course reads displacement and velocity at its key-position bridge zone. Those reads set a bit in `requestedBridgePortMask`. On the following `Soundboard::render()`, every retained mode is advanced once for radiation and contributes its displacement and velocity to each requested zone. Unrequested zones are skipped, so the full modal feedback is calculated only where active courses are connected. The request mask is cleared after consumption and during prepare/reset.
 
 The independent impulse regression in `tests/physics/ModalPianoTests.cpp` computes the expected first-sample port displacement from the complete modal sum, using the public modal masses and mode shapes. It is specifically designed to fail if a low-mode truncation returns. This is a modal-coverage correction only: the port remains sample-held, course and board updates are staggered by one sample, and a full coupled work/energy residual plus substep-convergence study is still required. The generic board constants and radiation transfer remain uncalibrated to a named instrument.
+
+## Bridge-interface dissipation telemetry — 2026-12-16
+
+The coupled course now preserves the relative velocity evaluated alongside the last bridge-contact force. Its diagnostic `bridgeContactDissipationWatts()` reports the local interface dashpot loss `c * v_relative^2`; `bridgeContactRelativeVelocityMetresPerSecond()` exposes the matching evaluation-state velocity. The implementation deliberately uses the same state as the force calculation, rather than recomputing from the post-kick state.
+
+This is a constitutive diagnostic, not a global energy ledger. The external shared-board port is still updated in a sample-held sequence, so a complete energy audit must include board modal energy, interface spring storage, course energy, external work, and the discrete coupling residual.
