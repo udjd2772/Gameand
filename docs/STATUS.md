@@ -1,12 +1,12 @@
 # Development status
 
-> **Current source snapshot (2026-12-16):** commit `3b4b18aaabefd1d5395d90afe6414d8a074863c8` removes the arbitrary 64-mode cutoff from the reciprocal soundboard bridge port. Every retained mode in the 1,083-mode board contributes to each spatial port actually queried by active courses; unrequested zones are not reduced, avoiding eight unnecessary port sums per sample. Regression coverage independently computes the first-sample port displacement from all retained modal masses and shapes. Windows Actions run [49818282803](https://github.com/udjd2772/Gameand/actions/runs/49818282803) is pending at the time of this record; no build/test result is claimed yet. The port remains sample-held with a one-sample stagger and is **not** an energy-conserving simultaneous string/bridge/board solver. No acoustic acceptance or listening approval is claimed.
+> **Current source snapshot (2026-12-16):** source/test head `0b5fc60445307aa8ece7701d81290b4533d15a7c` adds a local bridge–soundboard interface dashpot power diagnostic. It reports `P_d = c * v_relative^2` using the same evaluation state as the contact force, and regression coverage checks its non-negative constitutive identity for a moving external board port. This is a local interface invariant only; it does not establish global energy conservation across the sample-held port. Windows Actions run [49819836128](https://github.com/udjd2772/Gameand/actions/runs/49819836128) is in progress at the time of this record. No build/test pass or acoustic approval is claimed.
 
 ## Current source architecture (supersedes older snapshots below)
 
 - Production processor: 12 voices, one shared-hammer `CoupledPianoCourse` per played key, 1/2/3 stiff-string modal banks, one course bridge coordinate.
 - Shared body: 1,083-mode orthotropic clamped-Ritz soundboard approximation, eight spatial bridge-force zones, complex baffled-front-face Rayleigh transfer to a reference receiver.
-- Latest source: `3b4b18aaabefd1d5395d90afe6414d8a074863c8`; active PR #4.
+- Latest source: `0b5fc60445307aa8ece7701d81290b4533d15a7c`; active PR #4.
 - The production route now has a staggered two-way port: board displacement/velocity is fed to each active course, and course reaction force is fed back to the shared board on the next sample. The port includes all 1,083 retained board modes at active spatial zones, but its sample-held delay is not an energy-conserving simultaneous coupling scheme. Bridge/felt values, board geometry/modal residues and radiation pressure are not calibrated to a named piano.
 - No measured unison detuning, full damper/pedal mechanism, sympathetic inter-note coupling, case/lid/rear radiation or room model.
 
