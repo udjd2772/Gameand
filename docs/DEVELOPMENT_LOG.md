@@ -1396,3 +1396,10 @@ Source experiment: `4b58a9b5c5f2090539b49753d7ea1d7a900f3086` in `source/physics
 - Physical-validation warnings remain unchanged: coupled-course and two-way board-port diagnostics still print FAILED/pending physical-calibration labels; the 0.0322735 Pa peak / 0.0025969 Pa RMS at 1.5 m uses provisional board geometry and is not calibrated SPL. CTest pass does not establish global discrete-time energy conservation, a measured piano-board fit, acoustic realism, or user listening approval.
 
 **Verdict: Windows CI PASS for #440/#443; NOT APPROVED FOR LISTENING OR MUSICAL USE.**
+
+
+## Higher-precision bridge-port reduction regression — 2026-12-17
+
+Test commit `4be9af587c9b7e70ddb20a7bac867c9c1425aa68` changes only `tests/physics/ModalPianoTests.cpp`: the independent expected first-sample displacement for the full 1,083-mode bridge port is now accumulated in long double before comparison with the production FP64 four-lane reduction. This avoids validating the optimized sum against a reference that uses the same FP64 summation precision/order. The physical model and rendered audio are unchanged.
+
+Windows PR Actions [#447](https://github.com/udjd2772/Gameand/actions/runs/49902875685) is running against this test commit. At the time of this entry, configure succeeded and Standalone/VST3 compilation was in progress; CTest, diagnostics, and artifact status remain pending. Documentation-policy check [#201](https://github.com/udjd2772/Gameand/actions/runs/49902875526) passed. Do not claim the new regression passes until #447 completes.
