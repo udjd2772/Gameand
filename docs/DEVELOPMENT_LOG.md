@@ -591,10 +591,21 @@ The successive cancellations were caused by committing documentation files one a
 - Actions artifact Gameand-Windows-x64, 71,067,470 bytes, SHA-256 bef9d0cedf82ead74b9d6cbfbb0616ef3203b1e438700a27514bcd27ad61142f, expires 2026-12-30.
 - This is a documentation-only rebuild of the #247 engine, not an acoustic improvement. Candidate #253 remains FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE.
 
-## Candidate #254 — Suzuki-derived soundboard damping — source committed, Windows validation pending — 2026-12-16
 
-- Source commit: 4439c280359d99ae9613da4c51edcfb7d9b74f5e.
-- Production change: replace uniform modal loss factor 0.02 with η=0.064 for the first sorted mode and η=0.025 for higher modes, based on Suzuki's measured Steinway Model L loss factors (first mode 0.064; higher modes 0.02–0.03). The discrete modal recurrence remains σ=ηω/2, damped angular frequency sqrt(ω²−σ²), and radius exp(−σ/fs).
-- New diagnostics expose modalLossFactor() and modalT60Seconds(). Tests verify the first/higher-mode values and T60 calculation. The test also prints the current generic clamped-Ritz low modes next to Suzuki's measured low-mode list.
-- This damping prior is empirical and provisional; it is not a fitted calibration for the current generic rectangular board. The current model still lacks the measured 85.3 Hz rim resonance and shows substantial low-mode frequency mismatch.
-- Windows 2022 / MSVC compilation, all tests, processor diagnostics, artifact and versioned Release are pending. The README already carries a PENDING #254 announcement. Do not infer a build has started or passed until an Actions run is actually visible.
+## Unbuilt production MIDI course integration — source revision 9472d9dc — 2026-12-16
+
+This is a source-development record, **not a build record**. The production MIDI path was changed after candidate-build-253. Final code source SHA: `9472d9dc0233f07b8715110e5e199fc4bc26ece5`. Full technical audit and commit-by-commit provenance: [PRODUCTION_COURSE_INTEGRATION_AUDIT.md](PRODUCTION_COURSE_INTEGRATION_AUDIT.md).
+
+- Replaced the production voice's three independent `StiffString` + three independent `PassiveStringBridge` objects with one `CoupledPianoCourse` per note. Each course has one hammer state, 1/2/3 modal strings and one course-level bridge coordinate.
+- Expanded the production voice pool from 6 to 12. The existing JUCE processor test's 12-note case now occupies all 12 slots; sustained real-time headroom remains unverified.
+- The course's net string-to-bridge force is exposed and applied to the single shared soundboard modal bank at the note's spatial key position. This remains one-way coupling. The board is not a global bridge network and does not feed mobility back into the course.
+- Added rate-dependent nonlinear felt force using `alpha=0.00025 s` and a 5000 N contact clamp. This is a reduced rate-dependent approximation, not full felt-memory/hysteresis.
+- MIDI note-off enables an 18/s modal damping proxy and a five-second voice-retirement timer. This is not a physical damper-contact or pedal model.
+- Added regression definitions for nonzero bridge drive, note-off damping, felt dissipation and invalid negative relaxation. The conservative energy test explicitly disables felt relaxation so it remains a lossless reference.
+- The source still uses provisional bridge mass/resonance/loss, zero unison detuning, core-only wound-string bending stiffness, and uncalibrated soundboard modal/radiation parameters.
+
+**Validation:** no Actions run exists for source SHA `9472d9dc0233f07b8715110e5e199fc4bc26ece5` (neither push nor pull_request event). The new tests have not run on Windows. There is no candidate-build-254, no Windows binary, and no Release for this source revision. The latest compiled package remains candidate-build-253, which changed README only and did not contain this engine work. Do not label this source change compiled, tested, successful, or accepted.
+
+A temporary validation mirror branch `ci/coupled-course-validation` and draft PR #6 were created at SHA `76c4ec20af435ece5e198ee69b95b61f86093001`; no Actions run was generated and PR #6 was closed to avoid a duplicate open PR. PR #4 remains the active development PR.
+
+The user acceptance rule remains unchanged: **every build not explicitly accepted by listening is a failure**. Runner results are diagnostic metadata only.
