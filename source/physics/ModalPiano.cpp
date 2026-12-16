@@ -340,6 +340,7 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     // Suzuki (1986), p. 1576: first Steinway Model L board mode loss factor
     // 0.064; higher modes approximately 0.02-0.03. Use 0.025 as a provisional
     // empirical prior for higher modes, not as a fit to this generic board.
+    // The reference board included a rim and brace; this damping prior alone does not add either structure.
     for (std::size_t i = 0; i < activeModes; ++i)
     {
         auto& mode = modes[i];
