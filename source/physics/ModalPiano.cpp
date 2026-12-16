@@ -354,8 +354,8 @@ bool Soundboard::prepare(double newSampleRate) noexcept
         [](const Mode& a, const Mode& b) { return a.frequency < b.frequency; });
 
     // Suzuki (1986), p. 1576: first Steinway Model L board mode loss factor
-    // 0.064; higher storage->modes approximately 0.02-0.03. Use 0.025 as a provisional
-    // empirical prior for higher storage->modes, not as a fit to this generic board.
+    // 0.064; higher modes approximately 0.02-0.03. Use 0.025 as a provisional
+    // empirical prior for higher modes, not as a fit to this generic board.
     // The reference board included a rim and brace; this damping prior alone does not add either structure.
     for (std::size_t i = 0; i < activeModes; ++i)
     {
@@ -473,8 +473,11 @@ bool Soundboard::prepare(double newSampleRate) noexcept
 
 void Soundboard::reset() noexcept
 {
-    storage->previous.fill(0.0);
-    storage->current.fill(0.0);
+    if (storage)
+    {
+        storage->previous.fill(0.0);
+        storage->current.fill(0.0);
+    }
     pendingZoneForces.fill(0.0);
     bridgeZoneDisplacement.fill(0.0);
     bridgeZoneVelocity.fill(0.0);
@@ -523,7 +526,7 @@ double Soundboard::render() noexcept
     if (!prepared)
         return 0.0;
 
-    // The soundboard's storage->modes are independent second-order recurrences.
+    // The soundboard's modes are independent second-order recurrences.
     // Keep their FP64 state and coefficients in contiguous arrays (SoA), and
     // keep bridge transfer rows zone-major. This exposes the long modal loops
     // to MSVC's auto-vectorizer without changing modal order or precision.
