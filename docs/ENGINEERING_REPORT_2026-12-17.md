@@ -409,3 +409,10 @@ The corrected repeated benchmark commit `e57a74b548fa06be9598c2aef7cdecdeb506bae
 #467 artifact: [Windows ZIP](https://github.com/udjd2772/Gameand/actions/runs/49907531473/artifacts/17050627806), SHA-256 `c95c1b2b02bcfac19e7584b928a84de0b53c83e5a9613795877117d36a1343d7`; [candidate-build-467](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-467). Both #462 and #467 retain all 1,083 board modes and FP64 state. The physical diagnostic messages still flag full coupled-course/bridge/acoustic acceptance as failed or pending. Passing CTest is not a listening approval.
 
 #464 and #465 were cancelled by subsequent branch updates; neither is a source/test failure. #466 was likewise cancelled. The latest relevant Windows run is #467 and is a completed PASS.
+
+
+## Full soundboard modal-energy diagnostic added — 2026-12-17
+
+Source/test commits `efa0bc21c34098f869dac0c7ec67f719e57df431`, `3f1cf2ebdd3a08b6ed4ed2262ed4f54e673a73cb`, and `23c7719ffdccfb2394b64939fd7ad3b02e320588` add `Soundboard::modalEnergyDiagnosticJoules()`. It traverses the complete active modal bank in FP64 and reports the mechanical proxy Σ[0.5 m v² + 0.5 m ω² q²], with velocity estimated from the recurrence's backward difference. Tests verify zero energy after prepare/reset, positive finite energy after force excitation, and zero after reset.
+
+This is deliberately named and documented as a diagnostic proxy, not an exact invariant of the damped second-order recurrence. It does not yet include a discrete recurrence-consistent energy correction, radiation/damping work, or the course/board interface work. It is an enabling measurement API, not a claim that the coupled system now conserves energy. It does not modify audio rendering, recurrence coefficients, FP64 precision, or the 1,083-mode bank. Windows x64/MSVC validation is pending.
