@@ -1,6 +1,7 @@
 #include "PianoScale.h"
 #include "PianoDynamics.h"
 #include "PianoStringLoss.h"
+#include "PianoHammerFeltCalibration.h"
 #include "StiffString.h"
 
 #include <cmath>
@@ -42,6 +43,32 @@ int main()
         require(std::isfinite(hammer) && hammer >= previousHammer,
                 "MIDI-to-hammer velocity calibration must be finite and monotonic");
         previousHammer = hammer;
+    }
+
+    const auto feltA0 = gameand::physics::PianoHammerFeltCalibration::fromMidiNote(21);
+    const auto feltA3 = gameand::physics::PianoHammerFeltCalibration::fromMidiNote(57);
+    const auto feltA6 = gameand::physics::PianoHammerFeltCalibration::fromMidiNote(93);
+    require(std::abs(feltA0.hysteresisRatio - 0.947) < 1.0e-12
+            && std::abs(feltA0.relaxationSeconds - 11.5e-6) < 1.0e-12,
+            "A0 felt parameters must match Stulov Table II medium-hammer anchor");
+    require(std::abs(feltA3.hysteresisRatio - 0.968) < 1.0e-12
+            && std::abs(feltA3.relaxationSeconds - 5.5e-6) < 1.0e-12,
+            "A3 felt parameters must match Stulov Table II medium-hammer anchor");
+    require(std::abs(feltA6.hysteresisRatio - 0.985) < 1.0e-12
+            && std::abs(feltA6.relaxationSeconds - 2.1e-6) < 1.0e-12,
+            "A6 felt parameters must match Stulov Table II medium-hammer anchor");
+    double previousEpsilon = 0.0;
+    double previousTau = 1.0;
+    for (int note = 21; note <= 108; ++note) {
+        const auto felt = gameand::physics::PianoHammerFeltCalibration::fromMidiNote(note);
+        require(std::isfinite(felt.hysteresisRatio) && std::isfinite(felt.relaxationSeconds)
+                && felt.hysteresisRatio >= previousEpsilon
+                && felt.relaxationSeconds <= previousTau
+                && felt.hysteresisRatio > 0.0 && felt.hysteresisRatio < 1.0
+                && felt.relaxationSeconds > 0.0,
+                "felt calibration must remain finite and physically bounded over all 88 keys");
+        previousEpsilon = felt.hysteresisRatio;
+        previousTau = felt.relaxationSeconds;
     }
 
     const auto c2Loss = gameand::physics::PianoStringLoss::fromFundamentalHz(
