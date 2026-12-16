@@ -527,6 +527,27 @@ int main()
         std::fprintf(stderr, "FAILED: external board port did not exchange finite reciprocal force\n");
         return 21;
     }
+    // The bridge/board interface dashpot must remove relative-motion
+    // energy for either sign of slip. Its instantaneous loss is c*(v_b-v_s)^2,
+    // never negative; this explicit port diagnostic is separate from the
+    // unresolved one-sample shared-board energy balance.
+    const auto interfaceRelativeVelocity =
+        externalBoardCourse.bridgeVelocityMetresPerSecond() - 2.0e-3;
+    const auto expectedInterfaceLoss = externalBoardParameters.bridgeContactDampingNsPerM
+        * interfaceRelativeVelocity * interfaceRelativeVelocity;
+    const auto measuredInterfaceLoss = externalBoardCourse.bridgeContactDissipationWatts();
+    if (!std::isfinite(measuredInterfaceLoss) || measuredInterfaceLoss < 0.0
+        || std::abs(measuredInterfaceLoss - expectedInterfaceLoss)
+            > std::max(1.0e-14, expectedInterfaceLoss * 1.0e-10))
+    {
+        std::fprintf(stderr,
+            "FAILED: bridge/board interface dashpot loss is not c times relative velocity squared; expected=%.12g W measured=%.12g W\\n",
+            expectedInterfaceLoss, measuredInterfaceLoss);
+        return 41;
+    }
+    std::printf("External bridge/board interface dissipation: %.9g W (non-negative)\\n",
+        measuredInterfaceLoss);
+
     // The production external board port has no internal board modes,
     // but its bridge contact spring still stores potential energy. Verify
     // the course energy ledger includes that interface term at rest.
