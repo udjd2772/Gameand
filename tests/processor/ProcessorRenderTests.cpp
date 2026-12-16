@@ -8,8 +8,11 @@
 #include <iostream>
 #include <memory>
 
-static_assert(GameandAudioProcessor::maximumPolyphony == 256,
-    "the production processor must expose the 256-voice capacity target");
+static_assert(GameandAudioProcessor::maximumPolyphony == 384,
+    "the production processor must expose the 384-voice capacity target");
+static_assert(GameandAudioProcessor::polyphonyChoices
+    == std::array<std::size_t, 5> {{ 32, 64, 128, 256, 384 }},
+    "polyphony choices must remain exactly 32/64/128/256/384");
 
 namespace
 {
@@ -48,6 +51,18 @@ int main()
     constexpr int noteOffOffset = 96;
 
     auto processor = std::make_unique<GameandAudioProcessor>();
+    require(processor->getPolyphony() == 256,
+        "default polyphony must remain 256 voices");
+    for (const auto voices : GameandAudioProcessor::polyphonyChoices)
+    {
+        processor->setPolyphony(voices);
+        require(processor->getPolyphony() == voices,
+            "every supported polyphony choice must be retained exactly");
+    }
+    processor->setPolyphony(192);
+    require(processor->getPolyphony() == 384,
+        "unsupported polyphony values must not silently change the selected setting");
+    processor->setPolyphony(256);
     processor->prepareToPlay(sampleRate, blockSize);
 
     juce::AudioBuffer<float> buffer(2, blockSize);

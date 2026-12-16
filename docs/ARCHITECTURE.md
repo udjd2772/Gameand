@@ -591,3 +591,8 @@ These findings define the next implementation and test work. No dropout-free cla
 ### User-controlled output capability policy — 2026-12-16
 
 Automatic output degradation is explicitly not required and must not be implemented. The user chooses sample rate, precision, and polyphony to match the CPU and audio device. The engine must preserve those choices and must not silently reduce quality, sample rate, precision, or voice count during playback. Capability diagnostics may report measured limits and recommend that the user select lower settings, but the user makes that decision. This does not relax the hard real-time requirements: eliminate internal callback blocking, allocation, unbounded work, and synchronization stalls; do not mask those defects with automatic quality reduction.
+
+
+### User-selected polyphony ceiling (2026-12-16)
+
+The voice bank has 384 preallocated slots and exposes exactly five selectable ceilings: 32, 64, 128, 256, and 384. The default is 256. The GUI selection is published through an atomic scalar; the audio thread reads it at note-on and restricts new voice allocation and voice stealing to the selected prefix. No automatic reduction is permitted. When the user lowers the ceiling, already-running voices outside the new prefix are not abruptly cut; their existing tails may temporarily overlap the new ceiling, but no new note is assigned outside it. This avoids clicks and preserves the selected setting without silently killing tails. The 384-slot memory capacity and UI/API selection are not a real-time performance certification; 384-note dense MIDI stress, callback deadline distributions, and Windows loopback tests are still required.

@@ -899,3 +899,12 @@ Acceptance requires bounded callback work, no callback-side blocking or allocati
 ### Output option policy clarified — 2026-12-16
 
 Automatic CPU-based quality/sample-rate/precision/polyphony reduction is **not wanted**. The user will select lower output options when necessary. Preserve user-selected settings; never silently change them at runtime. Capability measurements and warnings are allowed, but any downgrade is user-initiated. This does not permit callback deadline overruns: internal blocking, allocation, synchronization and unbounded work must be fixed rather than hidden by auto-degradation.
+
+
+## User-selectable polyphony ceiling — 2026-12-16
+
+- Production voice-bank capacity is **384** simultaneous voice slots.
+- UI choices are exactly **32 / 64 / 128 / 256 / 384**; the default remains **256**.
+- The selected ceiling is stored atomically and read at MIDI note-on. New voices are allocated/voice-stolen only within the selected index range. There is no automatic reduction or quality fallback.
+- Lowering the ceiling does not abruptly cut already sounding voices outside the new range; their existing release tails are allowed to finish, while new note allocation obeys the selected ceiling. Thus a brief tail-overlap above the newly selected count is possible.
+- Tests verify the 384-slot capacity declaration and exact selection API values. They do **not** prove 384 simultaneous voices can render in real time. Dedicated 384-note stress and per-callback deadline/Windows loopback gates remain required.

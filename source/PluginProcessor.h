@@ -4,15 +4,22 @@
 #include "physics/ModalPiano.h"
 
 #include <array>
+#include <atomic>
 #include <cstdint>
 #include <memory>
 
 class GameandAudioProcessor final : public juce::AudioProcessor
 {
 public:
-    // Product ceiling: 32-bit floating-point audio, 384 kHz, 256 simultaneous voices.
-    // This is a capacity target; real-time performance is gated separately by Windows tests.
-    static constexpr std::size_t maximumPolyphony = 256;
+    // User-selectable voice ceilings: 32 / 64 / 128 / 256 / 384.
+    // Capacity does not imply that every CPU can render 384 voices in real time.
+    static constexpr std::size_t maximumPolyphony = 384;
+    static constexpr std::array<std::size_t, 5> polyphonyChoices {{ 32, 64, 128, 256, 384 }};
+    void setPolyphony(std::size_t voices) noexcept;
+    std::size_t getPolyphony() const noexcept
+    {
+        return configuredPolyphony.load(std::memory_order_relaxed);
+    }
 
     GameandAudioProcessor();
     ~GameandAudioProcessor() override = default;
@@ -57,6 +64,7 @@ private:
     template <typename Sample>
     void processBlockImpl(juce::AudioBuffer<Sample>&, juce::MidiBuffer&);
 
+    std::atomic<std::size_t> configuredPolyphony { 256 };
     std::array<Voice, voiceCount> voices {};
     // Keep the sample loop proportional to active voices, not configured capacity.
     std::array<std::size_t, voiceCount> activeVoiceIndices {};

@@ -4,6 +4,19 @@ GameandAudioProcessorEditor::GameandAudioProcessorEditor(GameandAudioProcessor& 
     : AudioProcessorEditor(&p), processor(p)
 {
     setSize(900, 520);
+    polyphonyLabel.setText("POLYPHONY", juce::dontSendNotification);
+    polyphonyLabel.setColour(juce::Label::textColourId, juce::Colour(0xfff1eee6));
+    addAndMakeVisible(polyphonyLabel);
+    for (const auto voices : GameandAudioProcessor::polyphonyChoices)
+        polyphonySelector.addItem(juce::String(static_cast<int>(voices)) + " voices",
+                                  static_cast<int>(voices));
+    polyphonySelector.setSelectedId(static_cast<int>(processor.getPolyphony()),
+                                     juce::dontSendNotification);
+    polyphonySelector.onChange = [this]
+    {
+        processor.setPolyphony(static_cast<std::size_t>(polyphonySelector.getSelectedId()));
+    };
+    addAndMakeVisible(polyphonySelector);
 }
 
 void GameandAudioProcessorEditor::paint(juce::Graphics& g)
@@ -39,5 +52,6 @@ void GameandAudioProcessorEditor::paint(juce::Graphics& g)
 
 void GameandAudioProcessorEditor::resized()
 {
-    juce::ignoreUnused(processor);
+    polyphonyLabel.setBounds(52, 470, 110, 28);
+    polyphonySelector.setBounds(166, 470, 150, 28);
 }

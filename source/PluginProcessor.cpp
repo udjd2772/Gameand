@@ -198,6 +198,13 @@ bool GameandAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) c
     return output == juce::AudioChannelSet::mono() || output == juce::AudioChannelSet::stereo();
 }
 
+void GameandAudioProcessor::setPolyphony(std::size_t requestedVoices) noexcept
+{
+    if (std::find(polyphonyChoices.begin(), polyphonyChoices.end(), requestedVoices)
+        != polyphonyChoices.end())
+        configuredPolyphony.store(requestedVoices, std::memory_order_relaxed);
+}
+
 void GameandAudioProcessor::noteOn(int note, float velocity) noexcept
 {
     if (velocity <= 0.0f || !std::isfinite(velocity))
@@ -210,18 +217,25 @@ void GameandAudioProcessor::noteOn(int note, float velocity) noexcept
         || preparedKeyTensions[keyIndex] <= 0.0)
         return;
 
+    // Read the user-selected ceiling once per note event. No automatic
+    // workload reduction is applied; this scan is bounded by that selection.
+    const auto voiceLimit = std::min(configuredPolyphony.load(std::memory_order_relaxed),
+                                     maximumPolyphony);
     Voice* selected = nullptr;
-    for (auto& voice : voices)
+    for (std::size_t i = 0; i < voiceLimit; ++i)
     {
-        if (!voice.active)
+        if (!voices[i].active)
         {
-            selected = &voice;
+            selected = &voices[i];
             break;
         }
     }
     if (selected == nullptr)
-        selected = &*std::min_element(voices.begin(), voices.end(),
+    {
+        selected = &*std::min_element(voices.begin(), voices.begin()
+            + static_cast<std::ptrdiff_t>(voiceLimit),
             [](const Voice& a, const Voice& b) { return a.age < b.age; });
+    }
 
     const auto selectedIndex = static_cast<std::size_t>(selected - voices.data());
     const auto wasAlreadyActive = selected->active;

@@ -1116,3 +1116,14 @@ The complete requested sample-rate set explicitly includes **44.1 / 48 / 96 / 19
 ### User clarification: no automatic quality/capacity reduction — 2026-12-16
 
 The user clarified that automatic safe limiting is unnecessary. They will lower output settings themselves to suit the CPU. Therefore do not automatically lower sample rate, precision, polyphony, or model quality, either at startup or during playback. Keep the user's selected options unchanged; diagnostics may explain measured limits and recommend manual changes. Continue to eliminate internal callback stalls and deadline misses directly. This supersedes the earlier audit wording suggesting automatic workload selection or runtime quality/polyphony reduction.
+
+
+### User-requested 384-voice selectable capacity — 2026-12-16
+
+**Requirement.** Raise maximum polyphony from 256 to 384 and expose user choices 32, 64, 128, 256, and 384.
+
+**Implementation.** Increased the fixed, preallocated voice bank and active-index array capacity to 384. Added an atomic selected-polyphony setting with a 256-voice default. Added a GUI selector. MIDI note-on searches for an inactive slot only inside the selected prefix and, when full, steals the oldest voice only within that same prefix. Unsupported values are ignored rather than rounded or silently substituted. No automatic workload or quality reduction was added.
+
+**Lowering behavior.** Voices already sounding outside a newly reduced prefix are allowed to complete their existing release tails; new note allocation obeys the new ceiling. This can cause a temporary tail overlap above the newly selected count, deliberately avoiding abrupt voice cuts.
+
+**Verification scope.** Added compile-time checks for 384-slot capacity and the exact choice list, plus runtime checks that all five settings are retained and an invalid value does not alter the selection. This does not yet demonstrate 384 simultaneous audible voices or real-time operation. The next acceptance work must stress 384 concurrent notes, dense MIDI bursts, voice stealing, long release tails, and per-block callback deadlines on Windows. Build/CTest and acoustic listening approval remain separate gates.
