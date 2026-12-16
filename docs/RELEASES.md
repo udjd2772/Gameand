@@ -308,3 +308,17 @@ This fixes an energy-accounting omission in the diagnostic API; it does not chan
 - 0/1/4/8-zone repeated medians: 3.95258/4.58412/6.57468/8.90733 µs/output sample; 8-zone min/max 8.884/8.969.
 - [Artifact](https://github.com/udjd2772/Gameand/actions/runs/49907531473/artifacts/17050627806), 71,562,379 bytes; SHA-256 `c95c1b2b02bcfac19e7584b928a84de0b53c83e5a9613795877117d36a1343d7`; [candidate-build-467](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-467).
 - Hosted-runner variation prevents claiming a fixed projection speedup. Physical/acoustic validation remains failed or pending; diagnostic candidate only.
+
+
+## candidate-build-473 — Windows x64 engineering diagnostic — NOT APPROVED FOR LISTENING — 2026-12-17
+
+- **Actions:** [Windows Build and Test #473](https://github.com/udjd2772/Gameand/actions/runs/49909671489)
+- **Source commit:** `29cd3a945fcb50db15baf24513934aba6d4ef0a5`
+- **Release:** [candidate-build-473](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-473)
+- **Windows ZIP artifact:** [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49909671489/artifacts/17052185699)
+- **Artifact size:** 71,562,724 bytes
+- **Uploaded ZIP SHA-256:** `c7ea1043203113e7f1ac857044c34547a92de8b92e737d10ec769719c7f3dcfa`
+
+Windows 2022 / MSVC built Standalone and VST3; CTest passed **9/9**. Actual JUCE processor diagnostics reported A4 estimate 441.887 Hz, periodicity 0.998831, peak 0.280905 and RMS 0.030139. Twelve-note render diagnostics were 0.6095 and 0.6320 real-time factors in the two reported passes. The board retained 1,083 modes.
+
+This is a runner/engineering diagnostic only. The processor diagnostic still prints **FAILED pending final acceptance**; board geometry and radiation remain provisional, and no physical energy-conservation or listening approval is established. This build predates the later sample-averaged interface-force change; it does not validate that change.
