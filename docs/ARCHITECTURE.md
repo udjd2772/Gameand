@@ -573,7 +573,7 @@ Every callback must complete within its actual deadline: blockSize / negotiatedS
 
 ### Graceful capacity policy
 
-The engine is not required to render 256 voices at 384 kHz on every CPU. It is required never to silently overcommit the callback. Before playback, it should derive a safe workload profile from measured platform capability and negotiated device settings. At runtime, any optional quality/polyphony reduction must be bounded, deterministic, visible to the user, and applied without blocking or reallocating. Critical MIDI note-off, sustain release, panic/reset, and buffer continuity take priority over optional voice creation. If capacity is exhausted, use a documented voice-steal/rejection policy and expose counters; do not allow a queue or work backlog to grow without bound.
+The engine must not automatically lower sample rate, precision, polyphony, or model quality. The user selects output options to match the CPU and device. Preserve the selected configuration exactly; do not silently change quality or voice count during playback. If the selected workload exceeds the machine's capacity, expose the measured limitation clearly and let the user choose lower settings. Internal callback work must still be bounded and non-blocking; do not solve overload by secretly degrading output.
 
 The engine must not claim an absolute guarantee against external OS scheduling, faulty drivers, device disconnection, or hardware failure. The product guarantee is narrower and testable: within the declared supported configuration and workload envelope, internal code must not miss audio deadlines because of its own blocking, allocation, synchronization, or unbounded work. If the measured safe envelope cannot be maintained, playback must report/degrade safely rather than emit stale blocks or silently accumulate latency.
 
@@ -586,3 +586,8 @@ The engine must not claim an absolute guarantee against external OS scheduling, 
 - Existing realtime tests time aggregate offline renders. They do not measure per-callback deadline misses, scheduler jitter, callback-tail latency, or real Windows device loopback.
 
 These findings define the next implementation and test work. No dropout-free claim is made until those gates are implemented and measured.
+
+
+### User-controlled output capability policy — 2026-12-16
+
+Automatic output degradation is explicitly not required and must not be implemented. The user chooses sample rate, precision, and polyphony to match the CPU and audio device. The engine must preserve those choices and must not silently reduce quality, sample rate, precision, or voice count during playback. Capability diagnostics may report measured limits and recommend that the user select lower settings, but the user makes that decision. This does not relax the hard real-time requirements: eliminate internal callback blocking, allocation, unbounded work, and synchronization stalls; do not mask those defects with automatic quality reduction.
