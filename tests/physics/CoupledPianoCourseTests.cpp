@@ -169,6 +169,60 @@ int main()
         return 3;
     }
 
+    // Distributed damper validation: compare the analytic finite-pad
+    // dashpot projection against an independent calculation for the first mode.
+    auto damperParameters = p;
+    damperParameters.damperFallTimeSeconds = 0.015;
+    damperParameters.strings[0].damperPosition = 0.14;
+    damperParameters.strings[0].damperWidthMetres = 0.02;
+    damperParameters.strings[0].damperStrength = 0.1;
+    CoupledPianoCourse damperModel;
+    if (!damperModel.prepare(damperParameters))
+        return 31;
+    const auto& damperString = damperParameters.strings[0];
+    const auto z0 = std::sqrt(damperString.tensionNewtons
+        * damperString.linearDensityKgPerMetre);
+    const auto cDamper = 2.0 * z0 * damperString.damperStrength;
+    const auto impedanceMatch = 2.0 * z0 / (cDamper + 2.0 * z0);
+    const auto k1 = 3.14159265358979323846 / damperString.lengthMetres;
+    const auto xDamper = damperString.damperPosition * damperString.lengthMetres;
+    const auto padWidth = damperString.damperWidthMetres;
+    const auto padAverage = 0.5 - std::cos(2.0 * k1 * xDamper)
+        * std::sin(k1 * padWidth) / (2.0 * k1 * padWidth);
+    const auto expectedDamperSigma = cDamper
+        / (damperString.linearDensityKgPerMetre * damperString.lengthMetres)
+        * padAverage * impedanceMatch * impedanceMatch;
+    const auto measuredDamperSigma = damperModel.modalDamperDecayRatePerSecond(0, 0);
+    if (!std::isfinite(measuredDamperSigma)
+        || std::abs(measuredDamperSigma - expectedDamperSigma)
+            > std::max(1.0e-12, expectedDamperSigma * 1.0e-10)
+        || damperModel.modalDamperDecayRatePerSecond(0, 0)
+            == damperModel.modalDamperDecayRatePerSecond(0, 1))
+    {
+        std::fprintf(stderr, "FAILED: distributed damper modal projection mismatch\\n");
+        return 32;
+    }
+    damperModel.strike(2.0);
+    if (damperModel.damperContactAmount() != 0.0)
+        return 33;
+    damperModel.release();
+    (void) damperModel.renderOneSample();
+    const auto expectedContactAfterSample = 1.0
+        - std::exp(-1.0 / (damperParameters.sampleRate
+            * damperParameters.damperFallTimeSeconds));
+    if (std::abs(damperModel.damperContactAmount() - expectedContactAfterSample)
+        > 1.0e-10)
+    {
+        std::fprintf(stderr, "FAILED: damper fall time did not follow its exponential time constant\\n");
+        return 34;
+    }
+    auto undampedParameters = damperParameters;
+    undampedParameters.strings[0].damperStrength = 0.0;
+    CoupledPianoCourse undampedModel;
+    if (!undampedModel.prepare(undampedParameters)
+        || undampedModel.modalDamperDecayRatePerSecond(0, 0) != 0.0)
+        return 35;
+
     // Note-off must increase course damping without resetting the bridge or
     // string state. Compare identical held/released trajectories after contact.
     CoupledPianoCourse heldCourse, releasedCourse;
