@@ -1124,3 +1124,11 @@ Source commit `e1b9041bd3c2f83ab5c02cc87fbdcf15e68b5efd` corrects `CoupledPianoC
 ## Latest build failure and correction — 2026-12-17
 
 Windows Actions [#433](https://github.com/udjd2772/Gameand/actions/runs/49896982534) failed during MSVC compilation: C2181 at `CoupledPianoCourse.cpp:596`, caused by the obsolete `else if` fallback left behind after making the felt potential unconditional. The branch duplicated the elastic term and was removed in source commit `ceb41fc41e6c4914c5f3ecca26949ec64cebdb46`. #433 ran no tests and produced no artifact. The corrected commit must pass a new Windows build and the energy regression before any physics claim is made.
+
+## 2026-12-17 — latest verified validation and pending projection experiment
+
+- Windows Actions #437 (`49897972501`), source `ceb41fc41e6c4914c5f3ecca26949ec64cebdb46`: Standalone/VST3 compilation passed; CTest 8/9. The only failure was the strict 12-note real-time gate at 1,005.87 ms / RTF 1.00587. No artifact or release was produced.
+- Windows PR Actions #439 (`49898021933`), same engine source at docs-only head `9b8857e0314602670c09da176bdb2c33e816609b`: build passed, CTest 9/9, 12-note RTF 0.826915 (repeat 0.826639). This is a diagnostic build only, not listening-approved. [Artifact](https://github.com/udjd2772/Gameand/actions/runs/49898021933/artifacts/17046821471), 71,560,318 bytes, SHA-256 `0c5575880c6f6789b94582635dec09bb9eb32b84ff1803d38ae21bcfd80ecdd6`; [release](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-439).
+- The runner timing spread means one 12-note pass cannot be treated as a stable performance guarantee. No quality reduction or FP32 internal processing is allowed.
+- Source experiment `4b58a9b5c5f2090539b49753d7ea1d7a900f3086` unrolls the all-mode bridge-port displacement/velocity reductions into four FP64 accumulators. All 1,083 modes remain active; coefficients and physical state evolution are unchanged apart from floating-point summation order. Windows Actions #440/#441 are pending; do not claim a performance improvement until results are measured.
+- Continue to preserve 3 substeps, 32 modes/string, 1,083 board modes, FP64 internal state and all requested sample-rate/polyphony choices. No listening approval or acoustic calibration is claimed.
