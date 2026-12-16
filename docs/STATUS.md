@@ -757,3 +757,10 @@ Source commits:
 This fixes an energy-accounting omission in the diagnostic API; it does not change the audio render equations or establish production-port passivity. The external board's own modal energy is still outside the course-only energy function. A full coupled energy residual and substep-convergence test remain required.
 
 **Windows Actions #362:** https://github.com/udjd2772/Gameand/actions/runs/49812807150 — pending on source head `d423b59063af05bc2d849607912dc088e91da3dc`. Do not claim the regression or build passes until CTest completes. The previous #359 remains the latest completed Windows candidate.
+
+
+### Additional soundboard mobility audit finding — 2026-12-16
+
+The source audit found a mismatch: the time-domain soundboard bank uses per-mode loss factors (0.064 for its first mode and 0.025 for higher modes), while `Soundboard::mobilityAt()` currently hard-codes 0.02 for every mode. Consequently, its positive-conductance/mean-mobility test is not a frequency-domain evaluation of the exact time-domain modal bank. The current 0.00075–0.00120 s/kg mean-conductance window is only a generic scalar sanity envelope, not a measured complex-FRF fit. This is documented in `docs/BRIDGE_PORT_AUDIT_2026-12-16.md`.
+
+Next source task after Windows #362 completes: use each prepared `mode.lossFactor` in `mobilityAt()` and add a regression proving the frequency-domain response uses the same damping parameters as the time-domain bank. Do not alter the runtime renderer's damping until independent measurements justify it.
