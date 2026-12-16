@@ -263,3 +263,11 @@ Tests: PianoScaleTests.cpp verifies the three literature anchors and finite mono
 
 
 Correction (2026-12-16): Actions #300 (49713812859) was cancelled when a source-only include fix superseded its commit. The active verification is #302 (49714148490), source SHA 86dbf52294b96d37cc6582ee49a6602a9380db0c.
+
+### A17. Stulov force-scale and compression normalization — dimensional mapping correction (2026-12-16)
+
+Source check: Stulov's symbol list defines y as dimensionless hammer-felt compression U/d, where d is string diameter. Table I gives d at A0/A3/A6 as 4.9/1.075/0.875 mm. Table II gives medium-hammer F0 and p at those notes as 200.6 kN/2.95, 9.43 kN/3.40, and 9.31 kN/3.12, in addition to epsilon/tau0. Eqs. 11–14 use F0*g(y), g(y)=y^p.
+
+Correction to A15/A16 wording: F0 cannot be inserted against raw metre compression, but it can be mapped dimensionally by using y=U/d and F0 in newtons. The production code presently uses only epsilon/tau0 and retains its prior force scale/exponent; it has not yet implemented this normalization. The next step is to add a key-dependent felt profile (F0,p,d) and test force/contact-time against the paper's A0/A3/A6 reference cases. These values describe the particular Estonia grand piano studied by Stulov, not a universal hammer profile. The project's scale-source equivalence must be checked before claiming direct instrument calibration.
+
+Reference: V. Stulov, JASA 97(4), 2577–2585 (1995), DOI 10.1121/1.411912; symbol list and Tables I–II, Eqs. 11–14.
