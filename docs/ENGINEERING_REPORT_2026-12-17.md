@@ -210,3 +210,35 @@ A test-only executable was added to measure these paths separately:
 This harness deliberately does not add timing calls to the real-time callback. Its course parameters are representative test values rather than a fitted piano scale, and the separate replay does not reproduce closed-loop course/board feedback. It is intended to localize computational cost, not certify end-to-end equivalence or sound quality. The existing actual-processBlock benchmark remains the end-to-end real-time gate.
 
 Source commit: `c6d415fe28470f9b1dbbef9b9589483e0064f7c4`. Windows Actions #414 (`49873387890`) was pending at report time, so compilation and timing data remain unverified. No release artifact or acoustic success is claimed.
+
+
+## 병합 충돌 해결 및 FP64 성능 최적화 — 2026-12-17
+
+### 병합 충돌 해결
+
+- PR #4 대상 main은 브랜치보다 두 커밋 앞서 있었으며, 공통 조상 이후 README.md에 후보 빌드 #247 공지 한 건만 추가되어 있었다.
+- 작업 브랜치에는 더 최신 후보 #253 공지와 이후의 연구·개발 기록이 존재했다. 오래된 #247 공지를 되살리지 않고 브랜치의 최신 README와 전체 트리를 보존한 병합 커밋 6970b9a613e065c2be34f2fa188ed286f78220df를 생성했다. 부모는 기존 브랜치 헤드 24d0623337f8bb203d8b0cf0e8f092355dc3b530와 당시 main 헤드 7089528e752dc802e30117f4a54b220a12efd141이다.
+- 브랜치 ref는 기대 헤드 SHA를 지정한 non-force 업데이트로 이동했다. 이후 GitHub PR #4는 mergeable=true를 반환했고, 상태는 CI 검사 진행 중인 unstable이었다. 이는 충돌이 해결되었다는 뜻이며, PR 자체를 병합했다는 뜻은 아니다.
+
+### 기준 프로파일 — Windows Actions #414
+
+- 실행: https://github.com/udjd2772/Gameand/actions/runs/49873387890
+- Windows x64/MSVC Standalone 및 VST3 빌드 성공, CTest 9/9 성공, 진단 아티팩트 업로드 성공. Release 게시 단계는 건너뜀.
+- 48 kHz, 48,000 샘플, 3현 코스 기준 독립 프로파일:
+  - 1 voice: 코스 109.790 ms, 보드 199.408 ms.
+  - 6 voices: 코스 672.847 ms, 보드 291.281 ms.
+  - 12 voices: 코스 1,367.630 ms, 보드 446.606 ms.
+- 12 voices에서 코스 비용은 voice-sample당 2.37436 μs, 공용 보드 비용은 출력 샘플당 9.30430 μs였다. 이 분리 측정에서는 코스가 더 큰 병목이다.
+- 프로파일은 코스들을 독립적으로 실행한 뒤 힘 이력을 보드에 재생하는 방식이다. 실제 폐루프 피드백을 재현하는 end-to-end 수치가 아니며, 악기 음질의 검증도 아니다.
+
+### 정밀도를 보존한 최적화
+
+- source/physics/CoupledPianoCourse.cpp: 각 스트링의 모달-브리지 힘 합산을 네 개의 독립 FP64 누산 경로로 분할하고 고정된 쌍별 합산으로 결합했다. 모든 모드는 오름차순으로 한 번씩 계산하며 모달 힘, 감쇠, 가속도 및 브리지 결합 항은 유지했다.
+- source/physics/ModalPiano.cpp: zone-major 브리지 포트 투영을 유지하면서 변위와 속도 합산을 각각 네 개의 독립 FP64 누산 경로로 분할했다. 모든 요청 포트와 1,083개 모드를 유지했다.
+- 변경 커밋: 4cc1959a0293c71a26adce2884ce574f992e02f0, c247b227475123a25b65e6e92a8342e746790722.
+- FP32 경로로 내부 계산을 이동하지 않았고, 모드 수·서브스텝·샘플레이트·폴리포니를 낮추지 않았다. 누산 순서만 변경되므로 결과의 회귀 및 오차 허용도는 Windows CTest와 프로파일 비교로 확인해야 한다.
+
+### 검증 상태
+
+- 최종 최적화 커밋 c247b227475123a25b65e6e92a8342e746790722의 Windows Actions #418 (49875643957)은 Configure 진행 중으로, 아직 빌드·CTest·새 프로파일 결과를 확인하지 못했다. 선행 코스 변경 #416 (49875627698)도 진행 중이다.
+- 따라서 최적화 효과, 실시간 성능 개선, 음향 개선은 아직 입증되지 않았다. 사용자의 청음 승인도 없다. 다음 단계는 #418의 전체 로그와 새 1/6/12 voice 프로파일을 확인하고 기준치와 직접 비교하는 것이다.
