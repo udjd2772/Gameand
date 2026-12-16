@@ -445,3 +445,14 @@ The corrected source/test head `d0113906613b08fa12c049e88b70cefeede930b9` passed
 This validates the corrected sample-averaged external bridge reaction on Windows but does not prove a global course/soundboard energy balance, passive simultaneous coupling, calibrated acoustic radiation, or listening acceptance. The current sample-held port remains the main coupling limitation. Next: add a recurrence-consistent discrete-time global energy/work ledger with explicit port sign conventions, interface work on both sides, course/board energy changes, modeled damping/radiation losses, and substep/sample-rate convergence. Test one course, two spatially separated courses, then multi-note cases. Use the measured residual to choose a synchronized monolithic or passive discrete-time mobility/admittance interconnection. Preserve FP64, all 1,083 board modes, temporal accuracy, and the requested user configuration options.
 
 **Verdict: CI PASS / NOT APPROVED FOR LISTENING OR MUSICAL USE.** See [WINDOWS_VALIDATION_2026-12-17_483.md](WINDOWS_VALIDATION_2026-12-17_483.md) for artifact and full run identity.
+
+
+## Shared-board discrete-time energy ledger design audit — 2026-12-17
+
+A line-by-line source audit of the course integrator and shared soundboard confirms a staggered sample-held port, not a common substep state: course internal substeps use fixed external board displacement/velocity; the course exports a trapezoidal sample-average contact force; the soundboard then advances one recurrence step. The course energy function treats an external board as imposed, while the board energy diagnostic estimates velocity by backward difference. These quantities do not form a global invariant when simply added. The interface dashpot power `c(v_c-v_b)^2` is locally non-negative but is not the complete port-work ledger.
+
+The new [shared-board energy ledger design](SHARED_BOARD_PORT_ENERGY_LEDGER_DESIGN_2026-12-17.md) specifies reciprocal port signs, separate subsystem storage, spring energy counted once, source work, damping/radiation dissipation, interface work on both sides, scale-aware residual, solver candidates, and regression matrix. It explicitly requires exact discrete energy accounting for the recurrence and integrator actually used; a continuous-time formula or the current modal proxy is not sufficient.
+
+This step changes documentation only. No code has yet implemented the ledger or synchronized board/course solve. Actions #486 passed on docs head `0d937360e08467c4f9c4abdc55810be4d5a012c1`, which contains the same engine source validated in #483; it is not evidence of new physics behavior. Documentation policy #288 passed.
+
+**Current verdict: documentation/design audit complete; energy-ledger implementation and acoustic validation remain open. No physical or listening success claim.**
