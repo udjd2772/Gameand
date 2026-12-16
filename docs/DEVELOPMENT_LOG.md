@@ -721,3 +721,13 @@ A second pass through the original paper established that the felt force scale i
 - Current source SHA fe518732f090936443d81d24bd46e3745376e6bc; Windows Actions #314 / run 49715538807 is in progress. Do not claim success until all eight tests and actual processor diagnostics complete.
 
 - Verification correction: Actions #314 failed while compiling PianoScaleTests.cpp due two malformed newline literals introduced during test editing. The production code's compile status must still be rechecked in the retry. Corrected in commit 9ee4d67decbd72ab083d9a030387ee1c22863a62; Windows run #315 (49716244353) is pending.
+
+## 2026-12-16 — Windows candidate #315: dimensional felt model passes
+
+- Source SHA: 9ee4d67decbd72ab083d9a030387ee1c22863a62.
+- Actions #315 / run 49716244353: Windows x64/MSVC Standalone and VST3 build passed; CTest 8/8 passed; all physics diagnostics and actual JUCE processor MIDI rendering passed; Windows artifact uploaded.
+- A4: estimated 440.414 Hz, periodicity 0.996829, peak 0.326358, RMS 0.0585484.
+- Six-note realtime factor 0.489872; twelve-note factor 0.727274. The 12-note test completes below real time in this runner.
+- Top register MIDI 105–108 peaks: 0.0417339, 0.0396123, 0.0375583, 0.0406805.
+- Artifact Gameand-Windows-x64, ID 16961527303, 71,394,786 bytes, SHA-256 294125000f0fe6e987593461e1ffc1f513a15fc8d1318b8e77354dce4e01dd85.
+- The normalized Stulov F0/d/p transfer restored the amplitude lost in the epsilon/tau-only candidate. This is a successful CI candidate, not an acoustically approved piano; actual listening and instrument calibration remain outstanding.
