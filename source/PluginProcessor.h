@@ -48,6 +48,9 @@ private:
     double renderVoiceMix() noexcept;
 
     std::array<Voice, voiceCount> voices {};
+    // Key-specific coupled-course eigenfrequency solve is performed at prepare time,
+    // never in the real-time MIDI event callback.
+    std::array<double, 88> preparedKeyTensions {};
     gameand::physics::Soundboard soundboard;
     double currentSampleRate = 44100.0;
     std::uint64_t voiceAge = 0;
