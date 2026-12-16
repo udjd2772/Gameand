@@ -135,6 +135,7 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
         p.feltExponent = felt.exponent;
         p.feltRelaxationSeconds = felt.relaxationSeconds;
         p.feltHysteresisRatio = felt.hysteresisRatio;
+        p.damperFallTimeSeconds = 0.015;
         p.bridgeMassKg = bridgeMassKg;
         p.bridgeAngularFrequency = bridgeAngularFrequency;
         p.bridgeLossPerSecond = 0.65;
@@ -153,6 +154,11 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
             string.sigma1MetresSquaredPerSecond = stringLoss.sigma1MetresSquaredPerSecond;
             string.strikePosition = scale->hammerDistanceMm / scale->speakingLengthMm;
             string.hammerRadiusMetres = felt.hammerRadiusMetres;
+            string.damperPosition = 0.14;
+            string.damperWidthMetres = 0.02;
+            // The Estonia-Minion scale has no damper above D6 in this
+            // provisional grand-piano profile; upper strings ring freely.
+            string.damperStrength = note <= 86 ? 0.1 : 0.0;
             string.detuningRatio = gameand::physics::PianoUnisonTuning::frequencyRatio(
                 note, static_cast<int>(i), static_cast<int>(stringCount));
         }
