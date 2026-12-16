@@ -270,3 +270,11 @@ Artifact ZIP SHA-256: `88e0a10d8ca2e9d9a1633968363aacbf972052168ebcfc09a0e5c0811
 
 **Acceptance status: CI PASS / NOT APPROVED FOR LISTENING.** The soundboard geometry/radiation and bridge mobility remain uncalibrated against a specified piano. The measured pressure estimate is not calibrated SPL, and passing CTest does not establish realistic piano timbre.
 
+## Windows #425 measurements and reciprocal-port profiling plan — 2026-12-17
+
+Actions #425 (run 49883827665, source `f246ee20ee41e9870bb053eeef9818216d37f4d0`) completed Windows x64/MSVC Standalone/VST3 compilation, CTest 9/9, diagnostics and candidate prerelease. Actual JUCE processor diagnostics: six-note 456.720 ms (RTF 0.456720), twelve-note 637.818 ms (RTF 0.637818); A4 estimated 441.887 Hz, periodicity 0.998831, peak 0.280905, RMS 0.030139.
+
+At 48 kHz / 48,000 samples the isolated component profile measured 1 voice course 59.175 ms / board 179.553 ms; 6 voices 382.567 / 257.388 ms; 12 voices 722.806 / 359.935 ms. Compared with #424, 12-voice course time decreased about 20.0%, board time 32.5%, and actual JUCE 12-note render 22.9%. The board's reciprocal-port projection is a plausible material sub-cost: `Soundboard::render()` first advances 1,083 modal recurrences and pressure radiation, then performs one 1,083-mode displacement/velocity reduction for every requested bridge zone. The benchmark currently requests all ports for each voice, but the mask deduplicates zones. The existing profile does not isolate this pass.
+
+A diagnostic-only benchmark extension (`46149c349aca7886475ff0b3245b03b54403f52b`) runs the same 12-voice forcing through 0/1/4/8 requested reciprocal bridge-port zones. It retains all 1,083 modes, FP64 state, identical force input and 48 kHz / 48,000 samples. This isolates the projection overhead without changing the engine. Windows Actions results are pending. Only if measurements confirm a material projection cost should the implementation be changed; preserve all connected ports and exact reciprocal state.
+
