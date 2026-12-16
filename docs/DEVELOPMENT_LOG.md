@@ -695,3 +695,13 @@ Added [ARCHITECTURE.md](ARCHITECTURE.md) as a source-level explanation of the ac
 - Source commits: `cea0f30d5a37c65280180f52ec7f98c14b36d42c`, `db191f2101b03bd1c989846ea0f8b1145ef46c50`, `b41e9efae34df7579716fbc0eba66bd9044f1e3b`, `22995e90d275c923cd7f808df42a632b9e01abd1`, and `738710a5b56fcacf083ea032a9c56029755a9fca`.
 - This is a measured fit transferred from one grand piano and is not universal. Wound-string construction and spatially varying bridge/soundboard impedance remain unresolved. No timbre acceptance is claimed.
 - Windows Actions for the final source SHA `738710a5b56fcacf083ea032a9c56029755a9fca` is queued; build and tests remain pending.
+
+## 2026-12-16 — Hereditary hammer-felt model implemented
+
+- Added PianoHammerFeltCalibration with Stulov (1995) medium-hammer epsilon/tau anchors at A0, A3 and A6. Interpolation is clamped to the measured anchor span; the top octave uses the A6 endpoint rather than extrapolating.
+- Replaced the production compression-rate/dashpot proxy with a per-string exponential memory state. The state update uses the exact first-order-hold solution over each internal substep, preserving stability when tau is shorter than the integration interval.
+- Applied calibrated epsilon/tau per MIDI key during prepareToPlay; existing felt force scale and exponent are unchanged pending independent calibration.
+- Added anchor/interpolation tests and a course-level regression for hereditary energy dissipation and nonnegative contact force.
+- Rationale: the prior term tau*d(u^p)/dt is only a local rate approximation and cannot reproduce Stulov's exponential history kernel. The state-space realization explicitly retains recent compression history.
+- Limitation: the free-energy expression is for the unclipped constitutive law. Production unilateral clipping/separation can change energy accounting; numerical tests are necessary but do not establish an instrument fit.
+- Source changes: PianoHammerFeltCalibration.{h,cpp}, CoupledPianoCourse.{h,cpp}, PluginProcessor.cpp, CMakeLists.txt, and two physics test files. Windows Actions #300 / run 49713812859 is in progress; do not treat it as successful until final result is checked.
