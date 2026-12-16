@@ -751,3 +751,12 @@ A second pass through the original paper established that the felt force scale i
 - Top-register MIDI 105–108 peaks: 0.0417338, 0.0396122, 0.037549, 0.0405908.
 - Artifact Gameand-Windows-x64 ID 16961738577, size 71,494,529 bytes, SHA-256 8c12e20ea94aa799f6c6395d0525a3756c51605fc3eff673a5fbea1717e27079.
 - The key-dependent unison detuning is integrated and validated. The profile is literature-derived and still requires per-instrument tuning measurements and acoustic audition.
+
+## 2026-12-16 — Reciprocal shared-board coupling implemented
+
+- Added eight reduced bridge-port displacement/velocity outputs to Soundboard. They are accumulated from the lowest 64 sorted plate modes inside the existing 1083-mode update loop, avoiding a second full modal-bank traversal.
+- Added an external board-port input to CoupledPianoCourse. The local course bridge now reacts to the shared board through a provisional 4.8e6 N/m spring and 0.25 Ns/m damper; the equal-and-opposite contact force is returned to the shared board.
+- Changed production renderVoiceMix ordering: each active course reads the same previous-sample board state, renders, and adds its contact reaction to the board; Soundboard then advances once after all voices. This creates cross-note coupling.
+- Added soundboard port force/reset tests and course external-port reciprocal-force tests.
+- Numerical caveat: this is a staggered one-sample partitioned coupling, not a monolithic passive solve. The port uses 64 low modes for feedback while all 1083 modes remain in the sound/radiation model. The contact stiffness/damping are provisional.
+- Current source commit 555a1bfc28f3d2f1a0f86fdca21a9c90d846a4f7; Windows x64/MSVC build and actual processor diagnostics pending.
