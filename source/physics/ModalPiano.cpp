@@ -479,18 +479,30 @@ double Soundboard::render() noexcept
         return 0.0;
 
     const auto halfSampleRate = 0.5 * sampleRate;
-    // Modal-major storage keeps the eight spatial zone residues adjacent.
-    // Form each modal drive and advance that oscillator in one pass: this
-    // removes the per-sample 1083-double scratch clear and the second traversal
-    // of the complete modal bank. Inactive zones carry zero force.
+    // Decode active zones once, then combine their adjacent mode-major
+    // residues while advancing each oscillator. This avoids clearing a
+    // 1083-value scratch array and traversing the modal bank twice per sample.
+    std::array<std::size_t, bridgeZoneCount> activeZones {};
+    std::size_t activeZoneCount = 0;
+    auto activeZoneBits = static_cast<unsigned int>(pendingZoneMask);
+    while (activeZoneBits != 0U && activeZoneCount < bridgeZoneCount)
+    {
+        activeZones[activeZoneCount++] =
+            static_cast<std::size_t>(std::countr_zero(activeZoneBits));
+        activeZoneBits &= activeZoneBits - 1U;
+    }
+
     double pressurePascals = 0.0;
     for (std::size_t i = 0; i < activeModes; ++i)
     {
         auto& mode = modes[i];
         const auto& zoneShapes = bridgeZoneShapes[i];
         double modalForce = 0.0;
-        for (std::size_t zone = 0; zone < bridgeZoneCount; ++zone)
+        for (std::size_t active = 0; active < activeZoneCount; ++active)
+        {
+            const auto zone = activeZones[active];
             modalForce += pendingZoneForces[zone] * zoneShapes[zone];
+        }
 
         // Modal mass and sample-rate scaling are constant: precompute their
         // reciprocal product in prepare(), avoiding one scalar divide per
