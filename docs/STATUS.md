@@ -829,3 +829,12 @@ PR #7 merged the consolidated documentation and policy into `main`. This branch 
 - Failure: `gameand_processor_render_tests` 12-note realtime factor 1.13433 (1,134.33 ms per ~1 s audio). Six-note factor 0.744786. The processor render and diagnostics after the failing gate were not packaged; no artifact exists from this run.
 - A bounded integration-step experiment was committed as `c054d6444c1eef4f7c3f5f501b5511133f027bdb`: maximum substep cycles 0.10 -> 0.125. This is pending Windows numerical and realtime validation; do not treat as accepted.
 - A4 diagnostic was 441.887 Hz with periodicity 0.998831; these checks do not constitute listening approval or realistic piano timbre validation.
+
+
+## Rejected integration-step experiment — 2026-12-16
+
+- Run [49821985539](https://github.com/udjd2772/Gameand/actions/runs/49821985539): Windows Standalone/VST3 compile succeeded; CTest 7/8 failed on the 12-note real-time gate.
+- 12-note render: 1,395.75 ms / ~1 s audio (1.39575x); six-note: 916.886 ms (0.916886x). This was worse than the previous 0.10-cycle run, so the 0.125-cycle setting is rejected.
+- Source commit `2eb3d136daf46b77b5a6ea70fbaf151235742b4b` restores the 0.10 cycles/sample integration ceiling.
+- Code-path audit: the shared 1,083-mode board advances once per sample; each active note independently evaluates its three-string modal course twice per internal substep. This identifies the main optimization candidate by operation count, not measured profiler attribution.
+- No artifact was uploaded; no performance or acoustic approval is claimed. Next: instrument and optimize the per-course modal hot path without lowering retained mode count or loosening integration accuracy.
