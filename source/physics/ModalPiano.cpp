@@ -684,7 +684,7 @@ double Soundboard::render() noexcept
     }
     bridgeZoneDisplacement = portDisplacement;
     bridgeZoneVelocity = portVelocity;
-    projectedBridgePortMask = requestedPortBits;
+    projectedBridgePortMask = static_cast<std::uint8_t>(requestedPortBits);
     pendingZoneForces.fill(0.0);
     return std::isfinite(pressurePascals) ? pressurePascals : 0.0;
 }
