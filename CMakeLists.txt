@@ -35,6 +35,7 @@ target_sources(Gameand PRIVATE
   source/physics/StiffString.cpp
   source/physics/StiffString.h
   source/physics/PianoScale.cpp
+  source/physics/PianoDynamics.cpp
   source/physics/PianoScale.h
   source/physics/ModalPiano.cpp
   source/physics/ModalPiano.h
@@ -78,6 +79,7 @@ if(BUILD_TESTING)
 
   add_executable(gameand_piano_scale_tests
     source/physics/PianoScale.cpp
+    source/physics/PianoDynamics.cpp
     source/physics/StiffString.cpp
     source/physics/PassiveStringBridge.cpp
     tests/physics/PianoScaleTests.cpp
