@@ -203,3 +203,7 @@ The normalized Stulov hammer-felt model compiled for Windows Standalone/VST3 and
 ## Unison tuning update
 
 The production processor now applies key-dependent, symmetric per-string detuning rather than a hard-coded unity ratio. The spread is based on published tuning preference/measurement ranges and preserves the center pitch. It should create natural course beating without changing the nominal scale frequency. This does not yet model bridge-induced false beats or coupling between different notes; those remain physical-model priorities. Windows run #320 / source SHA aa95683e5011e6426bdfac0b9b87e3b73961f946 is pending.
+
+## 2026-12-16 — Unison detuning candidate #320
+
+The production processor now applies key-dependent symmetric detuning to each string in a unison course. The Windows x64/MSVC build passed, all eight CTest suites passed, and actual JUCE MIDI render diagnostics passed. A4 periodicity was 0.999127; twelve-note realtime factor was 0.896937. Top-register notes 105–108 were non-silent. Artifact ID 16961738577 was uploaded. The implementation is a smoothed literature prior; measured individual-string tuning and full reciprocal shared-bridge/soundboard coupling remain outstanding.
