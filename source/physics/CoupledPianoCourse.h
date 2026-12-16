@@ -99,7 +99,7 @@ private:
     double stringAtStrike(const ModeArray& q, std::size_t stringIndex) const noexcept;
 
     Parameters p {};
-    ModeArray position {}, velocity {}, stiffness {}, damping {}, modalMass {}, coupling {}, strikeShape {}, frequencies {};
+    ModeArray position {}, velocity {}, stiffness {}, damping {}, modalMass {}, coupling {}, inverseModalMass {}, couplingPerMass {}, strikeShape {}, frequencies {};
     std::array<std::size_t, maximumStrings> modeCounts {};
     std::array<double, maximumBoardModes> boardPosition {}, boardVelocity {};
     std::array<double, maximumBoardModes> boardOmega {}, boardDamping {}, boardMass {}, boardShape {};
