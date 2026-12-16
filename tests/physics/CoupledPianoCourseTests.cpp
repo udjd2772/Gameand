@@ -152,7 +152,7 @@ int main()
     const auto range = (maxEnergy - minEnergy) / std::max(initial, 1.0e-12);
     std::printf("Lossless coupled-course diagnostic (FAILED pending soundboard/radiation and piano validation): strings=3 modes=%zu/%zu/%zu substeps=%d initial-energy=%.9g range=%.9g peak-hammer-force=%.9g peak-bridge-velocity=%.9g\n",
         course.activeModes(0), course.activeModes(1), course.activeModes(2),
-        course.internalSubsteps(), initial, range, peakForce, peakBridge);
+        course.internalSubsteps(), initial, range, peakForce, peakBridge, peakBridgeDrive);
     if (peakForce <= 0.0 || peakBridge <= 0.0 || peakBridgeDrive <= 0.0 || range > 0.02)
     {
         std::fprintf(stderr, "FAILED: contact, bridge motion, or lossless energy-convergence regression\n");
