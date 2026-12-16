@@ -1,5 +1,30 @@
 # Development status
 
+> **Current source snapshot (2026-12-16):** Windows Actions #271 on `bc66ed6e6726455dc8a7abf625a68c169c6cdd3e` completed successfully: Standalone/VST3 build, 8/8 CTest suites, and artifact upload. Actual processor timing factors: single 0.224798, six-note 0.612159, twelve-note 0.876374. This clears the short-run Windows 12-note timing gate. It does **not** pass acoustic acceptance. The user has not approved the sound by listening; all builds remain FAILED / NOT ACCEPTED FOR LISTENING OR MUSICAL USE. Full measurements and retrospective chronology: [ENGINEERING_REPORT_2026-12-16.md](ENGINEERING_REPORT_2026-12-16.md).
+
+## Current source architecture (supersedes older snapshots below)
+
+- Production processor: 12 voices, one shared-hammer `CoupledPianoCourse` per played key, 1/2/3 stiff-string modal banks, one course bridge coordinate.
+- Shared body: 1,083-mode orthotropic clamped-Ritz soundboard approximation, eight spatial bridge-force zones, complex baffled-front-face Rayleigh transfer to a reference receiver.
+- Latest source: `bc66ed6e6726455dc8a7abf625a68c169c6cdd3e`; active PR #4.
+- The soundboard receives bridge drive one-way in the production route. It is not yet a fully reciprocal, measured bridge/soundboard network. Bridge and felt values, board geometry/modal residues and radiation pressure are not calibrated to a named piano.
+- No measured unison detuning, full damper/pedal mechanism, sympathetic inter-note coupling, case/lid/rear radiation or room model.
+
+## Recent Windows gate history
+
+| Run | 6-note factor | 12-note factor | Result |
+|---|---:|---:|---|
+| #264 / 49697772857 | 0.827 | 1.142 | Failed 12-note real-time gate |
+| #269 / 49700045956 | 0.738 | 1.073 | Failed 12-note real-time gate |
+| #270 / 49701832585 | — | — | Cancelled intermediate commit |
+| #271 / 49701838913 | 0.612 | 0.876 | Windows build/tests passed; acoustic status still rejected |
+
+Run #271 artifact: [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49701838913/artifacts/16955173724). No Release was published. Do not equate the successful runner result with user acceptance.
+
+---
+
+# Development status
+
 ## Current verdict
 
 **All current listening builds are rejected.** The user reports that the latest build has reverted to electronic noise rather than a recognizable piano tone. Windows CI run [49546025733](https://github.com/udjd2772/Gameand/actions/runs/49546025733) completed its runner steps, but this is diagnostic metadata only and has no project acceptance value. It does not validate acoustic quality. The associated modal-engine build [49543144055](https://github.com/udjd2772/Gameand/actions/runs/49543144055) is withdrawn as an instrument build and must not be recommended for listening use.
@@ -340,3 +365,428 @@ A separate measured-soundboard audit was added in `docs/SOUNDBOARD_MEASUREMENT_A
 A Pianolib licensing/research note was added in `docs/RESEARCH_AUDIT_2026-12-16.md`. The cited Pianolib paper states GPLv3 for its C++ toolbox; no source code has been copied or linked into Gameand. The bridge redesign must be fitted to measured mobility/admittance data, not the current arbitrary mass/frequency/damping values. Girard and Chatziioannou (2026) describe extracting passive bridge modal parameters from measured impulse responses and using them as moving boundaries.
 
 Current verdict remains **FAILED / NOT ACCEPTED**. No listening binary is approved. The new mechanics prototype remains disconnected from the active processor until bridge passivity, felt hysteresis/energy balance, soundboard modes and radiation are independently validated.
+
+
+## 2026-12-16 — soundboard basis consistency and pitch-constrained active string scale
+
+The active development PR now includes two corrective changes:
+
+1. **Soundboard basis consistency**
+   - The previous implementation mixed half-integer frequency estimates with integer sine mode shapes. That meant the frequency, modal mass, bridge drive, mobility, and radiation did not describe the same spatial modes.
+   - The redesign uses numerically solved clamped-clamped beam roots and the corresponding clamped beam eigenfunctions as a separable Ritz basis for the orthotropic plate.
+   - The same shape functions now drive bridge-zone forcing, integrated modal mass, driving-point mobility, and Rayleigh radiation.
+   - Modal mass is computed from the squared shape integral. Regressions check edge displacement, edge slope, centre normalization, and passive modal mobility.
+
+2. **Pitch-constrained effective string tension**
+   - The published 88-note scale has small discrepancies between its nominal tension/linear-density/length values and its declared equal-tempered note frequencies. The A4 row predicted approximately 442.78 Hz when the nominal tension was used directly.
+   - The active FDTD processor now derives an effective model tension from the declared note frequency and the same stiff-string bending term used by the engine.
+   - The original table tension is retained as source provenance. The effective value remains within 3% of the nominal tension for all 88 keys.
+   - The Windows integration regression measures A4 bridge-force periodicity and requires it to remain within 0.5% of 440 Hz.
+
+The UI no longer claims that soundboard/radiation are missing; it correctly identifies the reduced-order soundboard, one-way bridge loading, and incomplete measured calibration. The microphone reference is corrected to 1.5 m.
+
+**Acceptance status: pending Windows MSVC build and all tests.** Even if CI passes, this only establishes compile/regression status. The current soundboard remains a separable reduced Ritz model, bridge-to-soundboard loading is still one-way, and there is no measured instrument calibration or user listening approval. No release is approved.
+
+
+## Pending processor-output and radiation quadrature validation — 2026-12-16
+
+A separate follow-on branch adds:
+- an adaptive Rayleigh-integral grid with at least eight integration intervals per modal half-wave, rather than reusing the fixed 114 × 87 grid for every high-order mode;
+- a processor-level A4 periodicity diagnostic that captures the real JUCE `processBlock()` output and estimates its fundamental after the attack transient.
+
+These changes are not yet on the active PR head and have not been Windows-compiled. The processor pitch gate is intentionally not treated as a timbre or loudness test. The adaptive quadrature is a numerical accuracy improvement only; it does not replace measured soundboard mode shapes, bridge mobility, or acoustic calibration.
+
+
+## Processor-level pitch gate and adaptive radiation quadrature — 2026-12-16
+
+The active PR now also contains:
+- mode-adaptive Rayleigh quadrature, using at least eight spatial integration intervals per half-wave for each soundboard mode instead of applying the fixed 114 × 87 grid to every high-order mode;
+- a new processor-level A4 regression that captures the real JUCE `processBlock()` output, estimates its steady-state periodicity and pitch, and requires a measurable A4 fundamental within 1% of 440 Hz.
+
+The adaptive integration runs only during `Soundboard::prepare`; vectors are reused per mode and no allocation is added to the audio callback. The total midpoint integration work is estimated at approximately 23.4 million surface points across the 1,083 retained modes, compared with about 10.7 million for the previous fixed grid. Windows preparation-time profiling is still required.
+
+These are numerical and regression improvements, not evidence of realistic timbre or loudness. The processor pitch test is a minimal fundamental-frequency gate. The board remains a reduced separable Ritz approximation with one-way bridge loading and no measured instrument-specific calibration.
+
+**Acceptance remains pending Windows MSVC build, all physics tests, processor pitch regression, and subsequent listening validation.**
+
+
+## Latest Windows build status — 2026-12-16
+
+- Run 49640781848 (PR #4, build sequence 171): **FAILED** at MSVC compilation. The first actionable error was missing `<vector>` in `source/physics/ModalPiano.cpp`; all tests and artifact/release steps were skipped.
+- Corrective commit: `459c8059841171ce5177902c7530299008c24aa6` adds the missing include. Its Windows verification is pending; do not infer that it compiles until a subsequent Actions result is observed.
+- No artifact from run 49640781848 exists. No release is approved by this run.
+- Product verdict remains **FAILED / not approved for listening**. The user's listening approval remains mandatory regardless of future CI status.
+
+
+
+## Active engine audit and candidate build #227 — 2026-12-16
+
+- Production `PluginProcessor.cpp` still uses `StiffString + PassiveStringBridge + Soundboard`. It does **not** use the new `CoupledPianoCourse` prototype. The latter is isolated for mechanics testing only; no claim that the new course engine is already in the plugin is valid.
+- Production path remains one-way at the bridge/soundboard boundary, with provisional bridge parameters and an uncalibrated reduced soundboard/radiation model. It is not approved as a piano-quality instrument.
+- `CoupledPianoCourse` adds a shared hammer, 1/2/3 string course, and moving bridge generalized coordinate. Its contact law, physical parameters, independent energy validation, and soundboard/radiation interface remain incomplete. Do not integrate until its mechanics and convergence gates are satisfied.
+- Latest observed candidate workflow: [run #227](https://github.com/udjd2772/Gameand/actions/runs/49643824250), commit `d1b3d5bc0229063aa6e34e4bf591cf5a758a9abf`. Configure completed; Windows Standalone/VST3 build was in progress at last observation. Tests and artifact/release steps had not started. No artifact verified.
+- Previous run #222 failed MSVC compilation due to a missing `<vector>`; corrective include was added in commit `459c8059841171ce5177902c7530299008c24aa6`. Superseded concurrent runs were cancelled. Do not treat the compile correction as acoustic improvement.
+- Workflow versioning now provides uniquely numbered candidate prereleases after all runner stages complete. Candidate releases are explicitly marked FAILED / NOT APPROVED. User listening approval is still required before any product-success verdict.
+
+**Current verdict: NOT APPROVED.** No Windows build or sound quality claim has been accepted by the user.
+
+
+
+## Windows candidate #228 runner results and next verification — 2026-12-16
+
+- Actions run #228 (https://github.com/udjd2772/Gameand/actions/runs/49644829742), commit 330a0f93760286db3b0e7549b6b2c31128b7360c, completed on Windows 2022 / MSVC. Standalone/VST3 build and all eight CTest suites completed; direct diagnostics also completed. CI status only, not acoustic acceptance.
+- Actual JUCE A4 render measured peak 0.110356, RMS 0.00836665, estimated pitch 440.367 Hz, periodicity 0.884274, and 356.539 ms per nominal second of single-note rendering. No polyphonic real-time benchmark was present in this run.
+- Coupled-course and moving-bridge diagnostics remain mechanics-only. Production still does not use CoupledPianoCourse; its current path is one-way string/bridge-to-soundboard, with provisional and uncalibrated parameters.
+- Candidate release: https://github.com/udjd2772/Gameand/releases/tag/candidate-build-228 ; Windows ZIP SHA-256 51150887db077feec06b5fc99be758a797aeaf596bfc8f4dfe1b48923766dd67. Not approved for listening.
+- Corrected the A4 integration test EI/tension initialization order. Added a six-simultaneous-note processor render check requiring finite, non-clipping, non-silent output and real-time factor below 1.0. Awaiting next Windows run.
+- Added literature references and design implications for the Chabassier–Chaigne–Joly whole-piano model (2013/2014), numerical aspects (2016), and the ISMA 2014 real-time physical model. Two-way passive bridge/soundboard coupling and hysteretic felt are not yet implemented.
+- Future workflow release title wording is corrected; no existing release is silently rewritten.
+
+Current product status: NOT APPROVED FOR LISTENING. User listening approval remains mandatory.
+
+
+## Windows candidate #230 — verified diagnostics and remaining failure gates — 2026-12-16
+
+- [Actions #230](https://github.com/udjd2772/Gameand/actions/runs/49646751279) completed on Windows 2022 / MSVC at commit `e6ba81e71165a01119b3701a309412598cd16e52`. Standalone/VST3 compilation, all 8 CTest suites, direct physics diagnostics, actual JUCE processBlock renders, artifact upload and PR candidate release completed.
+- Actual A4 render: 440.367 Hz estimate, 0.884274 periodicity, 244.602 ms per nominal second. Six-note chord: peak 0.601709, RMS 0.0962997, 867.375 ms per nominal second. The six-note render is below real time but only has 13.3% nominal headroom in this runner and one test pattern; it is not a polyphony guarantee.
+- Candidate [#230 release](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-230), asset `Gameand-230-Windows-x64.zip`, artifact SHA-256 `01949856da05f4e6315465a8dbcc12bc67dd60048270dd75eb4075b7f79d2284`. The published release is explicitly marked NOT APPROVED FOR LISTENING OR MUSICAL USE.
+- Active engine audit remains unchanged: production uses fixed-endpoint FDTD `StiffString`, independently advanced provisional `PassiveStringBridge`, and one-way-loaded 1083-mode approximate board. No measured soundboard calibration, two-way board mobility feedback, fitted felt hysteresis, or acoustic reference comparison exists. The course mechanics prototype is not connected to production.
+- Immediate engineering action: reduce needless per-sample modal work without altering the physical force sum. The renderer previously multiplied all eight bridge-zone force slots for every active mode even when only a few zones were nonzero. A set-bit iteration optimization is committed separately and must pass Windows regression/performance comparison before being retained.
+- **Current product verdict: NOT APPROVED.** CI completion and performance diagnostics do not prove an audible or realistic piano.
+
+
+## Candidates #233–#234 — physics tests pass; six-note render gate remains failed — 2026-12-16
+
+- #233 Windows build compiled, but CTest failed at the actual six-note processor render gate: A4 312.173 ms per simulated second; six-note chord 1393.37 ms (real-time factor 1.39337). Seven physics suites passed.
+- #234 Windows build compiled; all seven physics suites passed, including reciprocal bridge/soundboard contact-energy tests. The actual JUCE render gate still failed: A4 279.025 ms; six-note 1207.77 ms (real-time factor 1.20777). No candidate ZIP or Release was published for either failed run.
+- The active-zone-index-list optimization improved #234 versus #233 by about 10.6% for A4 and 13.3% for the six-note chord, but did not meet the six-note real-time threshold.
+- A further hot-path change precomputes each soundboard mode's force-to-displacement scale to eliminate a per-mode division on every sample. Its Windows result is pending.
+- The reciprocal bridge/board modal-port prototype passes its physics suite, but modal masses and spatial point residues are synthetic. It is not integrated into the production processor and does not establish realistic piano tone.
+- Product verdict remains NOT APPROVED. Production string/bridge/soundboard remains one-way and acoustically uncalibrated.
+
+
+## Candidates #236–#237 — physics prototype passes; six-note performance still fails — 2026-12-16
+
+- #236: Windows compile passed; seven physics suites passed; six-note processBlock timing failed at 1193.01 ms per simulated second. A4 was 264.826 ms. No release/artifact.
+- #237: Windows compile passed; seven physics suites passed. The reciprocal modal-port energy test reported relative energy range 3.58454072e-6, peak board-point velocity 0.0550538261 m/s and peak contact force 3.33299657 N; damped energy fell from 0.016 to 0.0157326542 J. Actual JUCE A4 was 245.496 ms and six-note was 1106.18 ms per simulated second. No release/artifact.
+- Zone-major soundboard drive accumulation improved six-note wall time by about 7.3%, but it remains 10.6% slower than real time. The production string solver is now the main optimization target.
+- Product verdict remains NOT APPROVED. Reciprocal board-port tests are synthetic and not integrated; the production acoustic model is not calibrated.
+
+
+## Candidate #240 — build passes, six-note timing narrowly fails — 2026-12-16
+
+- Windows standalone/VST3 compilation passed; seven physics/regression suites passed. Actual JUCE A4: 222.981 ms per nominal second; six-note chord: 1023.38 ms (real-time factor 1.02338). No candidate artifact/release.
+- Precomputed tridiagonal factors, pointer buffer rotation and prepared interpolation taps improved six-note time about 7.5% versus #237, but remain 2.3% over the hard gate. The next change specializes boundary stencils and fuses RHS generation with forward substitution.
+- Product verdict remains NOT APPROVED pending a repeatable real-time margin and user listening.
+
+
+## Candidate #241 — first six-note real-time candidate — 2026-12-16
+
+- Windows standalone/VST3 build and all 8 CTest suites passed. Six-note chord processBlock time: 675.443 ms per simulated second (real-time factor 0.675443); A4: 168.249 ms, estimated 440.367 Hz and periodicity 0.884274.
+- Candidate release: https://github.com/udjd2772/Gameand/releases/tag/candidate-build-241. Windows ZIP SHA-256: f77230c1d373a36996465381bf22b09e7140d34bd33a6e06394581667f6557b4. Release is NOT APPROVED FOR LISTENING OR MUSICAL USE.
+- This is a promising engineering candidate, not a finished piano. The next test adds a 12-note real-time gate. Physical modal parameters remain uncalibrated and explicit user listening approval is still required.
+
+
+## Candidate #242 — test harness failure, no product build — 2026-12-16
+
+- Windows plugin compilation passed and seven physics suites passed. Processor render test segfaulted before reaching the 12-note diagnostic because three large processor objects were alive in one Windows test stack frame. No artifact/release was published.
+- The test now reuses the six-note processor object for the 12-note case after reinitialization. This fixes test stack usage; #243 must validate it.
+
+
+## Candidate #244 — Windows real-time engineering gate
+
+- Latest candidate: [#244 Windows x64 release](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-244) (Gameand-244-Windows-x64.zip). SHA-256: 45690f4c8f39d2bb8a89fa905df4d572e5ecb35494a563847f361be8b1244f80.
+- Windows standalone/VST3 build: passed. CTest: 8/8 passed.
+- Actual JUCE render diagnostics: A4 128.221 ms per simulated second (factor 0.128221); six-note chord 520.113 ms (factor 0.520113); twelve-note chord 383.825 ms (factor 0.383825). All three are below real time in this runner's short render harness.
+- The new #244 hot-loop specialization retains the finite-difference equations while separating boundary stencils from the branch-free interior pass. The default hammer exponent path also avoids general pow calls.
+- PRODUCT STATUS: NOT APPROVED. These measurements prove only compilation, regression-test completion and short-horizon rendering speed. They do not establish realistic piano timbre, calibrated SPL, sustained polyphony, physical parameter calibration, or listening acceptance. Production soundboard mobility feedback remains absent.
+
+
+## Candidate #246 — soundboard radiation boundary correction
+
+- The previous rear-face antiphase subtraction used an arbitrary rear depth and amplitude in the front-side Rayleigh integral. This has been removed. The receiver is in the front half-space, so the mode-to-microphone calculation now uses the baffled-front-face Rayleigh integral only.
+- An independent complex-transfer regression reconstructs the first-mode Rayleigh quadrature and checks it against the prepared coefficient at 1e-9 relative tolerance.
+- This is a boundary-condition correction, not a gain boost. Rear-hemisphere radiation, piano case diffraction, room acoustics and measured grand-piano calibration remain unmodeled. Candidate #246 is not approved pending Windows validation and listening.
+
+
+## Candidate #246 validation result
+
+- Windows Standalone/VST3 compilation passed. CTest: 7/8 passed; the modal-piano suite failed because the new independent Rayleigh-integral test oracle had the wrong sign for the real component under the existing outgoing-wave convention. The production source compiled. No artifact or Release was published.
+- Candidate #247 corrects the test oracle and the stale diagnostic label. The radiation correction remains unapproved pending a full Windows rerun and listening validation.
+
+
+## Latest candidate #247 — 2026-12-16
+
+**Engineering CI: PASS. Product/acoustic acceptance: FAIL / NOT APPROVED.**
+
+- Actions run #247 (run ID 49677145339): https://github.com/udjd2772/Gameand/actions/runs/49677145339
+- Tested source commit: `3fdf3d785d87bcdd7ae093beb0dddd0d149ba5dc`, branch `physics/soundboard-modal-redesign`.
+- Versioned candidate release: https://github.com/udjd2772/Gameand/releases/tag/candidate-build-247
+- Package: [Gameand-247-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-247/Gameand-247-Windows-x64.zip)
+- SHA-256: `d9e8b3960da4066d75395e1ec252d83f3b30885f26b11f39e59352d45e39a692`.
+- Windows 2022 / MSVC Standalone and VST3 compile succeeded; CTest 8/8 passed; four diagnostic executables completed; package upload and versioned release succeeded.
+- Actual JUCE 48 kHz A4 render: peak 0.101517, RMS 0.00807025, estimated pitch 440.367 Hz, periodicity 0.927252, render factor approximately 0.192.
+- Six-note render factor approximately 0.749; twelve-note render factor approximately 0.567.
+- MIDI→soundboard diagnostic pressure at 1.5 m: peak 0.0336644 Pa, RMS 0.00267748 Pa. These are model estimates with provisional geometry, not calibrated SPL or microphone measurements.
+
+**Important interpretation:** the successful CI result verifies the current compiler/build and test harness only. Several diagnostic executables explicitly label their mechanics/render measurements as pending full piano validation. The soundboard's modal/radiation parameters are not fitted to a named piano, pressure is not calibrated, and the model has not passed user listening review. No claim of realistic piano tone or acceptable loudness is made.
+
+### Correction carried by #247
+
+Candidate #246 failed 1/8 tests because the independent Rayleigh-integral test oracle had the wrong sign for its real component. #247 corrects the expected sign under the outgoing-wave convention and passes the regression. This fixes the test oracle; it does not certify the entire soundboard model.
+
+### Next required work
+
+1. Check the Rayleigh quadrature by grid refinement and against an independent reference implementation.
+2. Fit or validate modal frequencies, damping and spatial residues against a provenance-tracked soundboard dataset with matched boundary conditions.
+3. Obtain measured bridge admittance and validate the complete string/bridge/soundboard transfer.
+4. Calibrate radiated pressure against independent microphone/sound-power data and measure bass/mid/treble spectrum and decay.
+5. Run sustained polyphony and audio-thread safety tests.
+6. Keep the candidate rejected until physical validation and user listening acceptance.
+
+Full immutable measurements and source provenance: [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md), [RESEARCH.md](RESEARCH.md), [SOUNDBOARD_MEASUREMENT_AUDIT.md](SOUNDBOARD_MEASUREMENT_AUDIT.md), [RESEARCH_AUDIT_2026-12-16.md](RESEARCH_AUDIT_2026-12-16.md), [RECORDING_AND_BUILD_POLICY.md](RECORDING_AND_BUILD_POLICY.md).
+
+
+## Candidate #248–#252 — cancelled PR builds
+
+Runs #248–#252 (IDs 49678530672, 49678589347, 49678628679, 49678650597, 49678681731) were cancelled in sequence because each documentation commit superseded the previous PR head before Windows build/test completion. No artifacts/releases were produced. Future documentation changes are batched to prevent this waste.
+
+## Candidate #253 — documentation-only Windows rebuild
+
+- Actions #253: https://github.com/udjd2772/Gameand/actions/runs/49678695241 ; source SHA 7f01147979424fae230e88b2b52dc7215bc73891.
+- Windows Standalone/VST3 passed; CTest 8/8 passed. The source commit changed README.md only, so the engine was unchanged from #247.
+- Release: https://github.com/udjd2772/Gameand/releases/tag/candidate-build-253 ; ZIP SHA-256 68fffe7f696a17bda5ace85e7783ef609b442cd87ea541208792c60fe9aa9b1b.
+- Repeated render factors: A4 0.218744; six-note 0.732146; twelve-note 0.566781. No acoustic improvement. Verdict remains FAILED / NOT APPROVED.
+
+
+## Unbuilt production MIDI course integration — 2026-12-16
+
+- Source SHA: `9472d9dc0233f07b8715110e5e199fc4bc26ece5`; full audit: [PRODUCTION_COURSE_INTEGRATION_AUDIT.md](PRODUCTION_COURSE_INTEGRATION_AUDIT.md).
+- Production MIDI path now uses a 1/2/3-string shared-hammer course model per note, one course-level bridge coordinate, 12 voice slots, a rate-dependent felt term, and a note-off damping proxy.
+- Course bridge drive is routed to the shared soundboard, but coupling remains one-way. The bridge parameters, felt values, unison tuning, soundboard modal residues and radiation remain uncalibrated.
+- Regression tests were added for bridge-force transfer, note-off damping, felt dissipation, and invalid relaxation parameters.
+- **NOT COMPILED / NOT TESTED:** no Actions run is associated with this SHA. No candidate build number has been assigned. Do not call it candidate-build-254.
+- Latest compiled package is still candidate-build-253; its engine source was unchanged from #247. Product/acoustic acceptance remains FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE.
+
+
+## Documentation standard going forward
+
+Every implementation stage must update the source-to-code research ledger, active architecture, chronological development log and build/validation record. Every substantive change must state prior behavior, new behavior, reason, source files, equations/parameters affected, test evidence, measured outcome and unresolved limitations. Literature entries must include traceable bibliographic details and links; unverified sources or parameter fits must be labelled as such. See [RESEARCH_TRACEABILITY.md](RESEARCH_TRACEABILITY.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
+
+
+## 2026-12-16 — Real-time event-path correction
+
+The latest source commit moves the per-key coupled-course tension/eigenfrequency solve from `noteOn()` into `prepareToPlay()`, caching all 88 values for the current sample rate. This removes a 56-iteration bisection with repeated modal-compliance evaluation from the real-time MIDI callback. The physical tension model is unchanged. Remaining course preparation still occurs in `noteOn()`; this is not yet a fully real-time-safe voice-start path. The exact commit must pass Windows Actions before its build status is marked verified. Acoustic acceptance remains failed/unapproved.
+
+
+## Latest validation state — 2026-12-16
+
+Windows Actions run #273: [run](https://github.com/udjd2772/Gameand/actions/runs/49704438603), tested source SHA `5f384dd6b3fbcd1e238ef76095c62bebf6caecde`, final conclusion success. Standalone + VST3 compile passed; CTest 8/8 passed; all four explicit diagnostic executables passed; 71,079,821-byte Windows artifact uploaded as artifact `16957545039` (expires 2026-12-30). Since this was a push event, the PR-specific release step was skipped.
+
+Actual processor render: A4 440.311 Hz, periodicity 0.998856, peak 0.204131, RMS 0.0481633; six-note real-time factor 0.611; twelve-note factor 0.905. The latter passes the current <1.0 gate but leaves limited margin. Run #271's twelve-note factor was 0.876; this single comparison does not demonstrate improvement and timing variance remains possible. The model-generated 1.5 m pressure estimate (0.0322735 Pa peak / 0.0025969 Pa RMS) uses provisional geometry and is not calibrated SPL. No listening acceptance has been granted; the build remains a failed/unapproved instrument candidate.
+
+**Unbuilt follow-up:** source commit `6c82dce9967bf727f32e845d5e663589a0cecd8f` moves full per-key course preparation to host preparation and caches the prepared states. Await its separate Windows build and diagnostic results before calling it verified.
+
+
+## 2026-12-16 — Candidate #275 validated; #276 pending
+
+Latest completed source build: candidate #275, Actions run [49705369389](https://github.com/udjd2772/Gameand/actions/runs/49705369389), source SHA `6c82dce9967bf727f32e845d5e663589a0cecd8f`. Windows Standalone/VST3 build and CTest 8/8 passed; all diagnostic executables and artifact upload succeeded. Artifact ID `16957108252`, 71,087,799 bytes, SHA-256 `89dbda7eb8e2d6ff0c04c187f7ea66e62c10e3bff70130d557952994f1ca5bae`.
+
+Twelve-note actual processor render factor was 0.865826 (explicit run), compared with 0.905382 in #273. Six-note factor was 0.605327. A4 estimate remained 440.311 Hz with periodicity 0.998856. This is a limited measured real-time improvement, not acoustic approval. Model pressure estimate remains provisional and uncalibrated.
+
+**Current validation:** commit `6a27ffc8db7eafcbd5d1e67656f0af38b62d6833` adds top-register processor checks for MIDI notes 105–108. Actions [#276](https://github.com/udjd2772/Gameand/actions/runs/49706394428) is in progress. The latest source branch includes this test commit, so #275 is not the build of the exact current HEAD. No listening build is approved.
+
+## Current physical-modeling priority — 2026-12-16
+
+The next source revision prioritizes physical excitation calibration over callback micro-optimization. The latest code introduces an instrument-specific measured MIDI-to-hammer-speed profile, preserves the nonlinear felt law, and no longer rejects high-register strings solely because fewer than four partials survive the anti-alias cutoff. Actions #276 is a failed test candidate: Windows compilation succeeded and seven physics suites passed, but `gameand_processor_render_tests` crashed with a segmentation fault. Subsequent heap-allocation and pointer-access fixes plus hammer-velocity calibration are awaiting a fresh Windows build. The project remains NOT ACOUSTICALLY ACCEPTED. CI signal/pitch diagnostics do not establish recognizable piano timbre.
+
+## Current model calibration — pending Windows verification
+
+The physical strike input now uses an empirical Disklavier MIDI-to-hammer-speed curve instead of the prior arbitrary affine mapping. The string loss coefficients are now note-dependent and partial-frequency-dependent using the Bensa et al. measured fit, checked against C2/C4/C7 Table I values. The high-register course now accepts any positive number of retained partials under the unchanged anti-alias cutoff. These changes improve excitation and decay modeling at the equation/parameter level; they do not prove the instrument sounds like a piano. Latest source SHA `738710a5b56fcacf083ea032a9c56029755a9fca` is awaiting Windows build and all eight tests.
+
+## 2026-12-16 — Stulov felt-memory implementation
+
+A new production state-space model replaces the compression-rate felt proxy. Each course string has a local exponential memory state, advanced with an exact first-order-hold update. The key-dependent epsilon/tau values interpolate the Stulov (1995) medium-hammer anchors at A0/A3/A6. The existing force scale and exponent are not copied from the paper because its compression/force normalization differs. Added calibration-anchor and hereditary-course tests. Windows Actions run #300 (49713812859) is in progress; the implementation is not accepted until build/tests complete. Even if CI passes, no acoustic acceptance is claimed.
+
+
+Verification correction: run #300 (49713812859) was cancelled after a final compile-signature correction. Current Windows run #302 (49714148490) targets source SHA 86dbf52294b96d37cc6582ee49a6602a9380db0c and is still pending completion. No build success is claimed yet.
+
+## Next priority: felt force-scale normalization
+
+The hereditary state-space memory is implemented, but its production force scale and exponent still come from the earlier model. Stulov (1995) provides a dimensionless compression definition y=U/d plus A0/A3/A6 medium-hammer F0, p and string-diameter anchors. The next physics task is to transfer these with correct units and compare published force/contact-time responses. The current felt implementation is therefore an intermediate model milestone, not a finished hammer model.
+
+## 2026-12-16 — Current model state and failed candidate #302
+
+The first production application of Stulov epsilon/tau with the previous unnormalized force coefficient compiled on Windows but failed CTest 1/8. The only failure was the twelve-note real-time gate (factor 1.17174); A4 RMS fell to 0.00696107 and periodicity to 0.98306. This candidate is rejected. The following source revision applies Stulov's full dimensional mapping using y=U/d, F0 converted to newtons, and key-dependent p/d/epsilon/tau. It also precomputes memory integration coefficients and avoids duplicate contact-mode traversal. Current source SHA fe518732f090936443d81d24bd46e3745376e6bc is being verified by Actions #314 (49715538807). Acoustic acceptance remains unapproved.
+
+
+Verification correction: run #314 failed during test-source compilation because escaped newline literals were broken in PianoScaleTests.cpp. The test source is repaired; run #315 (49716244353), source SHA 9ee4d67decbd72ab083d9a030387ee1c22863a62, is pending. Do not treat #314 as a model test result.
+
+## Windows candidate #315 — dimensional felt model
+
+CI status: passed.
+
+Source SHA 9ee4d67decbd72ab083d9a030387ee1c22863a62; Actions run 49716244353. Windows x64/MSVC Standalone/VST3 build passed and CTest passed 8/8. Actual JUCE processor diagnostics report A4 440.414 Hz, periodicity 0.996829, peak 0.326358, RMS 0.0585484. Six-note realtime factor 0.489872; twelve-note factor 0.727274. Top notes 105–108 all rendered nonzero peaks. Artifact Gameand-Windows-x64 (ID 16961527303), SHA-256 294125000f0fe6e987593461e1ffc1f513a15fc8d1318b8e77354dce4e01dd85.
+
+The dimensional Stulov transfer resolved the under-excitation seen in the prior epsilon/tau-only candidate. CI success does not establish piano timbre; the artifact remains a test candidate pending listening approval and instrument-specific calibration.
+
+## 2026-12-16 — Unison detuning model
+
+The engine no longer forces every string in a unison course to the exact same frequency. A literature-derived symmetric tuning spread is now applied per string while preserving the geometric-mean course pitch. The spread envelope is 1 cent through MIDI 50, 2 cents at F6, and 5 cents at C8. The source test verifies all 88 notes, two-/three-string symmetry and single-string bass behavior. This is a tuning prior only; individual per-key string offsets and shared-bridge feedback still need measurement and calibration. Windows Actions #320 (49717274532) is pending.
+
+## Windows candidate #320 — unison detuning integrated
+
+CI status: passed. Source SHA aa95683e5011e6426bdfac0b9b87e3b73961f946; Actions 49717274532. Windows Standalone/VST3 build and all eight tests passed. Actual JUCE A4 diagnostic: 439.584 Hz, periodicity 0.999127, peak 0.326241, RMS 0.0579981. Six-note and twelve-note realtime factors: 0.677941 and 0.896937. Top-register notes 105–108 all rendered. Artifact ID 16961738577, SHA-256 8c12e20ea94aa799f6c6395d0525a3756c51605fc3eff673a5fbea1717e27079.
+
+The production course now has symmetric per-string tuning offsets; its mean pitch remains unchanged. The spread is an evidence-based prior, not per-key measurement of this specific piano. Acoustic approval remains pending.
+
+## 2026-12-16 — Shared bridge/soundboard feedback
+
+The production architecture has been changed from one-way course-to-board force injection to a reciprocal shared bridge port. Each course reads board displacement/velocity from the 8-zone, 64-low-mode reduced port, applies a spring/damper contact reaction, and returns the equal/opposite force to the shared 1083-mode board. All notes share the same board state, enabling cross-note coupling. Tests for port state and reciprocal course force have been added. Windows validation for source commit 555a1bfc28f3d2f1a0f86fdca21a9c90d846a4f7 is pending. This is a staggered explicit coupling and is not yet claimed passive or acoustically calibrated.
+
+
+Verification correction: run #321 (49718891705) failed 2/8 tests. The new Soundboard test object exhausted the stack, and six-note output clipped with the initial 4.8e6 N/m delayed feedback spring. Both were corrected: heap allocation for the test object and a 4.8e5 N/m / 2.5 Ns/m provisional port. Current Windows run #322 (49720121400) is pending.
+
+## Remaining string physics gap: false beats
+
+Current production strings have one transverse polarization. The unison tuning profile produces between-string beating, but Capleton's false-beat mechanism requires two orthogonal polarizations and anisotropic bridge admittance. The scalar bridge feedback port does not yet model this. Next high-priority physics work is a dual-polarization string model with a 2x2 bridge-admittance matrix, using fitted/measured values rather than arbitrary frequency splits.
+
+## Windows candidate #322 — reciprocal bridge feedback
+
+CI status: passed. Source SHA 4610989c150a516f4d0f53f19087ff77e074d5fe; Actions run 49720121400. Windows Standalone/VST3 build and all eight tests passed. A4 diagnostic: 441.976 Hz, periodicity 0.998727, peak 0.286449, RMS 0.0298388. Six-note and twelve-note realtime factors: 0.635494 and 0.917009. Artifact ID 16963561786, SHA-256 55cc91b5ace21770bd18ef121b26310c11c25e87eca769814d292357c7244e44.
+
+The shared-board feedback now passes CI at the reduced provisional port impedance. The earlier 4.8e6 N/m setting clipped six-note output; 4.8e5 N/m avoids clipping but shifts A4 sharp and lowers RMS. The board coupling is not calibrated or acoustically accepted.
+
+## Current physics correction — per-string hammer contact
+
+Stulov's 1995 A3 example is explicitly one string of a three-string set. Its fitted F0 is a per-string contact coefficient. Production previously divided F0 by the course string count, weakening the local force law and preventing the shared hammer reaction from scaling with the number of struck strings. The current source removes that division in both force and stored-energy calculations and adds a one-vs-three-string force-ratio regression. Windows run #333 (49795818102), source SHA 02ad32e58c4c97ed0b088d15b99dba47eea7104f, is pending. The correction is not acoustically accepted until rendered results are reviewed and user listening approval is obtained.
+
+## Current physical-modeling update — finite hammer width
+
+Production excitation now uses a dynamic finite-width hammer contact window derived from key-specific hammer crown radius and instantaneous felt compression. The prior point strike shape is multiplied by sinc(k*a), where a=sqrt(2Ru-u²), to represent the average of a uniform spatial force window. Crown radius anchors A0/A3/A6 (17/11/5 mm) are from Stulov (1995), DOI 10.3176/eng.1995.2.05. The finite spatial excitation method is supported by Chaigne & Askenfelt (1994), DOI 10.1121/1.408459. The uniform window is an approximation and remains uncalibrated against real hammer pressure profiles.
+
+Windows run #343 (49797419206), source SHA 262ecdded23c86b5570ccb760135ce4e26b022ae, is pending. Previous #333 passed CTest 8/8 and produced a 2.899:1 initial force ratio for three-string versus one-string courses after correcting per-string Stulov F0 normalization. Acoustic acceptance remains pending user listening approval.
+
+
+## Damper model milestone
+
+MIDI note-off now activates a finite-width, mode-dependent damper dashpot instead of the former uniform instantaneous 18 s⁻¹ damping. The modal loss is calculated from the average sin² motion over the pad and a characteristic-impedance matching factor. Contact settles exponentially over 15 ms. At note-on the damper is assumed lifted before hammer impact; key/action timing is still abstracted.
+
+The transferred profile (position 0.14L, 20 mm width, impedance ratio 0.1, damperless above MIDI 86) is provisional and must be fitted to actual piano release recordings. The Windows validation run for this source change is pending. This is a physical-model improvement, not acoustic acceptance.
+
+
+## Sustain-pedal status
+
+MIDI CC64 now maps continuously to released-note damper contact, including half-pedal. Voice key-down state prevents pedal-up from damping notes whose keys remain held. Lift/fall time constants are 5 ms/15 ms. The latest source commit is bfb952d45da23137be55eea41711f5ec3cf751b2; Windows Actions run 49802565243 is pending. This is a physical-model feature under validation, not user-approved acoustic quality.
+
+
+## Sustain lifetime and free-decay CPU correction — 2026-12-16
+
+Source audit found that MIDI CC64 lifted the damper but the processor still retired released voices after five seconds. A pedal held longer than that could therefore become silent despite the damper remaining lifted. Full CC64 now suspends the retirement countdown; releasing the pedal starts the normal release-tail countdown. Half-pedal retains its finite release behavior and partial damper contact.
+
+The coupled-course modal evaluator also computed the hammer contact-patch sinc for every partial on every integration substep after the corresponding string's contact force had become zero. The evaluator now skips the contact-patch square-root/sine work when there is no positive hammer force; the free-decay modal force equation is unchanged.
+
+A processor-level regression now holds CC64 beyond five seconds and measures the final 250 ms before pedal release. Windows Actions validation is required. No CPU improvement or acoustic acceptance is claimed until the 12-note real-time gate and listening/physical validation are complete.
+
+ 
+## Validation correction — Actions #49802565243
+
+Windows configuration succeeded but the build stopped in PluginProcessor.cpp because JUCE 8 does not expose MidiMessage::controllerSustain as a class member. The MIDI controller number is the standardized literal 64. Replaced the unavailable symbol with the explicit CC64 number in commit 9f5fb77f9c2536a0fb415c3f245449e8465eca9a. No test was reached in run #49802565243; the corrected Windows run #49803364390 is pending. 
+
+
+## Next high-impact model gap
+
+The next major string-physics milestone is longitudinal/transverse geometric coupling. Current production models only transverse string modes. Literature shows the missing longitudinal wave field contributes phantom partials and precursors. A proper implementation needs longitudinal modal states, energy-consistent coupling and a longitudinal bridge-force/radiation channel. A scalar transverse tension correction is not a substitute. This remains planned; no code or acoustic result is claimed.
+
+
+## Windows Actions #356 failure analysis and half-pedal test correction — 2026-12-16
+
+Run #356 (49803364390), source `9f5fb77f9c2536a0fb415c3f245449e8465eca9a`: Windows configure and Standalone/VST3 compilation passed. CTest passed 6/8. The sustain-pedal processor regression passed after holding CC64 beyond five seconds; top-register notes 105–108 were non-silent. The half-pedal mechanics test failed because its setup struck the course (damper contact=0) and then raised the target to 0.5, which is a damper fall, while the assertion incorrectly expected the lift time constant. The test now starts from the prepared fully seated damper (contact=1), lowers the contact target to 0.5, and checks the exact lift exponential; it then checks return to contact=1 against the separate fall exponential. The production model equations are unchanged by this test correction.
+
+The actual twelve-note processor test measured 1123.19 ms per simulated second (real-time factor 1.12319), above the hard 1.0 gate. Six-note factor was 0.772401. The single-note MIDI render factor was 0.258451, A4 estimate 441.799 Hz, periodicity 0.998741, peak 0.292087 and RMS 0.0304987. These are signal-path diagnostics only; they do not establish timbre quality. The twelve-note gate remains failed. Next engineering step is to isolate the shared 1083-mode soundboard cost from the twelve active course solvers before making any stability or physical-parameter compromise. No release or listening candidate is approved from #356.
+
+
+## Windows Actions #357 — 2026-12-16 — test correction confirmed, realtime gate still fails
+
+Run #357 (49808404145), source `9edc0d8e83d4050f07d487847ed7820ab0fafd6f`: Windows 2022/MSVC configuration and Standalone/VST3 compilation passed. CTest passed 7/8. The corrected half-pedal lift/re-engagement regression passed, confirming that the prior failure was the test's reversed initial condition rather than a production time-constant defect. The sole remaining failure is the twelve-note processor realtime gate: measured render factor 1.11897 (1118.97 ms per simulated second), still above 1.0. Six-note factor was 0.770556; single-note factor was 0.264567. The processor render diagnostic measured A4 441.799 Hz and periodicity 0.998741; these do not establish piano timbre or acoustic realism. Since CTest failed, later diagnostics, packaging, artifact upload and release publication were skipped. No build artifact was produced or approved.
+
+### Source optimization after #357
+
+The hot modal loop previously recalculated `2 * modalMass * damperDecayRate` for every active string mode at every integration evaluation, although both factors are invariant after `prepare()`. The coefficient is now precomputed once per mode as `damperDampingCoefficient = 2 * modalMass * damperDecayRate`. The evaluator checks damper contact once and uses the original baseline damping directly when contact is zero; when contact is nonzero it applies the same coefficient multiplied by the current contact amount. This preserves the physical damping law and all modal counts, sample rates, and integration substeps; only invariant arithmetic is moved out of the sample loop. This is a performance hypothesis, not a measured improvement until the next Windows run. Next validation must compare the 12-note realtime factor and all mechanics/energy/convergence tests. No acoustic claim is made.
+
+
+## Windows candidate #359 — 2026-12-16 — CI PASS / NOT LISTENING-APPROVED
+
+- Actions: https://github.com/udjd2772/Gameand/actions/runs/49810140301
+- Source commit: `fb9c59504c857926a01a88e1a290f12ef6ba2a6e`
+- Windows 2022 / MSVC: Standalone and VST3 compiled; all **8/8 CTest suites passed**.
+- Twelve-note processor gate: **0.76859×** realtime (768.59 ms per simulated second); separate post-test diagnostic: 0.773374×. Six-note gate: 0.54890×; separate diagnostic: 0.548668×.
+- Single A4 processor diagnostic: estimated 441.799 Hz, periodicity 0.998741, peak 0.292087, RMS 0.0304987. These are signal-path measurements only, not timbre or acoustic validation.
+- Artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49810140301/artifacts/17007576015), 71,512,672 bytes; SHA-256 `6011023283f419d1d3f64fe221b35821448b88cd7bedbedc148189bcc15d6851`.
+- The PR-release step was skipped for this push-triggered run. This is an Actions artifact, not a published GitHub Release.
+- **Verdict: engineering candidate only.** No acoustic validation or user listening approval. The diagnostic labels “FAILED pending … validation” in the test output denote unresolved product-validation gates, not failed CTest assertions.
+
+
+## Soundboard/bridge regime and production-port audit — 2026-12-16
+
+Source reviewed: `source/physics/ModalPiano.cpp`, `ModalPiano.h`, `CoupledPianoCourse.cpp`, and `PluginProcessor.cpp` at the current branch snapshot.
+
+1. The radiation renderer advances all 1,083 global clamped-Ritz modes (up to 20 kHz), but the bridge displacement/velocity feedback port is accumulated from only the first 64 frequency-sorted modes. Re-evaluating the source's own generic plate constants gives mode 64 at 1,433.6067 Hz and mode 65 at 1,439.9779 Hz. This is a model cutoff, not a measured piano frequency.
+2. Boutillon & Ege (2013), *Journal of Sound and Vibration* 332, 4261–4279, DOI [10.1016/j.jsv.2013.03.015](https://doi.org/10.1016/j.jsv.2013.03.015), describe an approximately 1.1 kHz transition from global/sub-plate behavior to localized inter-rib waveguides, with a 1–1.5 kHz transition zone. Their high-frequency local point impedance uses the three adjacent waveguides (Z_{i-1}+Z_i+Z_{i+1}), not an indefinitely extended homogeneous global-plate modal basis. The current 64-mode port cutoff sits inside that transition, while the global modal radiation bank continues to 20 kHz. This is a structural-model limitation; merely increasing the 64-mode count would not fix it.
+3. In the production route, each note still has its own reduced bridge coordinate. It is coupled to the shared board through provisional constants (k_c=4.8\times10^5\,\mathrm{N/m}) and (c_c=2.5\,\mathrm{N\,s/m}). The course samples the shared board port once per output sample; its internal substeps hold that port state, and the reaction is applied to the board's next sample. This is a delayed, sample-held reciprocal approximation, not a simultaneous shared bridge/board solve.
+4. `Soundboard::mobilityAt()` is a separate frequency-domain sum over the active modal bank; the production audio path does not use it to generate the time-domain bridge-port state. Its positive-conductance test therefore does not prove passivity or energy consistency of the production sample-held coupling.
+5. No measured bridge transfer mobility, bridge attachment residues, actual rib spacing/guide lengths, named-board modal fit, or full production course+board energy ledger is present. The present spring/dashpot values and generic board constants remain provisional.
+
+### Required next engineering gate
+
+Do not tune these constants by ear or by output gain. First add a production-route regression that records course energy, board modal energy, interface spring energy and interface work over a lossless isolated strike; then quantify the energy residual and time-step dependence of the current sample-held port. In parallel, separate the soundboard into (a) a measured/validated low-frequency sub-plate model, (b) an explicit 1–1.5 kHz transition, and (c) a point-specific three-adjacent-waveguide high-frequency mobility model. The high-frequency radiation field must be derived from localized structural motion rather than reusing global plate modes by assumption. Preserve this as an unvalidated research branch until the passivity, convergence, mobility and pressure comparisons pass.
+
+Additional evidence:
+- Boutillon & Ege (2013) full paper: https://ppi-lms.polytechnique.fr/xavier.boutillon/Annexes/Boutillon2013.pdf
+- Chaigne, Cotté & Viggiano (2013), JASA 133, 2456–2466, DOI [10.1121/1.4794387](https://doi.org/10.1121/1.4794387), report rib-spacing-driven localization and bridge spatial filtering: https://pubmed.ncbi.nlm.nih.gov/23556610/
+- Miranda Valiente, Squicciarini & Thompson (2024), JASA 155, 3213–3232, DOI [10.1121/10.0025925](https://doi.org/10.1121/10.0025925), compare soundboard models and their influence on string vibration: https://pubmed.ncbi.nlm.nih.gov/38742965/
+
+
+## External production-port energy-ledger correction — Windows candidate #362 pending
+
+Source commits:
+- `da30de867630692ee4258a27cf3d1c9b42310a66`: `CoupledPianoCourse::storedEnergyJoules()` now includes the recoverable interface-spring potential when the course uses the production external shared-board port and has no private board modal bank.
+- `0792e131ee9a18a08d5cbd53293071378ea2f851`: corrected the class-level architecture comment to describe the sample-held external board port accurately; the production coupling is reciprocal in force routing but is not a measured simultaneous mobility solve.
+- `d423b59063af05bc2d849607912dc088e91da3dc`: added a regression that holds the external board port at 1 mm displacement with the course otherwise at rest and checks the exact spring energy (E=\frac12 k_c\Delta x^2). With the current provisional (k_c=480,000\,\mathrm{N/m}), the expected stored energy is 0.24 J.
+
+This fixes an energy-accounting omission in the diagnostic API; it does not change the audio render equations or establish production-port passivity. The external board's own modal energy is still outside the course-only energy function. A full coupled energy residual and substep-convergence test remain required.
+
+**Windows Actions #362:** https://github.com/udjd2772/Gameand/actions/runs/49812807150 — pending on source head `d423b59063af05bc2d849607912dc088e91da3dc`. Do not claim the regression or build passes until CTest completes. The previous #359 remains the latest completed Windows candidate.
+
+
+### Additional soundboard mobility audit finding — 2026-12-16
+
+The source audit found a mismatch: the time-domain soundboard bank uses per-mode loss factors (0.064 for its first mode and 0.025 for higher modes), while `Soundboard::mobilityAt()` currently hard-codes 0.02 for every mode. Consequently, its positive-conductance/mean-mobility test is not a frequency-domain evaluation of the exact time-domain modal bank. The current 0.00075–0.00120 s/kg mean-conductance window is only a generic scalar sanity envelope, not a measured complex-FRF fit. This is documented in `docs/BRIDGE_PORT_AUDIT_2026-12-16.md`.
+
+Next source task after Windows #362 completes: use each prepared `mode.lossFactor` in `mobilityAt()` and add a regression proving the frequency-domain response uses the same damping parameters as the time-domain bank. Do not alter the runtime renderer's damping until independent measurements justify it.
+
+
+## Windows candidate #362 — 2026-12-16 — CI PASS / NOT LISTENING-APPROVED
+
+- Actions: https://github.com/udjd2772/Gameand/actions/runs/49812807150
+- Source: `d423b59063af05bc2d849607912dc088e91da3dc`
+- Windows 2022 / MSVC: Standalone and VST3 compilation passed; **8/8 CTest suites passed**.
+- The new production external-port energy regression passed: 1 mm held board displacement with the course at rest produced the expected interface spring energy **0.24 J** for the provisional 480,000 N/m spring.
+- Twelve-note processor gate: **0.785525×** realtime (separate post-test diagnostic 0.790021×). Six-note gate: **0.533465×** (separate diagnostic 0.535635×). Single-note A4 processor render: 0.172415×.
+- A4 estimate 441.799 Hz, periodicity 0.998741, peak 0.292087, RMS 0.0304987. These remain signal-path diagnostics, not acoustic/timbre evidence.
+- Artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49812807150/artifacts/17006739947), 71,512,944 bytes; SHA-256 `6e453aac4e248b257a4ba5b4743353aaaac1304bfee8c8134ec63bc41bd9e21e`.
+- Release publication steps were skipped for this push-triggered run. This is an Actions artifact, not a published GitHub Release.
+- **Verdict: engineering candidate only.** No acoustic validation or user listening approval. “FAILED pending … validation” diagnostic labels are explicit product-validation gates, not failed CTest assertions.
+
+## Source changes under Windows candidate #366 — PENDING
+
+- `8791430e5ac53de32826073b68576f34fc668cc5` exposes the prepared soundboard modal mass for independent frequency-response diagnostics.
+- `52434876ca913f5bd3712b36309c6dd40e8a2fdf` fixes `Soundboard::mobilityAt()` to use each mode's prepared loss factor instead of a second hard-coded 0.02 damping value. The time-domain renderer is unchanged.
+- `c05a7691060008f2654f083f06242ec49996ae31` adds an independent full-complex mobility reconstruction using each prepared mode's frequency, modal mass, shape and loss factor. It detects future divergence between the frequency-domain diagnostic and the time-domain modal bank.
+- `dd696a1243dca4317bfa455ce2163e8f0cf6417f` corrects diagnostic line endings in the external-port energy regression.
+- Windows Actions #366: https://github.com/udjd2772/Gameand/actions/runs/49814096214 — pending. Do not claim these source changes pass until this run completes.
+
+
+## Documentation system — 2026-12-16
+
+Canonical index: [INDEX.md](INDEX.md). Historical reconciliation: [REPOSITORY_HISTORY.md](REPOSITORY_HISTORY.md). Mandatory agent/contributor rules: [../AGENTS.md](../AGENTS.md). Automatic enforcement: [../.github/workflows/documentation-policy.yml](../.github/workflows/documentation-policy.yml) and [../scripts/check_docs_policy.py](../scripts/check_docs_policy.py). Canonical release archive: [RELEASES.md](RELEASES.md); root RELEASES.md remains a compatibility pointer. GitHub Wiki is enabled in metadata but Gameand.wiki/Home.md returned 404; no pages were accessible. Actions #366 run 49814096214 was pending at its last inspection; do not infer a result. Source/test/build/automation changes must update this file and DEVELOPMENT_LOG. CI remains separate from acoustic listening acceptance.

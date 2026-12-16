@@ -217,3 +217,196 @@ The paper explicitly defines the bridge-side transmitted force and velocity for 
 and the bridge input admittance as `Y(ω) = V(L,ω)/F(L,ω) = G(ω)+jB(ω)`. Its real part controls average power flow from the string into the bridge, while the reactive part shifts the string partial frequencies. The paper derives this admittance from measured changes in string partial frequencies and decay rates and compares it with direct shaker measurements. This reinforces that the boundary is not an arbitrary spring/damper at an interior point: it is a measured force/velocity relation at the termination. Source: Ege & Chaigne, “End conditions of piano strings,” arXiv:1101.4511, https://arxiv.org/abs/1101.4511 and https://citeseerx.ist.psu.edu/document?doi=9c20717a9450c7d928c318597119420067694bc5&repid=rep1&type=pdf
 
 For the reduced moving-endpoint prototype, the coordinate decomposition y(x,t)=Σq_n sin(nπx/L)+b(t)x/L gives a Lagrangian mass matrix with cross terms μL(-1)^(n+1)/(nπ). The current implementation includes those terms and the string's distributed endpoint mass μL/3 in the bridge coordinate. The bridge reaction diagnostic must include both the modal inertial reaction and μL/3 times endpoint acceleration, as well as the string tension term T b/L. This is a derived model boundary reaction; it must still be compared with the Ege–Chaigne force/velocity convention and validated against a passive measured admittance before production use.
+
+
+## Whole-piano coupling and real-time model references added 2026-12-16
+
+19. J. Chabassier, A. Chaigne, P. Joly, “Modeling and simulation of a grand piano,” JASA 134 (2013), 648–665, DOI 10.1121/1.4809649, PMID 23862839. The full model combines stiff strings with losses, stiffness and geometric nonlinearity; dissipative nonlinear hammer contact; Reissner–Mindlin soundboard plate; ribs and bridges; and an acoustic field. Its energy-aware coupling and constrained solves are a reference for a future shared bridge/board architecture. https://pubmed.ncbi.nlm.nih.gov/23862839/
+
+20. J. Chabassier, A. Chaigne, P. Joly, “Time domain simulation of a piano. Part 1: model description,” ESAIM M2AN 48(5) (2014), 1241–1278, DOI 10.1051/m2an/2013136. The model describes orthotropic Reissner–Mindlin soundboard dynamics, frequency-dependent losses, bridge/string coupling, stiff strings with shear and longitudinal geometric nonlinearity, nonlinear hammer compression, and 3D acoustic radiation. https://www.numdam.org/item/M2AN_2014__48_5_1241_0/ and https://archive.numdam.org/item/10.1051/m2an/2013136.pdf
+
+21. J. Chabassier, M. Duruflé, P. Joly, “Time domain simulation of a piano. Part 2: Numerical aspects,” ESAIM M2AN 50 (2016), 93–133, DOI 10.1051/m2an/2015007. Numerical implementation and energy-based stability analysis, with comparisons to experiments. https://www.esaim-m2an.org/articles/m2an/pdf/2016/01/m2an141012.pdf
+
+22. “Real-time simulation of a piano based on a physical model,” ISMA 2014 conference paper. A real-time oriented approach combines hammer/course/soundboard mechanics, nonlinear hysteretic impact, symplectic or multi-symplectic finite differences, multiple strings and an orthotropic plate. It is useful as an efficiency reference, not a drop-in validated implementation. https://www2.conforg.fr/isma2014/cdrom/data/articles/000055.pdf
+
+### Design consequences for Gameand
+
+- The literature's coupled system is materially more complete than the current production path. PluginProcessor still uses separate StiffString and PassiveStringBridge objects and injects bridge force one-way into the soundboard. It has no soundboard mobility feedback into string/bridge dynamics.
+- The isolated CoupledPianoCourse prototype is not equivalent to the full literature model: its felt law is memoryless and its soundboard/radiation interface is absent. It must not be promoted to production merely because its mechanics-only tests run.
+- The current ModalPiano orthotropic Ritz bank is a reduced approximation, not an experimentally identified grand-piano board. Frequency coverage and positive conductance do not validate modal shapes, bridge mobility, damping, radiation, or timbre.
+- The next physical-engine milestone must establish a common passive bridge/soundboard state with two-way power-consistent coupling. Before real-time integration, derive the discrete energy balance and verify that string-to-bridge and bridge-to-board power terms cancel pairwise, with only physical damping/radiation as sinks.
+- Stulov's hysteretic felt model (JASA 97, 2577–2585, DOI 10.1121/1.411912) remains the relevant correction to the current memoryless power-law contact. The contact state needs internal memory and fitting against measured force/compression/time data; arbitrary exponent changes are not a substitute.
+
+
+## Reciprocal bridge–soundboard contact and modal data — 2026-12-16
+
+Primary source: P. Miranda Valiente, G. Squicciarini, and D. J. Thompson, “Influence of soundboard modelling approaches on piano string vibration,” JASA 155(5), 3213–3232 (2024), DOI 10.1121/10.0025925. Open-access author copy: https://eprints.soton.ac.uk/497574/2/3213_1_10.0025925.pdf
+
+Implementation-relevant findings:
+- The paper couples string and board using a contact force proportional to relative displacement, F_b = k_c(y_string - y_board), and applies equal-and-opposite generalized forces to string and board modes. Sending string force to the board without returning board motion is not equivalent.
+- A 1 cm contact length gives an example contact stiffness near 4.8e6 N/m. This is study-specific, not a universal piano constant.
+- The reference FE model has about 1000 soundboard modes over 50–4000 Hz and is compared with measured D4 driving-point mobility. A five-mode reduced model is fitted to the FE mobility; modal residues and spatial shapes are not tabulated as universal parameters.
+- The first six measured board resonances/damping ratios in Table II are 75.0 Hz/0.040, 118.8 Hz/0.034, 145.3 Hz/0.019, 182.8 Hz/0.024, 242.2 Hz/0.025, and 260.9 Hz/0.018.
+- The study reports that soundboard coupling changes string decay, transmitted bridge force, and radiating-surface vibration; a reduced modal model follows the FE response more closely than a Kelvin–Voigt approximation at low frequencies.
+
+Second source: C. Girard and V. Chatziioannou, “Modal parameter extraction from measured bridge admittance towards finite-difference time-domain simulations,” Proceedings of Meetings on Acoustics 61, 035001 (2026), DOI 10.1121/2.0002351. https://pubs.aip.org/asa/poma/article/61/1/035001/3412315/Modal-parameter-extraction-from-measured-bridge
+
+This work extracts bridge modal parameters from measured impulse responses using filter diagonalization, then uses the fitted admittance as a moving boundary in a string FDTD simulation and applies energy-balance techniques for stability.
+
+Engineering decision: the optional CoupledPianoCourse modal-port prototype applies equal-and-opposite contact forces, includes contact-spring potential energy, and advances board modal states on the same internal substeps. The six resonance frequencies and damping ratios are literature-informed, but the modal masses and point residues in the synthetic regression are deliberately provisional. This is a coupling-mechanics test fixture, not a measured board model and not the production engine.
+
+## Modal renderer hot-path optimization — 2026-12-16
+
+Each prepared soundboard mode has constant modal mass and sample-rate scaling. The renderer now precomputes the force-to-displacement coefficient (sample interval squared divided by modal mass) and multiplies by it in the per-sample recurrence. This is algebraically identical and removes a per-mode division from the audio callback. The active bridge-zone bitmask is decoded once per sample and reused across all modes. Windows timing is required to confirm any speedup; no performance improvement is claimed before that run.
+
+
+## Real-time piano architecture and one-way soundboard radiation — Bank, Zambon & Fontana (2010)
+
+B. Bank, S. Zambon, and F. Fontana, “A Modal-Based Real-Time Piano Synthesizer,” IEEE Transactions on Audio, Speech, and Language Processing 18(4), 809–821 (May 2010). https://home.mit.bme.hu/~bank/publist/taslp10.pdf
+
+Key findings relevant to the production design:
+- The paper explicitly notes that string–soundboard coupling is physically bidirectional, but estimates the soundboard impedance to be around 1000 times the string impedance. Its real-time simplification places the impedance effect into string modal frequencies and decay times, then uses a one-way string-to-radiator block for sound radiation. Therefore, a one-way runtime path is not inherently invalid; it must have string losses/frequencies calibrated to account for bridge loading.
+- The transverse string is represented as parallel second-order modal resonators. Each mode has independently adjustable frequency and frequency-dependent decay; the bridge force is a weighted sum of modal amplitudes.
+- The paper reports full-polyphony real-time operation and describes soundboard radiation using measured impulse responses and efficient filtering. It also discusses parallel second-order filter approximations and SIMD implementation.
+- The modal string approach is a candidate replacement for expensive per-node finite-difference solves, but hammer/string nonlinear contact, three-string coupling, inharmonicity, longitudinal motion and measured per-note decay still need validation.
+
+Design correction: do not pursue two-way board feedback merely as a checkbox. The reciprocal modal-port prototype remains a physics regression and a route for future higher-fidelity modes. For production real-time performance, a calibrated one-way radiator is literature-supported if bridge impedance effects are incorporated in the string parameters. The current one-way production implementation is still uncalibrated and does not yet meet the published model's parameter-estimation standard.
+
+
+## Stiff-string finite-difference hot-loop specialization — 2026-12-16
+
+The Windows processBlock benchmarks identified the per-sample stiff-string finite-difference solver as a significant scaling cost. The previous interior loop selected among the three-node, left-boundary, right-boundary and interior stencils on every node. Candidate #244 separates those cases: a dedicated three-node limiting case, explicit left and right boundary equations, and an interior-only loop with the unchanged five-point fourth-difference stencil. The Thomas forward substitution remains fused with RHS generation. This removes repeated per-node boundary branches without changing the finite-difference spatial operator or implicit solve.
+
+The production hammer exponent is currently 2.5. Its hereditary compression terms are evaluated as c^2 * sqrt(c) and 2.5 * c * sqrt(c) * compressionRate, avoiding two general pow operations in the active contact phase. Non-default exponents continue through the general power function. The rewrite was validated by all 8 Windows CTest suites and the actual JUCE processBlock render tests in candidate #244.
+
+Measured short-render timing on the Windows 2022 runner improved from #243 to #244: A4 189.765 to 128.221 ms per nominal second; six-note 759.353 to 520.113 ms; twelve-note 585.037 to 383.825 ms. This comparison is one run per revision and remains subject to runner variation. It is a performance result only, not acoustic calibration or listening approval.
+
+
+## Suzuki measured Steinway Model L soundboard modal/radiation reference — 2026-12-16
+
+H. Suzuki, “Vibration and sound radiation of a piano soundboard,” *J. Acoust. Soc. Am.* 80(6), 1573–1582 (1986), DOI 10.1121/1.394321. PDF: https://suzukihideo.cool.coocan.jp/suzuki_image/1986.12_Vibration%20and%20sound%20radiation%20of%20a%20piano%20soundboard.pdf.
+
+The tested board was a Steinway Model L (6-ft) soundboard with rim and brace, but without cast-iron plate and strings (p. 1574). Table I (p. 1575) records four measurement ranges: 10–210 Hz and 200–600 Hz at 150 points, then 600 Hz–2.2 kHz and 2.2–5.4 kHz at 193 points. The six low resonances (pp. 1575–1576) are 49.7, 76.5, 85.3, 116.1, 135.6 and 161.1 Hz. The 85.3 Hz mode is attributed to rim resonance and disappears when lead mass is added to the rim. The first-mode loss factor is 0.064; higher-mode loss factors are approximately 0.02–0.03 (p. 1576). Radiation efficiency is very low below 80 Hz, varies strongly below about 1.2 kHz, transitions over approximately 1–1.6 kHz and is efficient above 1.4 kHz; normalized radiation resistance is approximately 0.3–0.5 below 1 kHz and approaches 1 above 1.4 kHz (pp. 1578–1580). These are top-side surface-intensity/radiation measurements under the stated incomplete-piano boundary conditions, not a complete-piano microphone SPL calibration.
+
+Implementation consequence: the production modal board previously used one constant loss factor of 0.02 for every mode. Candidate #254 now assigns 0.064 to the first sorted mode and 0.025 to higher modes, the midpoint of Suzuki's reported 0.02–0.03 interval. The test exposes modal loss factor and derived T60 and verifies the values. This is a provisional empirical prior transferred from one Steinway Model L board, not a fit to Gameand's generic rectangular board. It does not yet reproduce the measured modal frequencies, the 85.3 Hz rim resonance, the frequency-dependent radiation efficiency, or the incomplete-piano boundary conditions.
+
+## Boutillon & Ege high-frequency inter-rib wave-guide regime — research constraints — 2026-12-16
+
+X. Boutillon and K. Ege, “Vibroacoustics of the piano soundboard: Reduced models, mobility synthesis, and acoustical radiation regime,” *J. Sound Vib.* 332(18), 4261–4279 (2013), DOI 10.1016/j.jsv.2013.03.015. Full text: https://perso.ensta.fr/~touze/PDF/Batwoman/BoutillonEtal_Piano_2013.pdf.
+
+Section 3.1, Eqs. (13)–(18), models one inter-rib region as a high-aspect-ratio orthotropic plate with hinged transverse boundaries. The transverse wavenumbers are k_x,m=mπ/p, and the longitudinal boundary condition is approximated by k_y,n=(n+1/2)π/L_g. The dispersion equation (16) yields a cutoff at m² f_g, with f_g=(1/2π)(π/p)² sqrt(D_x/(ρh)). Eq. (18) gives the modal density of a single transverse branch; Eq. (19) sums all propagating transverse branches.
+
+Section 3.2, Fig. 5 and Eq. (20), proposes that a point excitation primarily couples to the central guide and its two adjacent guides; more distant guides are quasi-nodal. The neighbouring guides have different widths and lengths, so simply multiplying one guide's density by three does not reproduce the measured point dependence. Section 3.3 places the plate-to-waveguide transition between approximately 1.0 and 1.5 kHz and explicitly calls the transition model crude. Section 4, Eqs. (21)–(22), describes local mobility as a sum of modal oscillator responses with modal mass M/4 and random local modal-shape values; this is a statistical model, not a deterministic reconstruction of individual mode shapes.
+
+The published Table 1 (p. 4265) supplies Sitka spruce values: E_L=11.5 GPa, E_R=0.47 GPa, G_LR=0.5 GPa, ν_LR=0.3 and ρ=392 kg/m³. The production model has not yet integrated this high-frequency regime. A future implementation must model the central and two adjacent guides with their actual varying geometry, bridge coupling, radiation and the transition band; a single global plate basis extended to 20 kHz is not a sufficient physical model.
+
+## Piano hammer velocity and dynamic excitation calibration
+
+13. Julien Bensa, Frédéric Gibaudan, Kristoffer Jensen, and Richard Kronland-Martinet, “Note and Hammer Velocity Dependence of a Piano String: Model Based on Coupled Digital Waveguides,” proceedings paper (available author manuscript). The study measured bridge vibration on a Disklavier grand, used a photonic sensor to measure hammer velocity for four hammers, and reported an approximately linear relationship between MIDI velocity and hammer velocity for those measured hammers. It also shows that velocity changes both excitation energy and spectral brightness; the resonator is not simply scaled by a constant gain. Author manuscript: https://citeseerx.ist.psu.edu/document?doi=9bf35d7ef199669d36455477cf2a26cfab5f79ce&repid=rep1&type=pdf
+14. Werner Goebl and Roberto Bresin, “Are computer-controlled pianos a reliable tool in music performance research? Recording and reproduction precision of a Yamaha Disklavier grand piano,” MOSART workshop (2001). The study instrumented a Yamaha Disklavier with key and hammer-shank accelerometers and calibrated sound recording. It reports the empirical fit MIDI velocity = 57.96 + 71.3 log10(hammer velocity in m/s), while also documenting that the reproduction solenoids could not reproduce the full range of the pianist's hammer velocities. The fitted relation is therefore a measured instrument-specific recording calibration, not a universal MIDI standard. https://www.academia.edu/930560/Are_computer-controlled-pianos-a-reliable-tool-in-music-performance-research-Recording-and-reproduction-precision-of-a-Yamaha-Disklavier-grand-piano
+15. C. Palmer and J. C. Brown, “Investigations in the amplitude of sounded piano tones,” JASA 90(1), 60–66 (1991), DOI 10.1121/1.401249. Optical sensors and solenoids were used to vary hammer velocity; measured peak radiated amplitude was linearly proportional to hammer velocity over the tested ranges. This supports modelling excitation velocity as a primary physical dynamic variable rather than using an arbitrary output-gain curve. https://doi.org/10.1121/1.401249
+16. “Experimental investigation of the piano hammer-string interaction” (2013), indexed by PubMed. The study reports measured impact velocities across eight dynamic levels from 1.06 to 2.98 m/s and resolves hammer/string displacement and force-compression behavior. https://pubmed.ncbi.nlm.nih.gov/23556611/
+
+### Engineering interpretation and limits
+
+The current production code maps MIDI velocity with 0.55 + 4.0 * velocity, where velocity is normalized to 0–1. This is an uncalibrated affine rule: it forces a substantial nonzero hammer speed at the softest MIDI values and does not reproduce the logarithmic MIDI-to-hammer-velocity relation measured on the cited Disklavier. The cited fit can be inverted to obtain a candidate velocity curve, but it is not a universal mapping and must be treated as a selectable calibration profile. A model change should preserve note-dependent hammer mass/action differences and should be checked against the measured 1.06–2.98 m/s interaction data and the Bensa medium-velocity reference (approximately 2.2 m/s near MIDI 80). The physical model must also retain velocity-dependent felt compression and excitation brightness; matching only peak amplitude is insufficient.
+
+### Bensa et al. (2003): measured key-dependent string loss law
+
+In the parameter extraction section, Bensa et al. derive empirical whole-keyboard fits for the two frequency-dependent loss coefficients (their Eqs. 37a–37b): `b1 = 4.4 × 10^-3 f0 − 4 × 10^-2` s⁻¹ and `b2 = 1.0 × 10^-6 f0 + 1.0 × 10^-5` m²/s, where `f0` is the note fundamental in hertz. The paper states both coefficients increase with MIDI note number and identifies a different trend for wrapped bass strings. Their Table I provides independent anchor values: C2 (65.4 Hz) b1=0.25 s⁻¹ and b2=7.5×10⁻⁵ m²/s; C4 (261.6 Hz) 1.1 and 2.7×10⁻⁴; C7 (2093 Hz) 9.17 and 2.1×10⁻³. Source PDF, especially Table I and Eqs. 36–37: https://www.research.ed.ac.uk/files/11222473/1.1587146.pdf
+
+Implementation mapping: the production modal course already uses `sigma(k) = sigma0 + sigma1 k²` and modal damping `c_n = 2 m_n sigma(k_n)`, which is structurally consistent with the paper's wave-number-dependent decay law. The previous production configuration assigned identical `sigma0=1.2` and `sigma1=2×10⁻⁵` to every note. This discards the measured key dependence and underestimates the strong treble loss slope. A new `PianoStringLoss` calibration maps each note's `f0` through the two empirical fits and checks the C2/C4/C7 table anchors. This remains a transferred fit from the studied grand piano, not a universal piano law; wrapped-string construction, bridge-position impedance, and the target instrument still require separate calibration.
+
+## Stulov's hereditary hammer-felt model — state-variable form
+
+17. Anatoli Stulov, “Hysteretic model of the grand piano hammer felt,” *JASA* 97(4), 2577–2585 (1995), DOI 10.1121/1.411912. An accessible author-uploaded copy reproduces the model equations and tables: https://www.academia.edu/75118771/Hysteretic_model_of_the_grand_piano_hammer_felt. Stulov models felt as a nonlinear history-dependent material with an exponential relaxation kernel. The force is `F(t)=F0[g(u(t))−ε z(t)]`, where `g(u)` is the nonlinear compression law and `z` is the exponential-memory state satisfying `τ0 dz/dt = g(u)−z`. This is a first-order state-space realization of the convolution in the paper, not the same as adding a rate-proportional derivative term to an elastic power law.
+
+The paper explains that the loading and unloading curves differ, that the felt remains deformed after the applied force is removed, and that hammer speed affects the force-compression curve. Its Table II reports different fitted parameters for hard/medium/soft hammers at notes A1, A37 and A73; the medium-hammer rows include (F0,p,τ0,ε)=(200.6 kN,2.95,11.5 μs,0.947) at A1, (9.43 kN,3.40,5.5 μs,0.968) at A37, and (10.66 kN,3.15,2.1 μs,0.985) at A73. These are instrument/hammer-specific fits and their dimensional normalization must be respected before transferring values to this engine. The paper's Estonia grand piano primary string/hammer parameters are not the same as the project's current scale profile.
+
+Engineering consequence: the current production felt term `k(u^p + τ p u^(p−1) u_dot)` is only a rate-dependent reduced approximation. It is not the Stulov hereditary kernel. A future conversion should use a per-contact memory state, exact or stable exponential-state integration, unilateral nonnegative force, and a clear reset/separation policy. It must be checked against loading/unloading force-compression loops, measured contact durations, energy dissipation, and timestep convergence. Do not copy Table II stiffness constants directly without reconciling the paper's nondimensional compression and force scaling.
+
+## Reference audio dataset and parameter-fitting methodology
+
+18. Riccardo Simionato, Stefano Fasciani, and Sverre Holm, “Physics-informed differentiable method for piano modeling,” *Frontiers in Signal Processing* 3 (2023), DOI 10.3389/frsip.2023.1276748. Full text: https://www.frontiersin.org/journals/signal-processing/articles/10.3389/frsip.2023.1276748/full. The authors use individual notes recorded from a Yamaha Disklavier MX100A with a measurement microphone and audio interface. The public dataset contains 168 note/velocity recordings: seven velocity levels for each of 24 unique keys. Their analysis emphasizes that inharmonicity, partial decay envelopes, velocity-dependent excitation, and unison beating must be estimated from recordings; their paper also reports limitations from a small dataset, actuator calibration drift, missing attack-noise components, and absent cross-key bridge interaction.
+
+Data repository: https://www.kaggle.com/datasets/riccardosimionato/pianorecordingssinglenotes. The dataset is a Yamaha Disklavier reference, not the same instrument as the project's Estonia-Minion mensura. It may be used to prototype reproducible analysis tools (partial tracking, inharmonicity estimation, per-partial decay fitting, velocity-envelope fitting) and to test interpolation across unseen keys/velocities. It must not be used to silently overwrite the Estonia scale or claim a named-instrument fit. Any future fitted coefficients should record the exact data split, microphone/room caveats, algorithm version, confidence interval, and held-out validation results.
+
+## Stulov hereditary hammer-felt state-space implementation (2026-12-16)
+
+The production course now represents Stulov's exponential hereditary kernel with one memory state per string/felt contact. The constitutive law is F=F0(u^p-epsilon*z), where tau0*dz/dt=u^p-z. The memory is advanced once per internal substep with the exact exponential first-order-hold update for linearly interpolated u^p; it is not approximated by an explicit-Euler state or a compression-rate dashpot. Unilateral contact remains enforced by clamping the compressive force to nonnegative values.
+
+PianoHammerFeltCalibration interpolates only the medium-hammer Table II parameters epsilon and tau0 between MIDI 21/A0, 57/A3, and 93/A6. The interpolation is clamped outside the anchor range. The project's force scale and exponent remain unchanged because Stulov's tabulated force scale uses a normalized compression convention and cannot be copied directly. The candidate hereditary free-energy expression is included in course energy accounting; because unilateral clipping and separation alter the unclipped constitutive law, energy behavior is separately regression-tested and remains provisional pending contact-state validation and instrument fitting.
+
+Reference: V. Stulov, “Hysteretic model of the grand piano hammer felt,” JASA 97(4), 2577–2585 (1995), DOI: https://doi.org/10.1121/1.411912. The model parameters are a transferred research prior, not an Estonia-specific calibration.
+
+## Stulov parameter dimensional mapping review (2026-12-16)
+
+A closer reading of Stulov (1995) corrects the earlier caution about the felt force scale: the paper explicitly defines dimensionless felt compression y=U/d, where d is the string diameter, and Table I supplies d for A0/A3/A6 (4.9, 1.075, 0.875 mm). Table II supplies the medium-hammer F0 and p anchors alongside epsilon and tau0: A0 200.6 kN / 2.95, A3 9.43 kN / 3.40, A6 9.31 kN / 3.12. Thus F0 and p are transferable as a documented Estonia-grand-piano prior if compression is normalized by the corresponding string diameter. The project currently applies only epsilon/tau0; force-scale/exponent/diameter mapping remains the next implementation step. The exact table values are instrument-specific and the project's current scale should be checked against the source scale before treating them as calibrated.
+Reference: Stulov (1995), DOI 10.1121/1.411912, especially symbol list, Tables I–II and Eqs. 11–14.
+
+## Unison string tuning and beating (2026-12-16)
+
+Implemented a conservative key-dependent unison spread profile. Kirk's 1959 listening study found the most preferred three-string conditions had about 1-2 cents maximum deviation among strings. A Hamburg piano-measurement dissertation reports approximately 1-2 cents through F6 and values up to about 5 cents in the high treble, with substantial piano/key variation. The code uses a symmetric, zero-centroid prior: outer strings span 1 cent through MIDI 50, the spread rises linearly to 2 cents at F6 (MIDI 89), then to 5 cents at C8 (MIDI 108). For three strings the offsets are [-spread/2, 0, +spread/2]; for two strings they are [-spread/2,+spread/2]; a single bass string remains unshifted. Frequency ratios are computed as 2^(cents/1200), preserving the geometric-mean scale pitch.
+
+This is a documented default envelope, not per-note measured tuning data for the current Estonia-Minion piano. The dissertation measured two different production pianos and shows strong note-to-note variation; the profile should later be replaced by measured individual string frequencies where recordings or scale data are available.
+
+References: R. E. Kirk, “Tuning Preferences for Piano Unison Groups,” JASA 31 (1959), DOI 10.1121/1.1930231; “From Workshop to Concert Hall: Acoustic Observations on a Grand Piano under Construction” (2019 dissertation), especially pp. 127 and 160; Capleton, “False beats in coupled piano string unisons,” JASA 115 (2004), DOI 10.1121/1.1636461.
+
+## Two-plane string polarization and false beats
+
+Capleton (2004), JASA 115(2), 885–892, DOI 10.1121/1.1636461, shows that reactive bridge-admittance anisotropy can split a single string's nominal partial into two nearby transverse-polarization modes. The resulting decay-envelope modulation ("false beating") can then be inherited by coupled unison strings, and a small intentional mistuning can hide or reveal the effect. The paper uses a matrix perturbation model with two transverse planes and a coupled oscillator matrix; the bridge boundary is not adequately represented by one scalar displacement.
+
+Current production limitations: each physical string has one scalar transverse modal bank; the shared board port currently exposes one scalar bridge displacement/velocity per zone; the per-string unison offsets therefore model between-string beating only, not intra-string polarization falseness. The next high-fidelity stage is a two-polarization string state with a 2x2 complex bridge-admittance coupling at each partial. Do not insert arbitrary polarization splits: derive them from measured or fitted horizontal/vertical bridge mobility, and validate isolated-string envelope beats and coupled-unison spectra. The current scalar shared-board feedback is an intermediate step.
+
+## Stulov hammer force is per string, not per course
+
+A close rereading of Stulov (1995), JASA 97(4), 2577–2585, DOI https://doi.org/10.1121/1.411912, exposed an implementation error in the dimensional transfer. Section V explicitly describes the A3 medium hammer interacting with one string of a three-string set (Fig. 4; pp. 2582–2583). The tabulated F0/p/epsilon/tau parameters therefore define the local hammer-felt/string contact law, not a course-total force to be divided by the number of strings. In a physical multi-string course the common hammer receives the sum of each string's contact reaction, while each string receives its own local felt force.
+
+The production code had divided F0 by stringCount before applying the force to each string. That incorrectly held the total force constant as course cardinality increased, under-driving two- and three-string unisons and altering contact duration/spectral excitation. The correction applies F0 independently at each string and sums the forces in the shared hammer equation. The hereditary stored-energy term is likewise summed per string without dividing its scale by stringCount. No other felt parameters or hammer mass were changed. This interpretation is directly supported by Stulov's one-string-of-three example, but exact hammer crown geometry and force distribution across a real hammer remain instrument-specific.
+
+## Finite-width, compression-dependent hammer contact
+
+A point-force excitation overstates the high-partial coupling of a real felt hammer. Chaigne and Askenfelt (1994), “Numerical simulations of piano strings. I: A physical model for a struck string using finite difference methods,” JASA 95(2), 1112–1118, DOI [10.1121/1.408459](https://doi.org/10.1121/1.408459), represent hammer excitation as a force density distributed in space and time, with a spatial window g(x,x0) over a finite segment (Eqs. 4–5, pp. 1113–1114). The paper explains that this spatial smoothing removes artifacts caused by point-concentrated excitation.
+
+Key-dependent crown-radius anchors are available in Stulov (1995), “A Simple Grand Piano Hammer Felt Model,” Proceedings of the Estonian Academy of Sciences: Engineering 1(2), 172–182, DOI [10.3176/eng.1995.2.05](https://doi.org/10.3176/eng.1995.2.05), Table 1: A0 17 mm, A3 11 mm, A6 5 mm. The JASA hysteresis parameters remain sourced separately from Stulov (1995), JASA 97(4), 2577–2585, DOI 10.1121/1.411912, Table II.
+
+Production implementation: approximate the hammer crown as a circular arc of radius R. For felt indentation u, clamp u to [0,R] and derive the contact half-width a=sqrt(2Ru-u²). A uniform force window over [x0-a,x0+a] has modal projection equal to the point strike shape multiplied by sinc(k a)=sin(k a)/(k a). The hammer force itself remains the total per-string contact force; the modal generalized force uses the spatially averaged mode shape. Radius is log-interpolated between the measured A0/A3/A6 anchors. This introduces a dynamic width that grows with compression and naturally attenuates upper partial excitation.
+
+Limitations: the circular-crown geometry is an idealization, and a uniform spatial pressure window is a first approximation, not a measured felt pressure distribution. Real crown profile, felt deformation, pressure distribution, string-contact geometry, and voicing vary by hammer and instrument. Future calibration should fit a measured spatial window or a more realistic contact-pressure law. No claim of final acoustic realism is made.
+
+
+## Piano damper: finite-width modal dashpot and staged release
+
+The previous production course applied a uniform additional decay rate of 18 s⁻¹ to every string partial immediately on MIDI note-off. That erased an important physical distinction: partials with a node under the damper should be damped less than partials with large motion under the felt, and a real damper takes finite time to settle.
+
+The production model now represents each damper as a finite-width dashpot. For mode k, its spatial factor is the average of sin²(kπx/L) over the felt pad:
+\[
+S_k=\frac12-\frac{\cos(2k\pi x_d/L)\sin(k\pi w_d/L)}{2k\pi w_d/L}.
+\]
+The damping rate uses the string characteristic impedance Z₀=√(Tμ), dashpot c=2Z₀ s_d, and the impedance-matching factor:
+\[
+\sigma_{d,k}=\frac{c}{\mu L}S_k\left(\frac{2Z_0}{c+2Z_0}\right)^2.
+\]
+This is added to the existing frequency-dependent string loss as c_d,k=2m_k σ_d,k d(t). The contact fraction d(t) rises exponentially after note-off with a 15 ms time constant. At note-on it is set to zero, assuming the key action has lifted the damper before hammer impact; the detailed action timing is not yet modeled.
+
+The provisional profile uses pad position 0.14 of speaking length, 20 mm pad width, dashpot ratio s_d=0.1, and no damper above MIDI 86 (D6). These are transferred priors from the Unsampled Piano open physical model, not measurements of the Estonia-Minion target. Bank's piano-model thesis discusses a nonlinear moving damper but notes the lack of published damper calibration data; therefore these settings remain provisional. A later calibration must use recorded release envelopes across register and partial number.
+
+The implementation remains one scalar transverse polarization per string. It does not yet distinguish vertical braking from weak horizontal rubbing, nor model felt impact/bounce, half-pedal or sustain-pedal state. The new regression independently checks the finite-pad spatial integral, mode dependence, exact 15 ms exponential release, and zero-damper case.
+
+
+## Sustain and half-pedal control
+
+MIDI CC64 now controls the damper target rather than being ignored. The pedal value is mapped continuously to the residual damper contact target (d_\mathrm{target}=1-P), where (P\in[0,1]). A released note therefore has full damper contact with pedal up, zero contact with pedal fully down, and intermediate damping under half-pedal. Damper lift and fall use separate exact exponential time constants (5 ms lift, 15 ms fall). A key held down always keeps its own damper lifted; pedal-up re-engages dampers only on keys whose note-off has occurred.
+
+This is still a reduced mechanism: pedal/key travel, sostenuto, una corda, damper felt bounce and individual damper geometry are not represented. The processor tracks key-down state per voice so pedal release affects only released notes. A JUCE processor regression compares late release RMS with CC64 held versus pedal up. This is a functional model validation, not acoustic approval.
+
+
+## Longitudinal string dynamics and phantom partials — next model redesign
+
+The current production string state is transverse-only. This cannot reproduce the longitudinal waves generated by transverse motion through geometric extension, and therefore cannot fully reproduce the phantom partials and precursors reported in piano research.
+
+Chabassier, Chaigne & Joly (2013, JASA 134, 648–665, DOI 10.1121/1.4809649) formulate the string as coupled transverse and longitudinal displacement fields. Their geometrically exact strain is based on the deformed string tangent; the simplified small-slope form exposes the coupling strain \(e=u_x+\tfrac12v_x^2\). The longitudinal wave equation is forced by the spatial derivative of transverse slope squared, while the transverse equation is affected by the longitudinal strain. Their model also couples both transverse and longitudinal forces to the bridge and uses energy-based discretization.
+
+Bank & Sujbert (2005), “Generation of longitudinal vibrations in piano strings: From physics to sound synthesis,” JASA 117, 2268–2278, DOI 10.1121/1.1868212, derive a modal interpretation of the transverse-to-longitudinal conversion and show why low piano notes can contain prominent longitudinal partials. The production engine currently has no longitudinal modal coordinates or longitudinal bridge/radiation port.
+
+A simple amplitude-dependent transverse tension correction alone is not sufficient to claim this mechanism: it shifts transverse modal frequencies but cannot create the longitudinal resonances/phantom partials. The next correct implementation is a reduced coupled longitudinal/transverse modal system with energy-consistent axial strain, explicit longitudinal modal damping, and a longitudinal bridge-force channel. It must be validated with single-note spectra, expected longitudinal resonance positions, energy exchange, and low-register recordings before activation in the production profile. Do not add arbitrary longitudinal oscillator frequencies or gains.
