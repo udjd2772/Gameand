@@ -153,6 +153,19 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
         return false;
     substeps *= p.integrationOversampling;
     stepSeconds = 1.0 / (p.sampleRate * static_cast<double>(substeps));
+    if (p.feltHysteresisRatio > 0.0)
+    {
+        const auto x = stepSeconds / p.feltRelaxationSeconds;
+        feltMemoryOneMinusDecay = -std::expm1(-x);
+        feltMemoryDecay = 1.0 - feltMemoryOneMinusDecay;
+        feltMemoryRamp = 1.0 - feltMemoryOneMinusDecay / x;
+    }
+    else
+    {
+        feltMemoryDecay = 0.0;
+        feltMemoryOneMinusDecay = 0.0;
+        feltMemoryRamp = 0.0;
+    }
     prepared = true;
     reset();
     return true;
