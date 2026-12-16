@@ -172,3 +172,14 @@ The production finite-difference string solver now precomputes its sustain/relea
 The active Soundboard still uses a global clamped Ritz plate basis and a provisional baffled-front-face radiation transfer. Its modal damping now uses Suzuki's measured first-mode loss factor (0.064) and a 0.025 higher-mode prior. The API exposes the loss factor and derived T60 for tests.
 
 Boutillon & Ege (2013) identify a high-frequency inter-rib waveguide regime above approximately 1.1 kHz, with localization across a central guide and two adjacent guides. The current production model does not implement this regime, the 1.0–1.5 kHz transition, measured bridge residues, or calibrated radiation. The global plate basis remains an acknowledged approximation.
+
+
+## Production MIDI route changed to coupled string courses — source only, not yet built — 2026-12-16
+
+The active processor no longer creates a separate finite-difference string and passive bridge oscillator for each string. Each MIDI voice now owns one `CoupledPianoCourse`: one nonlinear hammer coordinate contacts the key's one, two, or three modal strings, and those strings interact through one course-level bridge coordinate. The bridge-drive force from the course is passed to the shared spatial soundboard modal bank. The production voice pool has been raised from six to twelve.
+
+The hammer/felt contact includes a rate-dependent term with a provisional 0.25 ms relaxation time. This is not a complete hereditary felt model. MIDI note-off applies an 18/s modal damping proxy and retires the voice after five seconds; it is not a physical damper model. Per-string detuning remains 1.0 because no measured per-string tuning offsets are available.
+
+This is an intermediate production integration, not a completed piano model. Each note still owns a reduced bridge coordinate rather than a global continuous bridge; the soundboard receives force one-way and does not feed mobility back into the course. Bridge parameters and board modal residues remain provisional. The full commit trail, test definitions, equations, and uncalibrated assumptions are recorded in [PRODUCTION_COURSE_INTEGRATION_AUDIT.md](PRODUCTION_COURSE_INTEGRATION_AUDIT.md).
+
+**Build status:** source SHA `9472d9dc0233f07b8715110e5e199fc4bc26ece5` has no associated Windows Actions run. The new production path is not compiled or tested yet. It has no candidate build number and must not be presented as a successful build.
