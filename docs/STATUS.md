@@ -646,3 +646,7 @@ The production architecture has been changed from one-way course-to-board force 
 
 
 Verification correction: run #321 (49718891705) failed 2/8 tests. The new Soundboard test object exhausted the stack, and six-note output clipped with the initial 4.8e6 N/m delayed feedback spring. Both were corrected: heap allocation for the test object and a 4.8e5 N/m / 2.5 Ns/m provisional port. Current Windows run #322 (49720121400) is pending.
+
+## Remaining string physics gap: false beats
+
+Current production strings have one transverse polarization. The unison tuning profile produces between-string beating, but Capleton's false-beat mechanism requires two orthogonal polarizations and anisotropic bridge admittance. The scalar bridge feedback port does not yet model this. Next high-priority physics work is a dual-polarization string model with a 2x2 bridge-admittance matrix, using fitted/measured values rather than arbitrary frequency splits.
