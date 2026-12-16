@@ -490,6 +490,7 @@ void Soundboard::reset() noexcept
     bridgeZoneDisplacement.fill(0.0);
     bridgeZoneVelocity.fill(0.0);
     requestedBridgePortMask = 0;
+    projectedBridgePortMask = 0;
     pendingBridgeForceMask = 0;
     modalDiscreteInputWorkJoules = 0.0;
     modalDiscreteDissipationJoules = 0.0;
