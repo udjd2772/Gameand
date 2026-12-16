@@ -400,3 +400,12 @@ A fresh source trace at the benchmark branch head found that the production port
 Next physical gate: instrument the production interface to record course/board energy, power-conjugate force and velocity, discrete interface work, modeled damping, and the residual of the complete energy balance. Repeat impulse and strike tests over substep and sample-rate refinements, then extend from one course to distinct bridge zones and chords. Select a passive discrete-time mobility coupling or monolithic solve only after the measured residual and conditioning justify the design. Preserve FP64 and every active board mode. No user listening approval or calibrated acoustic model is available.
 
 At this report update, Windows Actions #462 was still compiling; the new audit commit's Windows run #465 had started, and documentation-policy check #243 passed. Neither Windows run has a final build/test result yet.
+
+
+## Completed Windows verification — #462 and #467
+
+The corrected repeated benchmark commit `e57a74b548fa06be9598c2aef7cdecdeb506bae0` passed Windows x64/MSVC Actions [#462](https://github.com/udjd2772/Gameand/actions/runs/49906577111), including Standalone/VST3 and CTest 9/9. Warmed three-trial medians for 0/1/4/8 zones were 4.15371/4.85305/6.92258/9.69051 µs per output sample; 8-zone min/max 9.68954/9.72360. The audit commit `72b5baad26b83143b1712a78dddbb0873170a734` passed Windows Actions [#467](https://github.com/udjd2772/Gameand/actions/runs/49907531473), CTest 9/9. Its 12-note JUCE RTF was 0.763513 (repeat 0.762220), six-note 0.5464. Repeated 0/1/4/8-zone medians were 3.95258/4.58412/6.57468/8.90733 µs/sample; 8-zone min/max 8.884/8.969. The two runs are not a controlled A/B; the four-lane projection speedup remains unproven.
+
+#467 artifact: [Windows ZIP](https://github.com/udjd2772/Gameand/actions/runs/49907531473/artifacts/17050627806), SHA-256 `c95c1b2b02bcfac19e7584b928a84de0b53c83e5a9613795877117d36a1343d7`; [candidate-build-467](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-467). Both #462 and #467 retain all 1,083 board modes and FP64 state. The physical diagnostic messages still flag full coupled-course/bridge/acoustic acceptance as failed or pending. Passing CTest is not a listening approval.
+
+#464 and #465 were cancelled by subsequent branch updates; neither is a source/test failure. #466 was likewise cancelled. The latest relevant Windows run is #467 and is a completed PASS.
