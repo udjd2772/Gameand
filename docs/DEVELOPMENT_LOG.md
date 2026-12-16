@@ -1008,3 +1008,26 @@ The documentation policy and historical records were merged into `main` by docum
 - The shared soundboard port already updates its modal bank once per sample and aggregates forces by eight precomputed bridge zones. Its two getter calls per voice only set a zone bit and read cached values; they are not the 1,083-mode repeated loop.
 - Next optimization must profile or isolate the per-course modal hot loop, preserve all retained modes and the current integration accuracy, and compare single/six/twelve-note timings. Do not claim a measured CPU hotspot without profiler evidence.
 - The latest run did not reach later diagnostics or artifact upload because the 12-note real-time assertion failed. The compiled binaries from that run are not packaged artifacts and are not a releasable build.
+
+
+## Product ceiling raised: float32 / 384 kHz / 256 voices — 2026-12-16
+
+User requirement: design the Windows instrument for up to 32-bit floating-point audio, 384 kHz sample rate, and 256 simultaneous voices. This is a product target, not a claim that the current engine meets real-time performance or acoustic acceptance at that ceiling.
+
+### Source changes
+
+- GameandAudioProcessor::maximumPolyphony is now the explicit public capacity constant 256; the voice bank uses that capacity instead of the former hard-coded 12.
+- Added a compact active-voice index. The sample renderer now visits only active voices, not all 256 allocated slots on every sample. This avoids making the 256-slot capacity itself multiply idle per-sample scanning cost. The note-on free-slot search and full-capacity voice-steal search remain event-path linear scans and should be measured separately.
+- Active indices are appended when a free slot is activated, retained when an active voice is stolen, and removed by swap-with-last when a voice reaches its retirement deadline. Prepare/release reset the active count.
+- Added a compile-time 256-voice capacity assertion and a production processBlock(AudioBuffer<float>) smoke regression at 384,000 Hz. It checks finite, coherent, non-silent float32 output. The test does not claim 256 voices at real time; it checks one-note format operation at the maximum rate.
+- The physics state remains double precision internally; the host output path is 32-bit float. This distinction is deliberate: 32-bit float output does not imply reducing internal numerical precision.
+
+### Required validation still outstanding
+
+- Windows/MSVC build and all existing physics/energy/convergence tests.
+- 384 kHz one-note and multi-register frequency/decay comparisons against equivalent physical-time renders at 48/96/192 kHz.
+- 256-note stress at 384 kHz, including worst-case note-on bursts, sustain, note-off, voice stealing, bounded memory, and measured real-time factor. The current 256-voice target is not yet certified for real-time execution.
+- Float32 output headroom and clipping tests at dense chords; no per-chord gain normalization may conceal physical-model errors.
+- 32-bit output path is implemented; a separate float64 host output path is not part of this user requirement and must not be implied.
+
+No claim is made that 256 voices at 384 kHz currently meet real time. The earlier 12-note benchmark already exceeded the real-time budget, so this specification requires substantial algorithmic and scheduling work. Do not relax the 0.10 cycles/sample integration ceiling, reduce modal counts, or remove physical coupling to make the benchmark pass. No acoustic listening approval is implied.
