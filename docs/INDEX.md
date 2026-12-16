@@ -8,3 +8,5 @@
 - [Research traceability](RESEARCH_TRACEABILITY.md) — links from research claims to code and tests.
 - [Listening test policy](LISTENING_TEST.md) — acoustic acceptance criteria.
 - [Release history](RELEASES.md) — versioned releases and withdrawn candidates.
+
+- [Production coupling audit — 2026-12-17](PRODUCTION_COUPLING_AUDIT_2026-12-17.md) — source trace and energy-balance requirements for the active course/soundboard interface.
