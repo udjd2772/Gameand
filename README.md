@@ -99,3 +99,10 @@ Latest diagnostic candidate #385 failed: [Windows Actions #385](https://github.c
 ## Latest Windows diagnostic candidate #386 — PENDING
 
 [Actions #386](https://github.com/udjd2772/Gameand/actions/runs/49830855233) tests the float32 processor path at 44.1/48/96/192 kHz. Windows build and CTest are still running. No artifact or listening approval is available yet.
+
+
+## Current engineering state — 2026-12-17
+
+**FAILED / NOT APPROVED.** The latest checked source branch contains the coupled hammer/string course and reciprocal sample-held port to a shared 1,083-mode soundboard. This is still a reduced, incompletely calibrated model. Windows Actions #392 compiled Standalone/VST3 but failed CTest 7/8: the twelve-note render exceeded real time (RTF 1.13255), so no diagnostic artifact was uploaded. The new modeling audit and remaining physical validation gates are recorded in [docs/ENGINEERING_REPORT_2026-12-17.md](docs/ENGINEERING_REPORT_2026-12-17.md).
+
+The supported product targets remain user-selected 44.1/48/96/192/384 kHz, integer PCM 16/24/32-bit and float32/float64 output, and 32/64/128/256/384 polyphony (default 128). No automatic quality or capacity reduction is used. These targets are not a claim of maximum-setting real-time performance or verified Windows device negotiation.
