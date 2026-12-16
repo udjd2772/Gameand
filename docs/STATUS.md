@@ -656,3 +656,7 @@ Current production strings have one transverse polarization. The unison tuning p
 CI status: passed. Source SHA 4610989c150a516f4d0f53f19087ff77e074d5fe; Actions run 49720121400. Windows Standalone/VST3 build and all eight tests passed. A4 diagnostic: 441.976 Hz, periodicity 0.998727, peak 0.286449, RMS 0.0298388. Six-note and twelve-note realtime factors: 0.635494 and 0.917009. Artifact ID 16963561786, SHA-256 55cc91b5ace21770bd18ef121b26310c11c25e87eca769814d292357c7244e44.
 
 The shared-board feedback now passes CI at the reduced provisional port impedance. The earlier 4.8e6 N/m setting clipped six-note output; 4.8e5 N/m avoids clipping but shifts A4 sharp and lowers RMS. The board coupling is not calibrated or acoustically accepted.
+
+## Current physics correction — per-string hammer contact
+
+Stulov's 1995 A3 example is explicitly one string of a three-string set. Its fitted F0 is a per-string contact coefficient. Production previously divided F0 by the course string count, weakening the local force law and preventing the shared hammer reaction from scaling with the number of struck strings. The current source removes that division in both force and stored-energy calculations and adds a one-vs-three-string force-ratio regression. Windows run #333 (49795818102), source SHA 02ad32e58c4c97ed0b088d15b99dba47eea7104f, is pending. The correction is not acoustically accepted until rendered results are reviewed and user listening approval is obtained.
