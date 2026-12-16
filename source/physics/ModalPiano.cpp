@@ -298,8 +298,6 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     storage->modes.fill(Mode {});
     for (auto& zone : storage->bridgeZoneShapesByZone)
         zone.fill(0.0);
-    for (auto& zone : storage->bridgeZoneVelocityShapesByZone)
-        zone.fill(0.0);
     storage->recurrence.fill(0.0);
     storage->radiusSquared.fill(0.0);
     storage->previous.fill(0.0);
@@ -387,7 +385,6 @@ bool Soundboard::prepare(double newSampleRate) noexcept
                 clampedBeamShape(mode.bridgeModeX, bridgeX / length, mode.shapeScaleX)
               * clampedBeamShape(mode.bridgeModeY, bridgeY / width, mode.shapeScaleY);
             storage->bridgeZoneShapesByZone[zone][i] = shape;
-            storage->bridgeZoneVelocityShapesByZone[zone][i] = shape * newSampleRate;
         }
     }
 
@@ -643,10 +640,7 @@ double Soundboard::render() noexcept
         // dominates the measured 8-zone projection cost on MSVC.
         double displacement0 = 0.0, displacement1 = 0.0;
         double displacement2 = 0.0, displacement3 = 0.0;
-        double velocity0 = 0.0, velocity1 = 0.0;
-        double velocity2 = 0.0, velocity3 = 0.0;
         const auto* shape = storage->bridgeZoneShapesByZone[zone].data();
-        const auto* velocityShape = storage->bridgeZoneVelocityShapesByZone[zone].data();
         std::size_t i = 0;
         for (; i + 3 < activeModes; i += 4)
         {
@@ -654,19 +648,19 @@ double Soundboard::render() noexcept
             displacement1 += storage->current[i + 1] * shape[i + 1];
             displacement2 += storage->current[i + 2] * shape[i + 2];
             displacement3 += storage->current[i + 3] * shape[i + 3];
-            velocity0 += (storage->current[i] - storage->previous[i]) * velocityShape[i];
-            velocity1 += (storage->current[i + 1] - storage->previous[i + 1]) * velocityShape[i + 1];
-            velocity2 += (storage->current[i + 2] - storage->previous[i + 2]) * velocityShape[i + 2];
-            velocity3 += (storage->current[i + 3] - storage->previous[i + 3]) * velocityShape[i + 3];
         }
         for (; i < activeModes; ++i)
         {
             displacement0 += storage->current[i] * shape[i];
-            velocity0 += (storage->current[i] - storage->previous[i]) * velocityShape[i];
         }
         portDisplacement[zone] = (displacement0 + displacement1)
                               + (displacement2 + displacement3);
-        portVelocity[zone] = (velocity0 + velocity1) + (velocity2 + velocity3);
+        // The previous projected displacement is the same linear modal
+        // functional evaluated at q[n-1]. Difference the two projections
+        // to obtain the backward-difference velocity, avoiding a second
+        // full modal reduction and a duplicate zone-major transfer bank.
+        portVelocity[zone] = (portDisplacement[zone] - bridgeZoneDisplacement[zone])
+                           * sampleRate;
     }
     bridgeZoneDisplacement = portDisplacement;
     bridgeZoneVelocity = portVelocity;
