@@ -82,9 +82,14 @@ public:
     double bridgeDisplacementAt(double normalizedKeyPosition) const noexcept;
     double bridgeVelocityAt(double normalizedKeyPosition) const noexcept;
     double render() noexcept;
-    // Diagnostic modal-energy proxy using backward-difference modal velocity.
-    // This is not a discrete energy invariant for the damped recurrence.
+    // Continuous-time mechanical-energy proxy using backward-difference velocity.
+    // Retained for compatibility; it is not invariant under the discrete recurrence.
     double modalEnergyDiagnosticJoules() const noexcept;
+    // Positive quadratic storage associated with the exact homogeneous
+    // second-order recurrence. In unforced decay it contracts by the modal
+    // radius squared on every sample; this is not a complete forced-system
+    // work ledger and must not be mistaken for calibrated acoustic energy.
+    double modalDiscreteStorageDiagnosticJoules() const noexcept;
     double modalFrequency(std::size_t index) const noexcept;
     double modeShapeAt(std::size_t index, double normalizedX, double normalizedY) const noexcept;
     std::size_t activeModeCount() const noexcept { return activeModes; }
