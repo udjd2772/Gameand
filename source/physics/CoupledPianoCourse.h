@@ -49,6 +49,8 @@ public:
         double hammerGapMetres = 0.002;
         double feltStiffnessNPerM = 2.0e8;
         double feltExponent = 2.5;
+        // Rate-dependent hereditary approximation; not a full felt hysteresis model.
+        double feltRelaxationSeconds = 0.00025;
         double bridgeMassKg = 0.12;
         double bridgeAngularFrequency = 2.0 * 3.14159265358979323846 * 180.0;
         double bridgeLossPerSecond = 0.5;
