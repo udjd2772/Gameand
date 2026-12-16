@@ -1175,3 +1175,12 @@ Neither candidate is listening-approved. Coupled interface energy conservation, 
 ## Projection benchmark repeatability work
 
 Because identical-source #455/#457 profiles differed substantially, the old one-shot measurement is being replaced by three warmed trials per zone count, with rotated execution order and median/min/max output. Each trial has a 4,096-sample warm-up followed by 48,000 timed samples on the full 1,083-mode board. This is test-harness-only; no engine state or physical precision is changed. Corrected benchmark source commit `e57a74b548fa06be9598c2aef7cdecdeb506bae0` is under Windows Actions #462. Results pending.
+
+
+## Production coupling audit — 2026-12-17
+
+A source-level audit at branch head `10ae94a9735d936bb7dfe1be4787e5996c3493c4` confirms that the active MIDI path is reciprocal in force routing but remains a sample-held, staggered course/soundboard coupling. Each course consumes the previous board sample for all internal substeps; the shared board advances only after all active courses have advanced. The course-local energy ledger does not include the shared board modal energy or a complete discrete interface-work balance. Therefore global coupled energy conservation is not established. See [PRODUCTION_COUPLING_AUDIT_2026-12-17.md](PRODUCTION_COUPLING_AUDIT_2026-12-17.md).
+
+The corrected warmed/repeated projection benchmark is under Windows Actions #462 (push) and #464 (PR); at the last poll both were still in progress and GitHub had not exposed job logs. No benchmark outcome is claimed. Latest docs-policy runs #239/#240 passed; these validate documentation policy only, not the Windows build or physics.
+
+Next gate: add a full production-interface energy/work ledger and substep-convergence tests before selecting a simultaneous passive mobility or monolithic coupling solver. Preserve FP64 and all active board modes. No candidate is approved for listening or musical use.
