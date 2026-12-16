@@ -97,12 +97,15 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
     constexpr double pi = 3.1415926535897932384626433832795;
     constexpr double steelYoungsModulusPa = 2.0e11;
     constexpr double bridgeMassKg = 0.12;
+    preparedCourses = std::make_unique<
+        std::array<gameand::physics::CoupledPianoCourse, 88>>();
     for (int note = 21; note <= 108; ++note)
     {
+        const auto keyIndex = static_cast<std::size_t>(note - 21);
         const auto* scale = gameand::physics::PianoScale::find(note);
         if (scale == nullptr)
         {
-            preparedKeyTensions[static_cast<std::size_t>(note - 21)] = 0.0;
+            preparedKeyTensions[keyIndex] = 0.0;
             continue;
         }
         const auto coreDiameterMetres = scale->steelCoreDiameterMm * 0.001;
@@ -110,10 +113,38 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
         const auto bendingStiffness = steelYoungsModulusPa * coreSecondMoment;
         const auto bridgeAngularFrequency = 2.0 * pi
             * (125.0 + 1.35 * static_cast<double>(note));
-        preparedKeyTensions[static_cast<std::size_t>(note - 21)] =
-            coupledCourseTension(*scale, bendingStiffness, sampleRate,
-                static_cast<std::size_t>(scale->stringsPerNote),
-                bridgeMassKg, bridgeAngularFrequency);
+        const auto stringCount = static_cast<std::size_t>(scale->stringsPerNote);
+        const auto tension = coupledCourseTension(*scale, bendingStiffness,
+            sampleRate, stringCount, bridgeMassKg, bridgeAngularFrequency);
+        preparedKeyTensions[keyIndex] = tension;
+        if (!std::isfinite(tension) || tension <= 0.0)
+            continue;
+
+        gameand::physics::CoupledPianoCourse::Parameters p;
+        p.sampleRate = sampleRate;
+        p.stringCount = stringCount;
+        p.hammerMassKg = 0.008;
+        p.hammerGapMetres = 0.002;
+        p.feltStiffnessNPerM = 2.0e8;
+        p.feltExponent = 2.5;
+        p.feltRelaxationSeconds = 0.00025;
+        p.bridgeMassKg = bridgeMassKg;
+        p.bridgeAngularFrequency = bridgeAngularFrequency;
+        p.bridgeLossPerSecond = 0.65;
+        for (std::size_t i = 0; i < stringCount; ++i)
+        {
+            auto& string = p.strings[i];
+            string.lengthMetres = scale->speakingLengthMm * 0.001;
+            string.tensionNewtons = tension;
+            string.linearDensityKgPerMetre = scale->linearDensityGramsPerMetre * 0.001;
+            string.bendingStiffnessNm2 = bendingStiffness;
+            string.sigma0PerSecond = 1.2;
+            string.sigma1MetresSquaredPerSecond = 0.00002;
+            string.strikePosition = scale->hammerDistanceMm / scale->speakingLengthMm;
+            string.detuningRatio = 1.0;
+        }
+        if (!(*preparedCourses)[keyIndex].prepare(p))
+            preparedKeyTensions[keyIndex] = 0.0;
     }
     soundboard.prepare(sampleRate);
     soundboard.reset();
@@ -149,8 +180,11 @@ void GameandAudioProcessor::noteOn(int note, float velocity) noexcept
     if (velocity <= 0.0f || !std::isfinite(velocity))
         return;
 
-    const auto* scale = gameand::physics::PianoScale::find(note);
-    if (scale == nullptr)
+    if (note < 21 || note > 108)
+        return;
+    const auto keyIndex = static_cast<std::size_t>(note - 21);
+    if (preparedCourses == nullptr || !std::isfinite(preparedKeyTensions[keyIndex])
+        || preparedKeyTensions[keyIndex] <= 0.0)
         return;
 
     Voice* selected = nullptr;
@@ -166,51 +200,12 @@ void GameandAudioProcessor::noteOn(int note, float velocity) noexcept
         selected = &*std::min_element(voices.begin(), voices.end(),
             [](const Voice& a, const Voice& b) { return a.age < b.age; });
 
-    // One hammer and one shared bridge coordinate drive the complete 1/2/3-string
-    // course. The scale's per-key mensura supplies speaking length, density,
-    // strike point, and string count; no per-string detuning is invented.
-    constexpr double pi = 3.1415926535897932384626433832795;
-    constexpr double steelYoungsModulusPa = 2.0e11;
-    const auto coreDiameterMetres = scale->steelCoreDiameterMm * 0.001;
-    const auto coreSecondMoment = pi * std::pow(coreDiameterMetres, 4.0) / 64.0;
-    const auto bendingStiffness = steelYoungsModulusPa * coreSecondMoment;
-    constexpr double bridgeMassKg = 0.12;
-    const auto bridgeAngularFrequency = 2.0 * pi
-        * (125.0 + 1.35 * static_cast<double>(note));
-    const auto stringCount = static_cast<std::size_t>(scale->stringsPerNote);
-    const auto tension = preparedKeyTensions[static_cast<std::size_t>(note - 21)];
-    if (!std::isfinite(tension) || tension <= 0.0)
-        return;
-
-    gameand::physics::CoupledPianoCourse::Parameters p;
-    p.sampleRate = currentSampleRate;
-    p.stringCount = stringCount;
-    p.hammerMassKg = 0.008;
-    p.hammerGapMetres = 0.002;
-    p.feltStiffnessNPerM = 2.0e8;
-    p.feltExponent = 2.5;
-    p.feltRelaxationSeconds = 0.00025; // provisional rate-dependent felt term
-    p.bridgeMassKg = bridgeMassKg; // provisional test prior; not a measured bridge fit
-    p.bridgeAngularFrequency = bridgeAngularFrequency;
-    p.bridgeLossPerSecond = 0.65; // provisional until measured bridge mobility is fitted
-    for (std::size_t i = 0; i < p.stringCount; ++i)
-    {
-        auto& string = p.strings[i];
-        string.lengthMetres = scale->speakingLengthMm * 0.001;
-        string.tensionNewtons = tension;
-        string.linearDensityKgPerMetre = scale->linearDensityGramsPerMetre * 0.001;
-        string.bendingStiffnessNm2 = bendingStiffness;
-        string.sigma0PerSecond = 1.2;
-        string.sigma1MetresSquaredPerSecond = 0.00002;
-        string.strikePosition = scale->hammerDistanceMm / scale->speakingLengthMm;
-        string.detuningRatio = 1.0;
-    }
-
     selected->active = false;
     selected->note = -1;
     selected->samplesUntilRetire = 0;
-    if (!selected->course.prepare(p))
-        return;
+    // Copy the fully validated, sample-rate-specific course state prepared
+    // off the audio thread. No modal setup or parameter solve occurs on note-on.
+    selected->course = (*preparedCourses)[keyIndex];
     selected->course.strike(0.55 + 4.0 * static_cast<double>(velocity));
     selected->note = note;
     selected->samplesUntilRetire = 0;
