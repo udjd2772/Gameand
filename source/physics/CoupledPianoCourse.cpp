@@ -36,6 +36,8 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
     for (auto& row : damping) row.fill(0.0);
     for (auto& row : modalMass) row.fill(0.0);
     for (auto& row : coupling) row.fill(0.0);
+    for (auto& row : inverseModalMass) row.fill(0.0);
+    for (auto& row : couplingPerMass) row.fill(0.0);
     for (auto& row : strikeShape) row.fill(0.0);
     for (auto& row : frequencies) row.fill(0.0);
     modeCounts.fill(0);
@@ -83,6 +85,8 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
             damping[s][i] = 2.0 * m * sigma;
             coupling[s][i] = mass * ((n % 2 == 1) ? 1.0 : -1.0)
                 / (static_cast<double>(n) * pi);
+            inverseModalMass[s][i] = 1.0 / m;
+            couplingPerMass[s][i] = coupling[s][i] * inverseModalMass[s][i];
             strikeShape[s][i] = std::sin(static_cast<double>(n) * pi * sp.strikePosition);
             highestFrequency = std::max(highestFrequency, frequency);
         }
@@ -253,16 +257,16 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
                 + (released ? 2.0 * modalMass[s][n] * 18.0 : 0.0);
             const auto net = contact[s] * strikeShape[s][n]
                 - stiffness[s][n] * q[s][n] - modalDamping * qv[s][n];
-            const auto bridgeModalLoad = -coupling[s][n] / modalMass[s][n] * net;
+            const auto bridgeModalLoad = -couplingPerMass[s][n] * net;
             bridgeRhs += bridgeModalLoad;
             stringBridgeDriveForce += bridgeModalLoad;
-            qAcceleration[s][n] = net / modalMass[s][n];
+            qAcceleration[s][n] = net * inverseModalMass[s][n];
         }
     }
     bridgeAcceleration = bridgeRhs / schurComplement;
     for (std::size_t s = 0; s < p.stringCount; ++s)
         for (std::size_t n = 0; n < modeCounts[s]; ++n)
-            qAcceleration[s][n] -= coupling[s][n] / modalMass[s][n] * bridgeAcceleration;
+            qAcceleration[s][n] -= couplingPerMass[s][n] * bridgeAcceleration;
 }
 
 double CoupledPianoCourse::renderOneSample() noexcept
