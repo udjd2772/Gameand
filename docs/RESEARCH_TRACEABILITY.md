@@ -290,3 +290,11 @@ Verification correction: Actions #314 (49715538807) compiled the production plug
 **Artifact:** `Gameand-Windows-x64`, artifact ID `16961527303`, 71,394,786 bytes, SHA-256 `294125000f0fe6e987593461e1ffc1f513a15fc8d1318b8e77354dce4e01dd85`. The workflow uploaded the artifact; release publishing was skipped because this is a PR diagnostic build.
 
 **Interpretation:** adding the paper's dimensional force mapping corrected the under-excitation seen in #302 and the optimized exact memory update restored the 12-note runtime margin. Acoustic acceptance remains unapproved until the rendered artifact is auditioned.
+
+### A20. Literature-derived unison detuning profile (2026-12-16)
+
+Implementation: PianoUnisonTuning.h/.cpp provides a key-dependent outer-string spread and per-string cents/frequency ratios. The profile is 1 cent at MIDI 21-50, rises linearly to 2 cents at F6/MIDI 89, then to 5 cents at C8/MIDI 108. Triads receive symmetric [-spread/2,0,+spread/2] offsets; bichords receive [-spread/2,+spread/2]; single-string bass courses remain at 0 cents. The geometric mean of each course's ratios is exactly 1.0, so the published scale pitch remains the course center.
+
+Research basis: Kirk (1959), DOI 10.1121/1.1930231, reports listener preference for roughly 1-2 cents maximum deviation in three-string unisons. The Hamburg piano-construction dissertation reports about 1-2 cents through F6 and up to 5 cents in the high treble, while emphasizing note-to-note and piano-to-piano variation. This is a smoothed default envelope, not a transcription of measured per-key data. Capleton (2004), DOI 10.1121/1.1636461, warns that bridge-admittance anisotropy can create false beats, so realistic unison behavior ultimately requires shared bridge mobility and measurement.
+
+Tests: PianoScaleTests verifies monotonic spread, 1/2/5-cent anchors, symmetric two-/three-string offsets, and geometric-mean pitch preservation. Windows run #320 (49717274532), source commit aa95683e5011e6426bdfac0b9b87e3b73961f946, is pending.
