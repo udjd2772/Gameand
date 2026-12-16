@@ -1,13 +1,13 @@
 # Development status
 
-> **Current source snapshot (2026-12-16):** Windows Actions #271 on `bc66ed6e6726455dc8a7abf625a68c169c6cdd3e` completed successfully: Standalone/VST3 build, 8/8 CTest suites, and artifact upload. Actual processor timing factors: single 0.224798, six-note 0.612159, twelve-note 0.876374. This clears the short-run Windows 12-note timing gate. It does **not** pass acoustic acceptance. The user has not approved the sound by listening; all builds remain FAILED / NOT ACCEPTED FOR LISTENING OR MUSICAL USE. Full measurements and retrospective chronology: [ENGINEERING_REPORT_2026-12-16.md](ENGINEERING_REPORT_2026-12-16.md).
+> **Current source snapshot (2026-12-16):** commit `3b4b18aaabefd1d5395d90afe6414d8a074863c8` removes the arbitrary 64-mode cutoff from the reciprocal soundboard bridge port. Every retained mode in the 1,083-mode board contributes to each spatial port actually queried by active courses; unrequested zones are not reduced, avoiding eight unnecessary port sums per sample. Regression coverage independently computes the first-sample port displacement from all retained modal masses and shapes. Windows Actions run [49818282803](https://github.com/udjd2772/Gameand/actions/runs/49818282803) is pending at the time of this record; no build/test result is claimed yet. The port remains sample-held with a one-sample stagger and is **not** an energy-conserving simultaneous string/bridge/board solver. No acoustic acceptance or listening approval is claimed.
 
 ## Current source architecture (supersedes older snapshots below)
 
 - Production processor: 12 voices, one shared-hammer `CoupledPianoCourse` per played key, 1/2/3 stiff-string modal banks, one course bridge coordinate.
 - Shared body: 1,083-mode orthotropic clamped-Ritz soundboard approximation, eight spatial bridge-force zones, complex baffled-front-face Rayleigh transfer to a reference receiver.
-- Latest source: `bc66ed6e6726455dc8a7abf625a68c169c6cdd3e`; active PR #4.
-- The soundboard receives bridge drive one-way in the production route. It is not yet a fully reciprocal, measured bridge/soundboard network. Bridge and felt values, board geometry/modal residues and radiation pressure are not calibrated to a named piano.
+- Latest source: `3b4b18aaabefd1d5395d90afe6414d8a074863c8`; active PR #4.
+- The production route now has a staggered two-way port: board displacement/velocity is fed to each active course, and course reaction force is fed back to the shared board on the next sample. The port includes all 1,083 retained board modes at active spatial zones, but its sample-held delay is not an energy-conserving simultaneous coupling scheme. Bridge/felt values, board geometry/modal residues and radiation pressure are not calibrated to a named piano.
 - No measured unison detuning, full damper/pedal mechanism, sympathetic inter-note coupling, case/lid/rear radiation or room model.
 
 ## Recent Windows gate history
@@ -800,3 +800,13 @@ Canonical index: [INDEX.md](INDEX.md). Historical reconciliation: [REPOSITORY_HI
 ## Documentation branch synchronization — 2026-12-16
 
 PR #7 merged the consolidated documentation and policy into `main`. This branch now mirrors the canonical #366 build result and docs inventory. PR #4 source work is documented in the cumulative log, architecture, research traceability and subsystem audits; this synchronization entry makes that fact explicit in the PR diff for the active documentation gate. No DSP code changed here. PR #4 is still unmerged and acoustically unapproved.
+
+
+## Reciprocal soundboard port coverage correction — 2026-12-16
+
+- Source commits: `6dcd4fc` (port interest mask), `f1e22bc` (complete modal reduction), `3b4b18a` (regression test).
+- The previous bridge feedback port summed only the first 64 modes even though the radiated pressure used all 1,083. This imposed an arbitrary low-frequency truncation on the force/velocity feedback seen by active strings.
+- The port now records which of the eight spatial bridge zones active courses query. On the following board render it reduces every retained mode at those requested zones, rather than computing all eight zones unconditionally. This removes the 64-mode approximation without multiplying the port work by eight when only a few zones are active.
+- The regression independently evaluates the initial impulse displacement as F/Fs² times the sum of phi_i(x_b,y_b)²/m_i across the complete active modal bank and compares it with the port output. The previous 64-mode implementation would fail this comparison.
+- This corrects modal coverage, not the coupling integrator. The external port is still sample-held and staggered; the one-sample delay can alter energy exchange and requires a separate coupled passivity/convergence audit. No claim of measured piano behavior or acoustic success.
+- Windows validation: run [49818282803](https://github.com/udjd2772/Gameand/actions/runs/49818282803), source `3b4b18aaabefd1d5395d90afe6414d8a074863c8`; pending when this entry was written.
