@@ -446,3 +446,9 @@ The state-space model is in CoupledPianoCourse; the processor still drives the s
 ## Stulov force normalization — next physical calibration step
 
 The current production hereditary state-space law has key-dependent epsilon/tau0, but still uses the previous force scale and exponent against compression in metres. Stulov (1995) defines dimensionless compression y=U/d and gives medium-hammer F0/p anchors and string diameter d at A0/A3/A6. A correct parameter transfer must normalize compression by d and convert F0 from kN to N; it must not multiply a table F0 directly by raw metres. The next model revision should implement a key-dependent F0/p/d profile, compare contact force/time against Stulov's published reference cases, and document the remaining differences between that Estonia grand piano and the current project scale.
+
+## Felt model dimensional calibration and runtime path
+
+The current course model evaluates a key-specific felt force profile from Stulov (1995): dimensionless compression U/d, medium-hammer F0 converted from kN to N, exponent p, hysteresis ratio epsilon, and relaxation time tau0. Positive F0/d/tau parameters are log-interpolated between A0/A3/A6; p and epsilon are linearly interpolated and clamped outside the anchor span. The total hammer force scale is shared across the number of strings in the course. The exponential memory update remains exact first-order-hold, with its coefficients precomputed in prepare() and per-substep compression powers reused by both force evaluations.
+
+The preceding epsilon/tau-only candidate is explicitly rejected: Windows run #302 compiled but failed 1/8 tests, with a twelve-note real-time factor of 1.17174 and reduced A4 periodicity/amplitude. The normalized dimensional force mapping is the corrective source revision, not a claim of accepted sound quality. Current Windows validation is run #314 / source SHA fe518732f090936443d81d24bd46e3745376e6bc.
