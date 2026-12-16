@@ -71,6 +71,8 @@ public:
     void strike(double hammerVelocityMetresPerSecond) noexcept;
     void release() noexcept;
     double renderOneSample() noexcept;
+    void setExternalBoardPortState(double displacementMetres,
+                                   double velocityMetresPerSecond) noexcept;
 
     double storedEnergyJoules() const noexcept;
     double hammerContactForceNewtons() const noexcept { return lastTotalHammerForce; }
@@ -120,6 +122,8 @@ private:
     double stepSeconds = 1.0 / 48000.0;
     double feltMemoryDecay = 0.0, feltMemoryOneMinusDecay = 0.0, feltMemoryRamp = 0.0;
     int substeps = 1;
+    bool externalBoardPortActive = false;
+    double externalBoardDisplacement = 0.0, externalBoardVelocity = 0.0;
     bool hammerActive = false, prepared = false;
 };
 } // namespace gameand::physics
