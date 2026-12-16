@@ -164,6 +164,64 @@ int main()
             && portBoard->bridgeVelocityAt(0.5) == 0.0,
             "soundboard reset must clear reciprocal bridge port state");
 
+    // Sparse force-zone dispatch must be algebraically equivalent to loading
+    // each bridge zone independently. This exercises two distinct force-mask
+    // bits, all 1,083 modal recurrences, and the corresponding reciprocal
+    // displacement/velocity projections over a nontrivial transient.
+    Soundboard combinedZoneBoard, firstZoneBoard, secondZoneBoard;
+    require(combinedZoneBoard.prepare(sr) && firstZoneBoard.prepare(sr)
+            && secondZoneBoard.prepare(sr),
+            "multi-zone superposition boards must prepare");
+    constexpr double firstZonePosition = 0.08;  // zone 0
+    constexpr double secondZonePosition = 0.82; // zone 6
+    for (int sample = 0; sample < 256; ++sample)
+    {
+        const auto firstForce = sample < 48
+            ? 3.0 * std::sin(0.17 * static_cast<double>(sample)) : 0.0;
+        const auto secondForce = sample >= 24 && sample < 96
+            ? -1.7 * std::cos(0.11 * static_cast<double>(sample)) : 0.0;
+        combinedZoneBoard.addBridgeForce(firstForce, firstZonePosition);
+        combinedZoneBoard.addBridgeForce(secondForce, secondZonePosition);
+        firstZoneBoard.addBridgeForce(firstForce, firstZonePosition);
+        secondZoneBoard.addBridgeForce(secondForce, secondZonePosition);
+        (void) combinedZoneBoard.bridgeDisplacementAt(firstZonePosition);
+        (void) combinedZoneBoard.bridgeVelocityAt(firstZonePosition);
+        (void) combinedZoneBoard.bridgeDisplacementAt(secondZonePosition);
+        (void) combinedZoneBoard.bridgeVelocityAt(secondZonePosition);
+        (void) firstZoneBoard.bridgeDisplacementAt(firstZonePosition);
+        (void) firstZoneBoard.bridgeVelocityAt(firstZonePosition);
+        (void) secondZoneBoard.bridgeDisplacementAt(secondZonePosition);
+        (void) secondZoneBoard.bridgeVelocityAt(secondZonePosition);
+        const auto combinedPressure = combinedZoneBoard.render();
+        const auto firstPressure = firstZoneBoard.render();
+        const auto secondPressure = secondZoneBoard.render();
+        const auto firstDisplacementError = combinedZoneBoard.bridgeDisplacementAt(firstZonePosition)
+            - (firstZoneBoard.bridgeDisplacementAt(firstZonePosition)
+               + secondZoneBoard.bridgeDisplacementAt(firstZonePosition));
+        const auto secondDisplacementError = combinedZoneBoard.bridgeDisplacementAt(secondZonePosition)
+            - (firstZoneBoard.bridgeDisplacementAt(secondZonePosition)
+               + secondZoneBoard.bridgeDisplacementAt(secondZonePosition));
+        const auto firstVelocityError = combinedZoneBoard.bridgeVelocityAt(firstZonePosition)
+            - (firstZoneBoard.bridgeVelocityAt(firstZonePosition)
+               + secondZoneBoard.bridgeVelocityAt(firstZonePosition));
+        const auto secondVelocityError = combinedZoneBoard.bridgeVelocityAt(secondZonePosition)
+            - (firstZoneBoard.bridgeVelocityAt(secondZonePosition)
+               + secondZoneBoard.bridgeVelocityAt(secondZonePosition));
+        const auto pressureError = combinedPressure - (firstPressure + secondPressure);
+        require(std::abs(pressureError) <= 2.0e-11
+                    * std::max({1.0e-18, std::abs(combinedPressure),
+                                std::abs(firstPressure + secondPressure)})
+                && std::abs(firstDisplacementError) <= 2.0e-11
+                    * std::max(1.0e-18, std::abs(combinedZoneBoard.bridgeDisplacementAt(firstZonePosition)))
+                && std::abs(secondDisplacementError) <= 2.0e-11
+                    * std::max(1.0e-18, std::abs(combinedZoneBoard.bridgeDisplacementAt(secondZonePosition)))
+                && std::abs(firstVelocityError) <= 2.0e-11
+                    * std::max(1.0e-18, std::abs(combinedZoneBoard.bridgeVelocityAt(firstZonePosition)))
+                && std::abs(secondVelocityError) <= 2.0e-11
+                    * std::max(1.0e-18, std::abs(combinedZoneBoard.bridgeVelocityAt(secondZonePosition))),
+                "sparse multi-zone soundboard response must equal independent-zone superposition");
+    }
+
     Soundboard board;
     require(board.prepare(sr), "shared soundboard modal bank must prepare");
     require(board.modalEnergyDiagnosticJoules() == 0.0,
