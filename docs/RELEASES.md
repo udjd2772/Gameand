@@ -290,3 +290,21 @@ This fixes an energy-accounting omission in the diagnostic API; it does not chan
 - 12-voice profile: course 1,183.06 ms, board 502.972 ms; 8-zone projection 10.5041 µs/output sample.
 - [Versioned diagnostic prerelease](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-457); [artifact](https://github.com/udjd2772/Gameand/actions/runs/49903781658/artifacts/17049921153), SHA-256 `74cf2d88a3b57e80561ba1451fb30287ff1cbe8337d05e277ba67d658c67d47c`.
 - Identical-source performance spread versus #455 demonstrates hosted-runner noise; optimization speedup remains unproven. Diagnostic only.
+
+
+## Windows candidate #462 — 2026-12-17 — CI PASS / NOT LISTENING-APPROVED
+
+- Corrected warmed/repeated benchmark source: `e57a74b548fa06be9598c2aef7cdecdeb506bae0`.
+- [Actions #462](https://github.com/udjd2772/Gameand/actions/runs/49906577111); Windows x64/MSVC Standalone/VST3 build and CTest 9/9 passed.
+- 0/1/4/8-zone projection medians: 4.15371/4.85305/6.92258/9.69051 µs/output sample; 8-zone min/max 9.68954/9.72360.
+- [Artifact](https://github.com/udjd2772/Gameand/actions/runs/49906577111/artifacts/17048443192), 71,562,559 bytes; SHA-256 `8787987eb7d42e23e53ab910bddf01c62350cf21b8e14d867ccd298d945f5e55`.
+- Diagnostic only; no controlled serial-versus-four-lane A/B and no listening approval.
+
+## Windows candidate #467 — 2026-12-17 — CI PASS / NOT LISTENING-APPROVED
+
+- Audit/docs source commit `72b5baad26b83143b1712a78dddbb0873170a734`.
+- [Actions #467](https://github.com/udjd2772/Gameand/actions/runs/49907531473); Windows x64/MSVC Standalone/VST3 build and CTest 9/9 passed.
+- Twelve-note JUCE RTF 0.763513 (repeat 0.762220); six-note RTF 0.5464; A4 estimate 441.887 Hz, periodicity 0.998831.
+- 0/1/4/8-zone repeated medians: 3.95258/4.58412/6.57468/8.90733 µs/output sample; 8-zone min/max 8.884/8.969.
+- [Artifact](https://github.com/udjd2772/Gameand/actions/runs/49907531473/artifacts/17050627806), 71,562,379 bytes; SHA-256 `c95c1b2b02bcfac19e7584b928a84de0b53c83e5a9613795877117d36a1343d7`; [candidate-build-467](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-467).
+- Hosted-runner variation prevents claiming a fixed projection speedup. Physical/acoustic validation remains failed or pending; diagnostic candidate only.
