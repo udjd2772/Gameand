@@ -20,8 +20,7 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
     for (auto& voice : voices)
     {
         voice.active = false;
-        voice.activeStringCount = 0;
-        for (auto& bridge : voice.bridges) bridge.reset();
+        voice.course.reset();
         voice.note = -1;
         voice.samplesUntilRetire = 0;
         voice.age = 0;
@@ -34,7 +33,7 @@ void GameandAudioProcessor::releaseResources()
     for (auto& voice : voices)
     {
         voice.active = false;
-        voice.activeStringCount = 0;
+        voice.course.reset();
     }
 }
 
@@ -66,67 +65,45 @@ void GameandAudioProcessor::noteOn(int note, float velocity) noexcept
         selected = &*std::min_element(voices.begin(), voices.end(),
             [](const Voice& a, const Voice& b) { return a.age < b.age; });
 
-    // Use the published Estonia-Minion string mensura instead of inventing
-    // length and density from the MIDI equal-tempered target pitch.
-    // Wound-string bending stiffness is approximated from the steel core only;
-    // the winding's composite stiffness and per-string tuning offsets remain
-    // explicit calibration work rather than fabricated measurements.
+    // One hammer and one shared bridge coordinate drive the complete 1/2/3-string
+    // course. The scale's per-key mensura supplies speaking length, density,
+    // strike point, and string count; no per-string detuning is invented.
     constexpr double pi = 3.1415926535897932384626433832795;
     constexpr double steelYoungsModulusPa = 2.0e11;
     const auto coreDiameterMetres = scale->steelCoreDiameterMm * 0.001;
     const auto coreSecondMoment = pi * std::pow(coreDiameterMetres, 4.0) / 64.0;
-
-    gameand::physics::StiffString::Parameters p;
-    p.lengthMetres = scale->speakingLengthMm * 0.001;
-    p.linearDensityKgPerMetre = scale->linearDensityGramsPerMetre * 0.001;
-    p.bendingStiffnessNm2 = steelYoungsModulusPa * coreSecondMoment;
-    // The published table's nominal tension is not exactly consistent with
-    // its declared note frequency (A4 would otherwise render at ~442.8 Hz).
-    // Solve for an effective tension using the table pitch and the same
-    // stiff-string dispersion term used by the model. The source table value
-    // remains intact as provenance; this is a pitch-constrained model value.
-    p.tensionNewtons = gameand::physics::PianoScale::tensionForFundamental(
-        *scale, p.bendingStiffnessNm2);
-    if (p.tensionNewtons <= 0.0)
+    const auto bendingStiffness = steelYoungsModulusPa * coreSecondMoment;
+    const auto tension = gameand::physics::PianoScale::tensionForFundamental(
+        *scale, bendingStiffness);
+    if (!std::isfinite(tension) || tension <= 0.0)
         return;
-    p.sigma0PerSecond = 1.2;
-    p.sigma1MetresSquaredPerSecond = 0.00002;
-    p.hammerMassKg = 0.008;
-    p.feltStiffness = 2.0e8;
-    p.feltExponent = 2.5;
-    p.feltRelaxationSeconds = 0.00025; // provisional; requires hammer force/compression fitting
-    p.strikePosition = scale->hammerDistanceMm / scale->speakingLengthMm;
 
-    selected->active = false;
-    selected->note = -1;
-    selected->activeStringCount = 0;
-    selected->activeStringCount = scale->stringsPerNote;
-    for (int i = 0; i < selected->activeStringCount; ++i)
+    gameand::physics::CoupledPianoCourse::Parameters p;
+    p.sampleRate = currentSampleRate;
+    p.stringCount = static_cast<std::size_t>(scale->stringsPerNote);
+    p.hammerMassKg = 0.008;
+    p.hammerGapMetres = 0.002;
+    p.feltStiffnessNPerM = 2.0e8;
+    p.feltExponent = 2.5;
+    p.bridgeMassKg = 0.12; // provisional test prior; not a measured bridge fit
+    p.bridgeAngularFrequency = 2.0 * pi * (125.0 + 1.35 * static_cast<double>(note));
+    p.bridgeLossPerSecond = 0.65; // provisional until measured bridge mobility is fitted
+    for (std::size_t i = 0; i < p.stringCount; ++i)
     {
-        if (!selected->strings[static_cast<std::size_t>(i)].prepare(currentSampleRate, p))
-        {
-            selected->activeStringCount = 0;
-            return;
-        }
-        gameand::physics::PassiveStringBridge::Parameters bridgeParameters;
-        bridgeParameters.sampleRate = currentSampleRate;
-        // Provisional stability/test parameters only; no measured piano bridge
-        // mobility fit is available yet, so this is not a calibrated timbre.
-        bridgeParameters.modalMassKg = 0.12;
-        bridgeParameters.angularFrequency = 2.0 * pi * (125.0 + 1.35 * static_cast<double>(note));
-        bridgeParameters.couplingStiffnessNPerM = 1200.0;
-        bridgeParameters.couplingDampingNsPerM = 0.35;
-        bridgeParameters.lossPerSecond = 0.65;
-        if (!selected->bridges[static_cast<std::size_t>(i)].prepare(bridgeParameters))
-        {
-            selected->activeStringCount = 0;
-            return;
-        }
+        auto& string = p.strings[i];
+        string.lengthMetres = scale->speakingLengthMm * 0.001;
+        string.tensionNewtons = tension;
+        string.linearDensityKgPerMetre = scale->linearDensityGramsPerMetre * 0.001;
+        string.bendingStiffnessNm2 = bendingStiffness;
+        string.sigma0PerSecond = 1.2;
+        string.sigma1MetresSquaredPerSecond = 0.00002;
+        string.strikePosition = scale->hammerDistanceMm / scale->speakingLengthMm;
+        string.detuningRatio = 1.0;
     }
 
-    const auto hammerVelocity = 0.55 + 4.0 * static_cast<double>(velocity);
-    for (int i = 0; i < selected->activeStringCount; ++i)
-        selected->strings[static_cast<std::size_t>(i)].strike(hammerVelocity);
+    if (!selected->course.prepare(p))
+        return;
+    selected->course.strike(0.55 + 4.0 * static_cast<double>(velocity));
     selected->note = note;
     selected->samplesUntilRetire = 0;
     selected->age = ++voiceAge;
@@ -139,8 +116,7 @@ void GameandAudioProcessor::noteOff(int note) noexcept
     {
         if (voice.active && voice.note == note && voice.samplesUntilRetire == 0)
         {
-            for (int i = 0; i < voice.activeStringCount; ++i)
-                voice.strings[static_cast<std::size_t>(i)].release();
+            voice.course.release();
             voice.samplesUntilRetire = static_cast<int>(currentSampleRate * 5.0);
         }
     }
@@ -153,18 +129,12 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
         if (!voice.active)
             continue;
 
-        for (int i = 0; i < voice.activeStringCount; ++i)
-        {
-            auto& string = voice.strings[static_cast<std::size_t>(i)];
-            auto& bridge = voice.bridges[static_cast<std::size_t>(i)];
-            (void) string.renderOneSample(bridge);
-            // Transfer the actual string-to-bridge interaction load into the
-            // spatial soundboard model. This is still a one-way board load:
-            // soundboard mobility feedback into the bridge remains a required
-            // next stage and the board constants are provisional.
-            const auto keyPosition = static_cast<double>(voice.note - 21) / 87.0;
-            soundboard.addBridgeForce(string.lastBridgeForceAverageNewtons(), keyPosition);
-        }
+        (void) voice.course.renderOneSample();
+        // Feed the shared-course bridge reaction into the spatial modal bank.
+        // The board remains one-way here: measured board mobility feedback and
+        // modal residues must be fitted before reciprocal production coupling.
+        const auto keyPosition = static_cast<double>(voice.note - 21) / 87.0;
+        soundboard.addBridgeForce(voice.course.bridgeDriveForceNewtons(), keyPosition);
 
         if (voice.samplesUntilRetire > 0)
         {
@@ -173,15 +143,11 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
             {
                 voice.active = false;
                 voice.note = -1;
-                voice.activeStringCount = 0;
             }
         }
     }
 
-    // Render one shared soundboard after accumulating all active bridge loads.
-    // Output is reduced far-field acoustic pressure in pascals at a 1 m reference
-    // distance. It is not calibrated to a measured piano; plate parameters remain
-    // provisional and the model omits soundboard mobility feedback into the bridge.
+    // Shared soundboard receives all active course bridge loads for this sample.
     return soundboard.render();
 }
 
