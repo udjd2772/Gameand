@@ -222,9 +222,10 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
         boardAcceleration[i] = -boardOmega[i] * boardOmega[i] * boardX[i]
             - boardDamping[i] * boardV[i]
             + boardShape[i] * bridgeContactForce / boardMass[i];
-    double contact[maximumStrings] {};
+    double contact[maximumStrings];
     for (std::size_t s = 0; s < p.stringCount; ++s)
     {
+        contact[s] = 0.0;
         double y = p.strings[s].strikePosition * bridgeX;
         double stringVelocityAtHammer = p.strings[s].strikePosition * bridgeV;
         for (std::size_t n = 0; n < modeCounts[s]; ++n)
@@ -284,11 +285,14 @@ double CoupledPianoCourse::renderOneSample() noexcept
 {
     if (!prepared)
         return 0.0;
-    ModeArray a0 {}, a1 {};
-    std::array<double, maximumBoardModes> boardA0 {}, boardA1 {};
-    double h0 = 0.0, h1 = 0.0, b0 = 0.0, b1 = 0.0;
-    double f0 = 0.0, f1 = 0.0, contact0 = 0.0, contact1 = 0.0;
-    double drive0 = 0.0, drive1 = 0.0;
+    // evaluate() writes every active acceleration and scalar output before
+    // it is read below. Avoid clearing the fixed-size scratch banks on every
+    // audio sample; inactive modes are never accessed.
+    ModeArray a0, a1;
+    std::array<double, maximumBoardModes> boardA0, boardA1;
+    double h0, h1, b0, b1;
+    double f0, f1, contact0, contact1;
+    double drive0, drive1;
     for (int step = 0; step < substeps; ++step)
     {
         evaluate(position, velocity, hammerPosition, hammerVelocity,
