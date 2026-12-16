@@ -298,3 +298,9 @@ Implementation: PianoUnisonTuning.h/.cpp provides a key-dependent outer-string s
 Research basis: Kirk (1959), DOI 10.1121/1.1930231, reports listener preference for roughly 1-2 cents maximum deviation in three-string unisons. The Hamburg piano-construction dissertation reports about 1-2 cents through F6 and up to 5 cents in the high treble, while emphasizing note-to-note and piano-to-piano variation. This is a smoothed default envelope, not a transcription of measured per-key data. Capleton (2004), DOI 10.1121/1.1636461, warns that bridge-admittance anisotropy can create false beats, so realistic unison behavior ultimately requires shared bridge mobility and measurement.
 
 Tests: PianoScaleTests verifies monotonic spread, 1/2/5-cent anchors, symmetric two-/three-string offsets, and geometric-mean pitch preservation. Windows run #320 (49717274532), source commit aa95683e5011e6426bdfac0b9b87e3b73961f946, is pending.
+
+### A21. Windows validation of unison detuning candidate #320 (2026-12-16)
+
+Source SHA aa95683e5011e6426bdfac0b9b87e3b73961f946; Actions run #320, 49717274532. Windows x64/MSVC Standalone/VST3 build passed; CTest 8/8 passed, including the new spread/symmetry/geometric-mean tests and actual JUCE processor rendering. A4 measured 439.584 Hz, periodicity 0.999127, peak 0.326241, RMS 0.0579981. Six-note realtime factor 0.677941; twelve-note factor 0.896937. Top register MIDI 105–108 peaks were 0.0417338, 0.0396122, 0.037549, 0.0405908. Artifact Gameand-Windows-x64 ID 16961738577, 71,494,529 bytes, SHA-256 8c12e20ea94aa799f6c6395d0525a3756c51605fc3eff673a5fbea1717e27079.
+
+The profile is active in the production processor and creates symmetric course beating while preserving nominal geometric-mean pitch. It remains a smoothed prior, not measured individual-string tuning. CI success does not establish listening approval.
