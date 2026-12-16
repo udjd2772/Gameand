@@ -230,6 +230,42 @@ int main()
         return 26;
     }
 
+    // The hammer does not excite a mathematical point: a finite circular
+    // crown creates a symmetric contact segment. Its uniform-window modal
+    // projection is the point shape multiplied by sinc(k*a), where a is the
+    // geometric half-width sqrt(2*R*u-u^2). Check the dynamic width and exact
+    // modal projection against an independent calculation.
+    auto finiteWidthParameters = oneStringContactParameters;
+    finiteWidthParameters.strings[0].hammerRadiusMetres = 11.0e-3;
+    CoupledPianoCourse finiteWidthCourse;
+    if (!finiteWidthCourse.prepare(finiteWidthParameters))
+        return 27;
+    if (finiteWidthCourse.hammerContactHalfWidthMetres(0) != 0.0)
+        return 28;
+    finiteWidthCourse.strike(5.0);
+    for (int i = 0; i < 5; ++i)
+        finiteWidthCourse.renderOneSample();
+    const auto contactHalfWidth = finiteWidthCourse.hammerContactHalfWidthMetres(0);
+    if (!std::isfinite(contactHalfWidth) || contactHalfWidth <= 0.0
+        || contactHalfWidth >= finiteWidthParameters.strings[0].hammerRadiusMetres)
+        return 29;
+    const auto modeIndex = std::min<std::size_t>(20,
+        finiteWidthCourse.activeModes(0) - 1);
+    const auto waveNumber = static_cast<double>(modeIndex + 1)
+        * 3.14159265358979323846 / finiteWidthParameters.strings[0].lengthMetres;
+    const auto argument = waveNumber * contactHalfWidth;
+    const auto expectedAverage = std::sin(argument) / argument;
+    const auto pointShape = std::sin(static_cast<double>(modeIndex + 1)
+        * 3.14159265358979323846 * finiteWidthParameters.strings[0].strikePosition);
+    const auto measuredShape = finiteWidthCourse.modalHammerForceShape(0, modeIndex);
+    if (std::abs(measuredShape - pointShape * expectedAverage)
+        > std::max(1.0e-12, std::abs(pointShape) * 1.0e-10)
+        || std::abs(measuredShape) >= std::abs(pointShape))
+    {
+        std::fprintf(stderr, "FAILED: finite hammer width did not apply the expected modal sinc window\\n");
+        return 30;
+    }
+
     // The exponential hereditary felt memory must dissipate energy relative
     // to the elastic-contact reference while retaining finite unilateral force.
     auto elasticFeltParameters = p;
