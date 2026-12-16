@@ -1,0 +1,83 @@
+# Engineering report — 2026-12-17
+
+## Scope and classification
+
+This is a source and test audit of the active development branch `physics/soundboard-modal-redesign`. All intermediate work remains **FAILED / NOT ACCEPTED** until the complete physical model passes numerical validation and the user explicitly accepts the sound by listening. A Windows compiler or CTest pass is diagnostic evidence only.
+
+## Source state examined
+
+- Repository: https://github.com/udjd2772/Gameand
+- Active development branch: `physics/soundboard-modal-redesign`
+- Source revision examined before this report: `fb444eb506b0426276ebd3bbee4159b7ad80193d`
+- Active pull request: [#4](https://github.com/udjd2772/Gameand/pull/4)
+- Production renderer: `source/PluginProcessor.cpp`
+- Course model: `source/physics/CoupledPianoCourse.cpp`
+- Shared board model: `source/physics/ModalPiano.cpp`
+- Scale and hammer calibration: `PianoScale.cpp`, `PianoHammerFeltCalibration.cpp`
+
+## Physical-model findings
+
+### Production string and hammer path
+
+The production note path now uses a single `CoupledPianoCourse` per voice. A course contains one shared hammer state and one, two, or three stiff-string modal banks. String frequency derives from speaking length, tension, linear density and bending stiffness, rather than a free-running oscillator. A finite hammer contact patch distributes the felt force across string modes. The hammer/felt model includes a reduced hereditary relaxation state with note-dependent parameters interpolated from published Stulov anchors; it is not the complete measured felt model and has not been fitted to a named instrument's force/compression history.
+
+The scale table is based on the Estonia-Minion mensura. Core-only steel bending stiffness remains an approximation for wound strings. Per-string unison offsets are now applied through the scale/unison tuning code, but no measured per-string tuning map is available.
+
+### Bridge and soundboard connection: corrected description
+
+The current source is more advanced than the earlier text in `docs/PRODUCTION_COURSE_INTEGRATION_AUDIT.md` that described the production board as one-way coupled. The actual processor now:
+1. reads the shared soundboard displacement and velocity at the note's spatial bridge zone;
+2. supplies those values to the course's external board port;
+3. computes the course/board contact spring-damper reaction;
+4. applies the opposite reaction to the course bridge and sends the board-side force back into the shared soundboard; and
+5. advances the shared modal board once per output sample after the active courses have contributed their forces.
+
+The board has 1,083 retained orthotropic clamped-plate modes and eight precomputed bridge-force/feedback zones. The port state is sample-held between shared-board updates. This is a reciprocal force-routing architecture, but it is not yet a simultaneous, energy-preserving global bridge/board solve. The one-sample held port can introduce phase and energy errors that are not excluded by the current isolated course energy tests. The new test added with this report checks the sign and antisymmetry of the external-port spring reaction in both displacement directions; it does not certify global energy conservation.
+
+The generic board geometry, modal masses/residues, damping priors and radiation transfer remain provisional. They are not fitted to measured modal shapes, bridge mobility, microphone responses or a named piano. The current front-face Rayleigh pressure is a model estimate, not calibrated SPL.
+
+## Latest Windows Actions evidence
+
+Latest checked Windows run before this report:
+- [Windows Build and Test #392](https://github.com/udjd2772/Gameand/actions/runs/49836458269), source `fb444eb506b0426276ebd3bbee4159b7ad80193d`.
+- Windows 2022 / MSVC configure succeeded.
+- Standalone and VST3 compilation succeeded.
+- CTest: **7/8 passed**. The processor render test failed its twelve-note real-time threshold.
+- A4 diagnostic at 48 kHz: estimated 441.887 Hz, periodicity 0.998831, peak 0.280905, RMS 0.030139.
+- Six-note render: 750.239 ms per approximately one second of audio (real-time factor 0.750239).
+- Twelve-note render: 1,132.55 ms per approximately one second (real-time factor 1.13255); the gate requires less than 1.0.
+- Float32 and float64 one-note smoke checks produced finite nonzero output at 44.1, 48, 96, 192 and 384 kHz. These short smoke checks do not prove equal physical-time behavior or real-time operation at those rates.
+- Because CTest failed, diagnostics/artifact upload/release steps were skipped. No artifact from run #392 is available. This candidate is **FAILED / NOT APPROVED**.
+
+The user's current engineering priority is physical piano modeling, not weakening temporal accuracy or hiding the real-time failure. Keep the 0.10 cycles/sample substep accuracy ceiling. Do not reduce modal counts, remove physical coupling, normalize chords, or silently change the selected output rate, precision or polyphony to make tests pass.
+
+## Product configuration carried forward
+
+- Sample-rate choices: 44.1 / 48 / 96 / 192 / 384 kHz.
+- Output encoding targets: 16/24/32-bit integer PCM, 32-bit float and 64-bit float; actual standalone endpoint negotiation and integer PCM conversion remain incomplete.
+- Internal physical state and mixing: float64.
+- Polyphony choices: 32 / 64 / 128 / 256 / 384; default 128.
+- Maximum allocated voice capacity: 384.
+- No automatic reduction of selected sample rate, precision, polyphony or model quality. The user will choose lower settings manually if their CPU requires it.
+- Windows standalone and VST3 only. All builds and validation must run on GitHub-hosted Windows runners.
+
+These are requirements and code/configuration targets, not a claim that every maximum setting is already real-time capable or device-negotiated.
+
+## New test added
+
+`tests/physics/CoupledPianoCourseTests.cpp` now includes a two-direction external shared-board port regression. It imposes equal positive and negative board displacements, checks the expected opposite force/bridge-motion signs, and checks antisymmetry within tight numerical tolerances. This guards against a sign reversal or asymmetric reaction in the mechanical interface.
+
+The test still requires a Windows Actions run. It is a mechanical invariant test, not an acoustic acceptance test.
+
+## Next modeling gates
+
+1. Validate the production external port with a coupled global energy/work ledger across the course and all shared-board modes. The test must account for work at both sides of the port and the discrete-time update schedule.
+2. Replace the sample-held port with a synchronized, power-consistent coupling update; preserve the existing temporal-resolution limit.
+3. Replace independent per-note bridge spring coordinates with a spatially continuous, shared bridge representation or a measured passive bridge mobility network.
+4. Fit soundboard modal masses, residues, damping and bridge transfer against published or measured mobility data; retain explicit uncertainty where the source does not provide a parameter.
+5. Compare attack, partial amplitudes/inharmonicity, register balance, decay and radiated pressure against independent piano measurements before any listening candidate is promoted.
+6. Keep the user-facing polyphony/rate/precision choices intact. Performance failures remain visible and must be solved without degrading the physical model.
+
+## Research traceability
+
+The model direction is grounded in the existing `docs/RESEARCH.md` and `docs/RESEARCH_TRACEABILITY.md` references, including Chaigne & Askenfelt (1994) for struck strings, Bensa et al. (2003) for stiff-string dispersion, Boutillon (1988) and Stulov (1995) for hammer felt, Chabassier et al. (2013/2014) for coupled piano systems, and Miranda Valiente et al. (2024) for the influence of soundboard modeling on string vibration. These works motivate the architecture; the current reduced implementation must not be described as a reproduction or validation of their complete models.
