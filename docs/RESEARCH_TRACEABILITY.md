@@ -220,3 +220,13 @@ Run #271 source: `bc66ed6e6726455dc8a7abf625a68c169c6cdd3e`; estimated A4 440.31
 The production MIDI strike velocity was an uncalibrated affine function (`0.55 + 4.0 × normalized velocity`). Research review added Goebl & Bresin (2001), Bensa et al. (2003), Palmer & Brown (1991), and a 2013 high-speed hammer/string interaction study to `RESEARCH.md`. New `PianoDynamics` converts MIDI velocity through the inverse Disklavier empirical fit, with a bounded 0.15–7.0 m/s range and a zero-velocity no-strike case. The production course receives this physical hammer speed; no output gain adjustment is used. This is an instrument-specific provisional calibration, not a universal MIDI standard.
 
 Actions #276 built successfully but failed CTest because the actual JUCE processor-render executable segfaulted. The physics suites passed; processor stack allocation was identified as the likely cause and test fixtures were moved to heap ownership. A follow-up pointer-access correction was necessary after that refactor. The current source SHA `757351769231bd7f67d6d382bcd2112057c4a304` requires a fresh Windows build. No acoustic acceptance is claimed.
+
+### A13. Key-dependent frequency-dependent string damping — Bensa et al. (2003)
+
+**Source evidence:** Bensa et al. report the fitted loss laws `b1 = 4.4e-3 f0 - 4e-2` and `b2 = 1.0e-6 f0 + 1e-5` in Eqs. 37a–37b and Table I anchors for C2, C4, and C7. Both coefficients increase with fundamental frequency; the paper also notes wrapped bass strings differ from plain strings.
+
+**Code mapping:** the production modal course uses `sigma(k)=sigma0+sigma1*k²`, with modal damping `2*m*sigma(k)`. Replacing fixed note-independent production constants with `PianoStringLoss::fromFundamentalHz(f0)` directly maps the published empirical coefficients to the existing modal loss law. Tests compare C2/C4/C7 against Table I and check the whole 88-key curve is finite and nondecreasing.
+
+**Reason:** the previous identical `sigma0=1.2 s^-1` and `sigma1=2e-5 m²/s` across all notes contradicts the measured key dependence and fails to represent the stronger treble decay. The new coefficients alter partial decay by frequency and register through the physical model, not through post-render gain.
+
+**Limit:** this is a fitted profile from one studied grand piano, not a universal piano parameter set. Wound-string behavior and bridge/soundboard impedance must still be separated and calibrated; this coefficient fit does not solve those issues.
