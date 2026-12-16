@@ -1482,3 +1482,17 @@ This is a targeted coupling correction, not a complete energy-conserving interco
 Windows x64/MSVC validation for final source/test head `d8f91984d315633fbbf2fb3df41b62b575373cf4` is pending Actions #477 (run `49911307246`). Earlier source-triggered runs #474 and #475 were cancelled by subsequent commits; they are not test failures. The preceding candidate #473 (run `49909671489`, source `29cd3a945fcb50db15baf24513934aba6d4ef0a5`) passed Windows Standalone/VST3 and CTest 9/9, but that build predates this force-averaging change. Candidate #473 is explicitly not approved for listening: 12-note RTF was 0.6095 and the JUCE diagnostic itself retains its pending-final-acceptance label. Artifact: [#473 Windows ZIP](https://github.com/udjd2772/Gameand/actions/runs/49909671489/artifacts/17052185699), uploaded ZIP digest `c7ea1043203113e7f1ac857044c34547a92de8b92e737d10ec769719c7f3dcfa`; release [candidate-build-473](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-473).
 
 **Current verdict: source change implemented; final Windows build/test pending; no global energy-conservation, acoustic-calibration, or listening approval claimed.**
+
+
+## Windows #477 regression failure and test-fixture correction — 2026-12-17
+
+- Run: [#477](https://github.com/udjd2772/Gameand/actions/runs/49911307246)
+- Tested source: `d8f91984d315633fbbf2fb3df41b62b575373cf4`
+- Windows MSVC compilation: passed for Standalone, VST3 and test executables.
+- CTest: **8/9 passed; `gameand_coupled_piano_course_tests` failed**. No artifact was published.
+
+Root cause was in the newly added regression setup, not yet evidence of a production force-integration defect: the test called `setExternalBoardPortState()` and then `strike()`; `strike()` intentionally calls `reset()`, which clears `externalBoardPortActive`. The test therefore measured a course without the external port and got a zero interface reaction. Corrected order is now strike first, then establish the external port state. The test was not weakened and the production algorithm was not altered by this correction.
+
+Correction commit: `6f21169cc20266bfe673a0250bb05fe98e78c456`. Windows validation for this correction is pending the next Actions run. Earlier #477 output also showed 12-note JUCE processor RTF 0.94029 (one diagnostic run) and component profile board cost increasing from 5.45 to 10.57 µs/output sample between one and twelve voices; these are runner-specific diagnostic observations, not a controlled performance comparison or acceptance result.
+
+**Verdict:** #477 is a failed test run; the added regression fixture had a lifecycle-order bug. The force-average production change remains unvalidated until the corrected regression passes Windows CTest. No listening, physical passivity, global energy conservation, or acoustic acceptance is claimed.
