@@ -510,3 +510,16 @@ The current renderer advances 1,083 clamped orthotropic plate modes, applies for
 ### Performance work guardrail
 
 The 2026-12-17 optimization moves sparse requested-zone bit decoding outside the 1,083-mode loop. It changes neither modal coefficients nor retained modes. The next Windows benchmark must compare exact numerical outputs within a tight floating-point tolerance and repeat 6-/12-note timing. It is not accepted as a performance improvement until measured.
+
+## A11. Instrument-specific soundboard modal basis — 2026-12-17
+
+**Published evidence reviewed**
+
+- Berthaut, Ichchou & Jézéquel (2003), “Piano soundboard: structural behavior, numerical and experimental study in the modal range,” Applied Acoustics 64, 1113–1136, DOI 10.1016/S0003-682X(03)00065-3. Experimental modal analysis is compared with detailed FE and analytical representations. The abstract reports good frequency- and spatial-domain agreement for the numerical model and notes that the complex structure exceeds the analytical model's capabilities. Source: https://www.sciencedirect.com/science/article/pii/S0003682X03000653.
+- Corradi et al. (2017), “Modal analysis of a grand piano soundboard at successive manufacturing stages,” Applied Acoustics 125, 113–127, DOI 10.1016/j.apacoust.2017.04.010. The model includes rib/bridge gluing, crown and residual stresses; experimental modal data update material properties. Bridge point mobility is compared with measurements, with reported agreement up to 4 kHz. Source: https://www.sciencedirect.com/science/article/pii/S0003682X17303444; author postprint: https://eprints.soton.ac.uk/408405/1/20160514_postprint.pdf.
+
+**Source-to-code finding:** `Soundboard::prepare()` currently creates a generic clamped orthotropic rectangular-plate Ritz basis and maps it to eight coarse bridge zones. It does not contain instrument-specific rib, bridge, rim/support, crown, residual-stress or frame geometry. The existing first six generic modes differ from the Suzuki comparison values recorded in `ModalPianoTests.cpp`; because the measurement configurations are not established as identical, this is a calibration warning rather than a direct numerical error metric.
+
+**Decision:** reject frequency-only hand tuning and arbitrary added modes. A replacement must be tied to a specified measured piano/configuration or a reproducible geometry-informed reduced FE/substructure model. Fit complex bridge mobility across several bridge positions, including magnitude and phase; jointly validate mode shapes, residues/modal masses, damping and radiation transfer on held-out data.
+
+**Current limitation:** the current generic board remains a provisional baseline. This source review does not establish that it reproduces a real grand-piano soundboard. No acoustic acceptance is implied.
