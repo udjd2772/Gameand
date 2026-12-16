@@ -128,9 +128,10 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
         p.stringCount = stringCount;
         p.hammerMassKg = 0.008;
         p.hammerGapMetres = 0.002;
-        p.feltStiffnessNPerM = 2.0e8;
-        p.feltExponent = 2.5;
         const auto felt = gameand::physics::PianoHammerFeltCalibration::fromMidiNote(note);
+        p.feltForceScaleNewtons = felt.forceScaleNewtons;
+        p.feltCompressionScaleMetres = felt.compressionScaleMetres;
+        p.feltExponent = felt.exponent;
         p.feltRelaxationSeconds = felt.relaxationSeconds;
         p.feltHysteresisRatio = felt.hysteresisRatio;
         p.bridgeMassKg = bridgeMassKg;
