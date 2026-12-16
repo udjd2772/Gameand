@@ -184,6 +184,7 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
 void GameandAudioProcessor::releaseResources()
 {
     soundboard.reset();
+    activeVoiceCount = 0;
     for (auto& voice : voices)
     {
         voice.active = false;
