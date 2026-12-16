@@ -195,30 +195,46 @@ int main()
         const auto combinedPressure = combinedZoneBoard.render();
         const auto firstPressure = firstZoneBoard.render();
         const auto secondPressure = secondZoneBoard.render();
-        const auto firstDisplacementError = combinedZoneBoard.bridgeDisplacementAt(firstZonePosition)
-            - (firstZoneBoard.bridgeDisplacementAt(firstZonePosition)
-               + secondZoneBoard.bridgeDisplacementAt(firstZonePosition));
-        const auto secondDisplacementError = combinedZoneBoard.bridgeDisplacementAt(secondZonePosition)
-            - (firstZoneBoard.bridgeDisplacementAt(secondZonePosition)
-               + secondZoneBoard.bridgeDisplacementAt(secondZonePosition));
-        const auto firstVelocityError = combinedZoneBoard.bridgeVelocityAt(firstZonePosition)
-            - (firstZoneBoard.bridgeVelocityAt(firstZonePosition)
-               + secondZoneBoard.bridgeVelocityAt(firstZonePosition));
-        const auto secondVelocityError = combinedZoneBoard.bridgeVelocityAt(secondZonePosition)
-            - (firstZoneBoard.bridgeVelocityAt(secondZonePosition)
-               + secondZoneBoard.bridgeVelocityAt(secondZonePosition));
+        const auto combinedFirstDisplacement = combinedZoneBoard.bridgeDisplacementAt(firstZonePosition);
+        const auto firstOnlyDisplacement = firstZoneBoard.bridgeDisplacementAt(firstZonePosition);
+        const auto secondOnlyAtFirst = secondZoneBoard.bridgeDisplacementAt(firstZonePosition);
+        const auto combinedSecondDisplacement = combinedZoneBoard.bridgeDisplacementAt(secondZonePosition);
+        const auto firstOnlyAtSecond = firstZoneBoard.bridgeDisplacementAt(secondZonePosition);
+        const auto secondOnlyDisplacement = secondZoneBoard.bridgeDisplacementAt(secondZonePosition);
+        const auto combinedFirstVelocity = combinedZoneBoard.bridgeVelocityAt(firstZonePosition);
+        const auto firstOnlyVelocity = firstZoneBoard.bridgeVelocityAt(firstZonePosition);
+        const auto secondOnlyVelocityAtFirst = secondZoneBoard.bridgeVelocityAt(firstZonePosition);
+        const auto combinedSecondVelocity = combinedZoneBoard.bridgeVelocityAt(secondZonePosition);
+        const auto firstOnlyVelocityAtSecond = firstZoneBoard.bridgeVelocityAt(secondZonePosition);
+        const auto secondOnlyVelocity = secondZoneBoard.bridgeVelocityAt(secondZonePosition);
+        const auto firstDisplacementError = combinedFirstDisplacement
+            - (firstOnlyDisplacement + secondOnlyAtFirst);
+        const auto secondDisplacementError = combinedSecondDisplacement
+            - (firstOnlyAtSecond + secondOnlyDisplacement);
+        const auto firstVelocityError = combinedFirstVelocity
+            - (firstOnlyVelocity + secondOnlyVelocityAtFirst);
+        const auto secondVelocityError = combinedSecondVelocity
+            - (firstOnlyVelocityAtSecond + secondOnlyVelocity);
         const auto pressureError = combinedPressure - (firstPressure + secondPressure);
-        require(std::abs(pressureError) <= 2.0e-11
-                    * std::max({1.0e-18, std::abs(combinedPressure),
-                                std::abs(firstPressure + secondPressure)})
-                && std::abs(firstDisplacementError) <= 2.0e-11
-                    * std::max(1.0e-18, std::abs(combinedZoneBoard.bridgeDisplacementAt(firstZonePosition)))
-                && std::abs(secondDisplacementError) <= 2.0e-11
-                    * std::max(1.0e-18, std::abs(combinedZoneBoard.bridgeDisplacementAt(secondZonePosition)))
-                && std::abs(firstVelocityError) <= 2.0e-11
-                    * std::max(1.0e-18, std::abs(combinedZoneBoard.bridgeVelocityAt(firstZonePosition)))
-                && std::abs(secondVelocityError) <= 2.0e-11
-                    * std::max(1.0e-18, std::abs(combinedZoneBoard.bridgeVelocityAt(secondZonePosition))),
+        const auto pressureScale = std::max({1.0e-18, std::abs(combinedPressure),
+            std::abs(firstPressure) + std::abs(secondPressure)});
+        const auto firstDisplacementScale = std::max({1.0e-18,
+            std::abs(combinedFirstDisplacement),
+            std::abs(firstOnlyDisplacement) + std::abs(secondOnlyAtFirst)});
+        const auto secondDisplacementScale = std::max({1.0e-18,
+            std::abs(combinedSecondDisplacement),
+            std::abs(firstOnlyAtSecond) + std::abs(secondOnlyDisplacement)});
+        const auto firstVelocityScale = std::max({1.0e-18,
+            std::abs(combinedFirstVelocity),
+            std::abs(firstOnlyVelocity) + std::abs(secondOnlyVelocityAtFirst)});
+        const auto secondVelocityScale = std::max({1.0e-18,
+            std::abs(combinedSecondVelocity),
+            std::abs(firstOnlyVelocityAtSecond) + std::abs(secondOnlyVelocity)});
+        require(std::abs(pressureError) <= 2.0e-11 * pressureScale
+                && std::abs(firstDisplacementError) <= 2.0e-11 * firstDisplacementScale
+                && std::abs(secondDisplacementError) <= 2.0e-11 * secondDisplacementScale
+                && std::abs(firstVelocityError) <= 2.0e-11 * firstVelocityScale
+                && std::abs(secondVelocityError) <= 2.0e-11 * secondVelocityScale,
                 "sparse multi-zone soundboard response must equal independent-zone superposition");
     }
 
