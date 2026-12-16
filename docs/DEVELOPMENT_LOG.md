@@ -1176,3 +1176,8 @@ The user explicitly clarified that physical-engine precision and realistic repro
 - A machine that cannot render a selected configuration in real time must report that limitation. The user may manually choose a lower sample rate or polyphony; the engine must not lower its internal physical precision.
 
 This rule applies to all future code reviews, benchmarks, architecture decisions, and release gates. A build passing compilation or timing alone is not proof of physical realism or listening acceptance.
+
+
+### Processor output-boundary audit — 2026-12-17
+
+Inspected the full per-sample render section of `source/PluginProcessor.cpp`. `renderVoiceMix()` returns FP64 acoustic pressure. The templated `processBlockImpl<Sample>` retains that pressure and the pascal-to-full-scale calibration as double, multiplies them in double, and performs the sole host-sample conversion with `static_cast<Sample>` at the final output-buffer assignment. Both JUCE float and double callbacks use this same implementation. No output sample is read back into simulation state. This verifies the processor audio-path boundary, not every DSP source file and not acoustic fidelity. The Windows workflow supports manual dispatch, but no dispatch operation is exposed by the connected GitHub toolset in this session; no build was started or claimed.
