@@ -434,3 +434,11 @@ Production MIDI velocity is converted to a physical initial hammer speed by `phy
 ## Key-dependent measured string loss
 
 The production course uses `PianoStringLoss::fromFundamentalHz(f0)` to obtain the two modal decay coefficients. The function implements the Bensa et al. (2003) empirical whole-keyboard fits `sigma0 = 4.4e-3*f0 - 4e-2` and `sigma1 = 1.0e-6*f0 + 1.0e-5`, with nonnegative sigma0. For each stiff-string partial, the existing modal law remains `sigma_n = sigma0 + sigma1*k_n^2` and the damping coefficient is `2*m_n*sigma_n`. C2, C4 and C7 anchors are checked against the paper's Table I. This is a measured-piano prior, not a universal parameterization; wrapped bass strings and local bridge impedance require further treatment.
+
+## Hammer-felt hereditary memory (implemented; pending Windows validation)
+
+Each physical string contact owns one scalar felt-memory state z_s. With compression u_s=max(0,x_h-y_s), the model uses g_s=u_s^p, tau0*dz_s/dt=g_s-z_s, and unilateral contact force F_s=max(0,F0*(g_s-epsilon*z_s)). The state is advanced once per internal substep using an exact exponential first-order-hold update, with endpoint values of g_s. This removes the previous tau*d(g)/dt dashpot proxy and gives a causal, history-dependent constitutive law.
+
+The production processor obtains epsilon and tau from PianoHammerFeltCalibration at key preparation. The interpolated anchors are Stulov (1995) medium-hammer values at MIDI 21, 57 and 93. The force scale and exponent remain existing model parameters; neither is asserted to match Stulov's normalized force convention. storedEnergyJoules includes the candidate hereditary free-energy functional, including residual memory after separation. Since force is clipped unilaterally, this energy is treated as a diagnostic requiring explicit regression tests, not as a proof of passivity for all contact transitions.
+
+The state-space model is in CoupledPianoCourse; the processor still drives the same shared bridge and soundboard chain. This change does not add measured hammer geometry, nonlinear contact-area evolution, or a fitted Estonia hammer profile.
