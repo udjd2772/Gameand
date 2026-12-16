@@ -11,3 +11,4 @@
 
 - [Production coupling audit — 2026-12-17](PRODUCTION_COUPLING_AUDIT_2026-12-17.md) — source trace and energy-balance requirements for the active course/soundboard interface.
 - [Windows validation — Actions #483](WINDOWS_VALIDATION_2026-12-17_483.md) — exact commit, job result, artifact digest, and remaining physical acceptance gates.
+- [Shared-board discrete-time energy ledger design — 2026-12-17](SHARED_BOARD_PORT_ENERGY_LEDGER_DESIGN_2026-12-17.md) — verified sample-held coupling order, work sign convention, candidate solvers, and regression matrix.
