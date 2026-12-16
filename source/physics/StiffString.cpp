@@ -10,7 +10,7 @@ bool StiffString::prepare(double newSampleRate, const Parameters& parameters)
 {
     prepared = false;
     const auto finite = [](double value) { return std::isfinite(value); };
-    if (!finite(newSampleRate) || newSampleRate < 22050.0 || newSampleRate > 192000.0
+    if (!finite(newSampleRate) || newSampleRate < 22050.0 || newSampleRate > 384000.0
         || !finite(parameters.lengthMetres) || parameters.lengthMetres <= 0.0
         || !finite(parameters.tensionNewtons) || parameters.tensionNewtons <= 0.0
         || !finite(parameters.linearDensityKgPerMetre) || parameters.linearDensityKgPerMetre <= 0.0
