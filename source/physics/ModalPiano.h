@@ -87,6 +87,7 @@ public:
     Mobility mobilityAt(double normalizedX, double normalizedY, double frequencyHz) const noexcept;
     RadiationTransfer radiationTransferForMode(std::size_t index) const noexcept;
     double modalLossFactor(std::size_t index) const noexcept;
+    double modalMassKg(std::size_t index) const noexcept;
     double modalT60Seconds(std::size_t index) const noexcept;
     // Kept for deterministic single-force tests and simple callers.
     double render(double bridgeForceNewtons) noexcept;
