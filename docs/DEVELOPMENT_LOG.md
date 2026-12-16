@@ -731,3 +731,13 @@ A second pass through the original paper established that the felt force scale i
 - Top register MIDI 105–108 peaks: 0.0417339, 0.0396123, 0.0375583, 0.0406805.
 - Artifact Gameand-Windows-x64, ID 16961527303, 71,394,786 bytes, SHA-256 294125000f0fe6e987593461e1ffc1f513a15fc8d1318b8e77354dce4e01dd85.
 - The normalized Stulov F0/d/p transfer restored the amplitude lost in the epsilon/tau-only candidate. This is a successful CI candidate, not an acoustically approved piano; actual listening and instrument calibration remain outstanding.
+
+## 2026-12-16 — Per-string unison detuning added
+
+- Added PianoUnisonTuning with a smoothed literature-derived spread profile: 1 cent through MIDI 50, 2 cents at F6/MIDI 89, and 5 cents at C8/MIDI 108.
+- Three-string courses use symmetric offsets [-spread/2, 0, +spread/2]; two-string courses use [-spread/2,+spread/2]; one-string bass courses remain undetuned.
+- The frequency ratios preserve the geometric mean, so the scale's central pitch is unchanged.
+- Replaced the production hard-coded detuningRatio=1.0 in PluginProcessor with the per-note/per-string profile.
+- Added tests for monotonic spread, bounds, symmetric offsets and geometric-mean pitch invariance.
+- Research: Kirk 1959 preferred 1-2 cent maximum deviations; a Hamburg dissertation reports 1-2 cents through F6 and up to 5 cents in high treble. This is an envelope, not measured target-piano data. Bridge anisotropy can produce false beats (Capleton 2004), so the next physical step is shared bridge coupling/feedback and measured per-string tuning.
+- Current Windows validation: run #320 (49717274532), source SHA aa95683e5011e6426bdfac0b9b87e3b73961f946, pending.
