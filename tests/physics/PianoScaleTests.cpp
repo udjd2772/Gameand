@@ -83,10 +83,12 @@ int main()
                 && felt.hysteresisRatio >= previousEpsilon
                 && felt.relaxationSeconds <= previousTau
                 && felt.hysteresisRatio > 0.0 && felt.hysteresisRatio < 1.0
-                && felt.relaxationSeconds > 0.0,
+                && felt.relaxationSeconds > 0.0
+                && felt.hammerRadiusMetres <= previousHammerRadius,
                 "felt calibration must remain finite and physically bounded over all 88 keys");
         previousEpsilon = felt.hysteresisRatio;
         previousTau = felt.relaxationSeconds;
+        previousHammerRadius = felt.hammerRadiusMetres;
     }
 
     double previousSpread = 0.0;
