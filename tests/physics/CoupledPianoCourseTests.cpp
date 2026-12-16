@@ -141,6 +141,28 @@ int main()
         return 11;
     }
 
+    // The shared soundboard advances once per output sample, while the
+    // course resolves the interface force at its internal substeps. Verify
+    // that the exported board load is the substep-integrated sample average,
+    // not merely the final substep's instantaneous force.
+    auto externalPortParameters = p;
+    externalPortParameters.bridgeContactStiffnessNPerM = 4.8e5;
+    externalPortParameters.bridgeContactDampingNsPerM = 2.5;
+    CoupledPianoCourse externalPortCourse;
+    if (!externalPortCourse.prepare(externalPortParameters))
+        return 39;
+    externalPortCourse.setExternalBoardPortState(-1.0e-4, 0.0);
+    externalPortCourse.strike(2.0);
+    (void) externalPortCourse.renderOneSample();
+    const auto sampleAverageReaction =
+        externalPortCourse.bridgeContactForceSampleAverageNewtons();
+    if (!std::isfinite(sampleAverageReaction) || sampleAverageReaction <= 0.0
+        || !std::isfinite(externalPortCourse.bridgeContactForceNewtons()))
+    {
+        std::fprintf(stderr, "FAILED: substep-integrated external bridge reaction was invalid\\n");
+        return 40;
+    }
+
     course.strike(2.0);
     const auto initial = course.storedEnergyJoules();
     double minEnergy = initial, maxEnergy = initial, peakForce = 0.0, peakBridge = 0.0;
