@@ -1259,3 +1259,16 @@ Measured on this hosted runner: six-note JUCE render RTF 0.442788, twelve-note R
 Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49923255200/artifacts/17056007777), 71,564,550 bytes, SHA-256 `916325a6a01e0f974238b76dddd6727018e4704092b6c46dd0b9fefadfe11761`; expires 2026-12-30.
 
 **Classification: Windows build/test PASS; NOT APPROVED FOR LISTENING OR MUSICAL USE.** The test executables explicitly label coupled-course energy conservation, damped physical calibration, two-way bridge/soundboard validation, moving-bridge full-piano validation, and final JUCE MIDI-render acceptance as failed/pending. CTest success means the diagnostic fixtures ran successfully, not that those physical acceptance gates passed. Next: implement and measure a synchronized/passive course-board port reference and close the discrete work balance before claiming physical passivity. Keep FP64, all 1,083 board modes, and user-selected quality settings.
+
+
+## Latest Windows verification — Actions #519 — 2026-12-17
+
+Source head `822d9f6d74b8d4b406e8d1e1966e6825f365aa34` passed Windows x64/MSVC Standalone/VST3 build and CTest **9/9** in [Actions #519](https://github.com/udjd2772/Gameand/actions/runs/49932688346). The new two-zone superposition regression passed for pressure and both bridge-port displacement/velocity responses.
+
+The sparse pending-force mask limits modal force accumulation to zones that actually received a load, while retaining all **1,083** board modes and FP64 state/coefficients. No precision or modal-count reduction was made.
+
+Hosted-runner performance: 12-note JUCE RTF **0.976561** (repeat 0.980302), six-note RTF 0.665066 (repeat 0.657916); 12-voice isolated course+board profile 1,806.59 ms per 48,000-sample second. Eight-zone projection median 13.1565 µs/output sample. Twelve-note processing is narrowly below real time in this run, not robustly demonstrated across hardware or loads; maintain the <1.0 target and improve headroom rather than relaxing the criterion.
+
+Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49932688346/artifacts/17060608349), ID `17060608349`, 71,565,402 bytes, SHA-256 `a44539fb7e6e4dc48466182a5c14f54d7e10f7237d069ec3de44245f0929b3b4`.
+
+**Classification: Windows build/test PASS; multi-zone superposition PASS; 12-note real-time diagnostic narrowly PASS on this hosted runner; NOT APPROVED FOR LISTENING OR MUSICAL USE.** Coupled-course energy conservation, damped physical calibration, two-way bridge/soundboard measured calibration, moving-bridge full-piano validation, and final JUCE MIDI acceptance remain open. Diagnostic exit success is not acoustic acceptance.
