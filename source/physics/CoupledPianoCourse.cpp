@@ -582,12 +582,17 @@ double CoupledPianoCourse::storedEnergyJoules() const noexcept
         // cardinality.
         const auto perStringScale = p.feltForceScaleNewtons
             * p.feltCompressionScaleMetres;
-        if (p.feltHysteresisRatio > 0.0)
-            e += perStringScale * (
-                std::pow(compression, power + 1.0) / (power + 1.0)
-                - p.feltHysteresisRatio * compression * memory
-                + p.feltHysteresisRatio * power / (power + 1.0)
-                    * std::pow(memory, (power + 1.0) / power));
+        // The elastic felt contact stores recoverable compression energy
+        // even when hereditary hysteresis is disabled. Omitting this term
+        // makes the lossless energy ledger incomplete precisely for the
+        // default epsilon=0 contact law. The memory correction is zero when
+        // hysteresis is disabled, so the complete potential is safe to add
+        // unconditionally.
+        e += perStringScale * (
+            std::pow(compression, power + 1.0) / (power + 1.0)
+            - p.feltHysteresisRatio * compression * memory
+            + p.feltHysteresisRatio * power / (power + 1.0)
+                * std::pow(memory, (power + 1.0) / power));
         else if (compression > 0.0)
             e += perStringScale * std::pow(compression, power + 1.0)
                 / (power + 1.0);
