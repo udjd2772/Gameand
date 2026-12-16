@@ -173,6 +173,7 @@ int main()
             "soundboard modal-energy diagnostic must be finite and non-negative");
     require(board.modalDiscreteStorageDiagnosticJoules() == 0.0,
             "prepared soundboard must begin with zero recurrence storage");
+    board.setDiscreteEnergyLedgerEnabled(true);
     (void) board.render(75.0);
     const auto excitedModalEnergy = board.modalEnergyDiagnosticJoules();
     require(std::isfinite(excitedModalEnergy) && excitedModalEnergy > initialModalEnergy,
