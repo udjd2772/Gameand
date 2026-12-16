@@ -6,6 +6,7 @@ struct PianoHammerFeltParameters {
     double exponent = 2.5;
     double hysteresisRatio = 0.0;
     double relaxationSeconds = 0.0;
+    double hammerRadiusMetres = 0.011;
 };
 class PianoHammerFeltCalibration {
 public:
