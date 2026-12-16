@@ -697,3 +697,10 @@ Windows configuration succeeded but the build stopped in PluginProcessor.cpp bec
 ## Next high-impact model gap
 
 The next major string-physics milestone is longitudinal/transverse geometric coupling. Current production models only transverse string modes. Literature shows the missing longitudinal wave field contributes phantom partials and precursors. A proper implementation needs longitudinal modal states, energy-consistent coupling and a longitudinal bridge-force/radiation channel. A scalar transverse tension correction is not a substitute. This remains planned; no code or acoustic result is claimed.
+
+
+## Windows Actions #356 failure analysis and half-pedal test correction — 2026-12-16
+
+Run #356 (49803364390), source `9f5fb77f9c2536a0fb415c3f245449e8465eca9a`: Windows configure and Standalone/VST3 compilation passed. CTest passed 6/8. The sustain-pedal processor regression passed after holding CC64 beyond five seconds; top-register notes 105–108 were non-silent. The half-pedal mechanics test failed because its setup struck the course (damper contact=0) and then raised the target to 0.5, which is a damper fall, while the assertion incorrectly expected the lift time constant. The test now starts from the prepared fully seated damper (contact=1), lowers the contact target to 0.5, and checks the exact lift exponential; it then checks return to contact=1 against the separate fall exponential. The production model equations are unchanged by this test correction.
+
+The actual twelve-note processor test measured 1123.19 ms per simulated second (real-time factor 1.12319), above the hard 1.0 gate. Six-note factor was 0.772401. The single-note MIDI render factor was 0.258451, A4 estimate 441.799 Hz, periodicity 0.998741, peak 0.292087 and RMS 0.0304987. These are signal-path diagnostics only; they do not establish timbre quality. The twelve-note gate remains failed. Next engineering step is to isolate the shared 1083-mode soundboard cost from the twelve active course solvers before making any stability or physical-parameter compromise. No release or listening candidate is approved from #356.

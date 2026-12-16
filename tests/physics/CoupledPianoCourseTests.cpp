@@ -232,22 +232,31 @@ int main()
     CoupledPianoCourse pedalCourse;
     if (!pedalCourse.prepare(pedalParameters))
         return 36;
-    pedalCourse.strike(2.0);
-    pedalCourse.release();
+    // prepare() starts with the damper fully seated (contact=1). Moving to
+    // half-pedal (target=0.5) is therefore a lift and must use liftTime.
     pedalCourse.setDamperContactTarget(0.5);
     (void) pedalCourse.renderOneSample();
-    const auto halfPedalExpected = 0.5 * (1.0
-        - std::exp(-1.0 / (pedalParameters.sampleRate
-            * pedalParameters.damperLiftTimeSeconds)));
+    const auto liftDecay = std::exp(-1.0 / (pedalParameters.sampleRate
+        * pedalParameters.damperLiftTimeSeconds));
+    const auto halfPedalExpected = 0.5 + 0.5 * liftDecay;
     if (std::abs(pedalCourse.damperContactAmount() - halfPedalExpected) > 1.0e-10)
     {
         std::fprintf(stderr, "FAILED: half-pedal lift did not follow its exponential time constant\\n");
         return 37;
     }
+    // Releasing the pedal returns the damper to the string with the separate
+    // fall time constant; verify the exact one-sample exponential trajectory.
     pedalCourse.setDamperContactTarget(1.0);
     (void) pedalCourse.renderOneSample();
-    if (!(pedalCourse.damperContactAmount() > halfPedalExpected))
+    const auto fallDecay = std::exp(-1.0 / (pedalParameters.sampleRate
+        * pedalParameters.damperFallTimeSeconds));
+    const auto reengagedExpected = 1.0
+        + (halfPedalExpected - 1.0) * fallDecay;
+    if (std::abs(pedalCourse.damperContactAmount() - reengagedExpected) > 1.0e-10)
+    {
+        std::fprintf(stderr, "FAILED: damper re-engagement did not follow its fall time constant\\n");
         return 38;
+    }
 
     // Note-off must increase course damping without resetting the bridge or
     // string state. Compare identical held/released trajectories after contact.
