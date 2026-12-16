@@ -73,3 +73,15 @@ The project is intended to use GPL-3.0-or-later with JUCE under its compatible o
 - [Production bridge-port/soundboard regime audit](https://github.com/udjd2772/Gameand/blob/physics/soundboard-modal-redesign/docs/BRIDGE_PORT_AUDIT_2026-12-16.md)
 
 No listening approval or acoustic validation is claimed. The artifact is an Actions artifact, not a published GitHub Release.
+
+
+## Latest completed Windows candidate #362 — 2026-12-16
+
+Windows 2022/MSVC Standalone + VST3 compiled and **8/8 CTest suites passed**. The external shared-board port energy regression matched its expected 0.24 J spring energy. The twelve-note processor gate measured 0.785525× realtime. This is an engineering diagnostic candidate, not an acoustically validated or listening-approved instrument.
+
+- [Actions #362 and Windows artifact](https://github.com/udjd2772/Gameand/actions/runs/49812807150)
+- [Download diagnostic ZIP](https://github.com/udjd2772/Gameand/actions/runs/49812807150/artifacts/17006739947)
+- [Active engineering PR #4](https://github.com/udjd2772/Gameand/pull/4)
+- [Bridge-port/soundboard audit](https://github.com/udjd2772/Gameand/blob/physics/soundboard-modal-redesign/docs/BRIDGE_PORT_AUDIT_2026-12-16.md)
+
+Candidate #366 is validating the per-mode soundboard mobility damping correction; it remains pending. No acoustic or listening approval is claimed.
