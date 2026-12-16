@@ -70,10 +70,22 @@ void runVoiceCount(std::size_t voiceCount)
     using Course = gameand::physics::CoupledPianoCourse;
     std::vector<Course> courses(voiceCount);
     const auto parameters = courseParameters();
+    int minimumSubsteps = 1000000;
+    int maximumSubsteps = 0;
+    std::size_t minimumModesPerString = Course::maximumModesPerString;
+    std::size_t maximumModesPerString = 0;
     for (auto& course : courses)
     {
         require(course.prepare(parameters), "course benchmark setup must prepare");
         course.strike(2.0);
+        minimumSubsteps = std::min(minimumSubsteps, course.internalSubsteps());
+        maximumSubsteps = std::max(maximumSubsteps, course.internalSubsteps());
+        for (std::size_t stringIndex = 0; stringIndex < parameters.stringCount; ++stringIndex)
+        {
+            const auto modes = course.activeModes(stringIndex);
+            minimumModesPerString = std::min(minimumModesPerString, modes);
+            maximumModesPerString = std::max(maximumModesPerString, modes);
+        }
     }
 
     // Store the exact course force traces so the soundboard can be timed
@@ -129,6 +141,8 @@ void runVoiceCount(std::size_t voiceCount)
               << ", board-us-per-output-sample="
               << (boardMs * 1000.0 / static_cast<double>(sampleCount))
               << ", board-modes=" << board.activeModeCount()
+              << ", course-substeps-range=" << minimumSubsteps << '-' << maximumSubsteps
+              << ", string-modes-range=" << minimumModesPerString << '-' << maximumModesPerString
               << ", pressure-check=" << pressureAccumulator << '\n';
 }
 
