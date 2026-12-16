@@ -1170,3 +1170,8 @@ The Neumaier-compensated full-modal bridge displacement and velocity reference c
 Identical source/test was repeated in PR [#457](https://github.com/udjd2772/Gameand/actions/runs/49903781658), which also passed CTest 9/9 and produced [candidate-build-457](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-457). Its 12-note RTF was 0.9218 (repeat 0.9250), while #455 was 0.6071. Isolated 8-zone projection was 7.42383 µs/sample in #455 and 10.5041 µs/sample in #457. This large variance on identical source means hosted-runner measurements are noisy; the four-lane optimization's performance benefit is not yet proven. Numerical tests pass; performance conclusion is open.
 
 Neither candidate is listening-approved. Coupled interface energy conservation, measured modal/acoustic calibration, and user listening acceptance remain open. Keep FP64 and all 1,083 board modes.
+
+
+## Projection benchmark repeatability work
+
+Because identical-source #455/#457 profiles differed substantially, the old one-shot measurement is being replaced by three warmed trials per zone count, with rotated execution order and median/min/max output. Each trial has a 4,096-sample warm-up followed by 48,000 timed samples on the full 1,083-mode board. This is test-harness-only; no engine state or physical precision is changed. Corrected benchmark source commit `e57a74b548fa06be9598c2aef7cdecdeb506bae0` is under Windows Actions #462. Results pending.
