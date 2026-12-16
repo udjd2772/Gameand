@@ -168,6 +168,7 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
     soundboard.prepare(sampleRate);
     soundboard.reset();
     voiceAge = 0;
+    activeVoiceCount = 0;
     sustainPedalAmount = 0.0;
     for (auto& voice : voices)
     {
@@ -221,6 +222,8 @@ void GameandAudioProcessor::noteOn(int note, float velocity) noexcept
         selected = &*std::min_element(voices.begin(), voices.end(),
             [](const Voice& a, const Voice& b) { return a.age < b.age; });
 
+    const auto selectedIndex = static_cast<std::size_t>(selected - voices.data());
+    const auto wasAlreadyActive = selected->active;
     selected->active = false;
     selected->keyDown = false;
     selected->note = -1;
@@ -235,6 +238,8 @@ void GameandAudioProcessor::noteOn(int note, float velocity) noexcept
     selected->age = ++voiceAge;
     selected->active = true;
     selected->keyDown = true;
+    if (!wasAlreadyActive && activeVoiceCount < activeVoiceIndices.size())
+        activeVoiceIndices[activeVoiceCount++] = selectedIndex;
 }
 
 void GameandAudioProcessor::noteOff(int note) noexcept
@@ -255,10 +260,11 @@ void GameandAudioProcessor::noteOff(int note) noexcept
 
 double GameandAudioProcessor::renderVoiceMix() noexcept
 {
-    for (auto& voice : voices)
+    std::size_t activeIndex = 0;
+    while (activeIndex < activeVoiceCount)
     {
-        if (!voice.active)
-            continue;
+        const auto voiceIndex = activeVoiceIndices[activeIndex];
+        auto& voice = voices[voiceIndex];
 
         const auto keyPosition = static_cast<double>(voice.note - 21) / 87.0;
         voice.course.setExternalBoardPortState(
@@ -276,8 +282,12 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
             {
                 voice.active = false;
                 voice.note = -1;
+                activeVoiceIndices[activeIndex] = activeVoiceIndices[activeVoiceCount - 1];
+                --activeVoiceCount;
+                continue;
             }
         }
+        ++activeIndex;
     }
 
     // Shared soundboard receives all active course bridge loads for this sample.
