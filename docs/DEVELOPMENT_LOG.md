@@ -1088,3 +1088,8 @@ Do not conflate 32-bit integer PCM with 32-bit float. VST3 double processing is 
 ### JUCE float64 host-processing path — 2026-12-16
 
 Implemented a separate AudioBuffer<double> processor callback and advertised JUCE double-precision processing support. Both float32 and float64 callbacks share the same sample/event renderer; the physical model and pressure mix remain double, and the double callback writes directly to the host's double buffer without a float32 intermediate. Added production processor smoke checks for non-silent, finite, stereo-coherent double output at all four requested sample rates (44.1/48/96/192 kHz). This proves the processor's double callback path in the test harness only; it does not prove that a particular VST3 host negotiates double processing or that a Windows hardware endpoint accepts float64. Integer PCM 16/24/32, float32 standalone endpoint negotiation, and device loopback verification remain outstanding.
+
+
+### Float64 regression sample-rate fixture correction — 2026-12-16
+
+The new float64 regression now owns a local four-rate fixture instead of referencing the later float32 test fixture. This is a test-scope ordering correction; Windows compilation and execution are pending. The test exercises the double callback at 44.1/48/96/192 kHz, but host-side negotiation and hardware output remain unverified.

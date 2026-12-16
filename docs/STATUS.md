@@ -875,3 +875,8 @@ The output requirements now include both integer and floating-point encodings. S
 ### JUCE double-precision host path — implementation added
 
 The processor now advertises and implements AudioBuffer<double> processing in addition to float32. Both paths use one shared renderer, so the double callback does not narrow samples through float32 before writing the host buffer. Regression coverage exercises float64 output at 44.1/48/96/192 kHz. Host negotiation is still controlled by the DAW; actual host negotiation must be tested separately. The Windows standalone device's accepted format is independent and may still require a final-boundary conversion. Integer PCM 16/24/32 and device-format negotiation are not yet implemented.
+
+
+### Float64 regression fixture correction
+
+The float64 test now declares its own sample-rate list so it is independent of the subsequent float32 smoke-test block. Windows build/test result is pending; no capability certification is implied until CI passes.
