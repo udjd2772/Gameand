@@ -1326,3 +1326,16 @@ Documentation commits: `478542dfad96a82ee938950fd1ca9f1366fdfee7` and `ca5c4c0bf
 - Versioned diagnostic prerelease: [candidate-build-424](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-424).
 - **Verdict: CI PASS / engineering candidate only.** No acoustic calibration, measured piano soundboard fit, listening approval, or musical-use approval. The benchmark is not a substitute for full physical validation.
 
+## Windows candidate #425 and next soundboard profiling experiment — 2026-12-17
+
+- Actions #425 / run 49883827665, source SHA `f246ee20ee41e9870bb053eeef9818216d37f4d0`, Windows x64/MSVC: Standalone and VST3 compiled; CTest 9/9 passed; all diagnostic steps, artifact upload and versioned PR prerelease succeeded.
+- Actual JUCE processor A4 diagnostic repeated the prior signal-path result: peak 0.280905, RMS 0.030139, estimated 441.887 Hz, periodicity 0.998831. Six-note render 456.720 ms (RTF 0.456720); twelve-note render 637.818 ms (RTF 0.637818). These are runner diagnostics, not calibrated SPL or acoustic approval.
+- Independent 48 kHz / 48,000-sample profile: 1 voice course 59.175 ms / board 179.553 ms; 6 voices course 382.567 ms / board 257.388 ms; 12 voices course 722.806 ms / board 359.935 ms. At 12 voices, normalized course cost 1.25487 microseconds per voice-sample and board cost 7.49864 microseconds per output sample. This harness isolates the course and board and does not include closed-loop feedback.
+- Compared with #424, the 12-voice isolated course time fell from 903.222 to 722.806 ms (about 20.0%), and board time fell from 532.922 to 359.935 ms (about 32.5%). Actual JUCE 12-note render fell from 827.338 to 637.818 ms (about 22.9%). This is one CI runner sample; repeatability and real host callback margin remain to be established.
+- #425 output-rate diagnostics produced nonzero float64 peaks at 44.1/48/96/192/384 kHz (0.280737/0.280905/0.281642/0.281851/0.243815). Float32 4,096-sample smoke renders also produced nonzero peaks; they do not demonstrate sustained maximum-rate realtime operation or Windows device negotiation.
+- Coupled mechanical/acoustic validation remains explicitly failed/pending: coupled-course and damped course diagnostics are not physically calibrated; the two-way board-port test remains pending measured modal residues and full piano validation. The spring-energy and reciprocity checks cover only their stated mechanical regressions.
+- Artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49883827665/artifacts/17039669290), 71,560,495 bytes; SHA-256 `313e009c5937154612058e636c41d5733f55086ddca4f9955cea25070d6bccb4`; expires 2026-12-30. [candidate-build-425](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-425).
+- **Verdict: CI PASS / NOT APPROVED FOR LISTENING OR MUSICAL USE.**
+
+A new diagnostic-only test change at `46149c349aca7886475ff0b3245b03b54403f52b` adds a controlled 12-voice soundboard profile with 0/1/4/8 requested reciprocal bridge-port zones. It keeps all 1,083 modes and identical forcing, to isolate the cost of the requested-port projection pass from the modal recurrence. Results are pending a new Windows Actions run; do not infer the outcome before that run completes.
+
