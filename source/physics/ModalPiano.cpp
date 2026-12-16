@@ -380,13 +380,23 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     for (std::size_t modeIndex = 0; modeIndex < activeModes; ++modeIndex)
     {
         const auto& mode = modes[modeIndex];
-        // Resolve each half-wave with at least eight integration intervals.
-        // Low modes retain the 15 mm base quadrature; high modes automatically
-        // receive a finer grid instead of aliasing in a fixed 114 x 87 mesh.
-        const auto gridX = std::max(baseGridX,
-            static_cast<std::size_t>(8U * mode.bridgeModeX));
-        const auto gridY = std::max(baseGridY,
-            static_cast<std::size_t>(8U * mode.bridgeModeY));
+        // Resolve both the structural mode shape and the outgoing acoustic
+        // phase. Eight points per structural half-wave alone are insufficient:
+        // at high audio frequencies the Rayleigh kernel oscillates faster than
+        // the plate eigenfunction. Since r >= microphoneHeight, these direction
+        // cosine bounds conservatively limit the phase step to pi/4.
+        const auto maxDirectionX = std::max(microphoneX, length - microphoneX)
+                                 / microphoneHeight;
+        const auto maxDirectionY = std::max(microphoneY, width - microphoneY)
+                                 / microphoneHeight;
+        const auto minimumPhaseGridX = static_cast<std::size_t>(std::ceil(
+            4.0 * waveNumber * maxDirectionX * length / piLocal));
+        const auto minimumPhaseGridY = static_cast<std::size_t>(std::ceil(
+            4.0 * waveNumber * maxDirectionY * width / piLocal));
+        const auto gridX = std::max({baseGridX,
+            static_cast<std::size_t>(8U * mode.bridgeModeX), minimumPhaseGridX});
+        const auto gridY = std::max({baseGridY,
+            static_cast<std::size_t>(8U * mode.bridgeModeY), minimumPhaseGridY});
         const auto gridStepX = length / static_cast<double>(gridX);
         const auto gridStepY = width / static_cast<double>(gridY);
         shapeX.resize(gridX);
