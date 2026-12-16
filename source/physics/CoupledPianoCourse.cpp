@@ -127,7 +127,7 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
         highestFrequency = std::max(highestFrequency, mode.frequencyHz);
     }
 
-    if (p.boardModeCount > 0)
+    if (p.bridgeContactStiffnessNPerM > 0.0)
     {
         auto inverseReducedMass = 1.0 / bridgeEffectiveMass;
         for (std::size_t i = 0; i < p.boardModeCount; ++i)
@@ -234,7 +234,12 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
         boardAtBridge += boardShape[i] * boardX[i];
         boardVelocityAtBridge += boardShape[i] * boardV[i];
     }
-    bridgeContactForce = p.boardModeCount > 0
+    if (p.boardModeCount == 0 && externalBoardPortActive)
+    {
+        boardAtBridge = externalBoardDisplacement;
+        boardVelocityAtBridge = externalBoardVelocity;
+    }
+    bridgeContactForce = (p.boardModeCount > 0 || externalBoardPortActive)
         ? p.bridgeContactStiffnessNPerM * (bridgeX - boardAtBridge)
             + p.bridgeContactDampingNsPerM * (bridgeV - boardVelocityAtBridge)
         : 0.0;
@@ -406,8 +411,26 @@ double CoupledPianoCourse::storedEnergyJoules() const noexcept
     return std::isfinite(e) ? e : 0.0;
 }
 
+void CoupledPianoCourse::setExternalBoardPortState(double displacementMetres,
+                                                    double velocityMetresPerSecond) noexcept
+{
+    if (!prepared || !std::isfinite(displacementMetres)
+        || !std::isfinite(velocityMetresPerSecond))
+    {
+        externalBoardPortActive = false;
+        externalBoardDisplacement = 0.0;
+        externalBoardVelocity = 0.0;
+        return;
+    }
+    externalBoardDisplacement = displacementMetres;
+    externalBoardVelocity = velocityMetresPerSecond;
+    externalBoardPortActive = true;
+}
+
 double CoupledPianoCourse::boardPointDisplacementMetres() const noexcept
 {
+    if (p.boardModeCount == 0)
+        return externalBoardPortActive ? externalBoardDisplacement : 0.0;
     double value = 0.0;
     for (std::size_t i = 0; i < p.boardModeCount; ++i)
         value += boardShape[i] * boardPosition[i];
@@ -416,6 +439,8 @@ double CoupledPianoCourse::boardPointDisplacementMetres() const noexcept
 
 double CoupledPianoCourse::boardPointVelocityMetresPerSecond() const noexcept
 {
+    if (p.boardModeCount == 0)
+        return externalBoardPortActive ? externalBoardVelocity : 0.0;
     double value = 0.0;
     for (std::size_t i = 0; i < p.boardModeCount; ++i)
         value += boardShape[i] * boardVelocity[i];
