@@ -1549,3 +1549,24 @@ The diagnostics themselves retain explicit failure/pending-acceptance labels: lo
 Uploaded artifact: [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49923255200/artifacts/17056007777), 71,564,550 bytes, SHA-256 `916325a6a01e0f974238b76dddd6727018e4704092b6c46dd0b9fefadfe11761`, retention through 2026-12-30. It is a CI diagnostic artifact, not a listening release.
 
 **Verdict: Windows compile/tests pass and the opt-in ledger avoids the previous real-time regression; global course/board passivity, calibrated piano acoustics, and listening approval remain open.**
+
+
+## Sparse bridge-force zones and superposition regression — Windows Actions #519 — 2026-12-17
+
+Source head `822d9f6d74b8d4b406e8d1e1966e6825f365aa34` passed the Windows x64/MSVC Standalone/VST3 build and CTest **9/9** in [Actions #519](https://github.com/udjd2772/Gameand/actions/runs/49932688346). The multi-zone regression compares a board driven simultaneously at two distinct bridge zones with the sum of two independently driven boards, checking radiated pressure and bridge displacement/velocity at both ports. The cancellation-safe relative scale is based on the sum of magnitudes of the independent responses, preventing near-cancellation from producing an artificially tiny tolerance. The test passed.
+
+The source optimization uses an 8-bit pending-force-zone mask and enumerates only zones receiving a nonzero submitted force before traversing the complete active modal bank. It does **not** truncate modes, change modal recurrence, reduce FP64 precision, or omit contributions from active zones. The requested bridge-port projections remain full 1,083-mode reductions.
+
+Measured in this hosted Windows runner:
+- Actual JUCE 12-note render: 976.561 ms for the approximately 1-second test segment, RTF **0.976561** (under 1.0, but close to the threshold); a repeated diagnostic invocation reported 980.302 ms / 0.980302.
+- Six-note render: 665.066 ms / RTF 0.665066 (repeat 657.916 ms / 0.657916).
+- 12-voice isolated course + board profile: 1,806.59 ms per 48,000-sample second; board portion 632.502 ms. This component-isolated profile is not the same measurement as the processor's actual render.
+- Soundboard port projection at eight requested zones: median 631.512 ms per 48,000 samples, or 13.1565 microseconds/sample; three-trial range 627.868–694.319 ms.
+
+The sparse-force optimization substantially improves the processor's measured 12-note render versus the earlier #513 result (RTF 1.1895), but the #519 result has limited headroom and hosted-runner variability. Do not interpret one pass just below 1.0 as robust 384 kHz/maximum-polyphony capability or a device guarantee. The 1,083-mode bank and FP64 path remain intact.
+
+The MIDI diagnostic reports peak 0.280964, RMS 0.0296588, A4 estimate 441.785 Hz and periodicity 0.998846. It still labels final JUCE MIDI acceptance **FAILED pending final acceptance**. Coupled-course lossless energy conservation, damped physical calibration, two-way bridge/soundboard calibration and moving-bridge full-piano validation also remain explicitly pending/failed. CTest 9/9 means coded regressions passed; it does not establish physical calibration, acoustic realism, or user listening approval.
+
+Windows artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49932688346/artifacts/17060608349), ID `17060608349`, 71,565,402 bytes, SHA-256 `a44539fb7e6e4dc48466182a5c14f54d7e10f7237d069ec3de44245f0929b3b4`, 14-day retention.
+
+**Verdict: Windows build and coded tests PASS; sparse multi-zone superposition regression PASS; 12-note real-time diagnostic narrowly PASS on this runner; physical/acoustic calibration and listening approval remain NOT ACCEPTED.**
