@@ -61,3 +61,15 @@ No recorded piano audio, multisamples, SoundFonts, prerecorded wavetables, or co
 
 ## License
 The project is intended to use GPL-3.0-or-later with JUCE under its compatible open-source terms. Third-party notices must be maintained.
+
+
+## Latest Windows diagnostic candidate — 2026-12-16
+
+**Candidate #359 — CI PASS / NOT APPROVED FOR LISTENING OR MUSICAL USE.** Windows 2022/MSVC Standalone + VST3 compiled and all 8/8 CTest suites passed. The 12-note processor gate measured 0.76859× realtime. This is a runner performance result, not evidence of acoustic-piano realism.
+
+- [Windows Actions #359 and artifact](https://github.com/udjd2772/Gameand/actions/runs/49810140301)
+- [Diagnostic ZIP artifact](https://github.com/udjd2772/Gameand/actions/runs/49810140301/artifacts/17007576015)
+- [Active engineering PR #4](https://github.com/udjd2772/Gameand/pull/4)
+- [Production bridge-port/soundboard regime audit](https://github.com/udjd2772/Gameand/blob/physics/soundboard-modal-redesign/docs/BRIDGE_PORT_AUDIT_2026-12-16.md)
+
+No listening approval or acoustic validation is claimed. The artifact is an Actions artifact, not a published GitHub Release.
