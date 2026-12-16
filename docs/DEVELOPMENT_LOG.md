@@ -1496,3 +1496,16 @@ Root cause was in the newly added regression setup, not yet evidence of a produc
 Correction commit: `6f21169cc20266bfe673a0250bb05fe98e78c456`. Windows validation for this correction is pending the next Actions run. Earlier #477 output also showed 12-note JUCE processor RTF 0.94029 (one diagnostic run) and component profile board cost increasing from 5.45 to 10.57 µs/output sample between one and twelve voices; these are runner-specific diagnostic observations, not a controlled performance comparison or acceptance result.
 
 **Verdict:** #477 is a failed test run; the added regression fixture had a lifecycle-order bug. The force-average production change remains unvalidated until the corrected regression passes Windows CTest. No listening, physical passivity, global energy conservation, or acoustic acceptance is claimed.
+
+
+## Corrected external-port regression and full Windows validation — Actions #483 — 2026-12-17
+
+The corrected source/test head `d0113906613b08fa12c049e88b70cefeede930b9` passed Windows x64/MSVC in [Actions #483](https://github.com/udjd2772/Gameand/actions/runs/49913050134). Standalone and VST3 compilation passed; physics unit tests passed; shared-hammer coupled-course, isolated moving-bridge, deterministic A4 contact/bridge, and actual JUCE processor MIDI-render diagnostic steps all completed successfully. Artifact collection and upload succeeded, and the PR diagnostic release [candidate-build-483](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-483) was published. Documentation policy [#280](https://github.com/udjd2772/Gameand/actions/runs/49913050514) also passed.
+
+Artifact ID `17051739004`, 71,562,829 bytes, GitHub artifact digest `sha256:d5ab03a50dd2e1cb33e916aba822968e36fd2aec71a72b095a8b0372e8f08941`. Release ZIP digest: `sha256:2c77d7383295c0dad4f2fb8b0758c9efde2275059fc7f9f6b5d7a38e86ece3f3`. The release is explicitly marked **NOT APPROVED FOR LISTENING OR MUSICAL USE**.
+
+This run verifies the sample-averaged external bridge reaction and the corrected regression fixture on Windows. It does not establish global course-plus-board energy conservation, passive simultaneous coupling, measured soundboard/acoustic calibration, or user listening acceptance. The sample-held port remains a known architecture limitation. The next required implementation gate is a discrete-time, sign-consistent global energy/work ledger with separate course/board energy, interface work on both sides, damping/radiation losses, and substep/sample-rate convergence. Only after measuring its residual should a synchronized monolithic or passive discrete-time mobility interconnection be selected. Keep FP64 and all 1,083 active soundboard modes; do not weaken the physical model or quality settings.
+
+Detailed record: [WINDOWS_VALIDATION_2026-12-17_483.md](WINDOWS_VALIDATION_2026-12-17_483.md).
+
+**Verdict: Windows build/test PASS for `d011390`; physical/acoustic acceptance remains NOT APPROVED.**
