@@ -107,3 +107,19 @@ No GitHub Actions run is associated with this source SHA. It has not been compil
 ## Current unbuilt test change — source SHA 6a27ffc — 2026-12-16
 
 Top-register production MIDI tests for MIDI notes 105–108 were added after candidate #275. They prepare a fresh processor for each note and require finite, non-silent output. Actions #276 is the first validation of this test change. It is not a new engine build until that run completes and produces an artifact.
+
+
+## Windows candidate #357 — FAILED — 2026-12-16
+
+- Actions run: https://github.com/udjd2772/Gameand/actions/runs/49808404145
+- Source: `9edc0d8e83d4050f07d487847ed7820ab0fafd6f`
+- Windows 2022/MSVC Standalone + VST3 compilation passed; CTest **7/8**.
+- The corrected half-pedal lift/re-engagement regression passed. The sole failure was twelve-note realtime processing: **1.11897×** (1118.97 ms per simulated second; required <1.0×). Six-note factor 0.770556; single-note factor 0.264567.
+- Diagnostics, packaging, artifact upload and release steps were skipped after the failed test. No binary was published.
+- No acoustic or listening acceptance is claimed.
+
+## Windows candidate #359 — PENDING — 2026-12-16
+
+- Actions run: https://github.com/udjd2772/Gameand/actions/runs/49810140301
+- Source optimization: precomputed the per-mode damper damping coefficient and removed invariant multiplication from the modal evaluation loop when damper contact is zero. The physical damping equation and integration settings are unchanged.
+- Result not yet available. Do not treat this candidate as passed or as a performance improvement until the Windows run and 12-note gate complete.
