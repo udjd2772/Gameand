@@ -610,3 +610,7 @@ A new production state-space model replaces the compression-rate felt proxy. Eac
 
 
 Verification correction: run #300 (49713812859) was cancelled after a final compile-signature correction. Current Windows run #302 (49714148490) targets source SHA 86dbf52294b96d37cc6582ee49a6602a9380db0c and is still pending completion. No build success is claimed yet.
+
+## Next priority: felt force-scale normalization
+
+The hereditary state-space memory is implemented, but its production force scale and exponent still come from the earlier model. Stulov (1995) provides a dimensionless compression definition y=U/d plus A0/A3/A6 medium-hammer F0, p and string-diameter anchors. The next physics task is to transfer these with correct units and compare published force/contact-time responses. The current felt implementation is therefore an intermediate model milestone, not a finished hammer model.
