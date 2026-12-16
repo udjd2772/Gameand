@@ -1365,3 +1365,19 @@ The existing lossless course energy-range regression now evaluates the corrected
 ### Build failure and source correction — 2026-12-17
 
 Windows Actions #433 (run 49896982534) configured successfully but failed during MSVC compilation of `CoupledPianoCourse.cpp` at line 596 with C2181 (illegal `else` without matching `if`). The energy-ledger edit had made the old `else if (compression > 0)` fallback unreachable syntactically; the fallback duplicated the elastic potential and was no longer needed. Commit `ceb41fc41e6c4914c5f3ecca26949ec64cebdb46` removes only that obsolete branch. No tests ran in #433 and no artifact was produced. The corrected source requires a fresh Windows build and the energy regression remains unverified.
+
+## Windows Actions #437 failure, #439 repeat validation, and bridge-port projection experiment — 2026-12-17
+
+Source before optimization: `ceb41fc41e6c4914c5f3ecca26949ec64cebdb46`.
+
+- Actions #437 (run `49897972501`) compiled Standalone/VST3 successfully and ran all 9 CTest targets. Eight passed; `gameand_processor_render_tests` failed only the strict 12-note real-time gate: 1,005.87 ms per 1,000 ms render (RTF 1.00587). The same run's six-note RTF was 0.70805. It uploaded no artifact. This is a genuine failed CI run; do not erase it.
+- The independent PR validation #439 (run `49898021933`) built the same source tree at docs-only head `9b8857e0314602670c09da176bdb2c33e816609b`. CTest passed 9/9; 12-note RTF was 0.826915 and repeated at 0.826639. A4 estimate was 441.887 Hz with periodicity 0.998831. This confirms runner timing variation can move the strict gate across 1.0; it does not make #437 pass or prove robust CPU headroom.
+- #439 artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49898021933/artifacts/17046821471), 71,560,318 bytes, SHA-256 `0c5575880c6f6789b94582635dec09bb9eb32b84ff1803d38ae21bcfd80ecdd6`; release [candidate-build-439](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-439). It remains NOT APPROVED FOR LISTENING.
+
+### Measured bottleneck and source experiment
+
+#437's isolated 12-voice profile measured course integration 1,177.55 ms and shared board 625.303 ms per 48,000 samples. Its 8-zone bridge-port projection was 12.9665 microseconds/output sample, compared with a zero-zone baseline of 4.80060 microseconds. #439's same-source run measured 953.766 ms course, 533.058 ms board, and 11.2128 microseconds/output sample at 8 zones. The difference between these runs reinforces that runner timing is variable; the projection still has a clear zone-count-dependent cost.
+
+Source commit `4b58a9b5c5f2090539b49753d7ea1d7a900f3086` changes only the full-mode bridge-port reduction in `source/physics/ModalPiano.cpp`: displacement and velocity reductions are unrolled into four independent FP64 accumulators, with every active soundboard mode retained. No modal count, coefficient, state precision, integration step, or physical force is changed. The summation order changes, so numerical regressions must be checked. Windows Actions #440/#441 are the required validation for this experiment; results are pending at the time of this entry. If accuracy checks or repeatable performance do not improve, revert the experiment rather than keep it on speculation.
+
+The lossless coupled-course and board-port diagnostic labels remain explicitly pending broader physical validation; CTest pass does not establish global energy conservation, calibrated acoustic radiation, or piano realism.
