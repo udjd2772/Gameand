@@ -3,6 +3,7 @@
 #include "physics/PianoScale.h"
 #include "physics/PianoDynamics.h"
 #include "physics/PianoStringLoss.h"
+#include "physics/PianoHammerFeltCalibration.h"
 
 #include <algorithm>
 #include <cmath>
@@ -129,7 +130,9 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
         p.hammerGapMetres = 0.002;
         p.feltStiffnessNPerM = 2.0e8;
         p.feltExponent = 2.5;
-        p.feltRelaxationSeconds = 0.00025;
+        const auto felt = gameand::physics::PianoHammerFeltCalibration::fromMidiNote(note);
+        p.feltRelaxationSeconds = felt.relaxationSeconds;
+        p.feltHysteresisRatio = felt.hysteresisRatio;
         p.bridgeMassKg = bridgeMassKg;
         p.bridgeAngularFrequency = bridgeAngularFrequency;
         p.bridgeLossPerSecond = 0.65;
