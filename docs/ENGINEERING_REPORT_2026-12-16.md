@@ -211,3 +211,6 @@ The production processor now applies key-dependent symmetric detuning to each st
 ## Shared bridge feedback update
 
 The previous one-way soundboard connection has been replaced by a reciprocal reduced-order bridge port. It exposes low-mode displacement and velocity at the eight bridge zones, feeds that state to each active course, and returns the equal/opposite course reaction to the shared board. The port is updated inside the board's existing modal loop. The coupling is staggered by one sample and uses provisional contact stiffness/damping; it must pass energy/stability and polyphony tests before further tuning.
+
+
+Correction to the reciprocal bridge update: initial 4.8e6 N/m one-sample feedback coupling caused six-note clipping and shifted A4; the extra test Soundboard also caused a stack overflow. The test now heap-allocates that modal bank and production uses 4.8e5 N/m with 2.5 Ns/m damping pending calibration. Run #322 (49720121400) is the current validation.
