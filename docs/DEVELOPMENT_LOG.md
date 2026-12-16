@@ -1058,3 +1058,8 @@ The prior 384 kHz smoke-test target is superseded as a user-selectable product r
 - CTest: **7/8 passed**. `gameand_processor_render_tests` failed because the one-note 384 kHz float32 processor smoke test produced silent output (required peak > 20 µPa). The preceding 48 kHz A4 render was finite and non-silent (peak 0.280905, RMS 0.030139, estimated 441.887 Hz, periodicity 0.998831); this does not validate the silent 384 kHz path.
 - Diagnostics, packaging and artifact upload were skipped. No artifact exists. This candidate is **FAILED / NOT APPROVED**.
 - Follow-up requirement: replace the unsupported 384 kHz smoke assumption with explicit physical-time render coverage at 44.1/48/96/192 kHz, and test actual output-format selection separately at the Windows standalone device boundary. Preserve the 256-voice real-time gate as an independent unmet requirement.
+
+
+### Four selectable host-rate smoke regressions — 2026-12-16
+
+Replaced the failed 384 kHz-only smoke test with a production `processBlock(AudioBuffer<float>)` non-silence/finite/stereo-coherence check at each requested host rate: 44.1, 48, 96 and 192 kHz. This validates that the current float32 processor path can render a note at each rate; it does not implement a rate selector, negotiate an audio device, validate physical-time equivalence, or certify real-time performance. The user-requested 16/24/32-bit standalone PCM output selection remains unimplemented pending a real device-output integration; the VST3 plugin remains host-controlled.

@@ -234,47 +234,53 @@ int main()
         highNoteProcessor->releaseResources();
     }
 
-    // Highest specified host rate: 384 kHz, 32-bit floating-point processBlock.
-    // This verifies that the physical preparation and float output path remain
-    // operational at the format ceiling; it is not a 256-voice realtime claim.
-    constexpr double maximumSampleRate = 384000.0;
-    auto highRateProcessor = std::make_unique<GameandAudioProcessor>();
-    highRateProcessor->prepareToPlay(maximumSampleRate, blockSize);
-    juce::AudioBuffer<float> highRateBuffer(2, blockSize);
-    juce::MidiBuffer highRateMidi;
-    double highRatePeak = 0.0;
-    const auto highRateStart = std::chrono::steady_clock::now();
-    for (int block = 0; block < 16; ++block)
+    // Exercise every user-selectable production host rate through the real
+    // float32 JUCE processor path. The host supplies the rate; the plugin does
+    // not attempt to reconfigure a DAW's physical audio device.
+    constexpr std::array<double, 4> selectableSampleRates {{
+        44100.0, 48000.0, 96000.0, 192000.0
+    }};
+    for (const auto selectedRate : selectableSampleRates)
     {
-        highRateBuffer.clear();
-        highRateMidi.clear();
-        if (block == 0)
-            highRateMidi.addEvent(juce::MidiMessage::noteOn(
-                1, 69, static_cast<juce::uint8>(102)), 0);
-        highRateProcessor->processBlock(highRateBuffer, highRateMidi);
-        require(highRateMidi.isEmpty(),
-            "384 kHz processor must consume MIDI events");
-        for (int sample = 0; sample < blockSize; ++sample)
+        auto rateProcessor = std::make_unique<GameandAudioProcessor>();
+        rateProcessor->prepareToPlay(selectedRate, blockSize);
+        juce::AudioBuffer<float> rateBuffer(2, blockSize);
+        juce::MidiBuffer rateMidi;
+        double ratePeak = 0.0;
+        const auto rateStart = std::chrono::steady_clock::now();
+        for (int block = 0; block < 16; ++block)
         {
-            const auto left = highRateBuffer.getSample(0, sample);
-            const auto right = highRateBuffer.getSample(1, sample);
-            require(std::isfinite(left) && std::isfinite(right),
-                "384 kHz float32 output must remain finite");
-            require(left == right,
-                "384 kHz mono radiation must remain coherent in stereo output");
-            highRatePeak = std::max(highRatePeak,
-                std::abs(static_cast<double>(left)));
+            rateBuffer.clear();
+            rateMidi.clear();
+            if (block == 0)
+                rateMidi.addEvent(juce::MidiMessage::noteOn(
+                    1, 69, static_cast<juce::uint8>(102)), 0);
+            rateProcessor->processBlock(rateBuffer, rateMidi);
+            require(rateMidi.isEmpty(),
+                "selected-rate processor must consume MIDI events");
+            for (int sample = 0; sample < blockSize; ++sample)
+            {
+                const auto left = rateBuffer.getSample(0, sample);
+                const auto right = rateBuffer.getSample(1, sample);
+                require(std::isfinite(left) && std::isfinite(right),
+                    "selected-rate float32 output must remain finite");
+                require(left == right,
+                    "selected-rate mono radiation must remain coherent in stereo");
+                ratePeak = std::max(ratePeak,
+                    std::abs(static_cast<double>(left)));
+            }
         }
+        const auto rateEnd = std::chrono::steady_clock::now();
+        const auto rateMilliseconds = std::chrono::duration<double, std::milli>(
+            rateEnd - rateStart).count();
+        std::cout << "Selectable sample-rate float32 processor diagnostic: rate="
+                  << selectedRate << ", peak=" << ratePeak
+                  << ", render-time-ms=" << rateMilliseconds
+                  << ", samples=" << 16 * blockSize << "\\n";
+        require(ratePeak > 20.0e-6,
+            "all selectable sample rates must produce non-silent processor output");
+        rateProcessor->releaseResources();
     }
-    const auto highRateEnd = std::chrono::steady_clock::now();
-    const auto highRateMilliseconds = std::chrono::duration<double, std::milli>(
-        highRateEnd - highRateStart).count();
-    std::cout << "384 kHz float32 processor format diagnostic: peak="
-              << highRatePeak << ", render-time-ms=" << highRateMilliseconds
-              << ", samples=" << 16 * blockSize << "\n";
-    require(highRatePeak > 20.0e-6,
-        "384 kHz float32 processor output must be non-silent");
-    highRateProcessor->releaseResources();
 
     // Worst-case production voice-count check: six simultaneous notes.
     auto chordProcessor = std::make_unique<GameandAudioProcessor>();

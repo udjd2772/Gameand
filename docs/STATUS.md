@@ -855,3 +855,8 @@ The 384 kHz smoke-test ordering correction is recorded in DEVELOPMENT_LOG.md. A 
 Required user-selectable output settings: **44.1 / 48 / 96 / 192 kHz** and **16 / 24 / 32 bit**. This is a requirement only; it is not yet implemented. The standalone application must negotiate actual supported Windows device formats and visibly report the active format. The VST3 plugin cannot set the DAW's hardware sample rate or physical output bit depth; it follows the host sample rate and currently processes float32 buffers. Internal physical states remain double precision. No integer output or device-format support is claimed until tested at the actual Windows output boundary.
 
 The former 384 kHz target is removed from the selectable product-rate list. Candidate #385's 384 kHz smoke test failed with silent output; no artifact was produced. See DEVELOPMENT_LOG.md and RELEASES.md.
+
+
+### Selectable-rate regression scope — 2026-12-16
+
+The processor test now exercises non-silent float32 output at 44.1/48/96/192 kHz. This is a smoke regression only, not an in-app selector or device-format negotiation. 16/24/32-bit PCM output selection remains unimplemented; no bit-depth support is claimed. Physical-time equivalence and real-time limits remain separate validation gates.
