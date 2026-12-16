@@ -193,6 +193,28 @@ int main()
         return 21;
     }
 
+    // The rate-dependent felt term must dissipate energy relative to the
+    // elastic-contact reference while leaving the string/bridge topology intact.
+    auto elasticFeltParameters = p;
+    auto relaxedFeltParameters = p;
+    relaxedFeltParameters.feltRelaxationSeconds = 0.00025;
+    CoupledPianoCourse elasticFelt, relaxedFelt;
+    if (!elasticFelt.prepare(elasticFeltParameters)
+        || !relaxedFelt.prepare(relaxedFeltParameters))
+        return 23;
+    elasticFelt.strike(2.0);
+    relaxedFelt.strike(2.0);
+    for (int i = 0; i < 12000; ++i)
+    {
+        elasticFelt.renderOneSample();
+        relaxedFelt.renderOneSample();
+    }
+    if (!(relaxedFelt.storedEnergyJoules() < elasticFelt.storedEnergyJoules()))
+    {
+        std::fprintf(stderr, "FAILED: rate-dependent felt term did not dissipate energy\n");
+        return 24;
+    }
+
     // A separate damped regression checks that positive losses remove energy;
     // it does not impose a lossless energy-range threshold on a damped system.
     p.bridgeLossPerSecond = 0.5;
