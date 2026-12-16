@@ -441,6 +441,8 @@ bool Soundboard::prepare(double newSampleRate) noexcept
         const auto weight = radiationFactor * integral;
         modes[modeIndex].radiationWeightReal = weight.real();
         modes[modeIndex].radiationWeightImag = weight.imag();
+        modes[modeIndex].radiationVelocityScale = weight.real() * (0.5 * newSampleRate);
+        modes[modeIndex].radiationDisplacementScale = -weight.imag() * mode.angularFrequency;
     }
 
     sampleRate = newSampleRate;
@@ -478,7 +480,6 @@ double Soundboard::render() noexcept
     if (!prepared)
         return 0.0;
 
-    const auto halfSampleRate = 0.5 * sampleRate;
     // Decode active zones once, then combine their adjacent mode-major
     // residues while advancing each oscillator. This avoids clearing a
     // 1083-value scratch array and traversing the modal bank twice per sample.
@@ -510,12 +511,13 @@ double Soundboard::render() noexcept
         const auto next = mode.recurrence * mode.current
                         - mode.radiusSquared * mode.previous
                         + modalForce * mode.forceToDisplacementScale;
-        const auto modalVelocity = (next - mode.previous) * halfSampleRate;
-        // With e^(iωt), a complex Rayleigh weight W maps modal velocity to
-        // pressure as Re(W)*qdot - Im(W)*ω*q. Both terms are retained so the
-        // spatial radiation phase is not discarded as a scalar gain.
-        pressurePascals += mode.radiationWeightReal * modalVelocity
-                         - mode.radiationWeightImag * mode.angularFrequency * mode.current;
+        // Fold the sample-rate and angular-frequency factors into the
+        // radiation coefficients during prepare(). This preserves the full
+        // complex Rayleigh transfer while removing two multiplies from every
+        // mode on every audio sample (over 100 million multiplies/second at
+        // 48 kHz with the 1083-mode board).
+        pressurePascals += mode.radiationVelocityScale * (next - mode.previous)
+                         + mode.radiationDisplacementScale * mode.current;
         mode.previous = mode.current;
         mode.current = next;
     }
