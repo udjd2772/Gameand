@@ -1191,3 +1191,8 @@ Inspected all production files in `source/physics/` (MovingBridgeString, Passive
 ### Correct stale StiffString sample-rate ceiling — 2026-12-17
 
 The full physics-source audit found `StiffString::prepare()` still rejected sample rates above 192000 Hz, inconsistent with the user-selected 384000 Hz maximum and the already-updated coupled/modal path. Raised only this accepted-input ceiling to 384000 Hz and added a high-register 384 kHz prepare/render-finiteness regression (4096 samples). This does not change solver precision or lower model quality. The standalone solver is compiled/tested but is not the active plugin's current voice path. Windows build/CTest has not been run; keep this change pending until CI executes.
+
+
+### Windows run #399 analysis — 2026-12-17
+
+Run: https://github.com/udjd2772/Gameand/actions/runs/49845568338 (head `6ae039a9810890a5826b53b1ec23f0305b7559ac`). MSVC configure and Standalone/VST3 build passed; 7 of 8 CTest executables passed. `StiffString` high-register 384 kHz prepare/render regression passed. The only failing test was `gameand_processor_render_tests`: six-note render 890.016 ms / RTF 0.890016; twelve-note render 1368.73 ms / RTF 1.36873. The twelve-note benchmark rendered 1 second of 48 kHz audio and exceeded the hard real-time threshold by 36.873%. Single-note diagnostic was 324.056 ms / RTF 0.324056, but multi-note scaling is the blocker. 384 kHz float32 processor diagnostic was finite/non-silent (peak 0.243815); all five selectable rates emitted finite/non-silent output. Sustain and top-register diagnostics also completed. Since CTest failed, subsequent standalone diagnostic steps, artifact upload, and release steps were skipped. Do not label this run successful or acoustically accepted.
