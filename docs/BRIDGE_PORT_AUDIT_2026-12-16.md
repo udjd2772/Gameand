@@ -83,3 +83,16 @@ Source commits:
 This fixes an energy-accounting omission in the diagnostic API; it does not change the audio render equations or establish production-port passivity. The external board's own modal energy is still outside the course-only energy function. A full coupled energy residual and substep-convergence test remain required.
 
 **Windows Actions #362:** https://github.com/udjd2772/Gameand/actions/runs/49812807150 — pending on source head `d423b59063af05bc2d849607912dc088e91da3dc`. Do not claim the regression or build passes until CTest completes. The previous #359 remains the latest completed Windows candidate.
+
+
+## 6. Additional model equations from the primary reference
+
+The full Boutillon–Ege paper clarifies that the low-frequency global model is not one uniform rectangle. It partitions the soundboard into two ribbed areas on either side of the main bridge and up to two cut-off corners; the main bridge itself is represented as a beam. Their low-frequency point mobility at a string attachment is therefore a bridge/plate structural impedance problem, not simply a fixed spring connected to a generic plate.
+
+For the high-frequency waveguide model, each inter-rib space has width (p) and a point-dependent length (L_g). The transverse wave numbers are discrete, (k_{x,m}=m\pi/p), and the longitudinal bending-wave wavenumber follows the orthotropic plate dispersion relation after substituting that transverse wave number. The paper approximates longitudinal standing-wave wavenumbers using the guide length and clamped-end conditions. The first transverse branch has a cut-on at the structural limit (f_s^g); the next branch appears much higher (about 4.4 kHz for their 13 cm example). The three neighboring guide lengths are different, which is why their impedances must be computed separately before summing.
+
+The radiation model also changes regime. For a localized guide, the spatial spectrum is constrained by the rib spacing; the acoustic first-branch cut-on is (f_a^g=c_a/(2p)), and efficient far-field radiation requires the structural wave to satisfy the supersonic condition relative to the acoustic wave. Thus a global Rayleigh integral over the current global-plate mode shapes is not a valid substitute for a localized high-frequency radiation field. The high-frequency “killer octave”/radiation-efficiency behavior can be lost if the structural and acoustic dispersion branches are not treated together.
+
+**Implementation consequence:** the next model should use actual guide widths and lengths at each bridge/key position, compute each of the three local guide impedances independently, and derive the radiated pressure from their localized velocity fields and dispersion. Do not use a universal 13 cm guide, repeat one guide three times, or invent a smooth EQ curve to emulate the radiation transition.
+
+Primary source sections: Boutillon & Ege (2013), Sections 2.1–2.3 (sub-plate/bridge-bar model), 3.1–3.3 (waveguide dispersion and transition), 4.1–4.2 (bridge and local mobility), and 5.1 (radiation regimes), pp. 4263–4274.
