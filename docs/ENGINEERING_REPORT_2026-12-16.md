@@ -185,3 +185,6 @@ The production string damping constants were previously identical across the key
 ## 2026-12-16 — Hammer-felt hereditary constitutive update
 
 The production felt law has been changed from the prior local rate approximation to Stulov's exponential hereditary state-space form. A scalar memory state is stored per string contact, with an exact exponential first-order-hold update each internal substep. Medium-hammer epsilon and relaxation-time anchors at A0/A3/A6 are interpolated by MIDI note. The existing stiffness/force scale and exponent are retained because the published normalized compression convention cannot be mapped without independent calibration. Added tests cover anchor values, monotonic interpolation, finite unilateral contact force and relative energy dissipation. Windows Actions #300 (49713812859) is still in progress at report time. This is a physical-model implementation milestone only, not proof of piano timbre or instrument-specific accuracy.
+
+
+Verification correction: the initial felt-model CI attempt #300 was cancelled when the final source signature fix superseded it. The authoritative Windows validation is run #302 (49714148490), source SHA 86dbf52294b96d37cc6582ee49a6602a9380db0c; results are pending.
