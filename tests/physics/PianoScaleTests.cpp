@@ -53,19 +53,22 @@ int main()
             && std::abs(feltA0.compressionScaleMetres - 4.9e-3) < 1.0e-12
             && std::abs(feltA0.exponent - 2.95) < 1.0e-12
             && std::abs(feltA0.hysteresisRatio - 0.947) < 1.0e-12
-            && std::abs(feltA0.relaxationSeconds - 11.5e-6) < 1.0e-12,
+            && std::abs(feltA0.relaxationSeconds - 11.5e-6) < 1.0e-12
+            && std::abs(feltA0.hammerRadiusMetres - 17.0e-3) < 1.0e-12,
             "A0 felt parameters must match Stulov Tables I-II medium-hammer anchor");
     require(std::abs(feltA3.forceScaleNewtons - 9430.0) < 1.0e-8
             && std::abs(feltA3.compressionScaleMetres - 1.075e-3) < 1.0e-12
             && std::abs(feltA3.exponent - 3.40) < 1.0e-12
             && std::abs(feltA3.hysteresisRatio - 0.968) < 1.0e-12
-            && std::abs(feltA3.relaxationSeconds - 5.5e-6) < 1.0e-12,
+            && std::abs(feltA3.relaxationSeconds - 5.5e-6) < 1.0e-12
+            && std::abs(feltA3.hammerRadiusMetres - 11.0e-3) < 1.0e-12,
             "A3 felt parameters must match Stulov Tables I-II medium-hammer anchor");
     require(std::abs(feltA6.forceScaleNewtons - 9310.0) < 1.0e-8
             && std::abs(feltA6.compressionScaleMetres - 0.875e-3) < 1.0e-12
             && std::abs(feltA6.exponent - 3.12) < 1.0e-12
             && std::abs(feltA6.hysteresisRatio - 0.985) < 1.0e-12
-            && std::abs(feltA6.relaxationSeconds - 2.1e-6) < 1.0e-12,
+            && std::abs(feltA6.relaxationSeconds - 2.1e-6) < 1.0e-12
+            && std::abs(feltA6.hammerRadiusMetres - 5.0e-3) < 1.0e-12,
             "A6 felt parameters must match Stulov Tables I-II medium-hammer anchor");
     double previousEpsilon = 0.0;
     double previousTau = 1.0;
@@ -75,6 +78,8 @@ int main()
                 && std::isfinite(felt.compressionScaleMetres) && felt.compressionScaleMetres > 0.0
                 && std::isfinite(felt.exponent) && felt.exponent >= 2.0 && felt.exponent <= 4.0
                 && std::isfinite(felt.hysteresisRatio) && std::isfinite(felt.relaxationSeconds)
+                && std::isfinite(felt.hammerRadiusMetres)
+                && felt.hammerRadiusMetres >= 5.0e-3 && felt.hammerRadiusMetres <= 17.0e-3
                 && felt.hysteresisRatio >= previousEpsilon
                 && felt.relaxationSeconds <= previousTau
                 && felt.hysteresisRatio > 0.0 && felt.hysteresisRatio < 1.0
