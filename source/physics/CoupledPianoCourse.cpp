@@ -132,13 +132,13 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
         highestFrequency = std::max(highestFrequency, contactFrequency);
     }
 
-    // The staggered kick-drift-kick integrator is stable well beyond this
-    // accuracy bound. A 0.08 cycles/sample substep ceiling keeps at least
-    // 12.5 integration points per highest retained modal cycle while avoiding
-    // the previous 25-point requirement, which made ordinary 3-string courses
-    // consume eight internal steps and pushed six-note playback below real time.
-    // Convergence and energy diagnostics remain the gate for this reduction.
-    constexpr double maximumSubstepCycles = 0.08;
+    // The staggered kick-drift-kick integrator is stable beyond this
+    // accuracy bound. A 0.10 cycles/sample ceiling keeps ten integration
+    // points per highest retained modal cycle. The previous 0.08 ceiling
+    // passed six-note realtime but failed twelve-note playback; this modest
+    // step increase targets the remaining polyphony bottleneck. The
+    // independent 1x/2x/4x trajectory convergence and energy tests gate it.
+    constexpr double maximumSubstepCycles = 0.10;
     substeps = 1;
     while (highestFrequency / (p.sampleRate * static_cast<double>(substeps))
             > maximumSubstepCycles
