@@ -442,3 +442,10 @@ This fixes an energy-accounting omission in the diagnostic API; it does not chan
 - The model explicitly includes variable thickness, ribs, bridge gluing, crown/residual stress, rim attachment and manufacturing sequence. This supports a physically detailed structure over a single homogeneous rectangle.
 - Limitation: different piano and geometry from the current generic board; the PDF postprint is CC BY-NC-ND 4.0 and does not provide raw broadband FRF arrays. Do not copy/adapt figures or claim the current model is fitted to F278.
 - Detailed findings and first-20 Stage-3 modal data are recorded in [BRIDGE_PORT_AUDIT_2026-12-16.md](BRIDGE_PORT_AUDIT_2026-12-16.md).
+
+
+### Additional soundboard mobility audit finding — 2026-12-16
+
+The source audit found a mismatch: the time-domain soundboard bank uses per-mode loss factors (0.064 for its first mode and 0.025 for higher modes), while `Soundboard::mobilityAt()` currently hard-codes 0.02 for every mode. Consequently, its positive-conductance/mean-mobility test is not a frequency-domain evaluation of the exact time-domain modal bank. The current 0.00075–0.00120 s/kg mean-conductance window is only a generic scalar sanity envelope, not a measured complex-FRF fit. This is documented in `docs/BRIDGE_PORT_AUDIT_2026-12-16.md`.
+
+Next source task after Windows #362 completes: use each prepared `mode.lossFactor` in `mobilityAt()` and add a regression proving the frequency-domain response uses the same damping parameters as the time-domain bank. Do not alter the runtime renderer's damping until independent measurements justify it.
