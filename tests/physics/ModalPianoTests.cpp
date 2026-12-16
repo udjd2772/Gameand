@@ -107,6 +107,21 @@ int main()
     require(board.modalFrequency(11) > board.modalFrequency(0),
             "soundboard plate modes must increase in frequency");
 
+    // Suzuki (1986), p. 1576: first-mode loss factor 0.064 and higher modes
+    // approximately 0.02-0.03 for a Steinway Model L board with rim and brace.
+    require(std::abs(board.modalLossFactor(0) - 0.064) < 1.0e-12,
+            "first soundboard mode must use the measured first-mode loss-factor prior");
+    require(std::abs(board.modalLossFactor(1) - 0.025) < 1.0e-12
+            && board.modalLossFactor(1) >= 0.02 && board.modalLossFactor(1) <= 0.03,
+            "higher soundboard modes must use the measured 0.02-0.03 loss-factor range");
+    const auto expectedFirstT60 = std::log(1000.0)
+        / (0.5 * board.modalLossFactor(0) * 2.0 * 3.14159265358979323846
+            * board.modalFrequency(0));
+    require(std::abs(board.modalT60Seconds(0) - expectedFirstT60) < 1.0e-12,
+            "soundboard T60 must follow the modal loss-factor recurrence");
+    require(board.modalT60Seconds(1) > 0.0,
+            "higher-mode T60 must be finite and positive");
+
     // The clamped Ritz basis must satisfy zero displacement at both board
     // edges, and the same spatial function is used by bridge drive, mobility
     // and Rayleigh radiation.
@@ -215,5 +230,12 @@ int main()
               << string.hammerContactSamples() << ", maxCompression="
               << string.maximumHammerCompressionMetres() << " m, bridge peak="
               << peak << ", soundboard peak=" << boardPeak << '\\n';
+    std::cout << "Suzuki 1986 low-mode reference Hz: 49.7, 76.5, 85.3(rim), 116.1, 135.6, 161.1; "
+              << "current generic clamped-Ritz plate modes Hz: ";
+    for (std::size_t i = 0; i < 6; ++i)
+        std::cout << board.modalFrequency(i) << (i == 5 ? '\n' : ',');
+    std::cout << "Soundboard loss factors: first=" << board.modalLossFactor(0)
+              << ", higher=" << board.modalLossFactor(1)
+              << ", first-T60=" << board.modalT60Seconds(0) << " s\n";
     return 0;
 }

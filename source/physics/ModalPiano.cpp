@@ -264,7 +264,6 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     constexpr double rigidityX = 3825.0;       // N m
     constexpr double rigidityY = 1700.0;       // N m
     const auto rigidityCross = std::sqrt(rigidityX * rigidityY);
-    constexpr double lossFactor = 0.02;
     const auto maximumFrequency = std::min(20000.0, 0.45 * newSampleRate);
     constexpr double microphoneX = 0.85;
     constexpr double microphoneY = 0.65;
@@ -323,11 +322,9 @@ bool Soundboard::prepare(double newSampleRate) noexcept
             mode.modalMass = arealMass * shapeNormX[m] * shapeNormY[n];
             mode.forceToDisplacementScale = 1.0
                 / (mode.modalMass * newSampleRate * newSampleRate);
-            const auto sigma = 0.5 * lossFactor * omega;
-            const auto dampedOmega = std::sqrt(std::max(0.0, omega * omega - sigma * sigma));
-            const auto radius = std::exp(-sigma / newSampleRate);
-            mode.recurrence = 2.0 * radius * std::cos(dampedOmega / newSampleRate);
-            mode.radiusSquared = radius * radius;
+            mode.lossFactor = 0.0;
+            mode.recurrence = 0.0;
+            mode.radiusSquared = 0.0;
             mode.previous = mode.current = 0.0;
             mode.radiationWeightReal = 0.0;
             mode.radiationWeightImag = 0.0;
@@ -339,6 +336,21 @@ bool Soundboard::prepare(double newSampleRate) noexcept
 
     std::sort(modes.begin(), modes.begin() + static_cast<std::ptrdiff_t>(activeModes),
         [](const Mode& a, const Mode& b) { return a.frequency < b.frequency; });
+
+    // Suzuki (1986), p. 1576: first Steinway Model L board mode loss factor
+    // 0.064; higher modes approximately 0.02-0.03. Use 0.025 as a provisional
+    // empirical prior for higher modes, not as a fit to this generic board.
+    for (std::size_t i = 0; i < activeModes; ++i)
+    {
+        auto& mode = modes[i];
+        mode.lossFactor = (i == 0) ? 0.064 : 0.025;
+        const auto sigma = 0.5 * mode.lossFactor * mode.angularFrequency;
+        const auto dampedOmega = std::sqrt(std::max(0.0,
+            mode.angularFrequency * mode.angularFrequency - sigma * sigma));
+        const auto radius = std::exp(-sigma / newSampleRate);
+        mode.recurrence = 2.0 * radius * std::cos(dampedOmega / newSampleRate);
+        mode.radiusSquared = radius * radius;
+    }
 
     // Precompute a small set of spatial bridge drive zones. The audio thread
     // accumulates forces by zone; it never loops over every mode per voice.
@@ -561,6 +573,20 @@ Soundboard::RadiationTransfer Soundboard::radiationTransferForMode(std::size_t i
     if (index >= activeModes)
         return {};
     return { modes[index].radiationWeightReal, modes[index].radiationWeightImag };
+}
+
+double Soundboard::modalLossFactor(std::size_t index) const noexcept
+{
+    return index < activeModes ? modes[index].lossFactor : 0.0;
+}
+
+double Soundboard::modalT60Seconds(std::size_t index) const noexcept
+{
+    if (index >= activeModes || modes[index].lossFactor <= 0.0
+        || modes[index].angularFrequency <= 0.0)
+        return 0.0;
+    const auto sigma = 0.5 * modes[index].lossFactor * modes[index].angularFrequency;
+    return std::log(1000.0) / sigma;
 }
 
 double Soundboard::render(double bridgeForceNewtons) noexcept
