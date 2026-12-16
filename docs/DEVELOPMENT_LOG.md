@@ -741,3 +741,13 @@ A second pass through the original paper established that the felt force scale i
 - Added tests for monotonic spread, bounds, symmetric offsets and geometric-mean pitch invariance.
 - Research: Kirk 1959 preferred 1-2 cent maximum deviations; a Hamburg dissertation reports 1-2 cents through F6 and up to 5 cents in high treble. This is an envelope, not measured target-piano data. Bridge anisotropy can produce false beats (Capleton 2004), so the next physical step is shared bridge coupling/feedback and measured per-string tuning.
 - Current Windows validation: run #320 (49717274532), source SHA aa95683e5011e6426bdfac0b9b87e3b73961f946, pending.
+
+## 2026-12-16 — Unison detuning candidate #320 passes Windows validation
+
+- Source SHA aa95683e5011e6426bdfac0b9b87e3b73961f946; Actions #320 / 49717274532.
+- Windows x64/MSVC Standalone/VST3 build passed; CTest 8/8 passed; actual JUCE MIDI processor diagnostic passed; artifact uploaded.
+- A4 439.584 Hz, periodicity 0.999127, peak 0.326241, RMS 0.0579981.
+- Six-note realtime factor 0.677941; twelve-note factor 0.896937.
+- Top-register MIDI 105–108 peaks: 0.0417338, 0.0396122, 0.037549, 0.0405908.
+- Artifact Gameand-Windows-x64 ID 16961738577, size 71,494,529 bytes, SHA-256 8c12e20ea94aa799f6c6395d0525a3756c51605fc3eff673a5fbea1717e27079.
+- The key-dependent unison detuning is integrated and validated. The profile is literature-derived and still requires per-instrument tuning measurements and acoustic audition.
