@@ -168,6 +168,7 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
     soundboard.prepare(sampleRate);
     soundboard.reset();
     voiceAge = 0;
+    sustainPedalAmount = 0.0;
     for (auto& voice : voices)
     {
         voice.active = false;
@@ -175,6 +176,7 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
         voice.note = -1;
         voice.samplesUntilRetire = 0;
         voice.age = 0;
+        voice.keyDown = false;
     }
 }
 
@@ -220,6 +222,7 @@ void GameandAudioProcessor::noteOn(int note, float velocity) noexcept
             [](const Voice& a, const Voice& b) { return a.age < b.age; });
 
     selected->active = false;
+    selected->keyDown = false;
     selected->note = -1;
     selected->samplesUntilRetire = 0;
     // Copy the fully validated, sample-rate-specific course state prepared
@@ -231,16 +234,20 @@ void GameandAudioProcessor::noteOn(int note, float velocity) noexcept
     selected->samplesUntilRetire = 0;
     selected->age = ++voiceAge;
     selected->active = true;
+    selected->keyDown = true;
 }
 
 void GameandAudioProcessor::noteOff(int note) noexcept
 {
     for (auto& voice : voices)
     {
-        if (voice.active && voice.note == note && voice.samplesUntilRetire == 0)
+        if (voice.active && voice.keyDown && voice.note == note)
         {
+            voice.keyDown = false;
             voice.course.release();
-            voice.samplesUntilRetire = static_cast<int>(currentSampleRate * 5.0);
+            voice.course.setDamperContactTarget(1.0 - sustainPedalAmount);
+            if (voice.samplesUntilRetire == 0)
+                voice.samplesUntilRetire = static_cast<int>(currentSampleRate * 5.0);
         }
     }
 }
@@ -320,6 +327,14 @@ void GameandAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
             noteOff(message.getNoteNumber());
         else if (message.isNoteOn())
             noteOn(message.getNoteNumber(), message.getFloatVelocity());
+        else if (message.isController()
+            && message.getControllerNumber() == juce::MidiMessage::controllerSustain)
+        {
+            sustainPedalAmount = static_cast<double>(message.getControllerValue()) / 127.0;
+            for (auto& voice : voices)
+                if (voice.active && !voice.keyDown && voice.samplesUntilRetire > 0)
+                    voice.course.setDamperContactTarget(1.0 - sustainPedalAmount);
+        }
         cursor = eventSample;
     }
     renderRange(cursor, numSamples);
