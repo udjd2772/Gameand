@@ -1132,3 +1132,14 @@ Windows Actions [#433](https://github.com/udjd2772/Gameand/actions/runs/49896982
 - The runner timing spread means one 12-note pass cannot be treated as a stable performance guarantee. No quality reduction or FP32 internal processing is allowed.
 - Source experiment `4b58a9b5c5f2090539b49753d7ea1d7a900f3086` unrolls the all-mode bridge-port displacement/velocity reductions into four FP64 accumulators. All 1,083 modes remain active; coefficients and physical state evolution are unchanged apart from floating-point summation order. Windows Actions #440/#441 are pending; do not claim a performance improvement until results are measured.
 - Continue to preserve 3 substeps, 32 modes/string, 1,083 board modes, FP64 internal state and all requested sample-rate/polyphony choices. No listening approval or acoustic calibration is claimed.
+
+
+## Latest verified Windows runs — #440 / #443 — 2026-12-17
+
+**CI PASS / NOT APPROVED FOR LISTENING.** The four-lane FP64 port-projection experiment at source `4b58a9b5c5f2090539b49753d7ea1d7a900f3086` built Standalone/VST3 on Windows x64/MSVC and passed CTest 9/9 in both [#440](https://github.com/udjd2772/Gameand/actions/runs/49899996599) and [#443](https://github.com/udjd2772/Gameand/actions/runs/49900281716). #441 was cancelled during configure.
+
+At 12 voices / 48 kHz / 48,000 samples, #440 measured course 950.710 ms, board 430.505 ms, and 8-zone projection 8.87518 µs/output sample; #443 measured 998.071 ms, 444.802 ms, and 9.40485 µs/output sample. Against #439's 11.2128 µs, both later measurements are lower, but the difference between #440 and #443 shows runner variation. Treat the four-lane reduction as a promising experiment, not a fully isolated or repeatably proven 20.8% speedup. All 1,083 board modes and FP64 state remain intact.
+
+#443 artifact: [Windows ZIP](https://github.com/udjd2772/Gameand/actions/runs/49900281716/artifacts/17045109469), SHA-256 `0944aefcfcad8290e545de85fdcca569e4b0c99ab686ea49f5281d69564e2389`; [candidate-build-443](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-443). #440 artifact: [Windows ZIP](https://github.com/udjd2772/Gameand/actions/runs/49899996599/artifacts/17046263970), SHA-256 `60d639df7ace40d5b3d73db5e6b1d49bcb29da956aefaa03e795703776c8acf0`.
+
+Next: repeat same-source profile runs, compare zone-count slopes, validate numerical reduction error, and inspect generated code. Do not lower FP64, modal resolution, or physical accuracy. No acoustic calibration, global coupled energy proof, or user listening approval exists.
