@@ -183,3 +183,13 @@ This fixes an energy-accounting omission in the diagnostic API; it does not chan
 - Artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49814096214/artifacts/17008126896), 71,512,876 bytes; SHA-256 `55e746cb65c0801cdf939269d52073bf4d000fc567033b011325fc67ef8a002b`; expires 2026-12-30.
 - Versioned Release publication steps were skipped for this push-triggered run. This is an Actions artifact, not a GitHub Release.
 - **Verdict: engineering candidate only.** No user acoustic listening approval. Diagnostic output itself retains “FAILED pending … validation” labels; passing CTest does not resolve the physical-model or sound-quality gates.
+
+
+## Windows candidate #385 — 2026-12-16 — FAILED / NO ARTIFACT
+
+- Actions: [#385 / run 49828809465](https://github.com/udjd2772/Gameand/actions/runs/49828809465)
+- Source: `191cb738502f1ee22a0011ae3ad25b26ad124a77`; branch `physics/soundboard-modal-redesign`.
+- Windows Server 2022 / MSVC 19.44: CMake configure and Standalone/VST3 compilation passed.
+- CTest: **7/8**. `gameand_processor_render_tests` failed at the 384 kHz float32 smoke test: processor output peak was zero/silent. The 48 kHz A4 signal-path diagnostic before it was peak 0.280905, RMS 0.030139, estimated 441.887 Hz, periodicity 0.998831.
+- All subsequent diagnostics and artifact upload were skipped. No artifact or release exists.
+- **Verdict: FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE.**

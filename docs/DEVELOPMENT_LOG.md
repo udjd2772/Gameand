@@ -1041,3 +1041,20 @@ The 384 kHz float32 smoke check is placed before the 12-note real-time assertion
 ### Documentation gate follow-up — 2026-12-16
 
 The first documentation-policy run for the regression-ordering-only test commit failed because its push range contained only the test file; the required cumulative log/status files had been committed in earlier pushes and therefore were outside that range. The current follow-up commit changes both mandatory cumulative records together so the policy gate sees them in the same comparison range. This is a documentation sequencing correction, not a source-code failure.
+
+
+### Audio output format selection requirements — 2026-12-16
+
+The user specified selectable application output rates of **44.1, 48, 96 and 192 kHz**, and selectable output precision of **16, 24 and 32 bit**. These are required user-visible choices, not merely internal constants. Keep the engine's physical state in double precision; host/plugin processing remains float32 unless a separate host format is genuinely negotiated. Integer device/output conversion must occur only at the final output boundary, with documented rounding and dither behavior; never quantize internal string, hammer, bridge or soundboard states.
+
+Important host boundary: a VST3 processor does not own the host audio device. Its sample rate is supplied by the DAW, and its processBlock buffer is float32 in the current implementation. A plugin UI must not pretend it can change the DAW device rate or physical device bit depth. The Windows standalone application must expose only rates/formats that the selected device actually supports, and the plugin must report the active host rate. The standalone output-device route and integer PCM negotiation/conversion are not yet implemented or verified. Do not mark these choices implemented until actual Windows device output is tested.
+
+The prior 384 kHz smoke-test target is superseded as a user-selectable product rate by the explicit four-rate list above. The 384 kHz test was also not successful: candidate #385's float32 processor output was silent at that rate. Do not retain 384 kHz as a supported/advertised rate based on a configuration value alone.
+
+### Windows candidate #385 failure — 2026-12-16
+
+- Actions run [#385 / 49828809465](https://github.com/udjd2772/Gameand/actions/runs/49828809465), branch `physics/soundboard-modal-redesign`, tested source `191cb738502f1ee22a0011ae3ad25b26ad124a77`; Windows Server 2022 / MSVC 19.44.
+- CMake configure and Standalone/VST3 compilation succeeded.
+- CTest: **7/8 passed**. `gameand_processor_render_tests` failed because the one-note 384 kHz float32 processor smoke test produced silent output (required peak > 20 µPa). The preceding 48 kHz A4 render was finite and non-silent (peak 0.280905, RMS 0.030139, estimated 441.887 Hz, periodicity 0.998831); this does not validate the silent 384 kHz path.
+- Diagnostics, packaging and artifact upload were skipped. No artifact exists. This candidate is **FAILED / NOT APPROVED**.
+- Follow-up requirement: replace the unsupported 384 kHz smoke assumption with explicit physical-time render coverage at 44.1/48/96/192 kHz, and test actual output-format selection separately at the Windows standalone device boundary. Preserve the 256-voice real-time gate as an independent unmet requirement.

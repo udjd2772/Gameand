@@ -848,3 +848,10 @@ Target: Windows x64, 32-bit floating-point host audio, up to 384 kHz, and 256 si
 ### Documentation gate sequencing — 2026-12-16
 
 The 384 kHz smoke-test ordering correction is recorded in DEVELOPMENT_LOG.md. A policy run on the test-only follow-up initially failed because the required log/status updates were outside that push range; both cumulative records are now changed together in one follow-up commit for the gate.
+
+
+## Output format selection — requirement added 2026-12-16
+
+Required user-selectable output settings: **44.1 / 48 / 96 / 192 kHz** and **16 / 24 / 32 bit**. This is a requirement only; it is not yet implemented. The standalone application must negotiate actual supported Windows device formats and visibly report the active format. The VST3 plugin cannot set the DAW's hardware sample rate or physical output bit depth; it follows the host sample rate and currently processes float32 buffers. Internal physical states remain double precision. No integer output or device-format support is claimed until tested at the actual Windows output boundary.
+
+The former 384 kHz target is removed from the selectable product-rate list. Candidate #385's 384 kHz smoke test failed with silent output; no artifact was produced. See DEVELOPMENT_LOG.md and RELEASES.md.

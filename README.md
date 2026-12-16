@@ -87,3 +87,10 @@ Windows 2022/MSVC Standalone + VST3 compiled and **8/8 CTest suites passed**. Th
 - [Bridge-port/soundboard audit](https://github.com/udjd2772/Gameand/blob/physics/soundboard-modal-redesign/docs/BRIDGE_PORT_AUDIT_2026-12-16.md)
 
 Candidate #366 is validating the per-mode soundboard mobility damping correction; it remains pending. No acoustic or listening approval is claimed.
+
+
+## Output-format requirement — 2026-12-16
+
+Required selectable standalone output settings: **44.1 / 48 / 96 / 192 kHz** and **16 / 24 / 32 bit**. These controls are not yet implemented or verified. The VST3 plugin follows its DAW host's sample rate and float32 processing format; it cannot independently change the DAW's hardware output format. Standalone device negotiation and final PCM conversion must be implemented and tested before claiming support.
+
+Latest diagnostic candidate #385 failed: [Windows Actions #385](https://github.com/udjd2772/Gameand/actions/runs/49828809465). Compilation passed, but CTest was 7/8 because the 384 kHz processor smoke test was silent. No artifact was uploaded. **No approved listening build.**
