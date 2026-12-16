@@ -86,3 +86,21 @@ Each report must include compiler/toolchain, commit SHA, test command, sample ra
 ## 7. Acceptance boundary
 
 This document is a verified source inspection and engineering plan only. It does not implement the ledger, synchronize the shared board, calibrate the piano, or establish realistic listening quality. No acoustic-success claim is made. The current Windows Actions results certify only the exact build and tests named by those runs.
+
+## 8. Literature review and numerical-method implications — 2026-12-17
+
+The literature supports treating the current sample-held interface as a numerical co-simulation boundary whose energy error must be measured, rather than assuming that equal-and-opposite force values alone guarantee a power-consistent exchange.
+
+1. Rodríguez et al., “Energy-based monitoring and correction to enhance the accuracy and stability of explicit co-simulation,” *Multibody System Dynamics* 55 (2022), 103–136, DOI: [10.1007/s11044-022-09812-5](https://doi.org/10.1007/s11044-022-09812-5). The paper explicitly identifies discrete communication points and held subsystem inputs as sources of interface energy artifacts in explicit co-simulation. It develops power/energy residual monitoring and input correction using exchanged coupling variables. Relevance: Gameand’s course substeps consume a held board state, then the board advances later; this is exactly the class of partitioned-interface issue that requires a residual. The paper's correction algorithm is not copied blindly: Gameand must first define its own exact discrete storage and force/velocity port variables.
+2. Kotyczka and Lefèvre, “Discrete-time port-Hamiltonian systems: A definition based on symplectic integration,” *Systems & Control Letters* 133 (2019), Article 104530, DOI: [10.1016/j.sysconle.2019.104530](https://doi.org/10.1016/j.sysconle.2019.104530). The paper formulates a discrete port-Hamiltonian structure using collocation and symplectic integration, with an explicit discrete port energy balance and energy approximation error tied to integration order. Relevance: a candidate synchronized reference should expose the work exchanged through the interface as a discrete port quantity, not rely on a continuous-time F·v approximation sampled after the fact.
+3. Cherifi, Gernandt, Hinsen and Mehrmann, “A geometric framework for discrete time port-Hamiltonian systems,” *Proceedings in Applied Mathematics and Mechanics* 23 (2023), e202300149, DOI: [10.1002/pamm.202300149](https://doi.org/10.1002/pamm.202300149). This work studies scattering-passive discrete-time port-Hamiltonian systems and their interconnection under causality conditions. Relevance: it reinforces that passivity of the connected discrete system depends on the discrete-time port formulation and causality, not merely on continuous-time equal-and-opposite signs.
+
+### Design consequences
+
+- Keep the current opt-in recurrence ledger as an isolated subsystem regression; it does not certify the course-board interface.
+- Build a small, deterministic one-course/one-board reference with a common substep and a single discrete port impulse/work pair. The reference should use a power-consistent average port velocity and force impulse, and solve any algebraic port relation consistently.
+- Compare an implicit midpoint/discrete-gradient or other structure-preserving reference against the present sample-held production scheme. Do not label midpoint automatically energy-exact for the nonlinear felt/contact terms; derive the discrete energy identity for the actual chosen state and Hamiltonian.
+- For any explicit/partitioned candidate, measure interface residual at every communication interval. Do not hide the residual by adding uncalibrated virtual damping or by changing physical loss parameters.
+- Keep the synchronized reference as a correctness oracle even if a later optimized production method uses a passive discrete-time scattering/interconnection representation.
+
+These sources motivate the numerical design, but do not validate Gameand's physical parameters or acoustic output.
