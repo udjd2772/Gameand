@@ -1084,3 +1084,12 @@ Added Mamou-Mani, Frelat & Besnainou (2008), JASA 123(4), DOI 10.1121/1.2836787,
 
 
 Next action: repeat the Windows 1/6/12-note callback/profile runs on the same source, then profile the dominant per-course modal integration region with compiler/vectorization evidence. Preserve FP64 state, all physical terms, the 0.10 cycles/sample ceiling, all modal modes and user-selected polyphony. Do not use component-only benchmark time as a proxy for closed-loop sound quality.
+
+## Latest verification — Windows candidate #425 (2026-12-17)
+
+**CI PASS / NOT APPROVED FOR LISTENING.** Actions [#425](https://github.com/udjd2772/Gameand/actions/runs/49883827665), source `f246ee20ee41e9870bb053eeef9818216d37f4d0`: Windows x64/MSVC Standalone/VST3 build passed, CTest 9/9 passed, diagnostics and versioned prerelease succeeded. Actual JUCE 12-note render 637.818 ms (RTF 0.637818); six-note 456.720 ms (RTF 0.456720). A4 estimate 441.887 Hz, periodicity 0.998831, peak 0.280905, RMS 0.030139. Independent 12-voice 48 kHz profile: course 722.806 ms, board 359.935 ms; component-only timing is not closed-loop callback timing.
+
+Artifact SHA-256: `313e009c5937154612058e636c41d5733f55086ddca4f9955cea25070d6bccb4`. [Windows ZIP](https://github.com/udjd2772/Gameand/actions/runs/49883827665/artifacts/17039669290) · [candidate-build-425](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-425).
+
+Next diagnostic change `46149c349aca7886475ff0b3245b03b54403f52b` profiles the soundboard with 0/1/4/8 requested reciprocal bridge-port zones while retaining 1,083 modes and identical 12-voice forcing. Its Windows result is pending. The aim is to quantify port projection cost before changing its implementation.
+
