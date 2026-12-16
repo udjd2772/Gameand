@@ -218,3 +218,7 @@ Correction to the reciprocal bridge update: initial 4.8e6 N/m one-sample feedbac
 ## 2026-12-16 — Reciprocal board feedback candidate #322
 
 The Windows x64/MSVC build and all eight tests passed. The new external shared-board port exchanges reciprocal force with the courses; six-note and twelve-note rendering remain below real time. The 4.8e6 N/m trial clipped the six-note case, so the provisional coupling was reduced to 4.8e5 N/m with 2.5 Ns/m damping. Candidate #322 passes, but its A4 estimate is 441.976 Hz and RMS is lower than the one-way build. The board port impedance therefore needs measured calibration before acoustic acceptance.
+
+## Model correction: per-string hammer contact force
+
+Stulov (1995) demonstrates the A3 medium hammer interacting with one string of a three-string course. F0 is therefore applied to each local string contact, and the common hammer reacts to the sum. Removed the erroneous 1/stringCount division from force and hereditary energy. Added a one-vs-three-string force scaling regression. Source commit 02ad32e58c4c97ed0b088d15b99dba47eea7104f; Windows run #333 is pending.
