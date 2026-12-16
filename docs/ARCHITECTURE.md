@@ -466,3 +466,9 @@ The strings already share a per-course bridge coordinate, so this change enables
 ## Unison beating path validated
 
 PianoUnisonTuning now provides per-string frequency ratios, replacing the production unity ratio. Symmetric offsets preserve the geometric mean of each course. Windows candidate #320 passed build, 8/8 tests and actual processor MIDI diagnostics; twelve-note realtime factor remained below 1.0. This creates intra-course beating, but bridge-induced false beats and cross-note bridge coupling are not yet modeled. The shared soundboard remains a one-way force receiver in the production processor.
+
+## Reciprocal bridge/soundboard coupling
+
+The production path now has a feedback port between each note's local bridge coordinate and the one shared Soundboard modal bank. The board exposes displacement and velocity at eight key-position zones, accumulated from its lowest 64 modes during the normal 1083-mode modal update. Each course applies a spring/damper reaction against the shared board state and returns the equal-and-opposite force to the board. All active notes read the same previous-sample board state, then their forces are summed before the board advances.
+
+This closes the prior one-way coupling gap and permits cross-note transfer through a common board. It remains a reduced-order, staggered one-sample scheme; the feedback port excludes higher board modes and has not yet been validated against measured bridge mobility. The 4.8e6 N/m contact stiffness and 0.25 Ns/m damping are provisional. A monolithic passive coupling and measured modal residues remain future work.
