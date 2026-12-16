@@ -63,6 +63,7 @@ public:
     bool prepare(const Parameters& parameters) noexcept;
     void reset() noexcept;
     void strike(double hammerVelocityMetresPerSecond) noexcept;
+    void release() noexcept;
     double renderOneSample() noexcept;
 
     double storedEnergyJoules() const noexcept;
@@ -72,6 +73,8 @@ public:
     double boardPointDisplacementMetres() const noexcept;
     double boardPointVelocityMetresPerSecond() const noexcept;
     double bridgeContactForceNewtons() const noexcept { return lastBridgeContactForce; }
+    // Net force transferred from this complete string course into its shared bridge.
+    double bridgeDriveForceNewtons() const noexcept { return lastBridgeDriveForce; }
     std::size_t activeModes(std::size_t stringIndex) const noexcept;
     double modalFrequencyHz(std::size_t stringIndex, std::size_t modeIndex) const noexcept;
     int internalSubsteps() const noexcept { return substeps; }
@@ -88,7 +91,7 @@ private:
                   ModeArray& qAcceleration, double& hammerAcceleration,
                   double& bridgeAcceleration,
                   std::array<double, maximumBoardModes>& boardAcceleration,
-                  double& totalContactForce, double& bridgeContactForce) const noexcept;
+                  double& totalContactForce, double& bridgeContactForce,\n                  double& stringBridgeDriveForce) const noexcept;
     double stringAtStrike(const ModeArray& q, std::size_t stringIndex) const noexcept;
 
     Parameters p {};
@@ -101,7 +104,7 @@ private:
     double bridgeEffectiveMass = 0.0, bridgeStiffness = 0.0, bridgeDamping = 0.0;
     double schurComplement = 0.0;
     double lastTotalHammerForce = 0.0;
-    double lastBridgeContactForce = 0.0;
+    double lastBridgeContactForce = 0.0;\n    double lastBridgeDriveForce = 0.0;\n    bool released = false;
     double stepSeconds = 1.0 / 48000.0;
     int substeps = 1;
     bool hammerActive = false, prepared = false;
