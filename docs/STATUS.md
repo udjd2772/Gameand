@@ -1249,3 +1249,13 @@ Added `Soundboard::modalDiscreteStorageDiagnosticJoules()`, which computes a pos
 A new regression excites the full soundboard, verifies positive finite recurrence storage, checks strict decay over 128 unforced samples, and checks reset to zero. All 1,083 modes and the existing recurrence/audio path are unchanged. The new diagnostic does not yet count force input work, damping/radiation work, or course/board interface work; it is not a global energy ledger or acoustic calibration.
 
 Code commits: `42939f1`, `911f6e2`, `b5df756`. Final Windows validation is queued as [Actions #494](https://github.com/udjd2772/Gameand/actions/runs/49919250405). Earlier intermediate run #493 is not validation of the final test commit. **Status: implementation committed; Windows test pending; global energy balance and listening acceptance remain open.**
+
+## Latest Windows verification — Actions #507 — 2026-12-17
+
+Source head `ba969afa450aaf6bde2c1897bf033aa329638257` passed [Windows x64/MSVC Actions #507](https://github.com/udjd2772/Gameand/actions/runs/49923255200): Standalone/VST3 build, CTest **9/9**, coupled-course/moving-bridge/A4/MIDI diagnostics, and artifact upload. The previous all-mode per-sample ledger overhead had caused a six-note render regression (~1.032 s render time for 1.000 s audio). The ledger is now disabled by default and enabled only in its dedicated regression. No FP64 precision or 1,083-mode reduction was made.
+
+Measured on this hosted runner: six-note JUCE render RTF 0.442788, twelve-note RTF 0.607959; 12-voice course+board isolated profile sum 1,092.72 ms per 48,000-sample second; 8-zone soundboard projection median 7.79696 µs/output sample. These are diagnostic measurements and vary with runner load.
+
+Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49923255200/artifacts/17056007777), 71,564,550 bytes, SHA-256 `916325a6a01e0f974238b76dddd6727018e4704092b6c46dd0b9fefadfe11761`; expires 2026-12-30.
+
+**Classification: Windows build/test PASS; NOT APPROVED FOR LISTENING OR MUSICAL USE.** The test executables explicitly label coupled-course energy conservation, damped physical calibration, two-way bridge/soundboard validation, moving-bridge full-piano validation, and final JUCE MIDI-render acceptance as failed/pending. CTest success means the diagnostic fixtures ran successfully, not that those physical acceptance gates passed. Next: implement and measure a synchronized/passive course-board port reference and close the discrete work balance before claiming physical passivity. Keep FP64, all 1,083 board modes, and user-selected quality settings.
