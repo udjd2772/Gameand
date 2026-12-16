@@ -822,3 +822,10 @@ PR #7 merged the consolidated documentation and policy into `main`. This branch 
 
 - Intermediate documentation-policy failures occurred because source commits reached the branch before their cumulative documentation updates. The gate passed once the required log/status/specialist records were committed; latest confirmed policy run: 49820056923.
 - Intermediate Windows runs were cancelled by same-branch concurrency while the staged source commits were landing. Consolidated validation is run 49819836128 for source/test head 0b5fc60445307aa8ece7701d81290b4533d15a7c; CMake Configure is still in progress at this snapshot. No build/test result is claimed.
+
+## Windows polyphony regression — 2026-12-16
+
+- Run [49819836128](https://github.com/udjd2772/Gameand/actions/runs/49819836128), source `0b5fc60445307aa8ece7701d81290b4533d15a7c`: CMake configure and Standalone/VST3 compilation passed; CTest failed 7/8.
+- Failure: `gameand_processor_render_tests` 12-note realtime factor 1.13433 (1,134.33 ms per ~1 s audio). Six-note factor 0.744786. The processor render and diagnostics after the failing gate were not packaged; no artifact exists from this run.
+- A bounded integration-step experiment was committed as `c054d6444c1eef4f7c3f5f501b5511133f027bdb`: maximum substep cycles 0.10 -> 0.125. This is pending Windows numerical and realtime validation; do not treat as accepted.
+- A4 diagnostic was 441.887 Hz with periodicity 0.998831; these checks do not constitute listening approval or realistic piano timbre validation.
