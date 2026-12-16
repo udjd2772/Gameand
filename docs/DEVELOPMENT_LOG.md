@@ -705,3 +705,5 @@ Added [ARCHITECTURE.md](ARCHITECTURE.md) as a source-level explanation of the ac
 - Rationale: the prior term tau*d(u^p)/dt is only a local rate approximation and cannot reproduce Stulov's exponential history kernel. The state-space realization explicitly retains recent compression history.
 - Limitation: the free-energy expression is for the unclipped constitutive law. Production unilateral clipping/separation can change energy accounting; numerical tests are necessary but do not establish an instrument fit.
 - Source changes: PianoHammerFeltCalibration.{h,cpp}, CoupledPianoCourse.{h,cpp}, PluginProcessor.cpp, CMakeLists.txt, and two physics test files. Windows Actions #300 / run 49713812859 is in progress; do not treat it as successful until final result is checked.
+
+- Verification correction: Actions #300 was superseded/cancelled after a final source-call signature correction; Actions #302 (49714148490), source SHA 86dbf52294b96d37cc6582ee49a6602a9380db0c, is the authoritative Windows validation attempt.
