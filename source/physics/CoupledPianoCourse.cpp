@@ -226,6 +226,7 @@ void CoupledPianoCourse::reset() noexcept
     boardPosition.fill(0.0);
     boardVelocity.fill(0.0);
     lastBridgeContactForce = 0.0;
+    lastBridgeContactRelativeVelocity = 0.0;
     lastBridgeDriveForce = 0.0;
     released = false;
 }
@@ -293,6 +294,7 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
     double& bridgeAcceleration,
     std::array<double, maximumBoardModes>& boardAcceleration,
     double& totalContactForce, double& bridgeContactForce,
+    double& bridgeContactRelativeVelocity,
     double& stringBridgeDriveForce) const noexcept
 {
     double bridgeRhs = -bridgeStiffness * bridgeX - bridgeDamping * bridgeV;
@@ -310,9 +312,11 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
         boardAtBridge = externalBoardDisplacement;
         boardVelocityAtBridge = externalBoardVelocity;
     }
+    bridgeContactRelativeVelocity = (p.boardModeCount > 0 || externalBoardPortActive)
+        ? bridgeV - boardVelocityAtBridge : 0.0;
     bridgeContactForce = (p.boardModeCount > 0 || externalBoardPortActive)
         ? p.bridgeContactStiffnessNPerM * (bridgeX - boardAtBridge)
-            + p.bridgeContactDampingNsPerM * (bridgeV - boardVelocityAtBridge)
+            + p.bridgeContactDampingNsPerM * bridgeContactRelativeVelocity
         : 0.0;
     bridgeRhs -= bridgeContactForce;
     for (std::size_t i = 0; i < p.boardModeCount; ++i)
@@ -386,6 +390,7 @@ double CoupledPianoCourse::renderOneSample() noexcept
     double h0, h1, b0, b1;
     double f0, f1, contact0, contact1;
     double drive0, drive1;
+    double contactRelativeVelocity0, contactRelativeVelocity1;
     const auto feltPowerAtCurrentState = [&]() noexcept
     {
         std::array<double, maximumStrings> power {};
@@ -409,7 +414,8 @@ double CoupledPianoCourse::renderOneSample() noexcept
         const auto feltInput0 = feltPowerAtCurrentState();
         evaluate(position, velocity, feltInput0,
             bridgePosition, bridgeVelocity, boardPosition, boardVelocity,
-            feltMemory, a0, h0, b0, boardA0, f0, contact0, drive0);
+            feltMemory, a0, h0, b0, boardA0, f0, contact0,
+            contactRelativeVelocity0, drive0);
         const auto half = 0.5 * stepSeconds;
         hammerVelocity += half * h0;
         hammerPosition += stepSeconds * hammerVelocity;
@@ -439,7 +445,8 @@ double CoupledPianoCourse::renderOneSample() noexcept
             }
         evaluate(position, velocity, feltPower1,
             bridgePosition, bridgeVelocity, boardPosition, boardVelocity,
-            feltMemory, a1, h1, b1, boardA1, f1, contact1, drive1);
+            feltMemory, a1, h1, b1, boardA1, f1, contact1,
+            contactRelativeVelocity1, drive1);
         hammerVelocity += half * h1;
         bridgeVelocity += half * b1;
         for (std::size_t s = 0; s < p.stringCount; ++s)
@@ -449,6 +456,7 @@ double CoupledPianoCourse::renderOneSample() noexcept
             boardVelocity[i] += half * boardA1[i];
         lastTotalHammerForce = f1;
         lastBridgeContactForce = contact1;
+        lastBridgeContactRelativeVelocity = contactRelativeVelocity1;
         lastBridgeDriveForce = drive1;
         if (hammerActive && f1 <= 0.0 && hammerPosition > 0.0)
             hammerActive = false;
