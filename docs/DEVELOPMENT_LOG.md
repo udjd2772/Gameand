@@ -707,3 +707,7 @@ Added [ARCHITECTURE.md](ARCHITECTURE.md) as a source-level explanation of the ac
 - Source changes: PianoHammerFeltCalibration.{h,cpp}, CoupledPianoCourse.{h,cpp}, PluginProcessor.cpp, CMakeLists.txt, and two physics test files. Windows Actions #300 / run 49713812859 is in progress; do not treat it as successful until final result is checked.
 
 - Verification correction: Actions #300 was superseded/cancelled after a final source-call signature correction; Actions #302 (49714148490), source SHA 86dbf52294b96d37cc6582ee49a6602a9380db0c, is the authoritative Windows validation attempt.
+
+## 2026-12-16 — Stulov dimensional correction
+
+A second pass through the original paper established that the felt force scale is not unusable: Stulov defines y=U/d, with d the string diameter, and provides A0/A3/A6 d, F0 and p values in Tables I–II. Earlier notes correctly warned against applying F0 directly to metre compression but were too restrictive in implying it could not be transferred at all. The present source still applies only epsilon/tau0; F0/p/d normalization is now the next planned physics implementation. This must be tested against published contact force/time cases before it is considered calibrated.
