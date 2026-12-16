@@ -226,3 +226,8 @@ Stulov (1995) demonstrates the A3 medium hammer interacting with one string of a
 ## Dynamic finite-width hammer excitation
 
 The current source replaces point-only hammer modal excitation with a compression-dependent spatial window. Circular crown radii from Stulov (1995), DOI 10.3176/eng.1995.2.05, interpolate A0/A3/A6 anchors 17/11/5 mm. The half-width is a=sqrt(2Ru-u²); uniform spatial averaging yields the modal sinc factor sin(k*a)/(k*a). Chaigne & Askenfelt (1994), DOI 10.1121/1.408459, supports finite spatial force-density excitation. The pressure window is a reduced uniform approximation, not an instrument-measured felt contact profile. Source SHA 262ecdded23c86b5570ccb760135ce4e26b022ae; Windows run #343 pending.
+
+
+## Damper mechanics update
+
+The former immediate, uniform note-off damping has been replaced with a finite-width modal dashpot whose loss varies with each partial's displacement beneath the damper felt. Contact rises exponentially over 15 ms after note-off. Note-on assumes the action has lifted the damper before hammer impact. The profile is provisional, transferred from the Unsampled Piano open model, and requires target-instrument release-envelope fitting. Tests were added for the analytic modal projection, partial dependence, time constant and disabled-damper behavior. Windows Actions validation pending.
