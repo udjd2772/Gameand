@@ -129,17 +129,16 @@ The prior #392 status above is historical and superseded by this #424 result. A 
 
 A new diagnostic-only test is measuring the soundboard reciprocal-port projection at 0/1/4/8 requested zones. Results are pending. No acoustic or listening acceptance is claimed.
 
-## Latest Windows engineering candidate — #439; next source validation #440/#441
+## Latest Windows engineering candidate — #443 (2026-12-17)
 
-**#439: CI PASS / NOT APPROVED FOR LISTENING OR MUSICAL USE.** Windows x64/MSVC Standalone and VST3 compiled; CTest 9/9 passed. Actual JUCE 12-note render measured 826.915 ms / RTF 0.826915 (repeat 826.639 ms / RTF 0.826639). A4 estimate 441.887 Hz, periodicity 0.998831. This is a runner diagnostic, not proof of stable headroom or piano realism.
+**Windows CI PASS / NOT APPROVED FOR LISTENING OR MUSICAL USE.** Both #440 and #443 compiled Standalone/VST3 with Windows x64/MSVC and passed CTest 9/9. The four-lane FP64 bridge-port projection experiment retains all 1,083 soundboard modes. The measured 8-zone projection was 8.87518 µs/output sample in #440 and 9.40485 µs in #443, versus 11.2128 µs in #439; runner variation means this is promising but not yet a controlled, repeatable speedup.
 
-- Actions: [#439](https://github.com/udjd2772/Gameand/actions/runs/49898021933)
-- Versioned diagnostic release: [candidate-build-439](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-439)
-- Windows ZIP artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49898021933/artifacts/17046821471)
-- SHA-256: `0c5575880c6f6789b94582635dec09bb9eb32b84ff1803d38ae21bcfd80ecdd6`
+- Latest validation: [Actions #443](https://github.com/udjd2772/Gameand/actions/runs/49900281716)
+- Versioned diagnostic prerelease: [candidate-build-443](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-443)
+- Windows ZIP artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49900281716/artifacts/17045109469)
+- SHA-256: `0944aefcfcad8290e545de85fdcca569e4b0c99ab686ea49f5281d69564e2389`
+- Repeat experiment artifact: [Actions #440 ZIP](https://github.com/udjd2772/Gameand/actions/runs/49899996599/artifacts/17046263970)
 
-**#437 is a failed run**, not superseded: it compiled but failed CTest 8/9 because the twelve-note RTF was 1.00587; it produced no artifact. [Actions #437](https://github.com/udjd2772/Gameand/actions/runs/49897972501).
+**#437 remains a failed run**, not superseded: it compiled but failed CTest 8/9 because the twelve-note RTF was 1.00587 and produced no artifact. [Actions #437](https://github.com/udjd2772/Gameand/actions/runs/49897972501).
 
-The current source experiment `4b58a9b5c5f2090539b49753d7ea1d7a900f3086` unrolls the full 1,083-mode bridge-port projections into four FP64 reduction lanes without reducing modal resolution. Windows Actions [#440](https://github.com/udjd2772/Gameand/actions/runs/49900009551) and [#441](https://github.com/udjd2772/Gameand/actions/runs/49900009640) are validating this change; performance and numerical results are pending.
-
-**No candidate is approved for listening or musical use.** The soundboard/radiation parameters remain uncalibrated, full shared-board energy conservation is unproven, and the only final acceptance is independent physical validation plus user listening approval.
+Next engineering work: repeated same-source profile runs, zone-count slope comparison, numerical reduction-error checks, and generated-code inspection. Preserve FP64 and all physical modes. The coupled soundboard/radiation model remains uncalibrated; full discrete-time energy conservation and user listening approval are still open. No candidate is approved for listening or musical use.
