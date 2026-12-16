@@ -614,3 +614,7 @@ Verification correction: run #300 (49713812859) was cancelled after a final comp
 ## Next priority: felt force-scale normalization
 
 The hereditary state-space memory is implemented, but its production force scale and exponent still come from the earlier model. Stulov (1995) provides a dimensionless compression definition y=U/d plus A0/A3/A6 medium-hammer F0, p and string-diameter anchors. The next physics task is to transfer these with correct units and compare published force/contact-time responses. The current felt implementation is therefore an intermediate model milestone, not a finished hammer model.
+
+## 2026-12-16 — Current model state and failed candidate #302
+
+The first production application of Stulov epsilon/tau with the previous unnormalized force coefficient compiled on Windows but failed CTest 1/8. The only failure was the twelve-note real-time gate (factor 1.17174); A4 RMS fell to 0.00696107 and periodicity to 0.98306. This candidate is rejected. The following source revision applies Stulov's full dimensional mapping using y=U/d, F0 converted to newtons, and key-dependent p/d/epsilon/tau. It also precomputes memory integration coefficients and avoids duplicate contact-mode traversal. Current source SHA fe518732f090936443d81d24bd46e3745376e6bc is being verified by Actions #314 (49715538807). Acoustic acceptance remains unapproved.
