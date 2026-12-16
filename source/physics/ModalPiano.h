@@ -102,6 +102,9 @@ public:
     {
         return modalDiscreteDissipationJoules;
     }
+    // Expensive full-bank accounting is opt-in so normal audio rendering
+    // does not pay for diagnostic-only per-mode energy calculations.
+    void setDiscreteEnergyLedgerEnabled(bool enabled) noexcept;
     double modalFrequency(std::size_t index) const noexcept;
     double modeShapeAt(std::size_t index, double normalizedX, double normalizedY) const noexcept;
     std::size_t activeModeCount() const noexcept { return activeModes; }
@@ -153,6 +156,7 @@ private:
     std::size_t activeModes = 0;
     double modalDiscreteInputWorkJoules = 0.0;
     double modalDiscreteDissipationJoules = 0.0;
+    bool discreteEnergyLedgerEnabled = false;
     double sampleRate = 48000.0;
     bool prepared = false;
 };
