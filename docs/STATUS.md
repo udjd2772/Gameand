@@ -603,3 +603,7 @@ The next source revision prioritizes physical excitation calibration over callba
 ## Current model calibration — pending Windows verification
 
 The physical strike input now uses an empirical Disklavier MIDI-to-hammer-speed curve instead of the prior arbitrary affine mapping. The string loss coefficients are now note-dependent and partial-frequency-dependent using the Bensa et al. measured fit, checked against C2/C4/C7 Table I values. The high-register course now accepts any positive number of retained partials under the unchanged anti-alias cutoff. These changes improve excitation and decay modeling at the equation/parameter level; they do not prove the instrument sounds like a piano. Latest source SHA `738710a5b56fcacf083ea032a9c56029755a9fca` is awaiting Windows build and all eight tests.
+
+## 2026-12-16 — Stulov felt-memory implementation
+
+A new production state-space model replaces the compression-rate felt proxy. Each course string has a local exponential memory state, advanced with an exact first-order-hold update. The key-dependent epsilon/tau values interpolate the Stulov (1995) medium-hammer anchors at A0/A3/A6. The existing force scale and exponent are not copied from the paper because its compression/force normalization differs. Added calibration-anchor and hereditary-course tests. Windows Actions run #300 (49713812859) is in progress; the implementation is not accepted until build/tests complete. Even if CI passes, no acoustic acceptance is claimed.
