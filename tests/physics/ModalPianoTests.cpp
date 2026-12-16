@@ -120,21 +120,27 @@ int main()
     constexpr double portZoneCentre = 4.5 / 8.0;
     constexpr double portX = 0.10 + 0.80 * portZoneCentre;
     constexpr double portY = 0.12;
-    // Use extended precision for the independent reference so the
-    // four-lane FP64 production reduction is checked against a higher-
-    // precision full-bank sum, not against the same reduction grouping.
-    long double expectedPortDisplacementReference = 0.0L;
+    // Neumaier-compensated FP64 reference: MSVC represents long double
+    // with the same precision as double, so use compensated accumulation
+    // rather than assuming an extended-precision long double implementation.
+    double expectedPortDisplacementSum = 0.0;
+    double expectedPortDisplacementCompensation = 0.0;
     for (std::size_t mode = 0; mode < portBoard->activeModeCount(); ++mode)
     {
         const auto shape = portBoard->modeShapeAt(mode, portX, portY);
-        expectedPortDisplacementReference +=
-            static_cast<long double>(shape) * static_cast<long double>(shape)
-            / static_cast<long double>(portBoard->modalMassKg(mode));
+        const auto term = shape * shape / portBoard->modalMassKg(mode);
+        const auto next = expectedPortDisplacementSum + term;
+        if (std::abs(expectedPortDisplacementSum) >= std::abs(term))
+            expectedPortDisplacementCompensation +=
+                (expectedPortDisplacementSum - next) + term;
+        else
+            expectedPortDisplacementCompensation +=
+                (term - next) + expectedPortDisplacementSum;
+        expectedPortDisplacementSum = next;
     }
-    expectedPortDisplacementReference *= 75.0L
-        / (static_cast<long double>(sr) * static_cast<long double>(sr));
     const auto expectedPortDisplacement =
-        static_cast<double>(expectedPortDisplacementReference);
+        (expectedPortDisplacementSum + expectedPortDisplacementCompensation)
+        * (75.0 / (sr * sr));
     (void) portBoard->bridgeDisplacementAt(portKeyPosition);
     (void) portBoard->bridgeVelocityAt(portKeyPosition);
     portBoard->addBridgeForce(75.0, portKeyPosition);
