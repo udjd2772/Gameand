@@ -10,6 +10,10 @@
 class GameandAudioProcessor final : public juce::AudioProcessor
 {
 public:
+    // Product ceiling: 32-bit floating-point audio, 384 kHz, 256 simultaneous voices.
+    // This is a capacity target; real-time performance is gated separately by Windows tests.
+    static constexpr std::size_t maximumPolyphony = 256;
+
     GameandAudioProcessor();
     ~GameandAudioProcessor() override = default;
 
@@ -34,7 +38,7 @@ public:
     void setStateInformation(const void* data, int sizeInBytes) override;
 
 private:
-    static constexpr std::size_t voiceCount = 12;
+    static constexpr std::size_t voiceCount = maximumPolyphony;
     struct Voice
     {
         gameand::physics::CoupledPianoCourse course;
@@ -50,6 +54,9 @@ private:
     double renderVoiceMix() noexcept;
 
     std::array<Voice, voiceCount> voices {};
+    // Keep the sample loop proportional to active voices, not configured capacity.
+    std::array<std::size_t, voiceCount> activeVoiceIndices {};
+    std::size_t activeVoiceCount = 0;
     // Key-specific coupled-course eigenfrequency solve is performed at prepare time,
     // never in the real-time MIDI event callback.
     std::array<double, 88> preparedKeyTensions {};
