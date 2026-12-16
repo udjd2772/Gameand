@@ -483,3 +483,13 @@ The 0.00075–0.00120 s/kg mean-conductance window remains a generic scalar sani
 **Change reason:** remove a non-physical, unvalidated 64-mode cutoff while avoiding the unnecessary cost of reducing all eight spatial ports when only a few are connected to active voices.
 
 **Observed result:** source-level behavior and regression expectation are established. Windows compilation/CTest for source head `3b4b18aaabefd1d5395d90afe6414d8a074863c8` is tracked by Actions run `49818282803`; do not mark as passed until the run completes. Even after CI, this change does not validate passivity, simultaneous coupling, measured mobility, or acoustic quality. The one-sample stagger and generic uncalibrated board parameters remain open limitations.
+
+## A9. Bridge–soundboard interface dashpot power invariant — 2026-12-16
+
+**Physical principle:** a linear viscous interface element with relative velocity `v_r = v_bridge - v_board` and damping coefficient `c >= 0` dissipates `P_d = c*v_r^2`, which cannot be negative. The spring component stores `0.5*k*(x_bridge-x_board)^2` and is not dissipation.
+
+**Implementation:** `CoupledPianoCourse::evaluate()` now returns relative velocity from the same state as the interface force. The final substep's relative velocity is retained and exposed with the local dissipated-power diagnostic `bridgeContactDissipationWatts()`.
+
+**Regression:** the external shared-board port test compares the reported power against `c*v_r^2` for nonzero damping and moving-board velocity; the existing external spring-energy test remains separate.
+
+**Scope limitation:** this local invariant does not close the full discrete energy balance across the sample-held external board port. It does not validate measured bridge mobility, board radiation, or acoustic quality. The complete coupled passivity and convergence audit remains open.
