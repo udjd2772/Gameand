@@ -607,3 +607,25 @@ The startup default is 128 voices. Users can still explicitly select 32, 64, 128
 A source audit found a contradiction between the advertised/tested five-rate matrix and the engine's actual preparation guards. `CoupledPianoCourse::prepare()`, `ModalString::prepare()`, and `Soundboard::prepare()` still rejected sample rates above 192,000 Hz. The processor's smoke tests already requested 384,000 Hz, but the active physical course and soundboard could therefore remain unprepared and produce silence. This is an implementation defect, not a CPU-capability limit.
 
 The guards are now raised to 384,000 Hz to match the explicit user-selected range. This does not guarantee that a particular host/device supports 384 kHz or that the full model meets real-time deadlines at that rate. The Windows processor regression must prove non-silent finite output at 384 kHz in both float32 and float64 paths; device negotiation and real-time deadline tests remain separate. No automatic rate or quality fallback is introduced.
+
+
+## Production string–bridge–soundboard time-stagger audit — 2026-12-17
+
+The production callback currently performs the following sequence per output sample:
+
+1. Each active piano course receives the shared soundboard displacement and velocity cached from the preceding board render.
+2. The course integrates its internal states over its configured substeps while that external board port state is held constant.
+3. The course's bridge contact force is accumulated into the corresponding shared board drive zone.
+4. The shared soundboard advances its 1,083 modal states once at the output sample rate, then projects the requested bridge-port states for use on the next sample.
+
+The bridge spring/damper force is applied with opposite signs to course bridge and board modal equations, which is the correct continuous-time action/reaction convention. However, the held external port and staggered updates mean the discrete work done on each subsystem need not cancel exactly over a sample. The present local non-negative dashpot and reciprocity-sign checks do not establish global discrete passivity or energy conservation.
+
+Required validation before claiming a physically energy-consistent coupling:
+
+- Track course energy change, board modal energy change, interface spring energy change, dissipative loss, and external work separately.
+- Calculate the interface work residual using the same time-centred force and velocity conventions used by the discrete integrators.
+- Test lossless interface conditions first, then add each physical damping term separately.
+- Sweep 44.1/48/96/192/384 kHz, course substeps, port zones, contact stiffness and excitation amplitude; check residual convergence and absence of systematic energy growth.
+- Compare a power-consistent midpoint/implicit port solve (or another proven discrete-gradient/passivity-preserving scheme) against the current held-port baseline. Preserve all FP64 states and all board modes.
+
+Research basis: Chabassier & Joly (2010), DOI 10.1016/j.cma.2010.04.013, on fully implicit energy-preserving schemes; Chabassier, Chaigne & Joly (2013), DOI 10.1121/1.4809649, on global piano modeling and energy-preserving coupling. See RESEARCH.md. The present implementation remains a staggered engineering approximation, not a reproduction of those schemes.
