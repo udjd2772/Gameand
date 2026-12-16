@@ -1,5 +1,7 @@
 # Gameand — Physical Modeling Piano
 
+> **Engineering knowledge base:** [Documentation index](docs/INDEX.md). Research, architecture, development history, test evidence, corrections and release records are maintained under `docs/`. Mandatory contributor/agent rules: [AGENTS.md](AGENTS.md).
+
 > **Repository build announcement board**
 >
 > Every Windows Actions run is assigned its immutable candidate build number. Every build, including failures, is listed here and in [RELEASES.md](RELEASES.md). Candidate releases are diagnostic only; no candidate is approved for musical use. The binary archive is [GitHub Releases](https://github.com/udjd2772/Gameand/releases).

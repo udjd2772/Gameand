@@ -785,3 +785,8 @@ Next source task after Windows #362 completes: use each prepared `mode.lossFacto
 - `c05a7691060008f2654f083f06242ec49996ae31` adds an independent full-complex mobility reconstruction using each prepared mode's frequency, modal mass, shape and loss factor. It detects future divergence between the frequency-domain diagnostic and the time-domain modal bank.
 - `dd696a1243dca4317bfa455ce2163e8f0cf6417f` corrects diagnostic line endings in the external-port energy regression.
 - Windows Actions #366: https://github.com/udjd2772/Gameand/actions/runs/49814096214 — pending. Do not claim these source changes pass until this run completes.
+
+
+## Documentation system — 2026-12-16
+
+Canonical index: [INDEX.md](INDEX.md). Historical reconciliation: [REPOSITORY_HISTORY.md](REPOSITORY_HISTORY.md). Mandatory agent/contributor rules: [../AGENTS.md](../AGENTS.md). Automatic enforcement: [../.github/workflows/documentation-policy.yml](../.github/workflows/documentation-policy.yml) and [../scripts/check_docs_policy.py](../scripts/check_docs_policy.py). Canonical release archive: [RELEASES.md](RELEASES.md); root RELEASES.md remains a compatibility pointer. GitHub Wiki is enabled in metadata but Gameand.wiki/Home.md returned 404; no pages were accessible. Actions #366 run 49814096214 was pending at its last inspection; do not infer a result. Source/test/build/automation changes must update this file and DEVELOPMENT_LOG. CI remains separate from acoustic listening acceptance.
