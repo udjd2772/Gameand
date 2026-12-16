@@ -373,3 +373,22 @@ Key-dependent crown-radius anchors are available in Stulov (1995), “A Simple G
 Production implementation: approximate the hammer crown as a circular arc of radius R. For felt indentation u, clamp u to [0,R] and derive the contact half-width a=sqrt(2Ru-u²). A uniform force window over [x0-a,x0+a] has modal projection equal to the point strike shape multiplied by sinc(k a)=sin(k a)/(k a). The hammer force itself remains the total per-string contact force; the modal generalized force uses the spatially averaged mode shape. Radius is log-interpolated between the measured A0/A3/A6 anchors. This introduces a dynamic width that grows with compression and naturally attenuates upper partial excitation.
 
 Limitations: the circular-crown geometry is an idealization, and a uniform spatial pressure window is a first approximation, not a measured felt pressure distribution. Real crown profile, felt deformation, pressure distribution, string-contact geometry, and voicing vary by hammer and instrument. Future calibration should fit a measured spatial window or a more realistic contact-pressure law. No claim of final acoustic realism is made.
+
+
+## Piano damper: finite-width modal dashpot and staged release
+
+The previous production course applied a uniform additional decay rate of 18 s⁻¹ to every string partial immediately on MIDI note-off. That erased an important physical distinction: partials with a node under the damper should be damped less than partials with large motion under the felt, and a real damper takes finite time to settle.
+
+The production model now represents each damper as a finite-width dashpot. For mode k, its spatial factor is the average of sin²(kπx/L) over the felt pad:
+\[
+S_k=\frac12-\frac{\cos(2k\pi x_d/L)\sin(k\pi w_d/L)}{2k\pi w_d/L}.
+\]
+The damping rate uses the string characteristic impedance Z₀=√(Tμ), dashpot c=2Z₀ s_d, and the impedance-matching factor:
+\[
+\sigma_{d,k}=\frac{c}{\mu L}S_k\left(\frac{2Z_0}{c+2Z_0}\right)^2.
+\]
+This is added to the existing frequency-dependent string loss as c_d,k=2m_k σ_d,k d(t). The contact fraction d(t) rises exponentially after note-off with a 15 ms time constant. At note-on it is set to zero, assuming the key action has lifted the damper before hammer impact; the detailed action timing is not yet modeled.
+
+The provisional profile uses pad position 0.14 of speaking length, 20 mm pad width, dashpot ratio s_d=0.1, and no damper above MIDI 86 (D6). These are transferred priors from the Unsampled Piano open physical model, not measurements of the Estonia-Minion target. Bank's piano-model thesis discusses a nonlinear moving damper but notes the lack of published damper calibration data; therefore these settings remain provisional. A later calibration must use recorded release envelopes across register and partial number.
+
+The implementation remains one scalar transverse polarization per string. It does not yet distinguish vertical braking from weak horizontal rubbing, nor model felt impact/bounce, half-pedal or sustain-pedal state. The new regression independently checks the finite-pad spatial integral, mode dependence, exact 15 ms exponential release, and zero-damper case.
