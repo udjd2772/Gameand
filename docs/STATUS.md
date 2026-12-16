@@ -1158,3 +1158,6 @@ PR run #447 was cancelled during build by a newer branch update; it ran no tests
 ### Reference summation correction — Windows/MSVC
 
 MSVC long double has the same precision as double; the initial extended-precision reference assumption was incorrect for this Windows-only project. Test commit `eb4b7296af523a33e593da2d92e34d7eb5b7447a` now uses an independent Neumaier-compensated FP64 sum. The previous #446 run targets the superseded test version; the compensated-reference test still requires its own Windows build and CTest result.
+
+
+The compensated full-bank impulse regression now checks both bridge displacement and bridge velocity against independent reference values (test commit `cc33c7c4a58e3bb1cb979376888b103f622ab556`). Windows validation is pending.
