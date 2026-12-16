@@ -1,7 +1,6 @@
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
-#include "physics/StiffString.h"
-#include "physics/PassiveStringBridge.h"
+#include "physics/CoupledPianoCourse.h"
 #include "physics/ModalPiano.h"
 
 #include <array>
@@ -34,12 +33,10 @@ public:
     void setStateInformation(const void* data, int sizeInBytes) override;
 
 private:
-    static constexpr std::size_t voiceCount = 6;
+    static constexpr std::size_t voiceCount = 12;
     struct Voice
     {
-        std::array<gameand::physics::StiffString, 3> strings;
-        std::array<gameand::physics::PassiveStringBridge, 3> bridges;
-        int activeStringCount = 0;
+        gameand::physics::CoupledPianoCourse course;
         int note = -1;
         int samplesUntilRetire = 0;
         std::uint64_t age = 0;
