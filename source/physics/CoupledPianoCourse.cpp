@@ -294,11 +294,11 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
     hammerAcceleration = -totalContactForce / p.hammerMassKg;
     for (std::size_t s = 0; s < p.stringCount; ++s)
     {
+        const auto halfWidth = contactHalfWidth(q, s);
         for (std::size_t n = 0; n < modeCounts[s]; ++n)
         {
             const auto modalDamping = damping[s][n]
                 + (released ? 2.0 * modalMass[s][n] * 18.0 : 0.0);
-            const auto halfWidth = contactHalfWidth(q, s);
             const auto waveNumber = static_cast<double>(n + 1) * pi
                 / p.strings[s].lengthMetres;
             const auto widthArgument = waveNumber * halfWidth;
