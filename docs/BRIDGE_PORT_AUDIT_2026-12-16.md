@@ -169,3 +169,8 @@ The existing regression averages the real part over 901 frequencies from 100 to 
 - `c05a7691060008f2654f083f06242ec49996ae31` adds an independent full-complex mobility reconstruction using each prepared mode's frequency, modal mass, shape and loss factor. It detects future divergence between the frequency-domain diagnostic and the time-domain modal bank.
 - `dd696a1243dca4317bfa455ce2163e8f0cf6417f` corrects diagnostic line endings in the external-port energy regression.
 - Windows Actions #366: https://github.com/udjd2772/Gameand/actions/runs/49814096214 — pending. Do not claim these source changes pass until this run completes.
+
+
+## Windows candidate #366 verification — 2026-12-16
+
+Actions #366 [run 49814096214](https://github.com/udjd2772/Gameand/actions/runs/49814096214) built Standalone/VST3 on Windows 2022/MSVC and passed 8/8 CTest suites. The external board-port spring energy test reported 0.24 J for 1 mm at the provisional 480,000 N/m. Coupled course/board diagnostics remained explicitly pending measured residues and full physical validation. Actual processor MIDI diagnostic gave A4 441.799 Hz, periodicity 0.998741; 12-note realtime factor 0.902294. MIDI/soundboard estimated pressure at 1.5 m was 0.0322735 Pa peak / 0.0025969 Pa RMS using provisional board geometry. These results do not establish a measured mobility fit, full coupled passivity, calibrated SPL, or listening acceptance. Artifact SHA-256: `55e746cb65c0801cdf939269d52073bf4d000fc567033b011325fc67ef8a002b`. Artifact only; Release publication skipped.

@@ -790,3 +790,8 @@ Next source task after Windows #362 completes: use each prepared `mode.lossFacto
 ## Documentation system — 2026-12-16
 
 Canonical index: [INDEX.md](INDEX.md). Historical reconciliation: [REPOSITORY_HISTORY.md](REPOSITORY_HISTORY.md). Mandatory agent/contributor rules: [../AGENTS.md](../AGENTS.md). Automatic enforcement: [../.github/workflows/documentation-policy.yml](../.github/workflows/documentation-policy.yml) and [../scripts/check_docs_policy.py](../scripts/check_docs_policy.py). Canonical release archive: [RELEASES.md](RELEASES.md); root RELEASES.md remains a compatibility pointer. GitHub Wiki is enabled in metadata but Gameand.wiki/Home.md returned 404; no pages were accessible. Actions #366 run 49814096214 was pending at its last inspection; do not infer a result. Source/test/build/automation changes must update this file and DEVELOPMENT_LOG. CI remains separate from acoustic listening acceptance.
+
+
+## Latest Windows build — candidate #366 (2026-12-16)
+
+**CI PASS / NOT LISTENING-APPROVED.** Windows 2022/MSVC Standalone and VST3 compiled; CTest 8/8 passed. Actual JUCE A4 render: 441.799 Hz estimated, periodicity 0.998741, peak 0.292087, RMS 0.0304987. Six-note realtime factor 0.632402; twelve-note 0.902294. Artifact [ZIP](https://github.com/udjd2772/Gameand/actions/runs/49814096214/artifacts/17008126896), SHA-256 `55e746cb65c0801cdf939269d52073bf4d000fc567033b011325fc67ef8a002b`. Release steps skipped. The 0.24 J external interface-spring regression checks one energy-ledger term only. No acoustic acceptance; pressure, bridge coupling and board model remain provisional. See [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) for full evidence.
