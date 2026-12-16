@@ -960,3 +960,8 @@ A sweep of all current production files under `source/physics/` found no float d
 ### 384 kHz compatibility correction — pending Windows test
 
 Found and corrected a stale 192 kHz upper bound in the standalone `StiffString` solver: its preparation limit now matches the project's 384 kHz maximum, and a high-register 384 kHz finite-output regression was added. The active plugin path uses the coupled-course/modal engine, but all compiled physics solvers should honor the same selectable rate range. Source/test commits are present; Windows build and test execution are still pending. Not a verified pass.
+
+
+### Windows Actions #399 — failed performance gate
+
+Windows x64 / MSVC configured and compiled Standalone + VST3 successfully. CTest result: 7/8 passed. The new high-register 384 kHz `StiffString` regression passed. The sole failure was the production JUCE processor render benchmark: six-note RTF 0.890016; twelve-note RTF 1.36873 (1.36873 s to render 1 s of audio), exceeding the real-time gate. The earlier single-note diagnostic was 0.324056 RTF; this does not compensate for the 12-note failure. The run skipped diagnostic artifact collection and release publication after CTest failed. No build artifact or approved listening build resulted. Treat #399 as FAILED / NOT ACCEPTED.
