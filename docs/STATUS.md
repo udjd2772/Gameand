@@ -666,3 +666,10 @@ Stulov's 1995 A3 example is explicitly one string of a three-string set. Its fit
 Production excitation now uses a dynamic finite-width hammer contact window derived from key-specific hammer crown radius and instantaneous felt compression. The prior point strike shape is multiplied by sinc(k*a), where a=sqrt(2Ru-u²), to represent the average of a uniform spatial force window. Crown radius anchors A0/A3/A6 (17/11/5 mm) are from Stulov (1995), DOI 10.3176/eng.1995.2.05. The finite spatial excitation method is supported by Chaigne & Askenfelt (1994), DOI 10.1121/1.408459. The uniform window is an approximation and remains uncalibrated against real hammer pressure profiles.
 
 Windows run #343 (49797419206), source SHA 262ecdded23c86b5570ccb760135ce4e26b022ae, is pending. Previous #333 passed CTest 8/8 and produced a 2.899:1 initial force ratio for three-string versus one-string courses after correcting per-string Stulov F0 normalization. Acoustic acceptance remains pending user listening approval.
+
+
+## Damper model milestone
+
+MIDI note-off now activates a finite-width, mode-dependent damper dashpot instead of the former uniform instantaneous 18 s⁻¹ damping. The modal loss is calculated from the average sin² motion over the pad and a characteristic-impedance matching factor. Contact settles exponentially over 15 ms. At note-on the damper is assumed lifted before hammer impact; key/action timing is still abstracted.
+
+The transferred profile (position 0.14L, 20 mm width, impedance ratio 0.1, damperless above MIDI 86) is provisional and must be fitted to actual piano release recordings. The Windows validation run for this source change is pending. This is a physical-model improvement, not acoustic acceptance.
