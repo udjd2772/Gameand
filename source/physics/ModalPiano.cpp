@@ -300,7 +300,6 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     pendingZoneForces.fill(0.0);
     bridgeZoneDisplacement.fill(0.0);
     bridgeZoneVelocity.fill(0.0);
-    pendingZoneMask = 0;
     requestedBridgePortMask = 0;
     activeModes = 0;
     std::size_t generated = 0;
@@ -458,7 +457,6 @@ bool Soundboard::prepare(double newSampleRate) noexcept
 
     sampleRate = newSampleRate;
     pendingZoneForces.fill(0.0);
-    pendingZoneMask = 0;
     prepared = true;
     return true;
 }
@@ -470,7 +468,6 @@ void Soundboard::reset() noexcept
     pendingZoneForces.fill(0.0);
     bridgeZoneDisplacement.fill(0.0);
     bridgeZoneVelocity.fill(0.0);
-    pendingZoneMask = 0;
     requestedBridgePortMask = 0;
 }
 
@@ -485,8 +482,6 @@ void Soundboard::addBridgeForce(double bridgeForceNewtons,
     const auto zone = std::min(bridgeZoneCount - 1,
         static_cast<std::size_t>(keyPosition * static_cast<double>(bridgeZoneCount)));
     pendingZoneForces[zone] += bridgeForceNewtons;
-    pendingZoneMask = static_cast<std::uint8_t>(pendingZoneMask
-        | static_cast<std::uint8_t>(1U << static_cast<unsigned int>(zone)));
 }
 
 double Soundboard::bridgeDisplacementAt(double normalizedKeyPosition) const noexcept
@@ -581,7 +576,6 @@ double Soundboard::render() noexcept
     bridgeZoneDisplacement = portDisplacement;
     bridgeZoneVelocity = portVelocity;
     pendingZoneForces.fill(0.0);
-    pendingZoneMask = 0;
     return std::isfinite(pressurePascals) ? pressurePascals : 0.0;
 }
 
