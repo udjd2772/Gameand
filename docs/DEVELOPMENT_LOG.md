@@ -1162,3 +1162,17 @@ A semantics-preserving soundboard hot-loop optimization was committed: decode th
 ## Research review — soundboard calibration and coupled energy — 2026-12-17
 
 Reviewed four primary studies relevant to the current board/bridge subsystem: Miranda Valiente et al. (2024) on how model complexity changes string decay and bridge force; Corradi et al. (2017) on experimental modal updating and measured bridge mobility; Chabassier et al. (2013) on energy-preserving global piano coupling; and Chaigne et al. (2013) on rib-induced spatial localization and bridge filtering. The conclusions are now traced in `docs/RESEARCH_TRACEABILITY.md` (A10) and `docs/RESEARCH.md`. The immediate research consequence is to fit complex point mobility at multiple bridge locations and test discrete interface work; increasing modal count without measured residues/phase is not an adequate calibration strategy.
+
+
+### Numerical precision is a non-degrading physical invariant — 2026-12-17
+
+The user explicitly clarified that physical-engine precision and realistic reproduction are the core purpose of Gameand: precision may be raised, but must not be lowered. This is now a binding engineering rule, not a tuning preference.
+
+- FP64 is the minimum internal precision throughout the complete physical simulation: string/course state, nonlinear hammer/felt contact, material and damping calculations, bridge and soundboard modal states, coupled interface forces/work, and acoustic pressure accumulation.
+- Any FP32 conversion is restricted to the final user-selected output encoding boundary. Output conversion must never be reused as simulation state or fed back into the solver.
+- Higher precision may be investigated if numerical conditioning, stability, convergence, or physical fidelity justify it. Such changes require dedicated reference and regression tests; they are not assumed to be beneficial merely because the type is wider.
+- Throughput improvements must preserve FP64 semantics and physical order/accuracy. Preferred avenues include algorithmic simplification, cache locality, data-oriented layout, allocation removal, safe parallelism, and elimination of redundant calculations.
+- Prohibited shortcuts include FP32 internal state, reduced modal order, fewer physical substeps, weakened accuracy thresholds, silent rate/polyphony/quality fallback, or output-level manipulation to hide a defect.
+- A machine that cannot render a selected configuration in real time must report that limitation. The user may manually choose a lower sample rate or polyphony; the engine must not lower its internal physical precision.
+
+This rule applies to all future code reviews, benchmarks, architecture decisions, and release gates. A build passing compilation or timing alone is not proof of physical realism or listening acceptance.
