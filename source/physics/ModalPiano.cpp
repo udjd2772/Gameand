@@ -581,22 +581,30 @@ double Soundboard::render() noexcept
             // W_net includes the phase-dependent cross term of the discrete
             // forcing map; it is not interchangeable with F*v sampled in
             // continuous time. Summing gives Delta S = sum(W_net)-sum(D).
-            const auto radius = std::sqrt(radiusSquared);
-            const auto sineSquared = 1.0 - (recurrence / (2.0 * radius))
-                                          * (recurrence / (2.0 * radius));
-            if (radius > 0.0 && sineSquared > 0.0 && std::isfinite(sineSquared))
+            if (radiusSquared > 0.0 && std::isfinite(radiusSquared)
+                && std::isfinite(recurrence))
             {
-                const auto scale = 0.5 * storage->modes[i].modalMass
-                    * storage->modes[i].angularFrequency
-                    * storage->modes[i].angularFrequency / sineSquared;
-                const auto oldStorage = current * current + radiusSquared * previous * previous
-                                      - recurrence * current * previous;
-                const auto newStorage = next * next + radiusSquared * current * current
-                                      - recurrence * next * current;
-                modalDiscreteInputWorkJoules += scale * (newStorage - radiusSquared * oldStorage);
-                modalDiscreteDissipationJoules += scale * (1.0 - radiusSquared) * oldStorage;
+                const auto radius = std::sqrt(radiusSquared);
+                const auto cosine = recurrence / (2.0 * radius);
+                const auto sineSquared = 1.0 - cosine * cosine;
+                if (radius > 0.0 && std::isfinite(radius)
+                    && sineSquared > 0.0 && std::isfinite(sineSquared))
+                {
+                    const auto scale = 0.5 * storage->modes[i].modalMass
+                        * storage->modes[i].angularFrequency
+                        * storage->modes[i].angularFrequency / sineSquared;
+                    const auto oldStorage = current * current
+                        + radiusSquared * previous * previous
+                        - recurrence * current * previous;
+                    const auto newStorage = next * next
+                        + radiusSquared * current * current
+                        - recurrence * next * current;
+                    modalDiscreteInputWorkJoules += scale
+                        * (newStorage - radiusSquared * oldStorage);
+                    modalDiscreteDissipationJoules += scale
+                        * (1.0 - radiusSquared) * oldStorage;
+                }
             }
-    
         }
         pressurePascals += storage->radiationVelocityScale[i] * (next - previous)
                          + storage->radiationDisplacementScale[i] * current;
