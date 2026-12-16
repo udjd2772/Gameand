@@ -78,6 +78,8 @@ public:
     void reset() noexcept;
     // Each note applies force at its own position along the bridge.
     void addBridgeForce(double bridgeForceNewtons, double normalizedKeyPosition) noexcept;
+    double bridgeDisplacementAt(double normalizedKeyPosition) const noexcept;
+    double bridgeVelocityAt(double normalizedKeyPosition) const noexcept;
     double render() noexcept;
     double modalFrequency(std::size_t index) const noexcept;
     double modeShapeAt(std::size_t index, double normalizedX, double normalizedY) const noexcept;
@@ -112,7 +114,10 @@ private:
     };
     std::array<Mode, modeCount> modes {};
     std::array<std::array<double, bridgeZoneCount>, modeCount> bridgeZoneShapes {};
+    static constexpr std::size_t bridgePortModeCount = 64;
     std::array<double, bridgeZoneCount> pendingZoneForces {};
+    std::array<double, bridgeZoneCount> bridgeZoneDisplacement {};
+    std::array<double, bridgeZoneCount> bridgeZoneVelocity {};
     std::uint8_t pendingZoneMask = 0;
     std::size_t activeModes = 0;
     double sampleRate = 48000.0;
