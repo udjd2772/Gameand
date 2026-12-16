@@ -101,6 +101,9 @@ void GameandAudioProcessor::noteOn(int note, float velocity) noexcept
         string.detuningRatio = 1.0;
     }
 
+    selected->active = false;
+    selected->note = -1;
+    selected->samplesUntilRetire = 0;
     if (!selected->course.prepare(p))
         return;
     selected->course.strike(0.55 + 4.0 * static_cast<double>(velocity));
