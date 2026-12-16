@@ -766,3 +766,14 @@ A second pass through the original paper established that the felt force scale i
 ## 2026-12-16 — False-beat research review
 
 Capleton (2004), DOI 10.1121/1.1636461, reviewed in detail. The paper's central point is that anisotropic reactive bridge admittance can split each string partial into two transverse-polarization modes, producing false beating even when one string is played alone. The coupled-unison response is a matrix problem, not just scalar string detuning. Current production model has one polarization per string and one scalar bridge port per zone, so this effect is not yet implemented. Planned next: dual-polarization modal states and 2x2 bridge admittance, calibrated from measured or fitted mobility. Do not choose arbitrary split values.
+
+## 2026-12-16 — Reciprocal shared-board candidate #322 passes
+
+- Source SHA 4610989c150a516f4d0f53f19087ff77e074d5fe; Actions #322 / 49720121400.
+- Windows Standalone/VST3 build passed; CTest 8/8 passed; actual processor diagnostics passed; artifact uploaded.
+- A4 441.976 Hz, periodicity 0.998727, peak 0.286449, RMS 0.0298388.
+- Six-note peak/RMS 0.194389/0.0375444, realtime factor 0.635494.
+- Twelve-note peak/RMS 0.372743/0.0620737, realtime factor 0.917009.
+- MIDI 105–108 peaks: 0.0131523, 0.0125981, 0.0118992, 0.0113942.
+- Artifact Gameand-Windows-x64 ID 16963561786, 71,502,790 bytes, SHA-256 55cc91b5ace21770bd18ef121b26310c11c25e87eca769814d292357c7244e44.
+- Reciprocal shared-board feedback now passes the software stability/polyphony gates at 4.8e5 N/m and 2.5 Ns/m. The stronger 4.8e6 N/m attempt clipped six-note output. A4 is 1.98 Hz sharp and RMS is lower than the one-way build, so the port impedance remains provisional and requires measured mobility calibration.
