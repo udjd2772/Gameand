@@ -1,5 +1,7 @@
 # Gameand — Physical Modeling Piano
 
+> **Engineering knowledge base:** [Documentation index](docs/INDEX.md). Research, architecture, development history, test evidence, corrections and release records are maintained under `docs/`. Mandatory contributor/agent rules: [AGENTS.md](AGENTS.md).
+
 > **BINARY RELEASE BOARD — persistent project announcement**
 >
 > The table below is the canonical, cumulative list of downloadable Windows builds. New tagged releases are published to [GitHub Releases](https://github.com/udjd2772/Gameand/releases), and older versions remain listed there rather than being overwritten.

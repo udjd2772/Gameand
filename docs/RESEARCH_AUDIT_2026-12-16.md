@@ -55,3 +55,25 @@ These are necessary mechanics checks, not acoustic acceptance. The recent numeri
 7. Only then replace the legacy active MIDI chain. Before any listening candidate, compare low-, middle-, and high-register renders for pitch, partial frequencies, spectral envelope, attack, decay, pressure level, discontinuities, and CPU cost.
 
 Until these gates are met and the user approves the sound, every build remains a failed project build regardless of CI status.
+
+
+## Suzuki soundboard reference and candidate #254 damping prior
+
+Suzuki (1986), JASA 80(6), 1573–1582, DOI 10.1121/1.394321, measures a Steinway Model L soundboard with rim and brace but without cast-iron plate or strings. The first six resonances are 49.7, 76.5, 85.3, 116.1, 135.6 and 161.1 Hz; 85.3 Hz is a rim resonance. The first-mode loss factor is 0.064; higher modes are 0.02–0.03. Radiation efficiency is poor below 80 Hz and rises through 1–1.6 kHz. Candidate #254 applies the measured loss factors provisionally to the current modal board and exposes the resulting T60. It does not yet model the rim resonance or the measured frequency-dependent radiation efficiency.
+
+## Boutillon & Ege high-frequency model constraints
+
+Boutillon & Ege (2013), JSV 332, 4261–4279, DOI 10.1016/j.jsv.2013.03.015, shows the global-plate to inter-rib waveguide transition around 1.0–1.5 kHz. The high-frequency local response at a point is the impedance sum of the central and two adjacent waveguides, whose lengths and widths differ. The production global Ritz basis does not yet implement this regime; a single-guide-only model is insufficient.
+
+
+## Retrospective implementation and Windows validation update — 2026-12-16
+
+The source has progressed from the earlier isolated course prototype described in section 3 to an active 12-voice production MIDI route. Each voice now uses one shared-hammer 1/2/3-string `CoupledPianoCourse`; course bridge force is routed to a shared 1,083-mode clamped orthotropic Ritz board with eight bridge zones and a complex baffled-front-face Rayleigh transfer. The production board coupling is still one-way and the mechanical/radiation parameters remain provisional. See [PRODUCTION_COURSE_INTEGRATION_AUDIT.md](PRODUCTION_COURSE_INTEGRATION_AUDIT.md).
+
+Windows run [#271](https://github.com/udjd2772/Gameand/actions/runs/49701838913), source SHA `bc66ed6e6726455dc8a7abf625a68c169c6cdd3e`, passed Standalone/VST3 build and 8/8 CTest suites. Actual JUCE processor A4 measured 440.311 Hz (periodicity 0.998856); twelve-note short-run real-time factor was 0.876374. The previous #269 run failed at 1.073. This establishes a runner-specific short-run performance improvement, not calibrated piano sound or sustained polyphony.
+
+The #271 board diagnostic reported first generic modes 61.6369, 112.228, 119.313, 169.904, 188.477, 206.24 Hz, versus Suzuki Model L values 49.7, 76.5, 85.3 (rim), 116.1, 135.6, 161.1 Hz. Because the reference board has rim/brace boundary conditions and the current plate is a generic Ritz approximation, these are not like-for-like fitted values. They are evidence that named-piano modal calibration is still required. The estimated 1.5 m pressure (peak 0.0322735 Pa, RMS 0.0025969 Pa in the integration diagnostic) is not calibrated SPL.
+
+Performance changes at the latest hot loop precompute the real and imaginary radiation output scales, folding sample-rate and angular-frequency factors into coefficients while retaining both complex Rayleigh terms. See commits `c2eaee8` and `bc66ed6`. Full chronological report: [ENGINEERING_REPORT_2026-12-16.md](ENGINEERING_REPORT_2026-12-16.md).
+
+**Verdict remains FAILED / NOT ACCEPTED FOR LISTENING.** CI success does not demonstrate an acoustic piano; the user has not approved the output.

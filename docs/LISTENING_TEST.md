@@ -1,5 +1,9 @@
 # Windows listening test — physical piano prototype
 
+> **Current status (2026-12-16): diagnostic build only.** The latest Windows artifact is run #271 on source SHA `bc66ed6e6726455dc8a7abf625a68c169c6cdd3e`: [download artifact](https://github.com/udjd2772/Gameand/actions/runs/49701838913/artifacts/16955173724). The build contains the current 12-voice course and 1,083-mode board path. It is NOT APPROVED FOR LISTENING OR MUSICAL USE as a product; use only if intentionally performing an engineering audition and report the result. A green build or test suite is not acoustic approval.
+
+# Windows listening test — physical piano prototype
+
 ## Build artifact
 1. Open the latest successful [Windows Build and Test workflow](https://github.com/udjd2772/Gameand/actions/workflows/windows.yml).
 2. Open the run for the latest commit on `main`.
