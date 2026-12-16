@@ -90,7 +90,7 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
             strikeShape[s][i] = std::sin(static_cast<double>(n) * pi * sp.strikePosition);
             highestFrequency = std::max(highestFrequency, frequency);
         }
-        if (modeCounts[s] < 4)
+        if (modeCounts[s] < 1)
             return false;
     }
 
