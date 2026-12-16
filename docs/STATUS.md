@@ -838,3 +838,8 @@ PR #7 merged the consolidated documentation and policy into `main`. This branch 
 - Source commit `2eb3d136daf46b77b5a6ea70fbaf151235742b4b` restores the 0.10 cycles/sample integration ceiling.
 - Code-path audit: the shared 1,083-mode board advances once per sample; each active note independently evaluates its three-string modal course twice per internal substep. This identifies the main optimization candidate by operation count, not measured profiler attribution.
 - No artifact was uploaded; no performance or acoustic approval is claimed. Next: instrument and optimize the per-course modal hot path without lowering retained mode count or loosening integration accuracy.
+
+
+## Updated product ceiling — 2026-12-16
+
+Target: Windows x64, 32-bit floating-point host audio, up to 384 kHz, and 256 simultaneous voices. maximumPolyphony is now 256 and the renderer iterates a compact active-voice list. A Windows processor regression now exercises one A4 note at 384 kHz through the float32 processBlock path. These are implementation and smoke-test additions only; the 256-voice / 384 kHz real-time target is not certified. The last measured 12-note run was over the real-time budget, so 256-note throughput is a major unresolved engineering gate. See DEVELOPMENT_LOG.md for scope and acceptance requirements. No listening approval.
