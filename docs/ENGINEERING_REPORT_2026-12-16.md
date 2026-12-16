@@ -214,3 +214,7 @@ The previous one-way soundboard connection has been replaced by a reciprocal red
 
 
 Correction to the reciprocal bridge update: initial 4.8e6 N/m one-sample feedback coupling caused six-note clipping and shifted A4; the extra test Soundboard also caused a stack overflow. The test now heap-allocates that modal bank and production uses 4.8e5 N/m with 2.5 Ns/m damping pending calibration. Run #322 (49720121400) is the current validation.
+
+## 2026-12-16 — Reciprocal board feedback candidate #322
+
+The Windows x64/MSVC build and all eight tests passed. The new external shared-board port exchanges reciprocal force with the courses; six-note and twelve-note rendering remain below real time. The 4.8e6 N/m trial clipped the six-note case, so the provisional coupling was reduced to 4.8e5 N/m with 2.5 Ns/m damping. Candidate #322 passes, but its A4 estimate is 441.976 Hz and RMS is lower than the one-way build. The board port impedance therefore needs measured calibration before acoustic acceptance.
