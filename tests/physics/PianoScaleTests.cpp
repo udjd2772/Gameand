@@ -1,5 +1,6 @@
 #include "PianoScale.h"
 #include "PianoDynamics.h"
+#include "PianoStringLoss.h"
 #include "StiffString.h"
 
 #include <cmath>
@@ -41,6 +42,35 @@ int main()
         require(std::isfinite(hammer) && hammer >= previousHammer,
                 "MIDI-to-hammer velocity calibration must be finite and monotonic");
         previousHammer = hammer;
+    }
+
+    const auto c2Loss = gameand::physics::PianoStringLoss::fromFundamentalHz(
+        PianoScale::find(36)->frequencyHz);
+    const auto c4Loss = gameand::physics::PianoStringLoss::fromFundamentalHz(
+        PianoScale::find(60)->frequencyHz);
+    const auto c7Loss = gameand::physics::PianoStringLoss::fromFundamentalHz(
+        PianoScale::find(96)->frequencyHz);
+    require(std::abs(c2Loss.sigma0PerSecond - 0.25) < 0.01
+            && std::abs(c2Loss.sigma1MetresSquaredPerSecond - 7.5e-5) < 2.0e-6,
+            "C2 frequency-dependent loss must match Bensa et al. Table I");
+    require(std::abs(c4Loss.sigma0PerSecond - 1.1) < 0.02
+            && std::abs(c4Loss.sigma1MetresSquaredPerSecond - 2.7e-4) < 1.0e-5,
+            "C4 frequency-dependent loss must match Bensa et al. Table I");
+    require(std::abs(c7Loss.sigma0PerSecond - 9.17) < 0.03
+            && std::abs(c7Loss.sigma1MetresSquaredPerSecond - 2.1e-3) < 3.0e-5,
+            "C7 frequency-dependent loss must match Bensa et al. Table I");
+    double previousSigma0 = 0.0;
+    double previousSigma1 = 0.0;
+    for (const auto& entry : PianoScale::entries())
+    {
+        const auto loss = gameand::physics::PianoStringLoss::fromFundamentalHz(entry.frequencyHz);
+        require(std::isfinite(loss.sigma0PerSecond)
+                && std::isfinite(loss.sigma1MetresSquaredPerSecond)
+                && loss.sigma0PerSecond >= previousSigma0
+                && loss.sigma1MetresSquaredPerSecond >= previousSigma1,
+                "measured string-loss calibration must be finite and nondecreasing over the piano scale");
+        previousSigma0 = loss.sigma0PerSecond;
+        previousSigma1 = loss.sigma1MetresSquaredPerSecond;
     }
 
     const auto& scale = PianoScale::entries();
