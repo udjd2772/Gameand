@@ -4,6 +4,7 @@
 #include "physics/PianoDynamics.h"
 #include "physics/PianoStringLoss.h"
 #include "physics/PianoHammerFeltCalibration.h"
+#include "physics/PianoUnisonTuning.h"
 
 #include <algorithm>
 #include <cmath>
@@ -149,7 +150,8 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
             string.sigma0PerSecond = stringLoss.sigma0PerSecond;
             string.sigma1MetresSquaredPerSecond = stringLoss.sigma1MetresSquaredPerSecond;
             string.strikePosition = scale->hammerDistanceMm / scale->speakingLengthMm;
-            string.detuningRatio = 1.0;
+            string.detuningRatio = gameand::physics::PianoUnisonTuning::frequencyRatio(
+                note, static_cast<int>(i), static_cast<int>(stringCount));
         }
         if (!(*preparedCourses)[keyIndex].prepare(p))
             preparedKeyTensions[keyIndex] = 0.0;
