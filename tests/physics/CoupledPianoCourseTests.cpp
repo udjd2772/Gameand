@@ -576,5 +576,46 @@ int main()
     std::printf("External shared-board port stored-energy regression: spring-energy=%.9g J\n",
         measuredExternalSpringEnergy);
 
+    // External shared-board port must apply the equal-and-opposite spring
+    // reaction in either direction. This is a focused sign/symmetry oracle:
+    // a board displaced to +x pulls the course bridge toward +x, and vice
+    // versa. It does not claim that the held one-sample port is globally
+    // energy-conserving; that requires a synchronized shared-state solve.
+    const auto probeExternalPortDirection = [&](double boardDisplacement)
+    {
+        auto parameters = externalBoardParameters;
+        parameters.bridgeContactDampingNsPerM = 0.0;
+        CoupledPianoCourse probe;
+        if (!probe.prepare(parameters))
+            return std::array<double, 2> {
+                std::numeric_limits<double>::quiet_NaN(),
+                std::numeric_limits<double>::quiet_NaN()
+            };
+        probe.setExternalBoardPortState(boardDisplacement, 0.0);
+        (void) probe.renderOneSample();
+        return std::array<double, 2> {
+            probe.bridgeContactForceNewtons(),
+            probe.bridgeDisplacementMetres()
+        };
+    };
+    const auto positivePort = probeExternalPortDirection(1.0e-5);
+    const auto negativePort = probeExternalPortDirection(-1.0e-5);
+    if (!std::isfinite(positivePort[0]) || !std::isfinite(positivePort[1])
+        || !std::isfinite(negativePort[0]) || !std::isfinite(negativePort[1])
+        || positivePort[0] >= 0.0 || positivePort[1] <= 0.0
+        || negativePort[0] <= 0.0 || negativePort[1] >= 0.0
+        || std::abs(positivePort[0] + negativePort[0])
+            > std::max(1.0e-10, std::abs(positivePort[0]) * 1.0e-8)
+        || std::abs(positivePort[1] + negativePort[1])
+            > std::max(1.0e-14, std::abs(positivePort[1]) * 1.0e-8))
+    {
+        std::fprintf(stderr,
+            "FAILED: external bridge-port reaction is not antisymmetric; +F=%.12g +x=%.12g -F=%.12g -x=%.12g\n",
+            positivePort[0], positivePort[1], negativePort[0], negativePort[1]);
+        return 42;
+    }
+    std::printf("External bridge-port reciprocity sign/symmetry: +F=%.9g N +x=%.9g m -F=%.9g N -x=%.9g m\n",
+        positivePort[0], positivePort[1], negativePort[0], negativePort[1]);
+
     return 0;
 }
