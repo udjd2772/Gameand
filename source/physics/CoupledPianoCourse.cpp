@@ -180,6 +180,9 @@ void CoupledPianoCourse::reset() noexcept
     hammerPosition = -p.hammerGapMetres;
     hammerVelocity = 0.0;
     bridgePosition = bridgeVelocity = 0.0;
+    externalBoardPortActive = false;
+    externalBoardDisplacement = 0.0;
+    externalBoardVelocity = 0.0;
     lastTotalHammerForce = 0.0;
     hammerActive = false;
     boardPosition.fill(0.0);
