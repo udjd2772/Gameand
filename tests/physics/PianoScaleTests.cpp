@@ -2,6 +2,7 @@
 #include "PianoDynamics.h"
 #include "PianoStringLoss.h"
 #include "PianoHammerFeltCalibration.h"
+#include "PianoUnisonTuning.h"
 #include "StiffString.h"
 
 #include <cmath>
@@ -82,6 +83,35 @@ int main()
         previousEpsilon = felt.hysteresisRatio;
         previousTau = felt.relaxationSeconds;
     }
+
+    double previousSpread = 0.0;
+    for (int note = 21; note <= 108; ++note) {
+        const auto spread = gameand::physics::PianoUnisonTuning::spreadCentsForNote(note);
+        require(std::isfinite(spread) && spread >= previousSpread && spread >= 1.0 && spread <= 5.0,
+                "unison spread must remain finite, monotonic and within literature bounds");
+        previousSpread = spread;
+        const auto left = gameand::physics::PianoUnisonTuning::centsForString(note, 0, 3);
+        const auto centre = gameand::physics::PianoUnisonTuning::centsForString(note, 1, 3);
+        const auto right = gameand::physics::PianoUnisonTuning::centsForString(note, 2, 3);
+        require(std::abs(left + right) < 1.0e-12 && centre == 0.0,
+                "three-string unison detuning must be symmetric around the scale pitch");
+        const auto ratioProduct = gameand::physics::PianoUnisonTuning::frequencyRatio(note,0,3)
+            * gameand::physics::PianoUnisonTuning::frequencyRatio(note,1,3)
+            * gameand::physics::PianoUnisonTuning::frequencyRatio(note,2,3);
+        require(std::abs(ratioProduct - 1.0) < 1.0e-12,
+                "geometric mean of triad frequency ratios must preserve the scale fundamental");
+        require(gameand::physics::PianoUnisonTuning::centsForString(note,0,1) == 0.0,
+                "single bass strings must not be detuned");
+    }
+    require(std::abs(gameand::physics::PianoUnisonTuning::spreadCentsForNote(89)-2.0)<1.0e-12
+            && std::abs(gameand::physics::PianoUnisonTuning::spreadCentsForNote(108)-5.0)<1.0e-12,
+            "F6 and C8 unison spread anchors must match the published range");
+    const auto twoStringSpread = gameand::physics::PianoUnisonTuning::spreadCentsForNote(60);
+    require(std::abs(gameand::physics::PianoUnisonTuning::centsForString(60,0,2)
+                    + 0.5*twoStringSpread)<1.0e-12
+            && std::abs(gameand::physics::PianoUnisonTuning::centsForString(60,1,2)
+                    - 0.5*twoStringSpread)<1.0e-12,
+            "two-string courses must use symmetric half-spread tuning");
 
     const auto c2Loss = gameand::physics::PianoStringLoss::fromFundamentalHz(
         PianoScale::find(36)->frequencyHz);
