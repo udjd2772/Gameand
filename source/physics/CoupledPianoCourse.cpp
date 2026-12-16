@@ -19,6 +19,7 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
         || !finite(parameters.feltExponent) || parameters.feltExponent < 1.0 || parameters.feltExponent > 4.0
         || !finite(parameters.feltRelaxationSeconds) || parameters.feltRelaxationSeconds < 0.0
         || !finite(parameters.feltHysteresisRatio) || parameters.feltHysteresisRatio < 0.0
+        || !finite(parameters.damperFallTimeSeconds) || parameters.damperFallTimeSeconds <= 0.0
         || parameters.feltHysteresisRatio > 1.0
         || (parameters.feltHysteresisRatio > 0.0 && parameters.feltRelaxationSeconds <= 0.0)
         || !finite(parameters.bridgeMassKg) || parameters.bridgeMassKg <= 0.0
@@ -38,6 +39,7 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
     for (auto& row : velocity) row.fill(0.0);
     for (auto& row : stiffness) row.fill(0.0);
     for (auto& row : damping) row.fill(0.0);
+    for (auto& row : damperDecayRates) row.fill(0.0);
     for (auto& row : modalMass) row.fill(0.0);
     for (auto& row : coupling) row.fill(0.0);
     for (auto& row : inverseModalMass) row.fill(0.0);
@@ -68,7 +70,10 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
             || !finite(sp.strikePosition) || sp.strikePosition <= 0.0 || sp.strikePosition >= 1.0
             || !finite(sp.hammerRadiusMetres) || sp.hammerRadiusMetres < 0.001
             || sp.hammerRadiusMetres > 0.05
-            || !finite(sp.detuningRatio) || sp.detuningRatio < 0.9 || sp.detuningRatio > 1.1)
+            || !finite(sp.detuningRatio) || sp.detuningRatio < 0.9 || sp.detuningRatio > 1.1
+            || !finite(sp.damperPosition) || sp.damperPosition <= 0.0 || sp.damperPosition >= 1.0
+            || !finite(sp.damperWidthMetres) || sp.damperWidthMetres < 0.0
+            || !finite(sp.damperStrength) || sp.damperStrength < 0.0)
             return false;
 
         const auto mass = sp.linearDensityKgPerMetre * sp.lengthMetres;
@@ -90,6 +95,30 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
             const auto sigma = sp.sigma0PerSecond
                 + sp.sigma1MetresSquaredPerSecond * k * k;
             damping[s][i] = 2.0 * m * sigma;
+
+            // A damper is a distributed dashpot, not a note-wide multiplier.
+            // Average sin^2(k*pi*x/L) over the finite felt pad so partials with
+            // a node beneath the pad are less damped but not spuriously exempt.
+            if (sp.damperStrength > 0.0)
+            {
+                const auto impedance = std::sqrt(sp.tensionNewtons
+                    * sp.linearDensityKgPerMetre);
+                const auto dashpot = 2.0 * impedance * sp.damperStrength;
+                const auto impedanceMatch = 2.0 * impedance
+                    / (dashpot + 2.0 * impedance);
+                const auto padCentre = sp.damperPosition * sp.lengthMetres;
+                const auto padWidth = std::min(sp.damperWidthMetres,
+                    2.0 * std::min(padCentre, sp.lengthMetres - padCentre));
+                const auto padArgument = k * padWidth;
+                const auto spatialAverage = padWidth > 1.0e-12
+                    ? 0.5 - std::cos(2.0 * k * padCentre)
+                        * std::sin(padArgument) / (2.0 * padArgument)
+                    : std::pow(std::sin(k * padCentre), 2.0);
+                damperDecayRates[s][i] = dashpot
+                    / (sp.linearDensityKgPerMetre * sp.lengthMetres)
+                    * std::max(0.0, spatialAverage)
+                    * impedanceMatch * impedanceMatch;
+            }
             coupling[s][i] = mass * ((n % 2 == 1) ? 1.0 : -1.0)
                 / (static_cast<double>(n) * pi);
             inverseModalMass[s][i] = 1.0 / m;
@@ -156,6 +185,7 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
         return false;
     substeps *= p.integrationOversampling;
     stepSeconds = 1.0 / (p.sampleRate * static_cast<double>(substeps));
+    damperContactDecay = std::exp(-stepSeconds / p.damperFallTimeSeconds);
     if (p.feltHysteresisRatio > 0.0)
     {
         const auto x = stepSeconds / p.feltRelaxationSeconds;
@@ -179,6 +209,7 @@ void CoupledPianoCourse::reset() noexcept
     for (auto& row : position) row.fill(0.0);
     for (auto& row : velocity) row.fill(0.0);
     feltMemory.fill(0.0);
+    damperContact = 1.0;
     hammerPosition = -p.hammerGapMetres;
     hammerVelocity = 0.0;
     bridgePosition = bridgeVelocity = 0.0;
@@ -206,6 +237,9 @@ void CoupledPianoCourse::strike(double hammerVelocityMetresPerSecond) noexcept
         || hammerVelocityMetresPerSecond <= 0.0)
         return;
     reset();
+    // The key action lifts the damper before hammer-string contact. Its
+    // detailed action geometry is not yet solved; the release fall is modeled.
+    damperContact = 0.0;
     hammerVelocity = std::clamp(hammerVelocityMetresPerSecond, 0.01, 8.0);
     hammerActive = true;
 }
@@ -298,7 +332,8 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
         for (std::size_t n = 0; n < modeCounts[s]; ++n)
         {
             const auto modalDamping = damping[s][n]
-                + (released ? 2.0 * modalMass[s][n] * 18.0 : 0.0);
+                + 2.0 * modalMass[s][n] * damperDecayRates[s][n]
+                    * damperContact;
             const auto waveNumber = static_cast<double>(n + 1) * pi
                 / p.strings[s].lengthMetres;
             const auto widthArgument = waveNumber * halfWidth;
@@ -344,6 +379,8 @@ double CoupledPianoCourse::renderOneSample() noexcept
     };
     for (int step = 0; step < substeps; ++step)
     {
+        if (released)
+            damperContact = 1.0 - (1.0 - damperContact) * damperContactDecay;
         const auto feltInput0 = feltPowerAtCurrentState();
         evaluate(position, velocity, feltInput0,
             bridgePosition, bridgeVelocity, boardPosition, boardVelocity,
@@ -495,6 +532,13 @@ double CoupledPianoCourse::modalFrequencyHz(std::size_t s, std::size_t n) const 
 double CoupledPianoCourse::hammerContactHalfWidthMetres(std::size_t s) const noexcept
 {
     return prepared && s < p.stringCount ? contactHalfWidth(position, s) : 0.0;
+}
+
+double CoupledPianoCourse::modalDamperDecayRatePerSecond(
+    std::size_t s, std::size_t n) const noexcept
+{
+    return prepared && s < p.stringCount && n < modeCounts[s]
+        ? damperDecayRates[s][n] : 0.0;
 }
 
 double CoupledPianoCourse::modalHammerForceShape(std::size_t s, std::size_t n) const noexcept
