@@ -41,6 +41,7 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
     for (auto& row : stiffness) row.fill(0.0);
     for (auto& row : damping) row.fill(0.0);
     for (auto& row : damperDecayRates) row.fill(0.0);
+    for (auto& row : damperDampingCoefficient) row.fill(0.0);
     for (auto& row : modalMass) row.fill(0.0);
     for (auto& row : coupling) row.fill(0.0);
     for (auto& row : inverseModalMass) row.fill(0.0);
@@ -120,6 +121,7 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
                     * std::max(0.0, spatialAverage)
                     * impedanceMatch * impedanceMatch;
             }
+            damperDampingCoefficient[s][i] = 2.0 * m * damperDecayRates[s][i];
             coupling[s][i] = mass * ((n % 2 == 1) ? 1.0 : -1.0)
                 / (static_cast<double>(n) * pi);
             inverseModalMass[s][i] = 1.0 / m;
@@ -297,6 +299,7 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
     totalContactForce = 0.0;
     stringBridgeDriveForce = 0.0;
     double boardAtBridge = 0.0, boardVelocityAtBridge = 0.0;
+    const auto hasDamperContact = damperContact > 0.0;
     for (std::size_t i = 0; i < p.boardModeCount; ++i)
     {
         boardAtBridge += boardShape[i] * boardX[i];
@@ -347,9 +350,9 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
         const auto halfWidth = hasHammerContact ? contactHalfWidth(q, s) : 0.0;
         for (std::size_t n = 0; n < modeCounts[s]; ++n)
         {
-            const auto modalDamping = damping[s][n]
-                + 2.0 * modalMass[s][n] * damperDecayRates[s][n]
-                    * damperContact;
+            const auto modalDamping = hasDamperContact
+                ? damping[s][n] + damperDampingCoefficient[s][n] * damperContact
+                : damping[s][n];
             double hammerModalForce = 0.0;
             if (hasHammerContact)
             {
