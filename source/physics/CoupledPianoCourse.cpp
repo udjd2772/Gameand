@@ -14,7 +14,8 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
         || parameters.stringCount < 1 || parameters.stringCount > maximumStrings
         || !finite(parameters.hammerMassKg) || parameters.hammerMassKg <= 0.0
         || !finite(parameters.hammerGapMetres) || parameters.hammerGapMetres <= 0.0
-        || !finite(parameters.feltForceScaleNewtons) || parameters.feltForceScaleNewtons <= 0.0\n        || !finite(parameters.feltCompressionScaleMetres) || parameters.feltCompressionScaleMetres <= 0.0
+        || !finite(parameters.feltForceScaleNewtons) || parameters.feltForceScaleNewtons <= 0.0
+        || !finite(parameters.feltCompressionScaleMetres) || parameters.feltCompressionScaleMetres <= 0.0
         || !finite(parameters.feltExponent) || parameters.feltExponent < 1.0 || parameters.feltExponent > 4.0
         || !finite(parameters.feltRelaxationSeconds) || parameters.feltRelaxationSeconds < 0.0
         || !finite(parameters.feltHysteresisRatio) || parameters.feltHysteresisRatio < 0.0
