@@ -154,7 +154,11 @@ int main()
             "shared soundboard must expose a finite, force-driven bridge port state");
     require(std::abs(actualPortDisplacement - expectedPortDisplacement)
                 <= std::max(1.0e-18, std::abs(expectedPortDisplacement) * 1.0e-10),
-            "reciprocal bridge port must include the complete retained modal bank");
+            "reciprocal bridge displacement must match the compensated full-bank reference");
+    const auto expectedPortVelocity = expectedPortDisplacement * sr;
+    require(std::abs(actualPortVelocity - expectedPortVelocity)
+                <= std::max(1.0e-15, std::abs(expectedPortVelocity) * 1.0e-10),
+            "reciprocal bridge velocity must match the compensated full-bank reference");
     portBoard->reset();
     require(portBoard->bridgeDisplacementAt(0.5) == 0.0
             && portBoard->bridgeVelocityAt(0.5) == 0.0,
