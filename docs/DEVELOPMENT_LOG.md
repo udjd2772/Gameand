@@ -1312,3 +1312,17 @@ Documentation commits: `478542dfad96a82ee938950fd1ca9f1366fdfee7` and `ca5c4c0bf
 - source/physics/CoupledPianoCourse.cpp 커밋 a2dd6f82d9629f29a985aecf446771c27f5faff3에서 hammer contact와 damper contact가 모두 없는 자유진동 구간을 별도 FP64 모달 경로로 분리했다. 이 경로는 각 모드의 강성·기본 감쇠·역모달질량·브리지 결합을 모두 계산하고 4-lane 고정 합산을 유지한다. 비활성 해머 felt 형상 및 댐퍼 분기만 모드 루프 밖으로 제거했으며 모드 수, 물리 항, 서브스텝, 샘플레이트, 정밀도를 낮추지 않았다. 접촉이 활성화되면 기존 contact-aware 계산을 그대로 사용한다.
 - 새 Windows Actions #422 (49880046849)는 위 커밋을 대상으로 실행 중이며, 빌드·CTest·프로파일 결과는 아직 확인되지 않았다. 문서 정책 실행 #144 (49880046918)는 성공했다.
 - #421은 엔지니어링 후보일 뿐 음향 승인 빌드가 아니다. 후보 릴리스도 청음 승인/음악적 사용 승인을 명시적으로 보류한다. 실제 피아노 음색의 물리적 타당성과 사용자의 청음 평가는 여전히 미완료다.
+
+## Windows candidate #424 — 2026-12-17 — CI PASS / NOT LISTENING-APPROVED
+
+- Actions PR validation: [#424 / run 49880263535](https://github.com/udjd2772/Gameand/actions/runs/49880263535); source SHA: `3419874c01aec07acd1ba64e2dea9215bd57619d` on `physics/soundboard-modal-redesign`.
+- Windows x64 / MSVC: Standalone and VST3 compiled; **CTest 9/9 passed**; diagnostic artifact uploaded and versioned prerelease published.
+- Actual JUCE processor: A4 estimate 441.887 Hz, periodicity 0.998831, peak 0.280905, RMS 0.030139. Six-note render 585.61 ms (RTF 0.58561; repeated diagnostic 0.58643). Twelve-note render 827.338 ms (RTF 0.827338; repeated diagnostic 0.828843). One-note render 296.623 ms (RTF 0.296623).
+- Independent 48 kHz / 48,000-sample profile: 1 voice course 75.3338 ms / board 228.928 ms; 6 voices course 451.833 ms / board 359.661 ms; 12 voices course 903.222 ms / board 532.922 ms. At 12 voices this is 1.56809 microseconds per course-sample and 11.1025 microseconds per board output sample. This harness isolates the components and is not a closed-loop timing measurement.
+- Relative to baseline #414, 12-voice isolated course time fell from 1,367.630 ms to 903.222 ms (about 34.0%); board time rose from 446.606 ms to 532.922 ms (about 19.3%). The current measured course path remains the larger isolated cost; board cost remains significant. Compare repeated runs because #420/#421 already showed material runner variation.
+- The temporal-convergence regression reported relative errors 0.00100766425 at 1x and 0.000201733197 at 2x. Mechanical-only reciprocity/sign and non-negative interface dissipation diagnostics passed. The coupled course/board diagnostics still explicitly say FAILED pending measured residues/full piano validation; the 0.24 J interface-spring check validates only that stored-energy term.
+- Output-rate smoke diagnostics covered 44.1/48/96/192/384 kHz in float32 and float64 processor paths. The 384 kHz float32 4,096-sample smoke render took 22.6397 ms; this is not proof of sustained 384 kHz real-time operation or Windows endpoint format negotiation.
+- Artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49880263535/artifacts/17036884172), 71,560,399 bytes; SHA-256 `88e0a10d8ca2e9d9a1633968363aacbf972052168ebcfc09a0e5c0811c83570e`; expires 2026-12-30.
+- Versioned diagnostic prerelease: [candidate-build-424](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-424).
+- **Verdict: CI PASS / engineering candidate only.** No acoustic calibration, measured piano soundboard fit, listening approval, or musical-use approval. The benchmark is not a substitute for full physical validation.
+
