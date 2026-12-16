@@ -1259,3 +1259,15 @@ Windows validation:
 - The preceding Windows run #413 was cancelled by the subsequent source commit; it is not a valid build result.
 - No artifact or release is claimed from this diagnostic change.
 - Project judgement remains **FAILED / acoustic acceptance pending**. A timing breakdown, even if measured, does not establish piano realism or user listening acceptance.
+
+
+
+## Additional soundboard prestress literature review — 2026-12-17
+
+Reviewed Mamou-Mani, Frelat & Besnainou (2008), “Numerical simulation of a piano soundboard under downbearing,” *JASA* 123(4), 2401–2406, DOI 10.1121/1.2836787 (PubMed: https://pubmed.ncbi.nlm.nih.gov/18397042/).
+
+The paper models string downbearing through prestress theory in a finite-element board that includes ribs, bridges and crown. It compares linear and nonlinear prestress calculations and evaluates modal-frequency and mobility changes, including the role of initial crown.
+
+Engineering consequence: a few manually shifted resonant frequencies cannot stand in for the prestressed tangent stiffness of a crowned, ribbed board. A future instrument-specific board model must represent a defined equilibrium/downbearing state before modal extraction, or consume a measured modal basis whose piano and stringing state are documented. No production source change was made from this literature review.
+
+Documentation commits: `478542dfad96a82ee938950fd1ca9f1366fdfee7` and `ca5c4c0bf648ec31694f3b5781bd4a4a02f472ec`. Their documentation-policy runs #129/#130 were queued at entry time. Windows run #414 remains in progress; no build or profiling result is claimed.
