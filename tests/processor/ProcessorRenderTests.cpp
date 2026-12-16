@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <array>
 #include <iostream>
+#include <memory>
 
 namespace
 {
@@ -43,8 +44,8 @@ int main()
     constexpr int noteOffBlock = 140;
     constexpr int noteOffOffset = 96;
 
-    GameandAudioProcessor processor;
-    processor.prepareToPlay(sampleRate, blockSize);
+    auto processor = std::make_unique<GameandAudioProcessor>();
+    processor->prepareToPlay(sampleRate, blockSize);
 
     juce::AudioBuffer<float> buffer(2, blockSize);
     juce::MidiBuffer midi;
@@ -67,7 +68,7 @@ int main()
         if (block == noteOffBlock)
             midi.addEvent(juce::MidiMessage::noteOff(1, 69), noteOffOffset);
 
-        processor.processBlock(buffer, midi);
+        processor->processBlock(buffer, midi);
         require(midi.isEmpty(), "processor must consume the supplied MIDI events");
 
         for (int sample = 0; sample < blockSize; ++sample)
@@ -152,20 +153,20 @@ int main()
     require(std::abs(estimatedPitch - 440.0) / 440.0 < 0.01,
             "actual processor output A4 fundamental must remain within 1 percent of 440 Hz");
 
-    processor.releaseResources();
+    processor->releaseResources();
 
     // Explicitly exercise the top four keys through the production processor.
     // The per-key course cache must not silently reject notes whose retained
     // stiff-string partial count is smaller near Nyquist.
     for (int note = 105; note <= 108; ++note)
     {
-        GameandAudioProcessor highNoteProcessor;
-        highNoteProcessor.prepareToPlay(sampleRate, blockSize);
+        auto highNoteProcessor = std::make_unique<GameandAudioProcessor>();
+        highNoteProcessor->prepareToPlay(sampleRate, blockSize);
         juce::AudioBuffer<float> highNoteBuffer(2, blockSize);
         juce::MidiBuffer highNoteMidi;
         highNoteMidi.addEvent(juce::MidiMessage::noteOn(
             1, note, static_cast<juce::uint8>(102)), 0);
-        highNoteProcessor.processBlock(highNoteBuffer, highNoteMidi);
+        highNoteProcessor->processBlock(highNoteBuffer, highNoteMidi);
         double highNotePeak = 0.0;
         for (int sample = 0; sample < blockSize; ++sample)
         {
@@ -180,12 +181,12 @@ int main()
                   << ", peak=" << highNotePeak << "\n";
         require(highNotePeak > 20.0e-6,
                 "top four piano keys must produce non-silent processor output");
-        highNoteProcessor.releaseResources();
+        highNoteProcessor->releaseResources();
     }
 
     // Worst-case production voice-count check: six simultaneous notes.
-    GameandAudioProcessor chordProcessor;
-    chordProcessor.prepareToPlay(sampleRate, blockSize);
+    auto chordProcessor = std::make_unique<GameandAudioProcessor>();
+    chordProcessor->prepareToPlay(sampleRate, blockSize);
     double chordPeak = 0.0, chordSquareSum = 0.0;
     std::size_t chordSamples = 0;
     const std::array<int, 6> chordNotes {{48, 55, 60, 64, 67, 72}};
@@ -201,7 +202,7 @@ int main()
         if (block == noteOffBlock)
             for (const auto note : chordNotes)
                 midi.addEvent(juce::MidiMessage::noteOff(1, note), noteOffOffset);
-        chordProcessor.processBlock(buffer, midi);
+        chordProcessor->processBlock(buffer, midi);
         for (int sample = 0; sample < blockSize; ++sample)
         {
             const auto left = buffer.getSample(0, sample);
@@ -222,7 +223,7 @@ int main()
               << ", realtime-factor=" << chordRealtimeFactor << "\n";
     require(chordPeak > 20.0e-6 && chordRms > 0.0, "six-note output must be non-silent");
     require(chordRealtimeFactor < 1.0, "six-note render must complete faster than real time");
-    chordProcessor.releaseResources();
+    chordProcessor->releaseResources();
 
     // Reuse the six-note processor object to avoid placing a third large
     // processor/voice bank on the test thread's limited Windows stack.
