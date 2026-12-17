@@ -1281,7 +1281,7 @@ int main()
             "Eight actual-course/full-board synchronized power-port reference: "
             "samples=%d modes=%zu max-force-residual=%.9g N "
             "max-port-work-residual=%.9g J max-iterations=%d mean-iterations=%.6f "
-            "solver-ms=%.3f\\n",
+            "solver-ms=%.3f\n",
             samples, board.activeModeCount(), maximumForceResidual,
             maximumPortWorkResidual, maximumIterations,
             static_cast<double>(totalIterations) / static_cast<double>(samples),
@@ -1291,7 +1291,7 @@ int main()
             if (iterationHistogram[count] != 0)
                 std::printf(" %zu:%llu", count,
                     static_cast<unsigned long long>(iterationHistogram[count]));
-        std::printf("\\n");
+        std::printf("\n");
         if (maximumForceResidual > 1.0e-9
             || maximumPortWorkResidual > 1.0e-12)
             return 64;
