@@ -757,10 +757,30 @@ int main()
               << string.hammerContactSamples() << ", maxCompression="
               << string.maximumHammerCompressionMetres() << " m, bridge peak="
               << peak << ", soundboard peak=" << boardPeak << '\n';
-    std::cout << "Suzuki 1986 low-mode reference Hz: 49.7, 76.5, 85.3(rim), 116.1, 135.6, 161.1; "
-              << "current generic clamped-Ritz plate modes Hz: ";
+    // Keep the literature datasets separate: Suzuki's Model L board and
+    // Corradi et al.'s Fazioli F278 at manufacturing stage 3 are different
+    // instruments/configurations. These are context and validation targets,
+    // not interchangeable per-mode calibration pairs for this generic board.
+    constexpr std::array<double, 6> suzukiModelLHz {
+        49.7, 76.5, 85.3, 116.1, 135.6, 161.1
+    };
+    constexpr std::array<double, 6> fazioliF278Stage3Hz {
+        43.1, 46.0, 60.8, 65.7, 75.7, 81.3
+    };
+    std::cout << "LITERATURE CONTEXT ONLY: Suzuki 1986 Model L board with rim, "
+              << "without strings/cast-iron frame, first six Hz=";
+    for (std::size_t i = 0; i < suzukiModelLHz.size(); ++i)
+        std::cout << suzukiModelLHz[i] << (i + 1 == suzukiModelLHz.size() ? '\n' : ',');
+    std::cout << "LITERATURE CONTEXT ONLY: Corradi et al. 2017 Fazioli F278, "
+              << "stage 3 assembled on frame, first six Hz=";
+    for (std::size_t i = 0; i < fazioliF278Stage3Hz.size(); ++i)
+        std::cout << fazioliF278Stage3Hz[i]
+                  << (i + 1 == fazioliF278Stage3Hz.size() ? '\n' : ',');
+    std::cout << "CURRENT GENERIC CLAMPED-RITZ BOARD first six Hz=";
     for (std::size_t i = 0; i < 6; ++i)
         std::cout << board.modalFrequency(i) << (i == 5 ? '\n' : ',');
+    std::cout << "NOTE: literature frequencies are not one-to-one fit targets; "
+              << "instrument geometry, manufacturing stage, mode shapes and bridge residues differ.\n";
     std::cout << "Soundboard loss factors: first=" << board.modalLossFactor(0)
               << ", higher=" << board.modalLossFactor(1)
               << ", first-T60=" << board.modalT60Seconds(0) << " s\n";
