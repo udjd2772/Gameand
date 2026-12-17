@@ -1351,3 +1351,14 @@ The interface-work regression now drives a nonzero external board-port velocity 
 - Corrected the include separation and C++ string escapes, then added the direct standard-library array include used by the probe's fixed-size result records.
 - Correction commits: c2975c5 (newline escapes) and a1194e6 (explicit array include). The first failed attempt produced no test result and no artifact; it is not counted as a successful build.
 - The corrected source is being rebuilt on Windows x64/MSVC. Do not infer test success until the new run completes physics unit tests and all diagnostic steps.
+
+
+## Spatial bridge-zone discrete input-work ledger — 2026-12-17
+
+- Added an opt-in per-zone decomposition of the soundboard's exact discrete recurrence input-work ledger. For each mode, the recurrence input increment is partitioned as `W_z = scale * (u_z * phaseTerm + u_z * u_total)`; summing all zones reproduces the existing aggregate recurrence work exactly, including simultaneous-zone cross terms.
+- Exposed `modalDiscreteInputWorkAtBridgeZoneDiagnosticJoules(zone)`; all eight counters are cleared on ledger toggle/reset. The production modal recurrence, FP64 precision, 1,083 active modes, and force path are unchanged.
+- Added a deterministic 8,192-sample, three-zone regression verifying finite/nonzero driven-zone contributions, aggregate-versus-zone-sum closure at scale-aware FP64 tolerance, and reset behavior.
+- Important interpretation correction: the #578 partitioned-port probe compared course-side substep-integrated continuous-time port work with the board's exact discrete recurrence input work. Those are not identical discrete-time work definitions. Their difference is a useful diagnostic gap, but it is not by itself proof of a physical conservation defect. A power-conjugate discrete interface mapping is still needed before making a conservation claim.
+- Detailed derivation and limitations: `docs/SPATIAL_BRIDGE_ZONE_DISCRETE_WORK_LEDGER_2026-12-17.md`.
+- Baseline verification immediately before this change: Windows x64/MSVC Actions #578 passed build, physics tests, coupled-course diagnostics, moving-bridge diagnostics, deterministic A4 diagnostics, actual JUCE MIDI render diagnostics, and artifact upload. Processor diagnostic: A4 estimate 441.785 Hz; 12-note real-time factor 0.867083. These do not constitute acoustic approval.
+- New source/test commits after that baseline require a fresh Windows x64/MSVC run; do not count this feature as verified until its zone-ledger regression passes.
