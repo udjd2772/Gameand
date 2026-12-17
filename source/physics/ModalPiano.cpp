@@ -426,6 +426,9 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     // recurrence storage scale and g_i maps modal force to displacement.
     for (auto& row : discretePortVelocityCompliance)
         row.fill(0.0);
+    for (auto& row : midpointDisplacementCompliance)
+        row.fill(0.0);
+    discretePortVelocityOffsetScale.fill(0.0);
     for (std::size_t i = 0; i < activeModes; ++i)
     {
         const auto radius = std::sqrt(storage->radiusSquared[i]);
@@ -439,19 +442,33 @@ bool Soundboard::prepare(double newSampleRate) noexcept
             * storage->modes[i].angularFrequency
             * storage->modes[i].angularFrequency / sineSquared;
         const auto forceScale = storage->forceToDisplacementScale[i];
-        const auto weight = newSampleRate * energyScale * forceScale * forceScale;
+        discretePortVelocityOffsetScale[i] =
+            newSampleRate * energyScale * forceScale;
+        const auto velocityWeight = newSampleRate * energyScale
+            * forceScale * forceScale;
+        const auto displacementWeight = 0.5 * forceScale;
         for (std::size_t row = 0; row < bridgeZoneCount; ++row)
         {
             const auto rowShape = storage->bridgeZoneShapesByZone[row][i];
             for (std::size_t column = row; column < bridgeZoneCount; ++column)
-                discretePortVelocityCompliance[row][column] += weight * rowShape
+            {
+                const auto product = rowShape
                     * storage->bridgeZoneShapesByZone[column][i];
+                discretePortVelocityCompliance[row][column] +=
+                    velocityWeight * product;
+                midpointDisplacementCompliance[row][column] +=
+                    displacementWeight * product;
+            }
         }
     }
     for (std::size_t row = 0; row < bridgeZoneCount; ++row)
         for (std::size_t column = row + 1; column < bridgeZoneCount; ++column)
+        {
             discretePortVelocityCompliance[column][row] =
                 discretePortVelocityCompliance[row][column];
+            midpointDisplacementCompliance[column][row] =
+                midpointDisplacementCompliance[row][column];
+        }
     lastSampleDiscretePortVelocityOffset.fill(0.0);
 
     // Precompute the baffled-front-face Rayleigh-integral transfer from each
@@ -538,6 +555,7 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     lastSampleDiscretePortVelocity.fill(0.0);
     lastSampleDiscretePortVelocityOffset.fill(0.0);
     nextSampleDiscretePortVelocityOffset.fill(0.0);
+    nextSampleMidpointDisplacementOffset.fill(0.0);
     modalDiscreteDissipationJoules = 0.0;
     prepared = true;
     return true;
@@ -719,10 +737,7 @@ double Soundboard::render() noexcept
                         // The affine intercept for the following sample must
                         // use the state after this recurrence update, not the
                         // pre-update state used by the current sample's work.
-                        const auto nextPhaseTerm = recurrence * next
-                            - 2.0 * radiusSquared * current;
-                        nextSampleDiscretePortVelocityOffset[zone] +=
-                            sampleRate * scale * shape * forceScale * nextPhaseTerm;
+
                     }
                     modalDiscreteInputWorkJoules += scale
                         * (newStorage - radiusSquared * oldStorage);
@@ -796,13 +811,45 @@ double Soundboard::render() noexcept
             & static_cast<std::uint8_t>(1U << static_cast<unsigned int>(zone))) == 0;
         double previous0 = 0.0, previous1 = 0.0;
         double previous2 = 0.0, previous3 = 0.0;
+        double velocityOffset0 = 0.0, velocityOffset1 = 0.0;
+        double velocityOffset2 = 0.0, velocityOffset3 = 0.0;
+        double midpointOffset0 = 0.0, midpointOffset1 = 0.0;
+        double midpointOffset2 = 0.0, midpointOffset3 = 0.0;
         std::size_t i = 0;
         for (; i + 3 < activeModes; i += 4)
         {
-            displacement0 += storage->current[i] * shape[i];
-            displacement1 += storage->current[i + 1] * shape[i + 1];
-            displacement2 += storage->current[i + 2] * shape[i + 2];
-            displacement3 += storage->current[i + 3] * shape[i + 3];
+            const auto q0 = storage->current[i];
+            const auto q1 = storage->current[i + 1];
+            const auto q2 = storage->current[i + 2];
+            const auto q3 = storage->current[i + 3];
+            displacement0 += q0 * shape[i];
+            displacement1 += q1 * shape[i + 1];
+            displacement2 += q2 * shape[i + 2];
+            displacement3 += q3 * shape[i + 3];
+            const auto next0 = storage->recurrence[i] * q0
+                - storage->radiusSquared[i] * storage->previous[i];
+            const auto next1 = storage->recurrence[i + 1] * q1
+                - storage->radiusSquared[i + 1] * storage->previous[i + 1];
+            const auto next2 = storage->recurrence[i + 2] * q2
+                - storage->radiusSquared[i + 2] * storage->previous[i + 2];
+            const auto next3 = storage->recurrence[i + 3] * q3
+                - storage->radiusSquared[i + 3] * storage->previous[i + 3];
+            const auto phase0 = storage->recurrence[i] * q0
+                - 2.0 * storage->radiusSquared[i] * storage->previous[i];
+            const auto phase1 = storage->recurrence[i + 1] * q1
+                - 2.0 * storage->radiusSquared[i + 1] * storage->previous[i + 1];
+            const auto phase2 = storage->recurrence[i + 2] * q2
+                - 2.0 * storage->radiusSquared[i + 2] * storage->previous[i + 2];
+            const auto phase3 = storage->recurrence[i + 3] * q3
+                - 2.0 * storage->radiusSquared[i + 3] * storage->previous[i + 3];
+            velocityOffset0 += discretePortVelocityOffsetScale[i] * shape[i] * phase0;
+            velocityOffset1 += discretePortVelocityOffsetScale[i + 1] * shape[i + 1] * phase1;
+            velocityOffset2 += discretePortVelocityOffsetScale[i + 2] * shape[i + 2] * phase2;
+            velocityOffset3 += discretePortVelocityOffsetScale[i + 3] * shape[i + 3] * phase3;
+            midpointOffset0 += 0.5 * shape[i] * (q0 + next0);
+            midpointOffset1 += 0.5 * shape[i + 1] * (q1 + next1);
+            midpointOffset2 += 0.5 * shape[i + 2] * (q2 + next2);
+            midpointOffset3 += 0.5 * shape[i + 3] * (q3 + next3);
             if (projectPrevious)
             {
                 previous0 += storage->previous[i] * shape[i];
@@ -813,10 +860,24 @@ double Soundboard::render() noexcept
         }
         for (; i < activeModes; ++i)
         {
-            displacement0 += storage->current[i] * shape[i];
+            const auto q = storage->current[i];
+            const auto qPrevious = storage->previous[i];
+            const auto next = storage->recurrence[i] * q
+                - storage->radiusSquared[i] * qPrevious;
+            const auto phase = storage->recurrence[i] * q
+                - 2.0 * storage->radiusSquared[i] * qPrevious;
+            displacement0 += q * shape[i];
+            velocityOffset0 += discretePortVelocityOffsetScale[i] * shape[i] * phase;
+            midpointOffset0 += 0.5 * shape[i] * (q + next);
             if (projectPrevious)
-                previous0 += storage->previous[i] * shape[i];
+                previous0 += qPrevious * shape[i];
         }
+        nextSampleDiscretePortVelocityOffset[zone] =
+            (velocityOffset0 + velocityOffset1)
+            + (velocityOffset2 + velocityOffset3);
+        nextSampleMidpointDisplacementOffset[zone] =
+            (midpointOffset0 + midpointOffset1)
+            + (midpointOffset2 + midpointOffset3);
         portDisplacement[zone] = (displacement0 + displacement1)
                               + (displacement2 + displacement3);
         const auto previousDisplacement = projectPrevious
