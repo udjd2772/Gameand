@@ -1682,3 +1682,14 @@ Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/
 - The reference tests synchronized power-port work exchange only. It intentionally retains sample-held board displacement, so it does not establish interface-spring potential closure, total global energy conservation, or a production-ready algorithm. It does not modify the processor render path.
 - A follow-up correction in `40930796579432307baa4151376fb48affb8d3fb` measures only the converged fixed-point force residual rather than the largest transient residual encountered during iteration. Windows verification is pending in Actions #654 (PR) / #653 (push).
 - Next gate: first validate the measured work-gap decomposition; then validate fixed-point convergence and per-sample port-work closure. Only after both pass should a multi-voice/multi-zone real-course solver be prototyped, with interface-spring storage independently audited before any production integration.
+
+
+## Windows #655 rerun — 2026-12-17
+
+Actions #655 attempt 1 exceeded the processor timing threshold on the hosted runner (12-note RTF 1.1172). The same job was rerun without source modifications. Attempt 2 passed Windows x64/MSVC Standalone/VST3 build and CTest **9/9**. Actual JUCE processBlock RTF: single-note 0.200696, six-note 0.435783, twelve-note 0.59261. Twelve-note peak/RMS 0.389043/0.0634513; A4 estimate/periodicity 441.785 Hz/0.998846.
+
+The actual-course synchronized discrete power-port test passed with maximum fixed-point force residual 7.29665217e-11 N, maximum port-work residual 2.57286258e-19 J, and at most six iterations. Scope remains one actual course against the full 1,083-mode board, with sample-held displacement. It does not establish interface-spring potential closure or production global energy conservation.
+
+Artifact: [Windows Actions #655](https://github.com/udjd2772/Gameand/actions/runs/49984878394/artifacts/17085569483), 71,580,957 bytes, SHA-256 80c4962d15ffcd09a6aeb974720cef75b5d00a199cf5ea0c99958da075644b0d. [Candidate release](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-655).
+
+Interpretation: the timing gate's failure was not reproduced on an unchanged rerun, so do not treat the first result as a source regression or the second as a stable machine-independent guarantee. Preserve the full FP64 model and use repeated serialized Windows measurements. Acoustic and listening acceptance remain pending.
