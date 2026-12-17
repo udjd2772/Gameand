@@ -1151,6 +1151,133 @@ int main()
             return 58;
     }
 
+    // Eight actual piano courses coupled simultaneously to the full board.
+    // Unlike the reduced point-mass reference below, each port retains the
+    // complete three-string stiff-string state and felt/bridge mechanics.
+    // The board's exact affine discrete-gradient map is used to solve all
+    // eight force-dependent port velocities together. This remains a test
+    // reference: it does not alter the production sample-held audio path.
+    {
+        using gameand::physics::Soundboard;
+        constexpr std::size_t zones = Soundboard::bridgeZoneCount;
+        constexpr int samples = 512;
+        constexpr double forceTolerance = 1.0e-10;
+        Soundboard board;
+        if (!board.prepare(externalBoardParameters.sampleRate)
+            || board.activeModeCount() != Soundboard::modeCount)
+            return 59;
+        board.setDiscreteEnergyLedgerEnabled(true);
+        std::array<CoupledPianoCourse, zones> courses;
+        std::array<double, zones> keyPositions {}, displacements {}, forces {};
+        for (std::size_t zone = 0; zone < zones; ++zone)
+        {
+            auto parameters = externalBoardParameters;
+            parameters.bridgeContactDampingNsPerM = 2.5;
+            parameters.integrationOversampling = 2;
+            if (!courses[zone].prepare(parameters))
+                return 60;
+            keyPositions[zone] = (static_cast<double>(zone) + 0.5)
+                / static_cast<double>(zones);
+            courses[zone].strike(1.0 + 0.05 * static_cast<double>(zone));
+        }
+
+        double maximumForceResidual = 0.0;
+        double maximumPortWorkResidual = 0.0;
+        int maximumIterations = 0;
+        for (int sample = 0; sample < samples; ++sample)
+        {
+            std::array<double, zones> offset {}, solvedForce {};
+            for (std::size_t row = 0; row < zones; ++row)
+            {
+                displacements[row] = board.bridgeDisplacementAt(keyPositions[row]);
+                offset[row] =
+                    board.modalDiscretePortVelocityOffsetForNextSampleAtBridgeZoneMetresPerSecond(row);
+            }
+
+            bool converged = false;
+            double residual = std::numeric_limits<double>::infinity();
+            int iteration = 0;
+            for (; iteration < 32; ++iteration)
+            {
+                auto trialCourses = courses;
+                std::array<double, zones> measuredForce {};
+                residual = 0.0;
+                for (std::size_t row = 0; row < zones; ++row)
+                {
+                    auto velocity = offset[row];
+                    for (std::size_t column = 0; column < zones; ++column)
+                        velocity += board.modalDiscretePortVelocityComplianceAtBridgeZones(
+                            row, column) * solvedForce[column];
+                    trialCourses[row].setExternalBoardPortState(
+                        displacements[row], velocity);
+                    (void) trialCourses[row].renderOneSample();
+                    measuredForce[row] =
+                        trialCourses[row].bridgeContactForceSampleAverageNewtons();
+                    if (!std::isfinite(measuredForce[row]))
+                        return 61;
+                    residual = std::max(residual,
+                        std::abs(measuredForce[row] - solvedForce[row]));
+                }
+                solvedForce = measuredForce;
+                if (residual <= forceTolerance)
+                {
+                    converged = true;
+                    ++iteration;
+                    break;
+                }
+            }
+            maximumIterations = std::max(maximumIterations, iteration);
+            maximumForceResidual = std::max(maximumForceResidual, residual);
+            if (!converged)
+            {
+                std::fprintf(stderr,
+                    "FAILED: eight actual-course port solve did not converge at sample %d; residual=%.12g N\\n",
+                    sample, residual);
+                return 62;
+            }
+
+            for (std::size_t zone = 0; zone < zones; ++zone)
+            {
+                auto velocity = offset[zone];
+                for (std::size_t column = 0; column < zones; ++column)
+                    velocity += board.modalDiscretePortVelocityComplianceAtBridgeZones(
+                        zone, column) * solvedForce[column];
+                courses[zone].setExternalBoardPortState(displacements[zone], velocity);
+                (void) courses[zone].renderOneSample();
+                const auto committedForce =
+                    courses[zone].bridgeContactForceSampleAverageNewtons();
+                maximumForceResidual = std::max(maximumForceResidual,
+                    std::abs(committedForce - solvedForce[zone]));
+                if (std::abs(committedForce - solvedForce[zone])
+                    > 1.0e-9 * std::max(1.0, std::abs(committedForce)))
+                    return 63;
+                forces[zone] = committedForce;
+            }
+
+            for (std::size_t zone = 0; zone < zones; ++zone)
+                board.addBridgeForce(forces[zone], keyPositions[zone]);
+            (void) board.render();
+            for (std::size_t zone = 0; zone < zones; ++zone)
+            {
+                const auto courseWork =
+                    courses[zone].bridgeContactBoardPortWorkJoules();
+                const auto boardWork =
+                    board.modalDiscreteInputWorkLastSampleAtBridgeZoneJoules(zone);
+                maximumPortWorkResidual = std::max(maximumPortWorkResidual,
+                    std::abs(boardWork - courseWork));
+            }
+        }
+        std::printf(
+            "Eight actual-course/full-board synchronized power-port reference: "
+            "samples=%d modes=%zu max-force-residual=%.9g N "
+            "max-port-work-residual=%.9g J max-iterations=%d\\n",
+            samples, board.activeModeCount(), maximumForceResidual,
+            maximumPortWorkResidual, maximumIterations);
+        if (maximumForceResidual > 1.0e-9
+            || maximumPortWorkResidual > 1.0e-12)
+            return 64;
+    }
+
     // Eight-port synchronized reference. Each course port is a point mass
     // connected to one board zone by a linear spring. The board side uses the
     // exact recurrence's discrete-gradient affine map (not instantaneous
