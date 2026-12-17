@@ -1191,7 +1191,11 @@ int main()
         const auto solverBegin = std::chrono::steady_clock::now();
         for (int sample = 0; sample < samples; ++sample)
         {
-            std::array<double, zones> offset {}, solvedForce {};
+            // The previous sample's converged port forces are a natural warm
+            // start for this smooth sample-to-sample fixed-point system. The
+            // first sample starts from zero; every later sample reuses the
+            // committed force vector rather than restarting the solve cold.
+            std::array<double, zones> offset {}, solvedForce = forces;
             for (std::size_t row = 0; row < zones; ++row)
             {
                 displacements[row] = board.bridgeDisplacementAt(keyPositions[row]);
