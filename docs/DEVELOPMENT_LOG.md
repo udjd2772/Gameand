@@ -1824,3 +1824,26 @@ The same source change is now protected by a focused modal regression in `tests/
 - Audited bBpiano's actual LICENSE: proprietary CLI Use and Extension License 1.2, explicitly denies licensing source/implementation details and prohibits cloning the synthesis functionality. No source or implementation port is permitted by that license. Publicly cited papers in its README remain independent research leads.
 - Added MIT learning/reference implementations and a recorded-IR model to the candidate map with scope limits.
 - No donor code copied in this update. This is a research intake and source-rights audit; next technical work is a file-level Dussek equation/test audit and Pianolib source retrieval, then FP64-only port candidates.
+
+
+## 2026-12-17 — Windows recovery and soundboard formulation correction
+
+### Validated Windows candidate #698
+
+- Source `383b13b74da7dc680cea80e6d4d7075bd350089f`; PR Actions [#698](https://github.com/udjd2772/Gameand/actions/runs/50016778537) completed Windows x64/MSVC Standalone/VST3 build and CTest **9/9**.
+- The previous candidate failed because the diagonal modal candidate enumeration aborted as soon as more than 1,083 frequencies fell below the ceiling. The orthotropic parameter update increased the number of candidates; preparation failed rather than retaining the lowest configured count.
+- Changed candidate generation to collect finite candidates, sort by frequency, then retain the lowest 1,083. Updated the MIDI soundboard regression to the new first diagonal product-mode frequency and upper-band selection semantics.
+- Processor MIDI output is no longer silent: peak 0.391575, RMS 0.0630456; A4 estimate 442.659 Hz, periodicity 0.999165. These are CI diagnostics, not user listening acceptance.
+- Hosted-runner processBlock factors: 1 note 0.29328, 6 notes 0.62561, 12 notes 0.918429. Twelve-note execution is close to the real-time budget on this runner; no universal hardware claim is made.
+- Coupled-course diagnostic: partitioned work residual 1.91005185e-05 J at 1x, 1.91006989e-05 J at 2x, 1.91007449e-05 J at 4x. The measured gap is accounted for by the geometric-vs-discrete-gradient port-velocity mismatch. It is not a conservation pass.
+- Synchronized eight-course/full-board test reference: 1,083 modes, max force residual 9.98585103e-11 N, max port-work residual 1.65594941e-19 J, max six iterations. This remains a test-only reference, not the production solver.
+- Artifact: [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/50016778537/artifacts/17099267970), 71,601,563 bytes, SHA-256 `0f0ec8de962cf278b1c66596a65e28e0611c5e3ca4ccc57a8edcdcfc04d36118`; candidate release [candidate-build-698](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-698). Explicitly not listening-approved.
+
+### Soundboard modal-formulation audit
+
+- Mathematical audit found the production bank is not a full 2-D orthotropic Ritz eigensolution. It uses separable clamped-beam product functions with scalar diagonal frequencies.
+- The orthotropic plate bending bilinear form contains off-diagonal cross-bending integrals between distinct product functions. The current scalar frequency formula omits these couplings; changing rigidity constants cannot repair the missing eigenvectors or bridge residues.
+- Corrected source comments and test diagnostic labels to call the model a **diagonal clamped-beam product approximation**, not a full Ritz model. These terminology-only commits are `4d132fd65c0d2c93030486d10021751b5d2d859b` and `4306671624f8b404dbcaec6d3e01651d6cce6c7f`; their Windows validation is pending.
+- Added [SOUNDBOARD_MODAL_FORMULATION_AUDIT_2026-12-17.md](SOUNDBOARD_MODAL_FORMULATION_AUDIT_2026-12-17.md), with the generalized mass/stiffness formulation, omitted terms, model classification and redesign gates.
+- No modal equations, coefficients, precision, active mode count or audio output were changed by the terminology correction.
+- Required physical redesign: geometry/material-aware generalized mass and stiffness operators; retain off-diagonal terms; solve verified FP64 eigenpairs; derive modal mass normalization, bridge residues and radiation from the same eigenvectors; compare against instrument-specific measured mobility and mode-shape data.
