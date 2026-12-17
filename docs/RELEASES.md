@@ -357,3 +357,15 @@ This is a runner/engineering diagnostic only. The processor diagnostic still pri
 - Eight-course/full-board synchronized test: maximum force residual 9.9919184e-11 N, port-work residual 3.12555158e-19 J, up to 7 iterations. This is not production global energy conservation.
 - Artifact: [ZIP](https://github.com/udjd2772/Gameand/actions/runs/49993814116/artifacts/17089305458), 71,580,980 bytes, SHA-256 `5615debeee5ec0a20511fe36eeea8a6c9fda4a5bca72546736f421c0e3609661`; [candidate-build-662](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-662).
 - **Classification:** CI diagnostic pass only. Production sample-held coupling, full-system energy balance, measured soundboard calibration and listening approval remain open. Do not use as an approved piano instrument.
+
+
+## candidate-build-665 — Windows x64 diagnostic — NOT APPROVED FOR LISTENING — 2026-12-17
+
+- Source commit: `794e0c6d028371952c0dd9572bb01fa815e0ec81`, branch `physics/soundboard-modal-redesign`.
+- Windows Actions [#665](https://github.com/udjd2772/Gameand/actions/runs/49996187752): Standalone/VST3 build succeeded; CTest **9/9**. Documentation policy [run 49996187760](https://github.com/udjd2772/Gameand/actions/runs/49996187760) passed.
+- Actual JUCE processBlock RTF: one note **0.234183**, six notes **0.592744**, twelve notes **0.811064**. A4 estimate 441.785 Hz, periodicity 0.998846; 12-note peak 0.389043, RMS 0.0634513.
+- Separate component profile: 12-voice course 899.909 ms, board 582.145 ms over 48,000 samples; 8-zone board projection median 9.7679 μs/output sample. Do not treat isolated profile timings as end-to-end render time.
+- Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49996187752/artifacts/17090250539), 71,580,961 bytes, SHA-256 `25a642605971a0283058fa9784532f63e825da8bce6af03a9e9997bcf7adf785`; release [candidate-build-665](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-665).
+- This build predates the later test-only literature-diagnostic correction and does not validate it. CI success is not acoustic calibration or user listening acceptance. Production sample-held coupling and global course/board energy conservation remain unresolved.
+
+**Classification: WINDOWS CI PASS / NOT APPROVED FOR LISTENING OR MUSICAL USE.**
