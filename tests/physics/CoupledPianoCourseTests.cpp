@@ -1,4 +1,4 @@
-#include "CoupledPianoCourse.h"
+#include "CoupledPianoCourse.h"\n#include "ModalPiano.h"
 
 #include <algorithm>
 #include <cmath>
@@ -758,6 +758,69 @@ int main()
     }
     std::printf("External bridge-port reciprocity sign/symmetry (mechanical-only): +F=%.9g N +x=%.9g m -F=%.9g N -x=%.9g m\n",
         positivePort[0], positivePort[1], negativePort[0], negativePort[1]);
+\n
+    // Compare the course's substep-integrated board-port work with the
+    // soundboard's exact discrete recurrence input-work ledger. These are
+    // deliberately reported as separate quantities: the current production
+    // processor holds the board state during course substeps, then advances
+    // the board once using the sample-average contact force. A nonzero gap is
+    // the measured partitioned-coupling residual, not a loss term to hide.
+    auto partitionedParameters = externalBoardParameters;
+    partitionedParameters.bridgeContactDampingNsPerM = 0.0;
+    const auto runPartitionedPortLedger = [&](int oversampling)
+    {
+        auto parameters = partitionedParameters;
+        parameters.integrationOversampling = oversampling;
+        CoupledPianoCourse course;
+        gameand::physics::Soundboard board;
+        if (!course.prepare(parameters) || !board.prepare(parameters.sampleRate))
+            return std::array<double, 3> {
+                std::numeric_limits<double>::quiet_NaN(),
+                std::numeric_limits<double>::quiet_NaN(),
+                std::numeric_limits<double>::quiet_NaN()
+            };
+        board.setDiscreteEnergyLedgerEnabled(true);
+        course.strike(1.25);
+        constexpr double keyPosition = 0.5;
+        double courseBoardWork = 0.0;
+        for (int sample = 0; sample < 4096; ++sample)
+        {
+            course.setExternalBoardPortState(
+                board.bridgeDisplacementAt(keyPosition),
+                board.bridgeVelocityAt(keyPosition));
+            (void) course.renderOneSample();
+            courseBoardWork += course.bridgeContactBoardPortWorkJoules();
+            board.addBridgeForce(
+                course.bridgeContactForceSampleAverageNewtons(), keyPosition);
+            (void) board.render();
+        }
+        const auto boardDiscreteInputWork =
+            board.modalDiscreteInputWorkDiagnosticJoules();
+        const auto residual = boardDiscreteInputWork - courseBoardWork;
+        return std::array<double, 3> {
+            courseBoardWork, boardDiscreteInputWork, residual
+        };
+    };
+    const auto partitioned1x = runPartitionedPortLedger(1);
+    const auto partitioned2x = runPartitionedPortLedger(2);
+    const auto partitioned4x = runPartitionedPortLedger(4);
+    for (const auto& ledger : {partitioned1x, partitioned2x, partitioned4x})
+        if (!std::isfinite(ledger[0]) || !std::isfinite(ledger[1])
+            || !std::isfinite(ledger[2]))
+        {
+            std::fprintf(stderr,
+                "FAILED: partitioned course/board discrete-work diagnostic became non-finite\\n");
+            return 43;
+        }
+    std::printf(
+        "Partitioned course/board work residual (not a conservation pass): "
+        "1x course=%.9g J board=%.9g J residual=%.9g J; "
+        "2x course=%.9g J board=%.9g J residual=%.9g J; "
+        "4x course=%.9g J board=%.9g J residual=%.9g J\\n",
+        partitioned1x[0], partitioned1x[1], partitioned1x[2],
+        partitioned2x[0], partitioned2x[1], partitioned2x[2],
+        partitioned4x[0], partitioned4x[1], partitioned4x[2]);
+
 
     return 0;
 }
