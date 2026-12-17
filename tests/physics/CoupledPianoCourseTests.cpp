@@ -1054,6 +1054,101 @@ int main()
 
 
 
+    // Actual-course power-port fixed-point reference. The candidate board
+    // velocity is the recurrence's exact force-conjugate discrete-gradient
+    // velocity v = offset + compliance * F. Because interface damping makes
+    // the course force depend on that velocity, solve the scalar port equation
+    // by replaying a copy of the course from the same pre-sample state. Commit
+    // the real course exactly once after convergence. This tests synchronized
+    // power exchange only; the sample-held displacement and full spring-energy
+    // balance remain separate open issues.
+    {
+        using gameand::physics::Soundboard;
+        auto parameters = externalBoardParameters;
+        parameters.bridgeContactDampingNsPerM = 2.5;
+        CoupledPianoCourse course;
+        Soundboard board;
+        if (!course.prepare(parameters) || !board.prepare(parameters.sampleRate)
+            || board.activeModeCount() != Soundboard::modeCount)
+            return 54;
+        board.setDiscreteEnergyLedgerEnabled(true);
+        course.strike(1.25);
+        constexpr double keyPosition = 0.5;
+        constexpr std::size_t bridgeZone = 4;
+        double forceGuess = 0.0;
+        double maximumFixedPointResidual = 0.0;
+        double maximumPortWorkResidual = 0.0;
+        int maximumIterations = 0;
+        for (int sample = 0; sample < 4096; ++sample)
+        {
+            const auto boardDisplacement = board.bridgeDisplacementAt(keyPosition);
+            const auto offset =
+                board.modalDiscretePortVelocityOffsetForNextSampleAtBridgeZoneMetresPerSecond(
+                    bridgeZone);
+            const auto compliance =
+                board.modalDiscretePortVelocityComplianceAtBridgeZones(
+                    bridgeZone, bridgeZone);
+            double solvedForce = forceGuess;
+            bool converged = false;
+            int iteration = 0;
+            for (; iteration < 32; ++iteration)
+            {
+                const auto candidateVelocity = offset + compliance * solvedForce;
+                auto trial = course;
+                trial.setExternalBoardPortState(boardDisplacement, candidateVelocity);
+                (void) trial.renderOneSample();
+                const auto measuredForce = trial.bridgeContactForceSampleAverageNewtons();
+                if (!std::isfinite(measuredForce))
+                    return 55;
+                const auto residual = measuredForce - solvedForce;
+                maximumFixedPointResidual = std::max(maximumFixedPointResidual,
+                    std::abs(residual));
+                if (std::abs(residual) <= 1.0e-11
+                    * std::max(1.0, std::abs(measuredForce)))
+                {
+                    solvedForce = measuredForce;
+                    converged = true;
+                    ++iteration;
+                    break;
+                }
+                solvedForce = measuredForce;
+            }
+            maximumIterations = std::max(maximumIterations, iteration);
+            if (!converged)
+            {
+                std::fprintf(stderr,
+                    "FAILED: actual-course power-port fixed point did not converge at sample %d; residual=%.12g N\n",
+                    sample, maximumFixedPointResidual);
+                return 56;
+            }
+
+            const auto solvedVelocity = offset + compliance * solvedForce;
+            course.setExternalBoardPortState(boardDisplacement, solvedVelocity);
+            (void) course.renderOneSample();
+            const auto committedForce = course.bridgeContactForceSampleAverageNewtons();
+            const auto forceResidual = std::abs(committedForce - solvedForce);
+            maximumFixedPointResidual = std::max(maximumFixedPointResidual, forceResidual);
+            if (forceResidual > 1.0e-10 * std::max(1.0, std::abs(committedForce)))
+                return 57;
+            const auto coursePortWork = course.bridgeContactBoardPortWorkJoules();
+            board.addBridgeForce(committedForce, keyPosition);
+            (void) board.render();
+            const auto boardPortWork =
+                board.modalDiscreteInputWorkLastSampleAtBridgeZoneJoules(bridgeZone);
+            maximumPortWorkResidual = std::max(maximumPortWorkResidual,
+                std::abs(boardPortWork - coursePortWork));
+            forceGuess = committedForce;
+        }
+        std::printf(
+            "Actual-course synchronized discrete power-port reference: "
+            "max fixed-point force residual=%.9g N max port-work residual=%.9g J "
+            "max iterations=%d\n",
+            maximumFixedPointResidual, maximumPortWorkResidual, maximumIterations);
+        if (maximumFixedPointResidual > 1.0e-9
+            || maximumPortWorkResidual > 1.0e-12)
+            return 58;
+    }
+
     // Eight-port synchronized reference. Each course port is a point mass
     // connected to one board zone by a linear spring. The board side uses the
     // exact recurrence's discrete-gradient affine map (not instantaneous
