@@ -345,3 +345,15 @@ This is a runner/engineering diagnostic only. The processor diagnostic still pri
 - Diagnostic executables still label global lossless coupling, damped calibration, two-way measured board calibration, moving-bridge full-piano validation and final MIDI listening acceptance as failed/pending.
 
 **Classification: Windows CI PASS / NOT APPROVED FOR LISTENING OR MUSICAL USE.** Runner diagnostics are not measured acoustic validation or user listening approval.
+
+
+## candidate-build-662 — Windows x64 diagnostic — NOT APPROVED FOR LISTENING — 2026-12-17
+
+- Source: `1db17c68752e62cc9df3d8b3473099b6162fd380`, branch `physics/soundboard-modal-redesign`.
+- Actions: [Windows Build and Test #662](https://github.com/udjd2772/Gameand/actions/runs/49993814116).
+- Windows x64/MSVC Standalone/VST3 build completed; CTest **9/9** passed.
+- Actual JUCE MIDI render: A4 estimate 441.785 Hz, periodicity 0.998846; one-note RTF 0.292620; twelve-note RTF 0.941501.
+- Twelve-voice isolated profile: course 1,135.59 ms, board 530.206 ms per 48,000 samples; eight-zone projection median 10.6775 µs/output sample. Isolated profile and end-to-end RTF are different diagnostics.
+- Eight-course/full-board synchronized test: maximum force residual 9.9919184e-11 N, port-work residual 3.12555158e-19 J, up to 7 iterations. This is not production global energy conservation.
+- Artifact: [ZIP](https://github.com/udjd2772/Gameand/actions/runs/49993814116/artifacts/17089305458), 71,580,980 bytes, SHA-256 `5615debeee5ec0a20511fe36eeea8a6c9fda4a5bca72546736f421c0e3609661`; [candidate-build-662](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-662).
+- **Classification:** CI diagnostic pass only. Production sample-held coupling, full-system energy balance, measured soundboard calibration and listening approval remain open. Do not use as an approved piano instrument.
