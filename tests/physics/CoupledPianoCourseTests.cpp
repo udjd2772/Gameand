@@ -5,6 +5,7 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <chrono>
 #include <limits>
 
 int main()
@@ -1160,7 +1161,7 @@ int main()
     {
         using gameand::physics::Soundboard;
         constexpr std::size_t zones = Soundboard::bridgeZoneCount;
-        constexpr int samples = 512;
+        constexpr int samples = 4096;
         constexpr double forceTolerance = 1.0e-10;
         Soundboard board;
         if (!board.prepare(externalBoardParameters.sampleRate)
@@ -1184,6 +1185,9 @@ int main()
         double maximumForceResidual = 0.0;
         double maximumPortWorkResidual = 0.0;
         int maximumIterations = 0;
+        std::uint64_t totalIterations = 0;
+        std::array<std::uint64_t, 33> iterationHistogram {};
+        const auto solverBegin = std::chrono::steady_clock::now();
         for (int sample = 0; sample < samples; ++sample)
         {
             std::array<double, zones> offset {}, solvedForce {};
@@ -1227,6 +1231,8 @@ int main()
                 }
             }
             maximumIterations = std::max(maximumIterations, iteration);
+            totalIterations += static_cast<std::uint64_t>(iteration);
+            ++iterationHistogram[static_cast<std::size_t>(iteration)];
             maximumForceResidual = std::max(maximumForceResidual, residual);
             if (!converged)
             {
@@ -1267,12 +1273,24 @@ int main()
                     std::abs(boardWork - courseWork));
             }
         }
+        const auto solverEnd = std::chrono::steady_clock::now();
+        const auto solverMilliseconds = std::chrono::duration<double, std::milli>(
+            solverEnd - solverBegin).count();
         std::printf(
             "Eight actual-course/full-board synchronized power-port reference: "
             "samples=%d modes=%zu max-force-residual=%.9g N "
-            "max-port-work-residual=%.9g J max-iterations=%d\n",
+            "max-port-work-residual=%.9g J max-iterations=%d mean-iterations=%.6f "
+            "solver-ms=%.3f\\n",
             samples, board.activeModeCount(), maximumForceResidual,
-            maximumPortWorkResidual, maximumIterations);
+            maximumPortWorkResidual, maximumIterations,
+            static_cast<double>(totalIterations) / static_cast<double>(samples),
+            solverMilliseconds);
+        std::printf("Eight-port fixed-point iteration histogram (iterations:samples):");
+        for (std::size_t count = 1; count < iterationHistogram.size(); ++count)
+            if (iterationHistogram[count] != 0)
+                std::printf(" %zu:%llu", count,
+                    static_cast<unsigned long long>(iterationHistogram[count]));
+        std::printf("\\n");
         if (maximumForceResidual > 1.0e-9
             || maximumPortWorkResidual > 1.0e-12)
             return 64;
