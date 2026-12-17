@@ -137,3 +137,12 @@ Windows Actions #639 recorded a local internal-port baseline from the actual thr
 - The reference tests synchronized power-port work exchange only. It intentionally retains sample-held board displacement, so it does not establish interface-spring potential closure, total global energy conservation, or a production-ready algorithm. It does not modify the processor render path.
 - A follow-up correction in `40930796579432307baa4151376fb48affb8d3fb` measures only the converged fixed-point force residual rather than the largest transient residual encountered during iteration. Windows verification is pending in Actions #654 (PR) / #653 (push).
 - Next gate: first validate the measured work-gap decomposition; then validate fixed-point convergence and per-sample port-work closure. Only after both pass should a multi-voice/multi-zone real-course solver be prototyped, with interface-spring storage independently audited before any production integration.
+
+
+## Actual-course synchronized power-port reference — Windows #655 rerun — 2026-12-17
+
+The scalar fixed-point reference using the real `CoupledPianoCourse` and the full 1,083-mode `Soundboard` passed on Windows Actions #655 attempt 2. The converged force residual was 7.29665217e-11 N, the maximum board/course discrete port-work residual was 2.57286258e-19 J, and convergence required at most six iterations. The source was unchanged from the first attempt; attempt 1's processor timing gate failure (12-note RTF 1.1172) was not reproduced. Attempt 2 measured 12-note RTF 0.59261, six-note 0.435783, and single-note 0.200696.
+
+This result validates synchronized power-port work exchange for one actual course and the full board recurrence. It does not close the course's interface-spring potential ledger because board displacement is still sample-held; it is not a multi-course/multi-zone full-state solver and is not production global energy conservation. Do not integrate this reference into production based on this result alone.
+
+The timing spread across unchanged attempts is evidence that hosted-runner timing has substantial variance. Keep performance tests serialized, compare repeated runs, and preserve the 1,083 modes, FP64 state, and configured integration substeps. Do not lower the timing gate's physical model fidelity to make a noisy benchmark pass.
