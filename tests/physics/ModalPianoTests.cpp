@@ -601,12 +601,12 @@ int main()
                 "soundboard prepare must clear cumulative and last-sample bridge-port diagnostics");
 
     require(board.modalFrequency(0) > 40.0 && board.modalFrequency(0) < 70.0,
-            "lowest soundboard mode must come from the plate eigenfrequency model");
+            "lowest soundboard frequency must come from the diagonal clamped-beam product approximation");
     require(board.modalFrequency(11) > board.modalFrequency(0),
-            "soundboard plate modes must increase in frequency");
+            "soundboard diagonal product-mode frequencies must increase");
 
     require(board.activeModeCount() == Soundboard::modeCount,
-            "orthotropic plate must retain the complete 1083-mode bank");
+            "diagonal product approximation must retain the complete 1083-state bank");
     require(board.modalFrequency(Soundboard::modeCount - 1) < 20000.0,
             "highest retained soundboard mode must remain below the 20 kHz model limit");
     for (std::size_t i = 1; i < board.activeModeCount(); ++i)
