@@ -100,3 +100,26 @@ Windows PR diagnostic Actions #628 passed Standalone/VST3 build and CTest 9/9. T
 Artifact: 71,570,695 bytes, SHA-256 d03cd59327a645c91f35f4256c383c1276e934e6571d7adc50a6ce8d20c07bd2, [download from Actions #628](https://github.com/udjd2772/Gameand/actions/runs/49971348002/artifacts/17079197101), expiry 2026-12-31.
 
 Next step: derive the exact multi-zone discrete port map from the recurrence's full force-vector quadratic work form, then construct a synchronized implicit reference with one course and a reduced board. Only after that closes both course and board storage/work identities should it be compared against the production staggered port. Preserve current production audio until the reference demonstrates a measurable improvement.
+
+
+## Windows #636 — simultaneous eight-port energy closure reference — 2026-12-17
+
+The next-sample affine intercept is now exposed separately from the previous-sample diagnostic intercept. For each zone, the next-step offset is accumulated from the recurrence's post-update modal state, so the affine relation v_next^d = b_next + C F uses the state that actually precedes the next board update. The 8x8 compliance matrix remains symmetric and precomputed; no production audio path consumes this API yet.
+
+A new deterministic reduced reference advances eight independent course-side bridge coordinates simultaneously against the full 1,083-mode Soundboard recurrence. For each output sample it forms the dense 8x8 implicit spring system, solves it with deterministic partial-pivot Gaussian elimination, applies all eight simultaneous bridge forces, then advances the board once. This keeps the work-conjugate discrete-gradient board velocity and course midpoint velocity in the same coupled solve.
+
+Windows Actions #636 passed Standalone/VST3 build and CTest 9/9. Across 512 samples:
+- maximum board port-work residual: 3.64806502471e-19 J;
+- maximum combined course/board storage plus board dissipation residual: 4.91279109407e-19 J;
+- maximum spring equation residual: 2.6645352591e-15 N;
+- predicted and measured aggregate board work: 8.99293303166e-05 J each.
+
+The near-roundoff residuals demonstrate closure of this particular reduced discrete reference and its chosen energy variables. The course side is eight independent point masses with linear bridge springs, not the full nonlinear CoupledPianoCourse with hammer, stiff-string modes, unison strings, and the production moving bridge. The board is the full 1,083-mode recurrence. Thus the result is a reference-method validation, not production global energy conservation and not acoustic validation.
+
+The existing production staggered port still reports a work-definition gap of 2.64140803e-05 J / 2.64114386e-05 J / 2.64107791e-05 J at 1x/2x/4x. Do not hide this residual, reinterpret it as damping, or replace the production coupling until a full-state synchronized reference includes the actual course's discrete update and closes its energy ledger.
+
+The Windows processBlock RTF was 0.293085 / 0.644824 / 0.944874 for one / six / twelve notes. This passed the current <1.0 gate on the hosted runner, but the twelve-note margin is only about 5.5%; treat it as a runner-specific timing result and continue measuring. A4 estimate/periodicity was 441.785 Hz / 0.998846. These values do not establish piano timbre, calibrated radiation, or listening approval.
+
+Artifact: [Windows #636](https://github.com/udjd2772/Gameand/actions/runs/49977866366/artifacts/17082430516), 71,580,974 bytes, SHA-256 d1b83ed10d3c105b54a7aec9bedf555eedff6ba39cb90e7f21499ca7dadd0f94.
+
+Next gate: replace the reduced point-mass course block with a reduced but state-faithful CoupledPianoCourse reference. Derive the course-side discrete port response at the same force/impulse time point, then couple it to the board affine map and compare both subsystem energy ledgers. Only after that should the solve be extended to multiple actual courses. Preserve FP64, all 1,083 modes, and the current production render path while testing.

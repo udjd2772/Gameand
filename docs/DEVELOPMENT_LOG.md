@@ -1637,3 +1637,20 @@ Modal piano diagnostic: f1=110 Hz, periodicity=0.999099, contactSamples=229, max
 Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49971348002/artifacts/17079197101), 71,570,695 bytes, SHA-256 d03cd59327a645c91f35f4256c383c1276e934e6571d7adc50a6ce8d20c07bd2, expires 2026-12-31.
 
 **Verdict: Windows build PASS; CTest 9/9 PASS; fixed-state eight-zone force-affinity PASS; synchronized course/board energy conservation NOT PROVEN; acoustic/listening acceptance NOT APPROVED.**
+
+
+## Windows Actions #636 — synchronized eight-port reference implementation — 2026-12-17
+
+Commit 5eeee80c3c3018508f6e8a97741c14c243e3ea5d adds a next-sample discrete-gradient port-velocity offset to the full soundboard recurrence. The offset is evaluated from the post-update modal state, avoiding reuse of the previous-sample intercept when constructing the next simultaneous coupling solve. The existing symmetric 8x8 force-velocity compliance matrix is unchanged.
+
+A new eight-port reduced reference test uses all 1,083 board modes and eight independent course bridge point-mass/spring coordinates. It assembles and solves one simultaneous 8x8 implicit system per output sample, applies all eight forces, and advances the board recurrence. Windows x64/MSVC built Standalone and VST3 successfully; CTest passed 9/9 in 62.09 seconds.
+
+Recorded maxima over 512 samples: board port-work residual 3.64806502471e-19 J; coupled course/board energy-step residual 4.91279109407e-19 J; spring equation residual 2.6645352591e-15 N. Aggregate predicted/measured board work was 8.99293303166e-05 J / 8.99293303166e-05 J. This is a roundoff-level closure result for the reduced point-mass/spring reference and full soundboard recurrence only. It is not a full CoupledPianoCourse energy proof and does not change production audio coupling.
+
+Production staggered port residuals remain 2.64140803e-05 J (1x), 2.64114386e-05 J (2x), and 2.64107791e-05 J (4x). They remain an unresolved discrepancy between course-side and board-side discrete work definitions. Do not label it as damping or as a proven physical leak.
+
+ProcessBlock performance diagnostics on this hosted Windows runner: single-note RTF 0.293085, six-note 0.644824, twelve-note 0.944874; A4 estimate 441.785 Hz, periodicity 0.998846. Twelve-note output was finite and non-silent (peak 0.389043, RMS 0.0634513). Twelve-note RTF is close to the <1.0 gate and should be treated as a narrow, machine-specific pass. The processor diagnostic remains explicitly pending final acceptance. The 12-voice 48k profile measured 1,087.98 ms course and 665.311 ms board for 48,000 samples; all 1,083 board modes remained active.
+
+Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49977866366/artifacts/17082430516): 71,580,974 bytes, SHA-256 d1b83ed10d3c105b54a7aec9bedf555eedff6ba39cb90e7f21499ca7dadd0f94.
+
+**Verdict: Windows build PASS; CTest 9/9 PASS; reduced eight-port reference energy closure PASS; full production course/board energy conservation NOT PROVEN; acoustic calibration/listening acceptance NOT APPROVED.**
