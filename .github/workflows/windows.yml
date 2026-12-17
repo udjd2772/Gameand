@@ -42,23 +42,10 @@ jobs:
       - name: Build standalone and VST3
         run: cmake --build build --config Release --parallel
 
-      - name: Run physics unit tests
-        run: ctest --test-dir build -C Release --output-on-failure --verbose
-
-      - name: Print shared-hammer coupled-course diagnostics
-        shell: pwsh
-        run: ./build/Release/gameand_coupled_piano_course_tests.exe
-
-      - name: Print isolated moving-bridge mechanics diagnostics
-        shell: pwsh
-        run: ./build/Release/gameand_moving_bridge_string_tests.exe
-
-      - name: Print deterministic A4 contact and bridge diagnostics
-        shell: pwsh
-        run: ./build/Release/gameand_midi_soundboard_integration_tests.exe
-      - name: Print actual JUCE processor MIDI render diagnostics
-        shell: pwsh
-        run: ./build/Release/gameand_processor_render_tests.exe
+      - name: Run physics and processor tests
+        # Each executable is already registered with CTest. Run once, with
+        # bounded parallelism; verbose output preserves all diagnostic lines.
+        run: ctest --test-dir build -C Release --output-on-failure --verbose --parallel 2
 
       - name: Collect artifacts
         shell: pwsh
