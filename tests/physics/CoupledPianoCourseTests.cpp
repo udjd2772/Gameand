@@ -933,5 +933,167 @@ int main()
         partitioned4x[3], partitioned4x[4], partitioned4x[5], partitioned4x[6]);
 
 
+
+    // Eight-port synchronized reference. Each course port is a point mass
+    // connected to one board zone by a linear spring. The board side uses the
+    // exact recurrence's discrete-gradient affine map (not instantaneous
+    // geometric bridge velocity); a single simultaneous force vector is
+    // solved against the full 8x8 compliance matrix before either subsystem
+    // advances. This is a reduced energy-port reference, not production audio.
+    {
+        using gameand::physics::Soundboard;
+        constexpr std::size_t zones = Soundboard::bridgeZoneCount;
+        constexpr double sampleRate = 48000.0;
+        constexpr double dt = 1.0 / sampleRate;
+        constexpr int samples = 512;
+        Soundboard board;
+        if (!board.prepare(sampleRate))
+            return 46;
+        board.setDiscreteEnergyLedgerEnabled(true);
+        if (board.activeModeCount() != Soundboard::modeCount)
+            return 47;
+
+        std::array<double, zones> mass {}, stiffness {}, relativePosition {}, velocity {};
+        for (std::size_t z = 0; z < zones; ++z)
+        {
+            mass[z] = 0.12 + 0.01 * static_cast<double>(z);
+            stiffness[z] = 4.8e5;
+            relativePosition[z] = (z % 2 == 0 ? 1.0 : -1.0)
+                * (1.0e-5 + static_cast<double>(z) * 0.2e-6);
+            velocity[z] = (z % 2 == 0 ? -1.0 : 1.0)
+                * (0.002 + static_cast<double>(z) * 0.0001);
+        }
+        const auto courseEnergy = [&]
+        {
+            double energy = 0.0;
+            for (std::size_t z = 0; z < zones; ++z)
+                energy += 0.5 * mass[z] * velocity[z] * velocity[z]
+                    + 0.5 * stiffness[z] * relativePosition[z] * relativePosition[z];
+            return energy;
+        };
+        double maximumPortWorkResidual = 0.0;
+        double maximumCoupledEnergyResidual = 0.0;
+        double maximumLinearSolveResidual = 0.0;
+        double totalPredictedBoardWork = 0.0;
+        double totalMeasuredBoardWork = 0.0;
+        const auto initialTotalEnergy = courseEnergy()
+            + board.modalDiscreteStorageDiagnosticJoules();
+
+        for (int sample = 0; sample < samples; ++sample)
+        {
+            std::array<double, zones> offset {}, force {}, boardVelocity {};
+            std::array<std::array<double, zones + 1>, zones> system {};
+            for (std::size_t row = 0; row < zones; ++row)
+            {
+                offset[row] =
+                    board.modalDiscretePortVelocityOffsetForNextSampleAtBridgeZoneMetresPerSecond(row);
+                for (std::size_t column = 0; column < zones; ++column)
+                {
+                    const auto compliance =
+                        board.modalDiscretePortVelocityComplianceAtBridgeZones(row, column);
+                    system[row][column] = (row == column ? 1.0 : 0.0)
+                        + 0.5 * dt * stiffness[row]
+                            * (compliance + (row == column ? dt / (2.0 * mass[row]) : 0.0));
+                }
+                system[row][zones] = stiffness[row]
+                    * (relativePosition[row] + 0.5 * dt * (velocity[row] - offset[row]));
+            }
+
+            // Deterministic partial-pivot Gaussian elimination for the small
+            // dense 8x8 port system; no dynamic allocation is involved.
+            for (std::size_t pivot = 0; pivot < zones; ++pivot)
+            {
+                auto best = pivot;
+                for (std::size_t row = pivot + 1; row < zones; ++row)
+                    if (std::abs(system[row][pivot]) > std::abs(system[best][pivot]))
+                        best = row;
+                if (!(std::abs(system[best][pivot]) > 1.0e-14))
+                    return 48;
+                if (best != pivot)
+                    std::swap(system[best], system[pivot]);
+                for (std::size_t row = pivot + 1; row < zones; ++row)
+                {
+                    const auto factor = system[row][pivot] / system[pivot][pivot];
+                    for (std::size_t column = pivot; column <= zones; ++column)
+                        system[row][column] -= factor * system[pivot][column];
+                }
+            }
+            for (std::size_t reverse = 0; reverse < zones; ++reverse)
+            {
+                const auto row = zones - 1 - reverse;
+                auto value = system[row][zones];
+                for (std::size_t column = row + 1; column < zones; ++column)
+                    value -= system[row][column] * force[column];
+                force[row] = value / system[row][row];
+                if (!std::isfinite(force[row]))
+                    return 49;
+            }
+
+            double predictedBoardWork = 0.0;
+            double beforeCourseEnergy = courseEnergy();
+            const auto beforeBoardStorage = board.modalDiscreteStorageDiagnosticJoules();
+            const auto beforeBoardWork = board.modalDiscreteInputWorkDiagnosticJoules();
+            const auto beforeBoardDissipation = board.modalDiscreteDissipationDiagnosticJoules();
+            for (std::size_t row = 0; row < zones; ++row)
+            {
+                boardVelocity[row] = offset[row];
+                for (std::size_t column = 0; column < zones; ++column)
+                    boardVelocity[row] +=
+                        board.modalDiscretePortVelocityComplianceAtBridgeZones(row, column)
+                        * force[column];
+                const auto courseMidVelocity = velocity[row]
+                    - dt * force[row] / (2.0 * mass[row]);
+                const auto relativeMidVelocity = courseMidVelocity - boardVelocity[row];
+                const auto nextRelativePosition = relativePosition[row]
+                    + dt * relativeMidVelocity;
+                const auto springForce = stiffness[row]
+                    * 0.5 * (relativePosition[row] + nextRelativePosition);
+                maximumLinearSolveResidual = std::max(maximumLinearSolveResidual,
+                    std::abs(force[row] - springForce));
+                predictedBoardWork += force[row] * boardVelocity[row] * dt;
+                velocity[row] -= dt * force[row] / mass[row];
+                relativePosition[row] = nextRelativePosition;
+                board.addBridgeForce(force[row],
+                    (static_cast<double>(row) + 0.5) / static_cast<double>(zones));
+            }
+
+            (void) board.render();
+            const auto measuredBoardWork =
+                board.modalDiscreteInputWorkDiagnosticJoules() - beforeBoardWork;
+            const auto boardDissipation =
+                board.modalDiscreteDissipationDiagnosticJoules() - beforeBoardDissipation;
+            const auto boardStorageChange =
+                board.modalDiscreteStorageDiagnosticJoules() - beforeBoardStorage;
+            maximumPortWorkResidual = std::max(maximumPortWorkResidual,
+                std::abs(measuredBoardWork - predictedBoardWork));
+            const auto coupledEnergyResidual = (courseEnergy() - beforeCourseEnergy)
+                + boardStorageChange + boardDissipation;
+            maximumCoupledEnergyResidual = std::max(maximumCoupledEnergyResidual,
+                std::abs(coupledEnergyResidual));
+            totalPredictedBoardWork += predictedBoardWork;
+            totalMeasuredBoardWork += measuredBoardWork;
+        }
+
+        std::printf(
+            "Eight-port synchronized energy-port reference: modes=%zu samples=%d "
+            "initial-energy=%.12g J port-work-residual=%.12g J "
+            "coupled-step-residual=%.12g J spring-solve-residual=%.12g N "
+            "predicted/measured-board-work=%.12g/%.12g J\n",
+            board.activeModeCount(), samples, initialTotalEnergy,
+            maximumPortWorkResidual, maximumCoupledEnergyResidual,
+            maximumLinearSolveResidual, totalPredictedBoardWork, totalMeasuredBoardWork);
+        if (!(initialTotalEnergy > 0.0)
+            || maximumPortWorkResidual > initialTotalEnergy * 2.0e-10
+            || maximumCoupledEnergyResidual > initialTotalEnergy * 2.0e-9
+            || maximumLinearSolveResidual > 1.0e-9
+            || std::abs(totalPredictedBoardWork - totalMeasuredBoardWork)
+                > initialTotalEnergy * 2.0e-10)
+        {
+            std::fprintf(stderr,
+                "FAILED: eight-port synchronized reference did not close its discrete energy ports\n");
+            return 50;
+        }
+    }
+
     return 0;
 }

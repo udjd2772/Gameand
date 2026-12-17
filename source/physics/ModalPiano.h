@@ -133,6 +133,15 @@ public:
         return zone < bridgeZoneCount
             ? lastSampleDiscretePortVelocityOffset[zone] : 0.0;
     }
+    // Offset for the next recurrence step, evaluated from the state produced
+    // by the most recent render. Unlike the last-sample offset above, this is
+    // the correct affine intercept to use before submitting the next force.
+    double modalDiscretePortVelocityOffsetForNextSampleAtBridgeZoneMetresPerSecond(
+        std::size_t zone) const noexcept
+    {
+        return zone < bridgeZoneCount
+            ? nextSampleDiscretePortVelocityOffset[zone] : 0.0;
+    }
     double modalDiscretePortVelocityComplianceAtBridgeZones(
         std::size_t rowZone, std::size_t columnZone) const noexcept
     {
@@ -209,6 +218,7 @@ private:
     std::array<double, bridgeZoneCount> lastSampleBridgeForceByZoneNewtons {};
     std::array<double, bridgeZoneCount> lastSampleDiscretePortVelocity {};
     std::array<double, bridgeZoneCount> lastSampleDiscretePortVelocityOffset {};
+    std::array<double, bridgeZoneCount> nextSampleDiscretePortVelocityOffset {};
     std::array<std::array<double, bridgeZoneCount>, bridgeZoneCount>
         discretePortVelocityCompliance {};
     double modalDiscreteDissipationJoules = 0.0;

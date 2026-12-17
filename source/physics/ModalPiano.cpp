@@ -509,6 +509,7 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     lastSampleBridgeForceByZoneNewtons.fill(0.0);
     lastSampleDiscretePortVelocity.fill(0.0);
     lastSampleDiscretePortVelocityOffset.fill(0.0);
+    nextSampleDiscretePortVelocityOffset.fill(0.0);
     modalDiscreteDissipationJoules = 0.0;
     prepared = true;
     return true;
@@ -523,6 +524,7 @@ void Soundboard::setDiscreteEnergyLedgerEnabled(bool enabled) noexcept
     lastSampleBridgeForceByZoneNewtons.fill(0.0);
     lastSampleDiscretePortVelocity.fill(0.0);
     lastSampleDiscretePortVelocityOffset.fill(0.0);
+    nextSampleDiscretePortVelocityOffset.fill(0.0);
     modalDiscreteDissipationJoules = 0.0;
 }
 
@@ -545,6 +547,7 @@ void Soundboard::reset() noexcept
     lastSampleBridgeForceByZoneNewtons.fill(0.0);
     lastSampleDiscretePortVelocity.fill(0.0);
     lastSampleDiscretePortVelocityOffset.fill(0.0);
+    nextSampleDiscretePortVelocityOffset.fill(0.0);
     modalDiscreteDissipationJoules = 0.0;
 }
 
@@ -623,6 +626,7 @@ double Soundboard::render() noexcept
     lastSampleBridgeForceByZoneNewtons.fill(0.0);
     lastSampleDiscretePortVelocity.fill(0.0);
     lastSampleDiscretePortVelocityOffset.fill(0.0);
+    nextSampleDiscretePortVelocityOffset.fill(0.0);
     std::array<double, bridgeZoneCount> sampleInputWorkByZone {};
     if (discreteEnergyLedgerEnabled)
         for (std::size_t zone = 0; zone < bridgeZoneCount; ++zone)
@@ -680,10 +684,18 @@ double Soundboard::render() noexcept
                         - 2.0 * radiusSquared * previous;
                     const auto forceScale = storage->forceToDisplacementScale[i];
                     for (std::size_t zone = 0; zone < bridgeZoneCount; ++zone)
+                    {
+                        const auto shape = storage->bridgeZoneShapesByZone[zone][i];
                         lastSampleDiscretePortVelocityOffset[zone] +=
-                            sampleRate * scale
-                            * storage->bridgeZoneShapesByZone[zone][i]
-                            * forceScale * phaseTerm;
+                            sampleRate * scale * shape * forceScale * phaseTerm;
+                        // The affine intercept for the following sample must
+                        // use the state after this recurrence update, not the
+                        // pre-update state used by the current sample's work.
+                        const auto nextPhaseTerm = recurrence * next
+                            - 2.0 * radiusSquared * current;
+                        nextSampleDiscretePortVelocityOffset[zone] +=
+                            sampleRate * scale * shape * forceScale * nextPhaseTerm;
+                    }
                     modalDiscreteInputWorkJoules += scale
                         * (newStorage - radiusSquared * oldStorage);
                     // For u_total = sum(u_zone), the exact recurrence input
