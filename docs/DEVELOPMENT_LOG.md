@@ -1847,3 +1847,14 @@ The same source change is now protected by a focused modal regression in `tests/
 - Added [SOUNDBOARD_MODAL_FORMULATION_AUDIT_2026-12-17.md](SOUNDBOARD_MODAL_FORMULATION_AUDIT_2026-12-17.md), with the generalized mass/stiffness formulation, omitted terms, model classification and redesign gates.
 - No modal equations, coefficients, precision, active mode count or audio output were changed by the terminology correction.
 - Required physical redesign: geometry/material-aware generalized mass and stiffness operators; retain off-diagonal terms; solve verified FP64 eigenpairs; derive modal mass normalization, bridge residues and radiation from the same eigenvectors; compare against instrument-specific measured mobility and mode-shape data.
+
+
+### Unsampled Piano FEM follow-up
+
+- Re-inspected the actual GPL-3.0-or-later source at `mgth/unsampled-piano`, especially `crates/piano-core/src/fem.rs`, `eigen.rs`, `board.rs` and `soundboard.rs`.
+- Its strongest board contribution is a geometry-dependent Reissner–Mindlin FEM: nodal transverse displacement and two rotations; MITC4 rectangular elements; assumed shear; 4×4 element quadrature; spatial plate thickness, ribs, bridge, outline and rim boundary conditions; laminate-theory bending/shear/mass terms.
+- It solves a generalized `Kx = λMx` problem using spectrum slicing, inertia counts of `K−λM`, shift-invert Lanczos and full reorthogonalisation. This is the right class of formulation to investigate for the missing off-diagonal plate coupling in Gameand.
+- Precision boundary confirmed in source: modal frequencies and much of the offline assembly are f64, but exported shapes are i16 with f32 per-mode scales, support reactions are f32, and the real-time board kernel stores f32 complex poles/states/inputs/outputs. It is not compatible unchanged with Gameand's FP64 invariant.
+- GPL-3.0-or-later applies. The source was studied only; no code was copied. An independent C++ FP64 implementation or compatible dependency is required, with all modal shapes, residues, radiation weights and runtime state retained as double.
+- Expanded [DONOR_ENGINE_AUDIT_2026-12-17.md](DONOR_ENGINE_AUDIT_2026-12-17.md) with method, precision and licensing findings; added it to [INDEX.md](INDEX.md).
+- Physical-model priority is now the geometry-dependent plate eigenproblem. The staggered port work gap remains a separate unresolved requirement; neither issue is declared solved.
