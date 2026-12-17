@@ -324,46 +324,60 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     projectedBridgePortMask = 0;
     pendingBridgeForceMask = 0;
     activeModes = 0;
-    std::size_t generated = 0;
-    for (unsigned int m = 1; m <= 100; ++m)
+    // The orthotropic constitutive coupling changes the density of Ritz
+    // frequencies below the audio ceiling. Do not fail preparation merely
+    // because more than modeCount candidate modes lie below that ceiling:
+    // collect candidates, sort by physical frequency, then retain the lowest
+    // modeCount. This preserves the configured modal-state budget while
+    // avoiding the previous enumeration-order truncation/failure.
+    std::vector<Mode> candidates;
+    try
     {
-        for (unsigned int n = 1; n <= 100; ++n)
+        candidates.reserve(4096);
+        for (unsigned int m = 1; m <= 100; ++m)
         {
-            const auto mp = clampedBeamBeta(m) / piLocal;
-            const auto np = clampedBeamBeta(n) / piLocal;
-            const auto mx = mp / length;
-            const auto ny = np / width;
-            const auto omega = piLocal * piLocal / std::sqrt(arealMass)
-                * std::sqrt(rigidityX * mx * mx * mx * mx
-                    + 2.0 * rigidityCross * mx * mx * ny * ny
-                    + rigidityY * ny * ny * ny * ny);
-            const auto frequency = omega / twoPiLocal;
-            if (frequency >= maximumFrequency)
-                continue;
-            if (generated >= modeCount)
-                return false;
+            for (unsigned int n = 1; n <= 100; ++n)
+            {
+                const auto mp = clampedBeamBeta(m) / piLocal;
+                const auto np = clampedBeamBeta(n) / piLocal;
+                const auto mx = mp / length;
+                const auto ny = np / width;
+                const auto omega = piLocal * piLocal / std::sqrt(arealMass)
+                    * std::sqrt(rigidityX * mx * mx * mx * mx
+                        + 2.0 * rigidityCross * mx * mx * ny * ny
+                        + rigidityY * ny * ny * ny * ny);
+                const auto frequency = omega / twoPiLocal;
+                if (frequency >= maximumFrequency)
+                    continue;
 
-            auto& mode = storage->modes[generated++];
-            mode.frequency = frequency;
-            mode.angularFrequency = omega;
-            mode.bridgeModeX = m;
-            mode.bridgeModeY = n;
-            mode.shapeScaleX = shapeScaleX[m];
-            mode.shapeScaleY = shapeScaleY[n];
-            // Modal mass is the integral of the squared, peak-normalized
-            // separable mode shape over the physical board surface.
-            mode.modalMass = arealMass * shapeNormX[m] * shapeNormY[n];
-            mode.lossFactor = 0.0;
-            mode.radiationWeightReal = 0.0;
-            mode.radiationWeightImag = 0.0;
+                Mode mode {};
+                mode.frequency = frequency;
+                mode.angularFrequency = omega;
+                mode.bridgeModeX = m;
+                mode.bridgeModeY = n;
+                mode.shapeScaleX = shapeScaleX[m];
+                mode.shapeScaleY = shapeScaleY[n];
+                // Modal mass is the integral of the squared, peak-normalized
+                // separable mode shape over the physical board surface.
+                mode.modalMass = arealMass * shapeNormX[m] * shapeNormY[n];
+                mode.lossFactor = 0.0;
+                mode.radiationWeightReal = 0.0;
+                mode.radiationWeightImag = 0.0;
+                candidates.push_back(mode);
+            }
         }
     }
-    if (generated == 0)
+    catch (...)
+    {
         return false;
-    activeModes = generated;
+    }
+    if (candidates.empty())
+        return false;
 
-    std::sort(storage->modes.begin(), storage->modes.begin() + static_cast<std::ptrdiff_t>(activeModes),
+    std::sort(candidates.begin(), candidates.end(),
         [](const Mode& a, const Mode& b) { return a.frequency < b.frequency; });
+    activeModes = std::min(modeCount, candidates.size());
+    std::copy_n(candidates.begin(), activeModes, storage->modes.begin());
 
     // Suzuki (1986), p. 1576: first Steinway Model L board mode loss factor
     // 0.064; higher modes approximately 0.02-0.03. Use 0.025 as a provisional
