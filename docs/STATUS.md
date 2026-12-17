@@ -1382,3 +1382,10 @@ The interface-work regression now drives a nonzero external board-port velocity 
 - All 1,083 FP64 modes remain active. This is a test-runtime reduction only; no production precision, modal count, damping, or audio path was reduced.
 - This validates the board-side discrete port algebra, not global course/board conservation or acoustic acceptance.
 - Detailed test design: docs/EFFICIENT_DISCRETE_PORT_TEST_STRATEGY_2026-12-17.md.
+
+
+## Windows test execution efficiency — 2026-12-17
+
+- Removed four duplicate direct test-executable invocations from the Windows workflow. Those same executables already run inside verbose CTest, so the separate invocations repeated the coupled-course, moving-bridge, MIDI integration, and processor render tests without adding coverage.
+- Windows CI now runs the registered CTest suite once with bounded `--parallel 2`; verbose output retains diagnostic measurements. No registered test or acceptance threshold was removed.
+- Workflow change: 9344e3657b257e0a1a7119cfcc65538101b43dc7. Fresh Windows validation is required.
