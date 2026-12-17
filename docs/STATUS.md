@@ -774,3 +774,11 @@ Source head: `6a14c4a3d328a74b38e0dce83b72e8da838322a0` on `physics/soundboard-m
 The soundboard's mixed bending coefficient no longer assumes γ=1 via `sqrt(D11*D22)`. It now uses the Norway-spruce literature prior γ=0.5257913865833348 derived from Boutillon & Ege (2013), Table 1 and the orthotropic plate constitutive equations. This changes the actual modal frequency calculation. For the existing provisional geometry/constants, the first calculated mode changes from 61.6369 Hz to about 53.8719 Hz.
 
 **Limit:** this is not a calibrated soundboard. The directional rigidities and areal mass are still provisional homogenized values, and the bare-panel material ratio is only a first-order prior when applied to a ribbed board. The model still lacks measured piano-specific geometry, rim/case coordinates, explicit rib/bridge heterogeneity, modal-shape/mobility fitting, high-frequency inter-rib waveguides and global passive course-board coupling. No listening approval is implied. Windows build/test validation for this commit is pending.
+
+
+### Current source/test head — 2026-12-17
+
+- Source: `6a14c4a3d328a74b38e0dce83b72e8da838322a0` — explicit Norway-spruce orthotropic mixed bending coefficient.
+- Regression test: `f955840cb4e2a2749986fb7c049a6cad927d1734` — checks the resulting first provisional Ritz mode (53.87185 Hz at 48 kHz).
+- Windows Actions for the source change: [PR run #689](https://github.com/udjd2772/Gameand/actions/runs/50012990052) pending at last check; [push run #688](https://github.com/udjd2772/Gameand/actions/runs/50012979840) queued. No build/test result is claimed yet.
+- The change is a literature-informed constitutive correction, not a calibrated board model. The old rectangular geometry, provisional homogenized D11/D22 and areal mass, missing ribs/bridge/rim topology, and sample-held string-board coupling remain unresolved. Not approved for listening.
