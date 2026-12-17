@@ -159,10 +159,19 @@ int main()
     (void) externalPortCourse.renderOneSample();
     const auto sampleAverageReaction =
         externalPortCourse.bridgeContactForceSampleAverageNewtons();
+    const auto coursePortWork = externalPortCourse.bridgeContactCoursePortWorkJoules();
+    const auto boardPortWork = externalPortCourse.bridgeContactBoardPortWorkJoules();
+    const auto relativePortWork = externalPortCourse.bridgeContactRelativePortWorkJoules();
+    const auto workIdentityResidual = coursePortWork + boardPortWork + relativePortWork;
     if (!std::isfinite(sampleAverageReaction) || sampleAverageReaction <= 0.0
-        || !std::isfinite(externalPortCourse.bridgeContactForceNewtons()))
+        || !std::isfinite(externalPortCourse.bridgeContactForceNewtons())
+        || !std::isfinite(coursePortWork) || !std::isfinite(boardPortWork)
+        || !std::isfinite(relativePortWork)
+        || std::abs(workIdentityResidual) > 1.0e-12
+            * std::max({1.0e-18, std::abs(coursePortWork),
+                std::abs(boardPortWork), std::abs(relativePortWork)}))
     {
-        std::fprintf(stderr, "FAILED: substep-integrated external bridge reaction was invalid\\n");
+        std::fprintf(stderr, "FAILED: external bridge port work ledger identity was invalid\\n");
         return 40;
     }
 
