@@ -1272,3 +1272,14 @@ Hosted-runner performance: 12-note JUCE RTF **0.976561** (repeat 0.980302), six-
 Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49932688346/artifacts/17060608349), ID `17060608349`, 71,565,402 bytes, SHA-256 `a44539fb7e6e4dc48466182a5c14f54d7e10f7237d069ec3de44245f0929b3b4`.
 
 **Classification: Windows build/test PASS; multi-zone superposition PASS; 12-note real-time diagnostic narrowly PASS on this hosted runner; NOT APPROVED FOR LISTENING OR MUSICAL USE.** Coupled-course energy conservation, damped physical calibration, two-way bridge/soundboard measured calibration, moving-bridge full-piano validation, and final JUCE MIDI acceptance remain open. Diagnostic exit success is not acoustic acceptance.
+
+
+## Latest Windows verification — Actions #535 — 2026-12-17
+
+Source head `ea7a361b9e3809853e29062062349ff2dc596ba0` passed Windows x64/MSVC Standalone/VST3 build and CTest **9/9** in [Actions #535](https://github.com/udjd2772/Gameand/actions/runs/49936976186). The explicit `std::uint8_t` conversion removes the prior MSVC C4244 narrowing warning without changing the bridge-port mask or numerical algorithm.
+
+Measured hosted-runner JUCE render: 6-note RTF **0.494330** (repeat 0.493934), 12-note RTF **0.714926** (repeat 0.718395). Port projection cost for 0/1/4/8 requested zones: 5.64755/5.96805/6.91261/8.13379 µs per output sample. All **1,083** board modes and FP64 modal state remain intact. These are CI measurements, not hardware guarantees.
+
+Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49936976186/artifacts/17064140764), ID `17064140764`, 71,565,089 bytes, SHA-256 `4be62cb388d5701a94fce6756e7423894d13223191812bd2f037c58b5a32124b`, expires 2026-12-31.
+
+**Classification: Windows build/test PASS; warning cleanup PASS; NOT APPROVED FOR LISTENING OR MUSICAL USE.** Coupled-course energy conservation, damped physical calibration, two-way bridge/soundboard measured calibration, moving-bridge full-piano validation, and final JUCE MIDI acceptance remain open. Diagnostic exit success is not acoustic acceptance.
