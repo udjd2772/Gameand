@@ -489,6 +489,44 @@ int main()
     std::cout << "Eight-zone fixed-state force-affinity probe: max-residual="
               << maximumForceAffinityResidual << " m/s\n";
 
+    // The exact affine coefficients must reconstruct every force-conjugate
+    // port velocity, not merely demonstrate affine behavior under scaling.
+    // Use the final 3x board, whose eight force zones are all nonzero.
+    double maximumAffineMapResidual = 0.0;
+    double maximumComplianceAsymmetry = 0.0;
+    for (std::size_t row = 0; row < Soundboard::bridgeZoneCount; ++row)
+    {
+        double predictedVelocity = affineBoards[2]
+            .modalDiscretePortVelocityOffsetAtBridgeZoneMetresPerSecond(row);
+        for (std::size_t column = 0; column < Soundboard::bridgeZoneCount; ++column)
+        {
+            const auto compliance = affineBoards[2]
+                .modalDiscretePortVelocityComplianceAtBridgeZones(row, column);
+            const auto reciprocal = affineBoards[2]
+                .modalDiscretePortVelocityComplianceAtBridgeZones(column, row);
+            maximumComplianceAsymmetry = std::max(maximumComplianceAsymmetry,
+                std::abs(compliance - reciprocal));
+            const auto force = affineBoards[2]
+                .modalBridgeForceLastSampleAtBridgeZoneNewtons(column);
+            predictedVelocity += compliance * force;
+        }
+        const auto actualVelocity = affineBoards[2]
+            .modalDiscretePortVelocityAtBridgeZoneMetresPerSecond(row);
+        const auto residual = predictedVelocity - actualVelocity;
+        maximumAffineMapResidual = std::max(maximumAffineMapResidual,
+            std::abs(residual));
+        const auto scale = std::max({std::abs(predictedVelocity),
+            std::abs(actualVelocity), 1.0e-12});
+        require(std::abs(residual) <= 2.0e-10 * scale + 2.0e-13,
+                "precomputed eight-zone affine port map must reconstruct exact recurrence port velocity");
+    }
+    require(maximumComplianceAsymmetry <= 1.0e-12,
+            "discrete port velocity compliance matrix must be symmetric");
+    std::cout << "Eight-zone affine port map: max-reconstruction-residual="
+              << maximumAffineMapResidual
+              << " m/s, max-compliance-asymmetry="
+              << maximumComplianceAsymmetry << " m/s/N\n";
+
     const auto multiZoneStorage = multiZoneLedgerBoard.modalDiscreteStorageDiagnosticJoules();
     const auto multiZoneInput = multiZoneLedgerBoard.modalDiscreteInputWorkDiagnosticJoules();
     const auto multiZoneDissipation =

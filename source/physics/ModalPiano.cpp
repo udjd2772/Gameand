@@ -389,6 +389,41 @@ bool Soundboard::prepare(double newSampleRate) noexcept
         }
     }
 
+    // The exact recurrence work gives a force-conjugate velocity affine map.
+    // Its force Jacobian is a symmetric positive-semidefinite Gram matrix:
+    // C[z,j] = sampleRate * sum_i(E_i * g_i^2 * phi[z,i] * phi[j,i]).
+    // Build it once in prepare(), not in the audio callback. E_i is the
+    // recurrence storage scale and g_i maps modal force to displacement.
+    for (auto& row : discretePortVelocityCompliance)
+        row.fill(0.0);
+    for (std::size_t i = 0; i < activeModes; ++i)
+    {
+        const auto radius = std::sqrt(storage->radiusSquared[i]);
+        if (!(radius > 0.0) || !std::isfinite(radius))
+            continue;
+        const auto cosine = storage->recurrence[i] / (2.0 * radius);
+        const auto sineSquared = 1.0 - cosine * cosine;
+        if (!(sineSquared > 0.0) || !std::isfinite(sineSquared))
+            continue;
+        const auto energyScale = 0.5 * storage->modes[i].modalMass
+            * storage->modes[i].angularFrequency
+            * storage->modes[i].angularFrequency / sineSquared;
+        const auto forceScale = storage->forceToDisplacementScale[i];
+        const auto weight = newSampleRate * energyScale * forceScale * forceScale;
+        for (std::size_t row = 0; row < bridgeZoneCount; ++row)
+        {
+            const auto rowShape = storage->bridgeZoneShapesByZone[row][i];
+            for (std::size_t column = row; column < bridgeZoneCount; ++column)
+                discretePortVelocityCompliance[row][column] += weight * rowShape
+                    * storage->bridgeZoneShapesByZone[column][i];
+        }
+    }
+    for (std::size_t row = 0; row < bridgeZoneCount; ++row)
+        for (std::size_t column = row + 1; column < bridgeZoneCount; ++column)
+            discretePortVelocityCompliance[column][row] =
+                discretePortVelocityCompliance[row][column];
+    lastSampleDiscretePortVelocityOffset.fill(0.0);
+
     // Precompute the baffled-front-face Rayleigh-integral transfer from each
     // mode to a 1.5 m reference microphone. The receiver is in the front
     // half-space: rear-face radiation is not a second delayed negative source
@@ -471,6 +506,7 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     lastSampleInputWorkByBridgeZoneJoules.fill(0.0);
     lastSampleBridgeForceByZoneNewtons.fill(0.0);
     lastSampleDiscretePortVelocity.fill(0.0);
+    lastSampleDiscretePortVelocityOffset.fill(0.0);
     modalDiscreteDissipationJoules = 0.0;
     prepared = true;
     return true;
@@ -582,6 +618,7 @@ double Soundboard::render() noexcept
     lastSampleInputWorkByBridgeZoneJoules.fill(0.0);
     lastSampleBridgeForceByZoneNewtons.fill(0.0);
     lastSampleDiscretePortVelocity.fill(0.0);
+    lastSampleDiscretePortVelocityOffset.fill(0.0);
     std::array<double, bridgeZoneCount> sampleInputWorkByZone {};
     if (discreteEnergyLedgerEnabled)
         for (std::size_t zone = 0; zone < bridgeZoneCount; ++zone)
@@ -637,6 +674,12 @@ double Soundboard::render() noexcept
                         modalForce * storage->forceToDisplacementScale[i];
                     const auto phaseTerm = recurrence * current
                         - 2.0 * radiusSquared * previous;
+                    const auto forceScale = storage->forceToDisplacementScale[i];
+                    for (std::size_t zone = 0; zone < bridgeZoneCount; ++zone)
+                        lastSampleDiscretePortVelocityOffset[zone] +=
+                            sampleRate * scale
+                            * storage->bridgeZoneShapesByZone[zone][i]
+                            * forceScale * phaseTerm;
                     modalDiscreteInputWorkJoules += scale
                         * (newStorage - radiusSquared * oldStorage);
                     // For u_total = sum(u_zone), the exact recurrence input

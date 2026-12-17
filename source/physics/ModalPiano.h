@@ -123,6 +123,22 @@ public:
         return zone < bridgeZoneCount
             ? lastSampleDiscretePortVelocity[zone] : 0.0;
     }
+    // Exact affine map for the recurrence's force-conjugate port velocity:
+    // v_discrete = offset + compliance * F_zone. The compliance matrix is
+    // constant after prepare(); the offset is refreshed on each ledger-enabled
+    // render. This is a discrete-gradient map, not instantaneous board velocity.
+    double modalDiscretePortVelocityOffsetAtBridgeZoneMetresPerSecond(
+        std::size_t zone) const noexcept
+    {
+        return zone < bridgeZoneCount
+            ? lastSampleDiscretePortVelocityOffset[zone] : 0.0;
+    }
+    double modalDiscretePortVelocityComplianceAtBridgeZones(
+        std::size_t rowZone, std::size_t columnZone) const noexcept
+    {
+        return rowZone < bridgeZoneCount && columnZone < bridgeZoneCount
+            ? discretePortVelocityCompliance[rowZone][columnZone] : 0.0;
+    }
     double modalBridgeForceLastSampleAtBridgeZoneNewtons(
         std::size_t zone) const noexcept
     {
@@ -192,6 +208,9 @@ private:
     std::array<double, bridgeZoneCount> lastSampleInputWorkByBridgeZoneJoules {};
     std::array<double, bridgeZoneCount> lastSampleBridgeForceByZoneNewtons {};
     std::array<double, bridgeZoneCount> lastSampleDiscretePortVelocity {};
+    std::array<double, bridgeZoneCount> lastSampleDiscretePortVelocityOffset {};
+    std::array<std::array<double, bridgeZoneCount>, bridgeZoneCount>
+        discretePortVelocityCompliance {};
     double modalDiscreteDissipationJoules = 0.0;
     bool discreteEnergyLedgerEnabled = false;
     double sampleRate = 48000.0;
