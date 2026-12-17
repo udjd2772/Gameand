@@ -18,7 +18,7 @@ The discrete trapezoidal accumulators are:
 - Board-side work: (W_b=+\int F_c v_b\,dt)
 - Relative-port work: (W_r=+\int F_c(v_c-v_b)\,dt)
 
-With identical endpoint forces and endpoint velocities, the required algebraic identity is (W_c+W_b+W_r=0). The regression checks this identity with a scale-aware floating-point tolerance in the external-board-port fixture.
+With identical endpoint forces and endpoint velocities, the required algebraic identity is (W_c+W_b+W_r=0). The regression drives a nonzero external-board-port velocity, requires a nonzero board-side work value, and checks this identity with a scale-aware floating-point tolerance.
 
 This is an interface sign/quadrature identity, **not** proof of global energy conservation. It does not yet close the course storage change, the board recurrence storage change, hammer/felt work, physical damping, or the exact discrete board input-work ledger into one invariant. In the sample-held production path, board-side port velocity is the held value observed by the course; it is not a synchronized board update.
 
@@ -31,7 +31,7 @@ Source changes are on `physics/soundboard-modal-redesign`:
 - Midpoint-state quadrature correction: `b6b8c3e9b3179bdce050ebc20d92ced83bcbc810`
 - Preserve the first evaluated bridge velocity separately so both force-evaluation states enter the trapezoidal work integral: `f9ed202f520cfccd5434676af4fec2a6dfde548a`
 
-Windows x64/MSVC validation for the latest source commit is queued as [Actions #554](https://github.com/udjd2772/Gameand/actions/runs/49946649943). Documentation policy is queued as [run #381](https://github.com/udjd2772/Gameand/actions/runs/49946649887). No build/test pass is claimed until those runs complete.
+Windows x64/MSVC validation for the current source/test head is queued as a new push run; the earlier run #554 was cancelled by the subsequent quadrature and moving-board fixture corrections. Documentation policy is queued as [run #381](https://github.com/udjd2772/Gameand/actions/runs/49946649887). No build/test pass is claimed until those runs complete.
 
 ## Next gate
 
