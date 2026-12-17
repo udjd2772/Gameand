@@ -1,8 +1,16 @@
 # Development status
 
-> **Latest Windows diagnostic: candidate-build-671 (2026-12-17).** Source `bc3389115369e39041e370d707639d580f255eb6`; Windows x64/MSVC Standalone/VST3 build and CTest **9/9** passed. Engineering-record policy passed. [Actions #671](https://github.com/udjd2772/Gameand/actions/runs/49998514468) · [Artifact 17090975509](https://github.com/udjd2772/Gameand/actions/runs/49998514468/artifacts/17090975509) · [Release](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-671). Artifact SHA-256 `95b05644743a982ca81682b2e5f56e084d88e9216ee861d00e4f66ac3eb26a57`.
+> **Latest validated Windows diagnostic: candidate-build-698 (2026-12-17).** Validated source `383b13b74da7dc680cea80e6d4d7075bd350089f`; Windows x64/MSVC Standalone/VST3 build and CTest **9/9 passed**. [PR Actions #698](https://github.com/udjd2772/Gameand/actions/runs/50016778537) · [Artifact 17099267970](https://github.com/udjd2772/Gameand/actions/runs/50016778537/artifacts/17099267970) · [Release](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-698). Artifact SHA-256 `0f0ec8de962cf278b1c66596a65e28e0611c5e3ca4ccc57a8edcdcfc04d36118`.
 >
-> Actual JUCE processBlock RTF: 1 note 0.203252; 6 notes 0.398335; 12 notes 0.556590. A4 estimate 441.785 Hz, periodicity 0.998846. Hosted runner timings are not user-machine guarantees. This build verifies only a test-diagnostic literature-label correction; it does not change production sound physics and is **NOT APPROVED FOR LISTENING OR MUSICAL USE**.
+> Actual JUCE processBlock diagnostics: 1-note RTF 0.29328; 6-note RTF 0.62561; 12-note RTF 0.918429. A4 estimate 442.659 Hz, periodicity 0.999165; MIDI output peak 0.391575, RMS 0.0630456. These are hosted-runner measurements, not device guarantees or acoustic acceptance. The artifact is **NOT APPROVED FOR LISTENING OR MUSICAL USE**.
+>
+> Subsequent source terminology corrections at `4d132fd` and `4306671` explicitly identify the soundboard as a diagonal clamped-beam product approximation, not a fully coupled 2-D Ritz eigensolution. These comment/diagnostic-label changes have not yet been validated by a new Windows run.
+
+## Unresolved production coupling defect
+
+The latest validated partitioned course/board diagnostic reports a work residual of **1.91005185e-05 J** at 1x, essentially unchanged at 2x/4x. Its decomposition attributes the gap to the difference between the held geometric board velocity consumed by the course and the force-conjugate discrete-gradient velocity of the board recurrence. The synchronized eight-course/full-board reference reports max force residual 9.98585103e-11 N and max port-work residual 1.65594941e-19 J over its diagnostic window, but remains test-only. It does not prove production energy conservation or close the complete interface-spring ledger.
+
+**Next engineering gate:** derive and validate a production fixed-point/discrete-gradient coupling path against the sample-held baseline. Measure end-to-end CPU cost at increasing active-note counts. Do not reduce FP64, string modes, soundboard modes, or integration accuracy to make it fit. Close the interface-spring energy ledger before claiming conservative production coupling.
 
 ## Unresolved production coupling defect
 
@@ -13,7 +21,7 @@ The production sample-held course/board interface still has a 1x work residual o
 ## Current source architecture
 
 - Production processor: 12 voices, one shared-hammer `CoupledPianoCourse` per played key, 1/2/3 stiff-string modal banks, one course bridge coordinate.
-- Shared body: 1,083-mode orthotropic clamped-Ritz soundboard approximation, eight spatial bridge-force zones, complex baffled-front-face Rayleigh transfer to a reference receiver.
+- Shared body: 1,083-state diagonal clamped-beam product soundboard approximation (not a full 2-D Ritz eigenproblem), eight spatial bridge-force zones, complex baffled-front-face Rayleigh transfer to a reference receiver.
 - Mechanical state and DSP calculations remain FP64; all 1,083 soundboard modes remain active.
 - The production route is a staggered, sample-held two-way port, not a synchronized energy-conserving solve. The board state is held during each course's internal substeps and the board advances once after course updates.
 - Latest actual JUCE diagnostics: A4 estimate 441.785 Hz, periodicity 0.998846; 6-note RTF 0.601545 and 12-note RTF 0.818438 on the hosted runner. These are not acoustic calibration or device guarantees.
@@ -34,7 +42,7 @@ Implement allocation-free production-interface energy snapshots, then a synchron
 ## Current source architecture (supersedes older snapshots below)
 
 - Production processor: 12 voices, one shared-hammer `CoupledPianoCourse` per played key, 1/2/3 stiff-string modal banks, one course bridge coordinate.
-- Shared body: 1,083-mode orthotropic clamped-Ritz soundboard approximation, eight spatial bridge-force zones, complex baffled-front-face Rayleigh transfer to a reference receiver.
+- Shared body: 1,083-state diagonal clamped-beam product soundboard approximation (not a full 2-D Ritz eigenproblem), eight spatial bridge-force zones, complex baffled-front-face Rayleigh transfer to a reference receiver.
 - Latest source: `0b5fc60445307aa8ece7701d81290b4533d15a7c`; active PR #4.
 - The production route now has a staggered two-way port: board displacement/velocity is fed to each active course, and course reaction force is fed back to the shared board on the next sample. The port includes all 1,083 retained board modes at active spatial zones, but its sample-held delay is not an energy-conserving simultaneous coupling scheme. Bridge/felt values, board geometry/modal residues and radiation pressure are not calibrated to a named piano.
 - No measured unison detuning, full damper/pedal mechanism, sympathetic inter-note coupling, case/lid/rear radiation or room model.
