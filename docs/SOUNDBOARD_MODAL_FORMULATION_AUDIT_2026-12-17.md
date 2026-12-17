@@ -44,6 +44,19 @@ D_{12}\int_A
 
 The product basis does not make every cross-bending integral diagonal. In particular, the first-derivative Gram matrices of clamped-beam functions generally have off-diagonal terms; the orthotropic cross-bending terms therefore couple distinct product functions. Computing a separate scalar frequency from effective wave numbers discards those off-diagonal couplings.
 
+For the spruce material values currently cited (\(E_L=15.8\) GPa, \(E_R=0.85\) GPa, \(G_{LR}=0.84\) GPa, \(\nu_{LR}=0.3\)), plane-stress reciprocity gives \(\nu_{RL}=\nu_{LR}E_R/E_L\). The plate constants are separately
+
+\[
+D_{11}=\frac{E_Lh^3}{12(1-\nu_{LR}\nu_{RL})},\quad
+D_{22}=\frac{E_Rh^3}{12(1-\nu_{LR}\nu_{RL})},
+\]
+\[
+D_{12}=\frac{\nu_{LR}E_Rh^3}{12(1-\nu_{LR}\nu_{RL})},\quad
+D_{66}=\frac{G_{LR}h^3}{12}.
+\]
+
+The current diagonal dispersion expression sees only the combined coefficient \(D_{12}+2D_{66}\). Its ratio to \(\sqrt{D_{11}D_{22}}\) is 0.5257913865833348 for those material values, matching the existing scalar coefficient. That arithmetic is internally consistent for the **diagonal dispersion approximation**; it does not mean that the full stiffness operator can be represented by that single combined scalar. The off-diagonal generalized stiffness entries depend on the separate \(D_{12}\) and \(D_{66}\) integrals.
+
 This is a model-form limitation, not a numerical tolerance issue. Adjusting the existing rigidity constants cannot recover the missing coupled eigenvectors or their correct bridge residues.
 
 ## Correct classification of current implementation
