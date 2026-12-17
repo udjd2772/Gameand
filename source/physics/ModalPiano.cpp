@@ -273,7 +273,17 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     constexpr double arealMass = 7.0;          // kg/m^2, board plus ribs
     constexpr double rigidityX = 3825.0;       // N m
     constexpr double rigidityY = 1700.0;       // N m
-    const auto rigidityCross = std::sqrt(rigidityX * rigidityY);
+    // Orthotropic spruce does not satisfy the elliptic/isotropic closure
+    // Dxy = sqrt(D11 * D22). Boutillon & Ege (2013), Table 1, report
+    // Norway-spruce EL=15.8 GPa, ER=0.85 GPa, GLR=0.84 GPa and nuLR=0.3.
+    // Applying their Kirchhoff-plate constitutive relation gives
+    // gamma = Dxy/sqrt(D11*D22) ~= 0.52579 for the bare panel.
+    // The present D11/D22 are still provisional homogenized board values;
+    // this material-derived ratio is therefore an explicit first-order prior,
+    // not a fit to a particular ribbed piano soundboard.
+    constexpr double spruceOrthotropyCouplingRatio = 0.5257913865833348;
+    const auto rigidityCross = spruceOrthotropyCouplingRatio
+        * std::sqrt(rigidityX * rigidityY);
     const auto maximumFrequency = std::min(20000.0, 0.45 * newSampleRate);
     constexpr double microphoneX = 0.85;
     constexpr double microphoneY = 0.65;
