@@ -604,3 +604,14 @@ The latest source commit moves the per-key coupled-course tension/eigenfrequency
 - Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49960185054/artifacts/17073732415), 71,570,655 bytes, SHA-256 `841647c36004c0cdd83d1201b85bdb6ce5216562de0fbd7e55139d3aec61626d`.
 - Classification: **Windows build/test PASS; board-side discrete recurrence and port algebra PASS; global course/board energy balance NOT PROVEN; acoustic/listening acceptance NOT APPROVED.**
 - Next engineering step: formulate and test a genuinely synchronized power-conjugate course/board reference map, with matched discrete force impulse and work variables. First prove it on a reduced analytical fixture, then compare against the 1,083-mode board without changing the production path until the reference is validated. Preserve FP64, all modes, and temporal fidelity.
+
+
+## Synchronized reference test added — 2026-12-17
+
+- Added a 4,096-step analytical two-coordinate course/board reference regression to CoupledPianoCourseTests. It uses a lossless interface spring and implicit-midpoint integration with one shared midpoint force and equal/opposite impulse.
+- The fixture checks discrete interface work against both the potential-energy increment and the opposite kinetic-energy increment, plus bounded total-energy drift. It is an isolated mathematical reference; it does not modify production coupling and does not yet exercise production course or soundboard state updates.
+- The preceding source/docs snapshot passed Windows x64/MSVC Actions [#607](https://github.com/udjd2772/Gameand/actions/runs/49961366907), CTest 9/9, total 41.24 s. The new synchronized fixture is in a later commit and still awaits its own Windows verification.
+- #607 MIDI render diagnostics: A4 estimate 441.785 Hz, periodicity 0.998846; six-note RTF 0.643738; twelve-note RTF 0.965565. Twelve-note rendering is close to real time on this hosted runner and has little measured headroom. The 12-voice component profile reports 951.167 ms course + 532.809 ms board for 48,000 samples; these are runner-specific diagnostics, not universal performance guarantees.
+- #607 also reproduced the partitioned work residual at 1x/2x/4x (approximately 2.6414e-05 J). The production staggered port therefore remains unresolved; this discrepancy is not relabelled as dissipation or accepted as a conservation pass.
+- Artifact: [Gameand-Windows-x64, run #607](https://github.com/udjd2772/Gameand/actions/runs/49961366907/artifacts/17075077641), 71,570,701 bytes, SHA-256 `dcc2ae778bc7b1e4fa38dccbc6f0806112e53c20cc71126f3c7a1b8159d625fe`. Candidate release: [candidate-build-608](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-608), explicitly not approved for listening.
+- Classification: prior snapshot build/test PASS; synchronized reference fixture added but pending CI; production global energy balance NOT PROVEN; acoustic/listening acceptance NOT APPROVED.
