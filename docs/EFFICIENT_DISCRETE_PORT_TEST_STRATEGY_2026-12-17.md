@@ -123,3 +123,8 @@ The Windows processBlock RTF was 0.293085 / 0.644824 / 0.944874 for one / six / 
 Artifact: [Windows #636](https://github.com/udjd2772/Gameand/actions/runs/49977866366/artifacts/17082430516), 71,580,974 bytes, SHA-256 d1b83ed10d3c105b54a7aec9bedf555eedff6ba39cb90e7f21499ca7dadd0f94.
 
 Next gate: replace the reduced point-mass course block with a reduced but state-faithful CoupledPianoCourse reference. Derive the course-side discrete port response at the same force/impulse time point, then couple it to the board affine map and compare both subsystem energy ledgers. Only after that should the solve be extended to multiple actual courses. Preserve FP64, all 1,083 modes, and the current production render path while testing.
+
+
+## Full-course internal spring-port refinement gate — 2026-12-17
+
+Windows Actions #639 recorded a local internal-port baseline from the actual three-string CoupledPianoCourse: maximum/accumulated absolute spring-potential-versus-relative-port-work residuals were 8.14137634e-07 J / 0.0023469815 J at 1x, 4.07042939e-07 J / 0.00117342626 J at 2x, and 2.03512973e-07 J / 0.000586708445 J at 4x. The approximately 0.5 ratios indicate first-order refinement of this output-sample-held port diagnostic. A follow-up regression now gates both residual ratios below 0.65 at each refinement step. This is not global course/board conservation and does not modify production rendering. Corrected source verification remains pending in Windows Actions #643/#644.
