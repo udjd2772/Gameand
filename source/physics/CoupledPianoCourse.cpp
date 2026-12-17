@@ -531,11 +531,16 @@ double CoupledPianoCourse::renderOneSample() noexcept
                 velocity[s][n] += half * a1[s][n];
         for (std::size_t i = 0; i < p.boardModeCount; ++i)
             boardVelocity[i] += half * boardA1[i];
+        const auto previousHammerForce = lastTotalHammerForce;
         lastTotalHammerForce = f1;
         lastBridgeContactForce = contact1;
         lastBridgeContactRelativeVelocity = contactRelativeVelocity1;
         lastBridgeDriveForce = drive1;
-        if (hammerActive && f1 <= 0.0 && hammerPosition > 0.0)
+        // Do not mistake the initial pre-impact zero-force interval for
+        // separation. Once contact has carried force, a subsequent zero-force
+        // substep means the hammer has physically left the string(s); this
+        // remains valid even if the absolute hammer coordinate is negative.
+        if (hammerActive && previousHammerForce > 0.0 && f1 <= 0.0)
             hammerActive = false;
     }
     const auto outputSampleSeconds = stepSeconds * static_cast<double>(substeps);
