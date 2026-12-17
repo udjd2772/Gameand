@@ -155,7 +155,7 @@ int main()
     // configured external port. Establish the port after striking so the
     // regression actually exercises the production external-board path.
     externalPortCourse.strike(2.0);
-    externalPortCourse.setExternalBoardPortState(-1.0e-4, 0.0);
+    externalPortCourse.setExternalBoardPortState(-1.0e-4, 1.0e-3);
     (void) externalPortCourse.renderOneSample();
     const auto sampleAverageReaction =
         externalPortCourse.bridgeContactForceSampleAverageNewtons();
@@ -166,7 +166,7 @@ int main()
     if (!std::isfinite(sampleAverageReaction) || sampleAverageReaction <= 0.0
         || !std::isfinite(externalPortCourse.bridgeContactForceNewtons())
         || !std::isfinite(coursePortWork) || !std::isfinite(boardPortWork)
-        || !std::isfinite(relativePortWork)
+        || !std::isfinite(relativePortWork) || std::abs(boardPortWork) <= 1.0e-18
         || std::abs(workIdentityResidual) > 1.0e-12
             * std::max({1.0e-18, std::abs(coursePortWork),
                 std::abs(boardPortWork), std::abs(relativePortWork)}))
