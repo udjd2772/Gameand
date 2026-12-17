@@ -310,7 +310,7 @@ int main()
         const auto displacementCompliance =
             mapSource.modalMidpointDisplacementComplianceAtBridgeZones(mapZone, mapZone);
         const auto velocityOffset =
-            mapSource.modalDiscretePortVelocityOffsetForNextSampleAtBridgeZone(mapZone);
+            mapSource.modalDiscretePortVelocityOffsetForNextSampleAtBridgeZoneMetresPerSecond(mapZone);
         const auto velocityCompliance =
             mapSource.modalDiscretePortVelocityComplianceAtBridgeZones(mapZone, mapZone);
         const auto displacementBefore = drivenBoard.bridgeDisplacementAt(mapPosition);
@@ -325,7 +325,7 @@ int main()
         const auto predictedDiscreteVelocity =
             velocityOffset + velocityCompliance * currentForce;
         const auto actualDiscreteVelocity =
-            drivenBoard.modalDiscretePortVelocityAtBridgeZone(mapZone);
+            drivenBoard.modalDiscretePortVelocityAtBridgeZoneMetresPerSecond(mapZone);
         require(std::isfinite(predictedMidpointDisplacement)
                 && std::isfinite(predictedDiscreteVelocity)
                 && std::abs(actualMidpointDisplacement - predictedMidpointDisplacement)
