@@ -1792,3 +1792,14 @@ Interpretation: the timing gate's failure was not reproduced on an unchanged rer
 - Processor render diagnostics on this runner: one-note RTF **0.300635**, six-note RTF **0.637182**, twelve-note RTF **0.939112**; A4 estimate **441.785 Hz**, periodicity **0.998846**. These values vary with runner load and do not establish acoustic acceptance or musical quality.
 - Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/50007221911/artifacts/17094636739), **71,581,027 bytes**, SHA-256 `215ee2eaef78feb2ddf1aa820c1ba0855659f80a17f98f8cf55f1dc0692dbfb0`; expires 2026-12-31.
 - Classification: Windows CI PASS; CTest 9/9 PASS; production partitioned/global energy closure NOT ESTABLISHED; acoustic calibration/listening approval NOT APPROVED.
+
+
+### Orthotropic plate cross-rigidity correction — 2026-12-17
+
+Source commit: `6a14c4a3d328a74b38e0dce83b72e8da838322a0`.
+
+The production soundboard frequency expression previously set the mixed bending term to `Dxy = sqrt(D11 * D22)`. That is the elliptic/isotropic closure (γ = 1), not a defensible generic orthotropic spruce constitutive relation. It materially over-couples the two principal bending directions.
+
+Changed `source/physics/ModalPiano.cpp` to use the literature-derived Norway-spruce prior γ = Dxy/sqrt(D11 D22) = 0.5257913865833348. The value is calculated from Boutillon & Ege (2013), Table 1: EL=15.8 GPa, ER=0.85 GPa, GLR=0.84 GPa, νLR=0.3, using their Kirchhoff-plate constitutive relation. The existing D11/D22 and equivalent board mass remain provisional homogenized board values; applying the bare-panel γ to this ribbed-board approximation is a first-order material prior, not a calibrated piano board model. Grain rotation, ribs, bridge heterogeneity, rim/case dynamics and geometry remain absent.
+
+For the current provisional geometry and board constants, the first Ritz frequency estimate moves from 61.6369 Hz to approximately 53.8719 Hz; the next mixed modes also shift. This is a model-form correction, not evidence of a match to Suzuki's Steinway or another piano. No frequency-only fit or listening claim is made. Windows Actions and the revised modal regression must be checked before retaining this change.
