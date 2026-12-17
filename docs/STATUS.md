@@ -819,3 +819,15 @@ The correction adds the missing API and request mask, computes affine velocity/m
 ## 2026-12-18 — Affine-map modal regression fixture correction
 
 Windows runs #748/#749 compiled Standalone and VST3 but each had one CTest failure: the modal affine-map regression had not opted into the newly explicit per-zone map request. The fixture now requests both the primary and cross-coupled zones before rendering the source board. Existing numeric tolerances are retained. Synchronized course/board port residual checks and generalized eigen solver tests passed. Twelve-note real-time factor varied between 1.12047 (push run, gate failed) and 0.867199 (PR run, gate passed); treat performance as variable and not yet conclusively accepted. Acoustic/listening approval remains NOT APPROVED.
+
+
+## 2026-12-18 — Orthotropic material constitutive foundation
+
+Source head before this change: `d3c66891fe2ab860684b5acc30563aef3913641c`.
+
+- Added a material-input-based plane-stress orthotropic plate rigidity calculation for FP64 D11, D22, D12 and D66, including Poisson reciprocity and positive-definiteness checks.
+- The current Norway-spruce literature inputs reproduce the existing mixed coefficient ratio 0.5257913865833348; the production diagonal modal approximation is not intentionally changed by this refactor.
+- Added independent checks for the spruce coefficient, isotropic limit, thickness-cubed scaling, and invalid inputs.
+- This is a constitutive foundation only. It does not implement a geometry-resolved plate, ribs, rim constraints, a coupled Ritz/FEM eigenproblem, or calibrated modal residues.
+- Windows Actions #750 on the prior source built Standalone/VST3 but failed 1/10 tests because twelve-note RTF was 1.07958. The <1.0 threshold is retained. The new source requires its own Windows build and full CTest validation.
+- Acoustic/listening approval: NOT APPROVED.

@@ -1,4 +1,5 @@
 #include "ModalPiano.h"
+#include "OrthotropicPlateMaterial.h"
 
 #include <algorithm>
 #include <bit>
@@ -285,7 +286,18 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     // The present D11/D22 are still provisional homogenized board values;
     // this material-derived ratio is therefore an explicit first-order prior,
     // not a fit to a particular ribbed piano soundboard.
-    constexpr double spruceOrthotropyCouplingRatio = 0.5257913865833348;
+    // Compute the dimensionless Kirchhoff mixed-bending coefficient from
+    // the reciprocal orthotropic plane-stress constants. The nominal panel
+    // thickness cancels from this ratio; the directional board rigidities
+    // below remain separate provisional homogenized inputs.
+    const OrthotropicPlateMaterial spruceMaterial {
+        15.8e9, 0.85e9, 0.84e9, 0.3, 0.01
+    };
+    OrthotropicPlateBendingRigidity spruceBending {};
+    if (!spruceMaterial.calculateBendingRigidity(spruceBending))
+        return false;
+    const auto spruceOrthotropyCouplingRatio =
+        spruceBending.kirchhoffMixedCouplingRatio;
     const auto rigidityCross = spruceOrthotropyCouplingRatio
         * std::sqrt(rigidityX * rigidityY);
     const auto maximumFrequency = std::min(20000.0, 0.45 * newSampleRate);
