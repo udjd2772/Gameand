@@ -1353,6 +1353,14 @@ int main()
         {
             std::array<double, zones> offset {}, force {}, boardVelocity {};
             std::array<std::array<double, zones + 1>, zones> system {};
+            // Request every port before rendering so Soundboard refreshes
+            // the next-sample affine offsets for all eight zones. Without
+            // this request mask, the test silently reads zero/stale offsets
+            // while still applying forces to every zone.
+            for (std::size_t zone = 0; zone < zones; ++zone)
+                (void) board.bridgeVelocityAt(
+                    (static_cast<double>(zone) + 0.5) / static_cast<double>(zones));
+
             for (std::size_t row = 0; row < zones; ++row)
             {
                 offset[row] =
