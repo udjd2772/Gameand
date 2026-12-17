@@ -355,6 +355,9 @@ int main()
     require(board.modalDiscreteInputWorkDiagnosticJoules() == 0.0
             && board.modalDiscreteDissipationDiagnosticJoules() == 0.0,
             "soundboard reset must clear cumulative discrete work ledgers");
+    for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
+        require(board.modalDiscreteInputWorkAtBridgeZoneDiagnosticJoules(zone) == 0.0,
+                "soundboard reset must clear every per-zone discrete work ledger");
     // Three spatially separated bridge loads exercise the complete modal
     // recurrence ledger with simultaneous multi-zone forcing. This verifies
     // the board's discrete recurrence balance only; it does not close the
@@ -384,13 +387,35 @@ int main()
                                  + multiZoneDissipation;
     const auto multiZoneScale = std::max({std::abs(multiZoneStorage),
         std::abs(multiZoneInput), std::abs(multiZoneDissipation), 1.0e-30});
+    double multiZoneInputByZones = 0.0;
+    for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
+    {
+        const auto zoneWork =
+            multiZoneLedgerBoard.modalDiscreteInputWorkAtBridgeZoneDiagnosticJoules(zone);
+        require(std::isfinite(zoneWork),
+                "each soundboard bridge-zone input-work ledger must remain finite");
+        multiZoneInputByZones += zoneWork;
+    }
+    const auto multiZonePortResidual = multiZoneInputByZones - multiZoneInput;
+    const auto multiZonePortScale = std::max({std::abs(multiZoneInputByZones),
+        std::abs(multiZoneInput), 1.0e-30});
     require(std::isfinite(multiZoneStorage) && multiZoneStorage > 0.0
             && std::isfinite(multiZoneInput)
             && std::isfinite(multiZoneDissipation) && multiZoneDissipation >= 0.0
             && std::abs(multiZoneResidual) <= 1.0e-10 * multiZoneScale,
             "three-zone forced soundboard recurrence ledger must close at FP64 tolerance");
+    require(std::abs(multiZonePortResidual) <= 1.0e-10 * multiZonePortScale
+            && std::abs(multiZoneLedgerBoard
+                .modalDiscreteInputWorkAtBridgeZoneDiagnosticJoules(0)) > 0.0
+            && std::abs(multiZoneLedgerBoard
+                .modalDiscreteInputWorkAtBridgeZoneDiagnosticJoules(4)) > 0.0
+            && std::abs(multiZoneLedgerBoard
+                .modalDiscreteInputWorkAtBridgeZoneDiagnosticJoules(7)) > 0.0,
+            "sum of spatial bridge-zone work ledgers must reproduce aggregate discrete input work");
     std::cout << "Three-zone soundboard recurrence ledger: storage="
               << multiZoneStorage << " J, input=" << multiZoneInput
+              << " J, zone-input-sum=" << multiZoneInputByZones
+              << " J, port-residual=" << multiZonePortResidual
               << " J, dissipation=" << multiZoneDissipation
               << " J, residual=" << multiZoneResidual << " J\\n";
 
