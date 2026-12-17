@@ -1304,3 +1304,12 @@ Measured hosted-runner JUCE render: 6-note RTF **0.494330** (repeat 0.493934), 1
 Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49936976186/artifacts/17064140764), ID `17064140764`, 71,565,089 bytes, SHA-256 `4be62cb388d5701a94fce6756e7423894d13223191812bd2f037c58b5a32124b`, expires 2026-12-31.
 
 **Classification: Windows build/test PASS; warning cleanup PASS; NOT APPROVED FOR LISTENING OR MUSICAL USE.** Coupled-course energy conservation, damped physical calibration, two-way bridge/soundboard measured calibration, moving-bridge full-piano validation, and final JUCE MIDI acceptance remain open. Diagnostic exit success is not acoustic acceptance.
+
+
+## Discrete bridge-port work diagnostics — 2026-12-17
+
+Added allocation-free per-output-sample signed work accumulators to the coupled course: work on the course side, work on the soundboard side, and relative-port work, all integrated at the existing FP64 internal substep endpoints. The regression checks the sign/quadrature identity `W_course + W_board + W_relative = 0` with a scale-aware tolerance. This is an algebraic interface identity only; it does not establish global course/board energy conservation or calibrated acoustics.
+
+Implementation commits: `62edc45` (read-only API), `ca7f7ce` (work accumulation), `7da6cf9` (regression), and `b6b8c3e` (use the exact midpoint states evaluated by the mechanics step). Detailed sign convention and limitations: [DISCRETE_BRIDGE_PORT_WORK_DIAGNOSTICS_2026-12-17.md](DISCRETE_BRIDGE_PORT_WORK_DIAGNOSTICS_2026-12-17.md).
+
+Windows x64/MSVC validation is pending in [Actions #554](https://github.com/udjd2772/Gameand/actions/runs/49946649943); documentation policy is pending in [run #381](https://github.com/udjd2772/Gameand/actions/runs/49946649887). No result is claimed yet. Preserve FP64 and all 1,083 soundboard modes. The change is not listening-approved.
