@@ -1,4 +1,5 @@
-#include "CoupledPianoCourse.h"\n#include "ModalPiano.h"
+#include "CoupledPianoCourse.h"
+#include "ModalPiano.h"
 
 #include <algorithm>
 #include <cmath>
@@ -809,14 +810,14 @@ int main()
             || !std::isfinite(ledger[2]))
         {
             std::fprintf(stderr,
-                "FAILED: partitioned course/board discrete-work diagnostic became non-finite\\n");
+                "FAILED: partitioned course/board discrete-work diagnostic became non-finite\n");
             return 43;
         }
     std::printf(
         "Partitioned course/board work residual (not a conservation pass): "
         "1x course=%.9g J board=%.9g J residual=%.9g J; "
         "2x course=%.9g J board=%.9g J residual=%.9g J; "
-        "4x course=%.9g J board=%.9g J residual=%.9g J\\n",
+        "4x course=%.9g J board=%.9g J residual=%.9g J\n",
         partitioned1x[0], partitioned1x[1], partitioned1x[2],
         partitioned2x[0], partitioned2x[1], partitioned2x[2],
         partitioned4x[0], partitioned4x[1], partitioned4x[2]);
