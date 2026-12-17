@@ -193,4 +193,15 @@ if(BUILD_TESTING)
     target_compile_options(gameand_physics_component_profile_tests PRIVATE /W4 /permissive-)
   endif()
   add_test(NAME gameand_physics_component_profile_tests COMMAND gameand_physics_component_profile_tests)
+
+  add_executable(gameand_generalized_eigen_tests
+    source/physics/GeneralizedSymmetricEigen.cpp
+    tests/physics/GeneralizedSymmetricEigenTests.cpp
+  )
+  target_include_directories(gameand_generalized_eigen_tests PRIVATE source/physics)
+  target_compile_features(gameand_generalized_eigen_tests PRIVATE cxx_std_20)
+  if(MSVC)
+    target_compile_options(gameand_generalized_eigen_tests PRIVATE /W4 /permissive-)
+  endif()
+  add_test(NAME gameand_generalized_eigen_tests COMMAND gameand_generalized_eigen_tests)
 endif()

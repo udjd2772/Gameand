@@ -18,3 +18,5 @@
 - [Donor engine audit — 2026-12-17](DONOR_ENGINE_AUDIT_2026-12-17.md) — implementation, precision and license review of candidate physical piano engines, including the detailed Unsampled Piano FEM audit.
 - [Soundboard modal formulation audit — 2026-12-17](SOUNDBOARD_MODAL_FORMULATION_AUDIT_2026-12-17.md) — derivation of the omitted off-diagonal orthotropic plate terms and required full eigenproblem redesign.
 - [Soundboard regime redesign — 2026-12-17](SOUNDBOARD_REGIME_REDESIGN_2026-12-17.md) — measured rim-sensitive low modes, plate-to-waveguide frequency regimes, implementation design and validation gates.
+
+- [FP64 generalized symmetric eigen-solver foundation — 2026-12-18](SOUNDBOARD_GENERALIZED_EIGENSOLVER_2026-12-18.md) — offline dense generalized eigenproblem foundation and its explicit FEM limitations.

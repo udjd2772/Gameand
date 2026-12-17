@@ -1885,3 +1885,11 @@ The same source change is now protected by a focused modal regression in `tests/
 - Added `Soundboard::requestDiscretePortAffineMapAtBridgeZone(zone)`. Normal `bridgeDisplacementAt` / `bridgeVelocityAt` requests continue to project every active mode in FP64 but no longer calculate the additional affine-map recurrences. The exact velocity and midpoint affine maps are computed only for explicitly requested zones. No modes, state precision, damping, or integration steps are removed.
 - Updated the affine-map and eight-port energy-reference tests to explicitly request the maps before rendering. This also makes the request-mask contract observable rather than relying on incidental `bridgeVelocityAt()` calls.
 - This is a production-path cost isolation change, not a claimed performance pass. The Windows Actions run for the preceding test-fixture correction is still pending; the new source requires its own Windows build, all physics/processor tests, and 12-note RTF measurement. Retain the `<1.0` twelve-note gate and compare against the measured `1.1146` baseline.
+
+
+## 2026-12-18 — Add FP64 generalized symmetric eigen-solver foundation
+
+- Added an offline dense solver for K*x=lambda*M*x: symmetry and finite-input checks, SPD mass Cholesky factorization, generalized whitening, symmetric Jacobi rotations, sorted eigenvalues, and mass-orthonormal back-transformed eigenvectors.
+- Added regressions for a coupled 2-DOF non-diagonal mass problem, eigenpair residuals, M-orthogonality, an analytic diagonal problem, and rejection of indefinite/asymmetric/non-finite/empty inputs.
+- This is a numerical foundation only. It is not a FEM, is not used in the real-time audio path, and does not alter current sound generation. Sparse assembly/eigensolving and verified Reissner-Mindlin/MITC4 elements remain required before a physical plate can replace the diagonal approximation.
+- Current-source Windows build and test evidence remains pending; no solver test pass is claimed until Actions completes.
