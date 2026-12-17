@@ -14,3 +14,5 @@
 - [Shared-board discrete-time energy ledger design — 2026-12-17](SHARED_BOARD_PORT_ENERGY_LEDGER_DESIGN_2026-12-17.md) — verified sample-held coupling order, work sign convention, candidate solvers, and regression matrix.
 
 - [Windows candidate #543 and coupling gate — 2026-12-17](WINDOWS_CANDIDATE_543_AND_COUPLING_GATE_2026-12-17.md) — exact source/Actions/artifact evidence, measured diagnostics, failed intermediate runs, and the next synchronized-interface implementation gate.
+
+- [Soundboard regime redesign — 2026-12-17](SOUNDBOARD_REGIME_REDESIGN_2026-12-17.md) — measured rim-sensitive low modes, plate-to-waveguide frequency regimes, implementation design and validation gates.
