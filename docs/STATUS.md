@@ -1,6 +1,27 @@
 # Development status
 
-> **Current source snapshot (2026-12-16):** source/test head `0b5fc60445307aa8ece7701d81290b4533d15a7c` adds a local bridge–soundboard interface dashpot power diagnostic. It reports `P_d = c * v_relative^2` using the same evaluation state as the contact force, and regression coverage checks its non-negative constitutive identity for a moving external board port. This is a local interface invariant only; it does not establish global energy conservation across the sample-held port. Windows Actions run [49819836128](https://github.com/udjd2772/Gameand/actions/runs/49819836128) is in progress at the time of this record. No build/test pass or acoustic approval is claimed.
+> **Current source snapshot (2026-12-17):** `7425db9e73675a4f45c3675378e564d565b72a06` on `physics/soundboard-modal-redesign`. Windows x64/MSVC Actions [49942020431](https://github.com/udjd2772/Gameand/actions/runs/49942020431) passed Standalone/VST3 build and CTest 9/9. Versioned diagnostic release: [candidate-build-543](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-543); [artifact](https://github.com/udjd2772/Gameand/actions/runs/49942020431/artifacts/17065702209), SHA-256 `43b9ea75baf0e86893178a3b723edb852eab88bc5d5fe5f37ce404c96a4ec0d0`. **NOT APPROVED FOR LISTENING OR MUSICAL USE.** The preceding source head failed its physics test; the current commit fixes hammer-separation detection from the contact-force transition. See [candidate #543 report](WINDOWS_CANDIDATE_543_AND_COUPLING_GATE_2026-12-17.md).
+
+## Current source architecture
+
+- Production processor: 12 voices, one shared-hammer `CoupledPianoCourse` per played key, 1/2/3 stiff-string modal banks, one course bridge coordinate.
+- Shared body: 1,083-mode orthotropic clamped-Ritz soundboard approximation, eight spatial bridge-force zones, complex baffled-front-face Rayleigh transfer to a reference receiver.
+- Mechanical state and DSP calculations remain FP64; all 1,083 soundboard modes remain active.
+- The production route is a staggered, sample-held two-way port, not a synchronized energy-conserving solve. The board state is held during each course's internal substeps and the board advances once after course updates.
+- Latest actual JUCE diagnostics: A4 estimate 441.785 Hz, periodicity 0.998846; 6-note RTF 0.601545 and 12-note RTF 0.818438 on the hosted runner. These are not acoustic calibration or device guarantees.
+- Global course/board energy balance, measured modal/acoustic calibration, moving-bridge full-piano validation and explicit listening approval remain open.
+
+## Latest Windows gate
+
+- Candidate #543 / run [49942020431](https://github.com/udjd2772/Gameand/actions/runs/49942020431): Windows build and CTest 9/9 PASS; diagnostic artifact uploaded; not listening-approved.
+- Previous intermediate source `a358078474e3952d1d00dcda20bbdc3eee544162`: physics test failed in runs [49940529247](https://github.com/udjd2772/Gameand/actions/runs/49940529247) and [49940521507](https://github.com/udjd2772/Gameand/actions/runs/49940521507). The later `7425db9` commit fixes hammer separation detection from the contact-force transition.
+- Keep failed intermediate results visible; do not retroactively label them as passes.
+
+## Next implementation gate
+
+Implement allocation-free production-interface energy snapshots, then a synchronized single-course/soundboard reference step with a shared substep grid. Measure force impulse, power-conjugate port work, separate subsystem storage, modeled dissipation and scale-aware residual. Validate single-course, two-zone and multi-note cases at multiple substep counts and sample rates before selecting a production solver. Do not alter precision, remove modes, or hide residuals with gain/damping changes.
+
+---
 
 ## Current source architecture (supersedes older snapshots below)
 
