@@ -44,3 +44,17 @@ Windows x64/MSVC Actions #606 passed CTest 9/9 in 28.03 s with the registered su
 The separate production-style partitioned probe reported a 4x course-side work of 0.000628457 J and board recurrence input work of 0.000654868 J, a difference of 2.64108e-05 J. The 1x and 4x differences are nearly equal, so merely increasing course oversampling does not close the discrepancy. This remains a comparison of different discrete work definitions under sample-held/staggered coupling; it is neither a measured physical energy loss nor a conservation failure.
 
 The next efficient experiment must avoid another long full-bank sweep: first construct a reduced synchronized fixture with one course and one analytically defined board coordinate, use the same discrete force impulse and conjugate displacement increment on both sides, and verify the combined work/storage identity over a short deterministic trajectory. Only after that passes should the same interface map be exercised against the complete 1,083-mode board. Do not retrofit the production audio path based only on the current residual.
+
+
+## Synchronized analytical reference fixture
+
+A short 4,096-step, two-coordinate reference regression now uses one course mass, one board mass, and a lossless interface spring. It advances the relative coordinate with implicit midpoint and evaluates a single shared midpoint spring force. The corresponding impulse is applied with equal and opposite signs to the two masses.
+
+For relative displacement r = xb - xc, reduced mass mu, and spring stiffness k, the reference is
+
+    mu * r_ddot + k*r = 0
+    F_mid = k*(r_n + r_(n+1))/2
+
+The discrete interface work is J * delta_r / delta_t = F_mid * delta_r. The regression checks that this equals the potential-energy increment and is the negative of the relative kinetic-energy increment, while total energy remains constant. This verifies the synchronized power-conjugate reference map independently of the production code. It does not yet validate the production course/soundboard interface or measured piano parameters.
+
+The next step is to connect this validated discrete map to reduced production course and board state updates without altering the shipping render path, then verify the mapping against a small board modal fixture. The full 1,083-mode board remains a later integration check.
