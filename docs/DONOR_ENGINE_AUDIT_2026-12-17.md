@@ -121,3 +121,34 @@ The repository's current LICENSE is explicitly a proprietary "CLI Use and Extens
 4. Retain Unsampled Piano's geometry-dependent FEM as a leading soundboard geometry donor, subject to eliminating its quantized/FP32 export/runtime paths.
 5. Do not copy bBpiano implementation. Extract and study only independently accessible papers and datasets.
 6. Build a comparison harness with identical note/velocity/strike geometry and report modal frequencies, decay, bridge force, mobility, energy balance, spectral envelopes, CPU cost, and numerical precision. No source is accepted based on repository claims alone.
+
+
+## Deep FEM formulation follow-up — Unsampled Piano (2026-12-17)
+
+Repository inspected: https://github.com/mgth/unsampled-piano, current `main`, file `crates/piano-core/src/fem.rs` (GPL-3.0-or-later).
+
+### What the implementation actually solves
+
+- The soundboard is represented as a spatially varying Reissner–Mindlin plate, not a scalar-frequency product bank.
+- Each node carries transverse displacement and two rotations; MITC4 rectangular elements use assumed shear to avoid shear locking.
+- Element integration uses 4×4 quadrature. The material stack is reduced using classical laminate theory, including the coupling correction `D* = D − B·A⁻¹·B`; the model includes plate thickness variation, ribs, bridge geometry, grain direction, outline and rim support conditions.
+- The generalized eigenproblem is `K x = λ M x`. Low modes are extracted by spectrum slicing: inertia counts from `K − λM`, shift-invert Lanczos with full reorthogonalisation, and banded factorization. This is a credible offline route for obtaining geometry-dependent modes without pretending the product basis diagonalizes the orthotropic plate.
+- The source comments identify the FEM default as a Steinway D geometry/reference based on Chabassier's thesis and RT-425. It must not be treated as generic measured geometry for every piano.
+
+### Precision and reuse boundary
+
+- The FEM assembly/eigensolve uses substantial f64 arithmetic and stores modal frequencies in f64.
+- The exported eigenvectors are quantized to i16 with one f32 scale per mode; support reactions are f32.
+- The real-time modal kernel in `board.rs` uses f32 complex poles, states, inputs and outputs. Therefore the implementation cannot be copied unchanged into Gameand's all-FP64 mechanical/audio signal path.
+- License is GPL-3.0-or-later. The source can be studied and its license terms honored where compatible, but a code port into the public Gameand repository would carry GPL obligations. No code is copied in this audit.
+- The most valuable independent implementation target is its *method*: geometry/material-aware Reissner–Mindlin element assembly, full generalized mass/stiffness operators, verified shift-invert Lanczos, mass-normalized FP64 eigenvectors, FP64 bridge reactions and FP64 runtime modal state.
+
+### Gameand-specific adaptation requirements
+
+1. Start with an explicit documented grand-piano board mesh and material/geometry dataset; don't transplant Unsampled Piano's Steinway D defaults as universal constants.
+2. Use a C++ FP64 implementation or a license-compatible dependency; keep eigenvectors, modal masses, bridge residues and radiation weights in double precision through serialization and runtime.
+3. Validate element convergence under mesh refinement, eigenpair residuals, generalized mass orthonormality, positive definiteness, symmetry/reciprocity and sensitivity to rim/rib/bridge geometry.
+4. Derive bridge-zone inputs and outputs from the same eigenvectors, then validate the multiport mobility matrix for reciprocity and passivity.
+5. Compare the reduced model against the current diagonal product approximation and measured data before switching production rendering.
+
+This follow-up strengthens the conclusion in [SOUNDBOARD_MODAL_FORMULATION_AUDIT_2026-12-17.md](SOUNDBOARD_MODAL_FORMULATION_AUDIT_2026-12-17.md): the next soundboard redesign should solve a real geometry-dependent generalized eigenproblem, not continue adjusting the diagonal frequency formula.
