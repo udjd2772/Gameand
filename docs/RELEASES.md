@@ -394,3 +394,16 @@ This is a runner/engineering diagnostic only. The processor diagnostic still pri
 - Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/50000777492/artifacts/17091078330), 71,580,962 bytes, SHA-256 `7f15137bae29924ee8d83d9fb5a555335d1e0e6aa2e26627a3ca821aa0907292`; expires 2026-12-31.
 
 **Classification: WINDOWS CI PASS / NOT APPROVED FOR LISTENING OR MUSICAL USE.**
+
+
+## candidate-build-682 — Windows x64 diagnostic — NOT APPROVED FOR LISTENING — 2026-12-17
+
+- Source commit: `8a6d82f6123a440b25f0a660982dbb0aab9daff4`, branch `physics/soundboard-modal-redesign`.
+- Windows Actions [#682 / run 50002813228](https://github.com/udjd2772/Gameand/actions/runs/50002813228): Windows x64/MSVC Standalone/VST3 build succeeded; CTest **9/9**.
+- Test-only optimization removes redundant copies of all eight course states in each fixed-point iteration, replacing them with a copy of only the course replayed in the current row. No production physics, FP64 path or mode count changed.
+- 4,096-sample synchronized reference elapsed **1,189.076 ms**, compared with 1,268.687 ms in #679 (6.27% single-run reduction); max iterations 7, mean 6.586914, unchanged histogram 1:71, 2:1, 3:8, 4:42, 5:9, 6:1085, 7:2880. This is a test-reference timing, not an end-to-end production performance claim.
+- Max force residual **9.99287736e-11 N**; max port-work residual **3.12555158e-19 J**.
+- Actual JUCE processBlock RTF: one note **0.242567**, six notes **0.618238**, twelve notes **0.859055**. A4 estimate 441.785 Hz, periodicity 0.998846. Hosted-runner measurements are variable and do not establish acoustic realism.
+- Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/50002813228/artifacts/17092054957), **71,580,993 bytes**, ZIP SHA-256 `893bc0ca365c79ba2fb9bd20950b82bb6472f33510c422b560ad4ed45d666baf`; expires 2026-12-31.
+
+**Classification: WINDOWS CI PASS / NOT APPROVED FOR LISTENING OR MUSICAL USE.**
