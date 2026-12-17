@@ -308,6 +308,8 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     pendingZoneForces.fill(0.0);
     bridgeZoneDisplacement.fill(0.0);
     bridgeZoneVelocity.fill(0.0);
+    lastSampleDiscretePortVelocity.fill(0.0);
+    lastSampleDiscretePortVelocityOffset.fill(0.0);
     requestedBridgePortMask = 0;
     projectedBridgePortMask = 0;
     pendingBridgeForceMask = 0;
@@ -520,6 +522,7 @@ void Soundboard::setDiscreteEnergyLedgerEnabled(bool enabled) noexcept
     lastSampleInputWorkByBridgeZoneJoules.fill(0.0);
     lastSampleBridgeForceByZoneNewtons.fill(0.0);
     lastSampleDiscretePortVelocity.fill(0.0);
+    lastSampleDiscretePortVelocityOffset.fill(0.0);
     modalDiscreteDissipationJoules = 0.0;
 }
 

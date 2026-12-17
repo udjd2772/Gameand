@@ -522,6 +522,21 @@ int main()
     }
     require(maximumComplianceAsymmetry <= 1.0e-12,
             "discrete port velocity compliance matrix must be symmetric");
+    constexpr std::array<double, Soundboard::bridgeZoneCount> complianceProbe {
+        0.7, -0.4, 0.2, -0.9, 0.3, 0.8, -0.1, 0.5
+    };
+    double complianceQuadraticForm = 0.0;
+    double complianceProbeNormSquared = 0.0;
+    for (std::size_t row = 0; row < Soundboard::bridgeZoneCount; ++row)
+    {
+        complianceProbeNormSquared += complianceProbe[row] * complianceProbe[row];
+        for (std::size_t column = 0; column < Soundboard::bridgeZoneCount; ++column)
+            complianceQuadraticForm += complianceProbe[row]
+                * affineBoards[2].modalDiscretePortVelocityComplianceAtBridgeZones(
+                    row, column) * complianceProbe[column];
+    }
+    require(complianceQuadraticForm >= -1.0e-12 * complianceProbeNormSquared,
+            "discrete port velocity compliance matrix must be positive semidefinite");
     std::cout << "Eight-zone affine port map: max-reconstruction-residual="
               << maximumAffineMapResidual
               << " m/s, max-compliance-asymmetry="
