@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdio>
 #include <chrono>
+#include <cstdint>
 #include <limits>
 
 int main()
