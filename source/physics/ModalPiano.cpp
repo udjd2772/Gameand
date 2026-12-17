@@ -468,6 +468,9 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     pendingZoneForces.fill(0.0);
     modalDiscreteInputWorkJoules = 0.0;
     modalDiscreteInputWorkByBridgeZoneJoules.fill(0.0);
+    lastSampleInputWorkByBridgeZoneJoules.fill(0.0);
+    lastSampleBridgeForceByZoneNewtons.fill(0.0);
+    lastSampleDiscretePortVelocity.fill(0.0);
     modalDiscreteDissipationJoules = 0.0;
     prepared = true;
     return true;
@@ -478,6 +481,9 @@ void Soundboard::setDiscreteEnergyLedgerEnabled(bool enabled) noexcept
     discreteEnergyLedgerEnabled = enabled;
     modalDiscreteInputWorkJoules = 0.0;
     modalDiscreteInputWorkByBridgeZoneJoules.fill(0.0);
+    lastSampleInputWorkByBridgeZoneJoules.fill(0.0);
+    lastSampleBridgeForceByZoneNewtons.fill(0.0);
+    lastSampleDiscretePortVelocity.fill(0.0);
     modalDiscreteDissipationJoules = 0.0;
 }
 
@@ -496,6 +502,9 @@ void Soundboard::reset() noexcept
     pendingBridgeForceMask = 0;
     modalDiscreteInputWorkJoules = 0.0;
     modalDiscreteInputWorkByBridgeZoneJoules.fill(0.0);
+    lastSampleInputWorkByBridgeZoneJoules.fill(0.0);
+    lastSampleBridgeForceByZoneNewtons.fill(0.0);
+    lastSampleDiscretePortVelocity.fill(0.0);
     modalDiscreteDissipationJoules = 0.0;
 }
 
@@ -570,6 +579,14 @@ double Soundboard::render() noexcept
         requestedBits &= requestedBits - 1U;
     }
 
+    lastSampleInputWorkByBridgeZoneJoules.fill(0.0);
+    lastSampleBridgeForceByZoneNewtons.fill(0.0);
+    lastSampleDiscretePortVelocity.fill(0.0);
+    std::array<double, bridgeZoneCount> sampleInputWorkByZone {};
+    if (discreteEnergyLedgerEnabled)
+        for (std::size_t zone = 0; zone < bridgeZoneCount; ++zone)
+            lastSampleBridgeForceByZoneNewtons[zone] = pendingZoneForces[zone];
+
     double pressurePascals = 0.0;
     for (std::size_t i = 0; i < activeModes; ++i)
     {
@@ -635,7 +652,7 @@ double Soundboard::render() noexcept
                             pendingZoneForces[zone]
                             * storage->bridgeZoneShapesByZone[zone][i]
                             * storage->forceToDisplacementScale[i];
-                        modalDiscreteInputWorkByBridgeZoneJoules[zone] += scale
+                        sampleInputWorkByZone[zone] += scale
                             * (zoneInputDisplacement * phaseTerm
                                 + zoneInputDisplacement * totalInputDisplacement);
                     }
@@ -648,6 +665,24 @@ double Soundboard::render() noexcept
                          + storage->radiationDisplacementScale[i] * current;
         storage->previous[i] = storage->current[i];
         storage->current[i] = next;
+    }
+
+    if (discreteEnergyLedgerEnabled)
+    {
+        const auto sampleSeconds = 1.0 / sampleRate;
+        for (std::size_t zone = 0; zone < bridgeZoneCount; ++zone)
+        {
+            const auto force = lastSampleBridgeForceByZoneNewtons[zone];
+            const auto work = sampleInputWorkByZone[zone];
+            lastSampleInputWorkByBridgeZoneJoules[zone] = work;
+            modalDiscreteInputWorkByBridgeZoneJoules[zone] += work;
+            if (force != 0.0 && std::isfinite(force) && std::isfinite(work))
+            {
+                const auto velocity = work / (force * sampleSeconds);
+                lastSampleDiscretePortVelocity[zone] =
+                    std::isfinite(velocity) ? velocity : 0.0;
+            }
+        }
     }
 
     // Keep bridge-port projection as a separate contiguous zone-major pass.
