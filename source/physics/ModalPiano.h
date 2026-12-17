@@ -98,6 +98,15 @@ public:
     {
         return modalDiscreteInputWorkJoules;
     }
+    // Exact discrete input-work contribution assigned to each bridge zone.
+    // Cross-zone quadratic forcing terms are apportioned by u_zone * u_total,
+    // so summing all eight zones reproduces the aggregate recurrence ledger.
+    double modalDiscreteInputWorkAtBridgeZoneDiagnosticJoules(
+        std::size_t zone) const noexcept
+    {
+        return zone < bridgeZoneCount
+            ? modalDiscreteInputWorkByBridgeZoneJoules[zone] : 0.0;
+    }
     double modalDiscreteDissipationDiagnosticJoules() const noexcept
     {
         return modalDiscreteDissipationJoules;
@@ -158,6 +167,7 @@ private:
     std::uint8_t pendingBridgeForceMask = 0;
     std::size_t activeModes = 0;
     double modalDiscreteInputWorkJoules = 0.0;
+    std::array<double, bridgeZoneCount> modalDiscreteInputWorkByBridgeZoneJoules {};
     double modalDiscreteDissipationJoules = 0.0;
     bool discreteEnergyLedgerEnabled = false;
     double sampleRate = 48000.0;
