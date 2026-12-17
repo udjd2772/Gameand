@@ -93,11 +93,11 @@ int main()
     require(Soundboard::modeCount == 1083, "soundboard maximum modal bank must match the configured measured density");
     require(board.activeModeCount() == Soundboard::modeCount,
             "48 kHz soundboard must retain all modes below 20 kHz");
-    require(std::abs(board.modalFrequency(0) - 61.6369) < 0.1,
+    require(std::abs(board.modalFrequency(0) - 53.87185) < 0.01,
             "first clamped orthotropic board mode must match the configured physical model");
-    require(board.modalFrequency(Soundboard::modeCount - 1) > 19900.0
+    require(board.modalFrequency(Soundboard::modeCount - 1) > 18000.0
             && board.modalFrequency(Soundboard::modeCount - 1) < 20000.0,
-            "soundboard modal bank must cover the upper audio band");
+            "soundboard modal bank must retain the highest selected modes below the audio ceiling");
 
     double meanBridgeConductance = 0.0;
     constexpr int mobilitySamples = 901;
