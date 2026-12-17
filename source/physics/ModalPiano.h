@@ -148,6 +148,21 @@ public:
         return rowZone < bridgeZoneCount && columnZone < bridgeZoneCount
             ? discretePortVelocityCompliance[rowZone][columnZone] : 0.0;
     }
+    // Midpoint bridge displacement for the next board step is affine in
+    // the eight zone forces: q_mid = offset + compliance * F. This is the
+    // displacement conjugate to a sample-level spring-force update.
+    double modalMidpointDisplacementOffsetForNextSampleAtBridgeZone(
+        std::size_t zone) const noexcept
+    {
+        return zone < bridgeZoneCount
+            ? nextSampleMidpointDisplacementOffset[zone] : 0.0;
+    }
+    double modalMidpointDisplacementComplianceAtBridgeZones(
+        std::size_t rowZone, std::size_t columnZone) const noexcept
+    {
+        return rowZone < bridgeZoneCount && columnZone < bridgeZoneCount
+            ? midpointDisplacementCompliance[rowZone][columnZone] : 0.0;
+    }
     double modalBridgeForceLastSampleAtBridgeZoneNewtons(
         std::size_t zone) const noexcept
     {
@@ -219,8 +234,10 @@ private:
     std::array<double, bridgeZoneCount> lastSampleDiscretePortVelocity {};
     std::array<double, bridgeZoneCount> lastSampleDiscretePortVelocityOffset {};
     std::array<double, bridgeZoneCount> nextSampleDiscretePortVelocityOffset {};
+    std::array<double, bridgeZoneCount> nextSampleMidpointDisplacementOffset {};
     std::array<std::array<double, bridgeZoneCount>, bridgeZoneCount>
-        discretePortVelocityCompliance {};
+        discretePortVelocityCompliance {}, midpointDisplacementCompliance {};
+    std::array<double, modeCount> discretePortVelocityOffsetScale {};
     double modalDiscreteDissipationJoules = 0.0;
     bool discreteEnergyLedgerEnabled = false;
     double sampleRate = 48000.0;
