@@ -723,3 +723,13 @@ The latest source commit moves the per-key coupled-course tension/eigenfrequency
 - The JUCE MIDI render diagnostic on both Windows runs measured 48 kHz, estimated A4 441.785 Hz, periodicity 0.998846, peak 0.280964, RMS 0.0296588, and realtime factor about 0.252. Its log explicitly labels acoustic acceptance as pending. Build/test success is not listening approval or proof of realistic piano timbre.
 - Windows artifacts: #660 artifact 17088490146 (71,580,971 bytes; ZIP SHA-256 `499c47153a5b4690042b6e07b2005ee3b41fce3314cdcd4ab456591c9c812a42`); #661 artifact 17087614819 (71,580,952 bytes; ZIP SHA-256 `e2d366e3800e3537d734d5a1e1c053700454b3b686294a280bf64a1e92d71d3c`).
 - Next engineering gate: integrate the synchronized multi-course solve into a production-appropriate coupling design only after accounting for per-course internal spring/interface storage and sample-varying bridge displacement; then measure full-system energy balance and real-time cost. Preserve FP64, all 1,083 modes, and configured substeps.
+
+
+## Windows #679 — 4,096-sample synchronized solver cost — 2026-12-17
+
+- Verified source head `794346fd10978a34b1963d610ad3ba528419b5f9` in [Windows Actions run 50000777492](https://github.com/udjd2772/Gameand/actions/runs/50000777492): Standalone/VST3 build PASS; CTest **9/9 PASS**.
+- Eight actual course instances + full 1,083-mode board, 4,096-sample test-only synchronized reference: max force residual **9.99287736e-11 N**; max port-work residual **3.12555158e-19 J**; max iterations **7**; mean iterations **6.586914**; solver elapsed **1,268.687 ms**. Histogram: 1:71, 2:1, 3:8, 4:42, 5:9, 6:1085, 7:2880.
+- Interpretation: the reference closes its tested sample-level force/port-work equations to tight numerical tolerances, but requires seven iterations for most samples and incurs substantial replay cost. Do not integrate this implementation directly into processBlock. Keep production coupling unchanged while developing a solver that reuses course tangent/impedance information or otherwise avoids repeated full course-state copies.
+- Actual JUCE processBlock diagnostic: one-note RTF **0.262021**, six-note RTF **0.604272**; A4 estimate 441.785 Hz, periodicity 0.998846. Hosted-runner figures are not user-machine guarantees.
+- Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/50000777492/artifacts/17091078330), 71,580,962 bytes; SHA-256 `7f15137bae29924ee8d83d9fb5a555335d1e0e6aa2e26627a3ca821aa0907292`.
+- Gates: Windows CI PASS; CTest 9/9 PASS; test-reference sample-port closure PASS; production global course/board energy conservation NOT ESTABLISHED; real-time viability of this iterative method NOT ESTABLISHED; physical acoustic calibration/listening approval NOT APPROVED.
