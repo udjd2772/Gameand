@@ -1,5 +1,15 @@
 # Development status
 
+> **Latest checked PR source head (2026-12-17):** `1db17c68752e62cc9df3d8b3473099b6162fd380`. Windows Actions [#662](https://github.com/udjd2772/Gameand/actions/runs/49993814116) completed Standalone/VST3 build and CTest **9/9**. A4 estimate 441.785 Hz / periodicity 0.998846; one-note RTF 0.292620; twelve-note RTF 0.941501. Artifact [17089305458](https://github.com/udjd2772/Gameand/actions/runs/49993814116/artifacts/17089305458), SHA-256 `5615debeee5ec0a20511fe36eeea8a6c9fda4a5bca72546736f421c0e3609661`; release [candidate-build-662](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-662). **NOT APPROVED FOR LISTENING OR MUSICAL USE.** The 12-note render is near the real-time limit. The production coupling remains sample-held and the full piano/soundboard is not acoustically calibrated.
+
+## Highest-priority physical model defect — soundboard regime mismatch
+
+The current generic clamped-Ritz plate reports low modes 61.6369, 112.228, 119.313, 169.904, 188.477 and 206.240 Hz, which differ substantially from Suzuki's measured 49.7, 76.5, 85.3 (rim-sensitive), 116.1, 135.6 and 161.1 Hz. The 85.3 Hz feature is tied to dynamic rim motion, not a standalone oscillator. The high-frequency board regime also requires rib-bounded inter-rib waveguides rather than simply extending a homogeneous plate model. See [soundboard regime redesign](SOUNDBOARD_REGIME_REDESIGN_2026-12-17.md).
+
+**Next implementation:** coupled dynamic rim/case and bridge-separated sub-plates for low modes; power-consistent three-adjacent-inter-rib waveguides above the measured rib-controlled transition; joint validation of mode shapes, complex bridge mobility, modal residues, damping and radiation. Preserve FP64 and all 1,083 active states. No isolated resonance patch, arbitrary EQ or gain compensation.
+
+
+
 > **Current source snapshot (2026-12-17):** `7425db9e73675a4f45c3675378e564d565b72a06` on `physics/soundboard-modal-redesign`. Windows x64/MSVC Actions [49942020431](https://github.com/udjd2772/Gameand/actions/runs/49942020431) passed Standalone/VST3 build and CTest 9/9. Versioned diagnostic release: [candidate-build-543](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-543); [artifact](https://github.com/udjd2772/Gameand/actions/runs/49942020431/artifacts/17065702209), SHA-256 `43b9ea75baf0e86893178a3b723edb852eab88bc5d5fe5f37ce404c96a4ec0d0`. **NOT APPROVED FOR LISTENING OR MUSICAL USE.** The preceding source head failed its physics test; the current commit fixes hammer-separation detection from the contact-force transition. See [candidate #543 report](WINDOWS_CANDIDATE_543_AND_COUPLING_GATE_2026-12-17.md).
 
 ## Current source architecture
