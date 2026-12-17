@@ -253,6 +253,64 @@ int main()
         return 41;
     }
 
+    // Synchronized single-course / modal-board reference gate. Unlike the
+    // production sample-held external port, these board modes are advanced
+    // on the same internal substep grid as the course. The combined stored
+    // energy includes both subsystems and the bridge-contact spring; in this
+    // deliberately lossless case its bounded numerical envelope must shrink
+    // under temporal refinement.
+    const auto synchronizedBoardEnergyRange = [&](int oversampling)
+    {
+        auto parameters = p;
+        parameters.integrationOversampling = oversampling;
+        parameters.boardModeCount = 2;
+        parameters.boardModes[0] = { 92.0, 0.0, 0.35, 0.8 };
+        parameters.boardModes[1] = { 237.0, 0.0, 0.18, -0.35 };
+        parameters.bridgeContactStiffnessNPerM = 4.8e5;
+        parameters.bridgeContactDampingNsPerM = 0.0;
+        CoupledPianoCourse model;
+        if (!model.prepare(parameters))
+            return std::numeric_limits<double>::quiet_NaN();
+        model.strike(2.0);
+        int contactSamples = 0;
+        while (model.hammerContactActive() && contactSamples < 24000)
+        {
+            (void) model.renderOneSample();
+            ++contactSamples;
+        }
+        if (model.hammerContactActive())
+            return std::numeric_limits<double>::quiet_NaN();
+        const auto referenceEnergy = model.storedEnergyJoules();
+        if (!std::isfinite(referenceEnergy) || referenceEnergy <= 0.0)
+            return std::numeric_limits<double>::quiet_NaN();
+        auto minimumEnergy = referenceEnergy;
+        auto maximumEnergy = referenceEnergy;
+        for (int sample = 0; sample < 12000; ++sample)
+        {
+            (void) model.renderOneSample();
+            const auto energy = model.storedEnergyJoules();
+            if (!std::isfinite(energy) || energy <= 0.0)
+                return std::numeric_limits<double>::quiet_NaN();
+            minimumEnergy = std::min(minimumEnergy, energy);
+            maximumEnergy = std::max(maximumEnergy, energy);
+        }
+        return (maximumEnergy - minimumEnergy) / referenceEnergy;
+    };
+    const auto synchronizedEnergyRange1x = synchronizedBoardEnergyRange(1);
+    const auto synchronizedEnergyRange2x = synchronizedBoardEnergyRange(2);
+    const auto synchronizedEnergyRange4x = synchronizedBoardEnergyRange(4);
+    std::printf("Synchronized lossless course/board energy envelope: range-1x=%.9g range-2x=%.9g range-4x=%.9g\\n",
+        synchronizedEnergyRange1x, synchronizedEnergyRange2x, synchronizedEnergyRange4x);
+    if (!std::isfinite(synchronizedEnergyRange1x)
+        || !std::isfinite(synchronizedEnergyRange2x)
+        || !std::isfinite(synchronizedEnergyRange4x)
+        || synchronizedEnergyRange1x <= 0.0
+        || synchronizedEnergyRange4x >= synchronizedEnergyRange1x * 0.9)
+    {
+        std::fprintf(stderr, "FAILED: synchronized course/board energy envelope did not improve under refinement\\n");
+        return 42;
+    }
+
     // Distributed damper validation: compare the analytic finite-pad
     // dashpot projection against an independent calculation for the first mode.
     auto damperParameters = p;
