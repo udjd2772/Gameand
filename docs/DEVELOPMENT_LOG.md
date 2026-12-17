@@ -1570,3 +1570,16 @@ The MIDI diagnostic reports peak 0.280964, RMS 0.0296588, A4 estimate 441.785 Hz
 Windows artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49932688346/artifacts/17060608349), ID `17060608349`, 71,565,402 bytes, SHA-256 `a44539fb7e6e4dc48466182a5c14f54d7e10f7237d069ec3de44245f0929b3b4`, 14-day retention.
 
 **Verdict: Windows build and coded tests PASS; sparse multi-zone superposition regression PASS; 12-note real-time diagnostic narrowly PASS on this runner; physical/acoustic calibration and listening approval remain NOT ACCEPTED.**
+
+
+## Bridge projection cache warning cleanup and Windows Actions #535 — 2026-12-17
+
+Source commit `ea7a361b9e3809853e29062062349ff2dc596ba0` makes the already range-safe eight-bit bridge-port mask assignment explicit with `static_cast<std::uint8_t>`. This is a type-warning cleanup only; it does not change the mask's valid 0–255 value, bridge projection equations, modal state, or numerical precision. The previous MSVC C4244 warning at ModalPiano.cpp line 687 is absent from the #535 build log.
+
+Windows x64/MSVC [Actions #535](https://github.com/udjd2772/Gameand/actions/runs/49936976186) completed successfully: Standalone/VST3 build, CTest **9/9**, diagnostic suite, and Windows artifact upload. Actual JUCE MIDI render measured 6-note RTF **0.494330** (repeat 0.493934) and 12-note RTF **0.714926** (repeat 0.718395). A4 diagnostic remains 441.785 Hz with periodicity 0.998846. Soundboard port projection profile: 0/1/4/8 requested zones = 5.64755/5.96805/6.91261/8.13379 microseconds per output sample; all 1,083 board modes are retained. These hosted-runner measurements are not device guarantees.
+
+Windows artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49936976186/artifacts/17064140764), ID `17064140764`, 71,565,089 bytes, SHA-256 `4be62cb388d5701a94fce6756e7423894d13223191812bd2f037c58b5a32124b`, expires 2026-12-31.
+
+The diagnostics still explicitly mark coupled-course energy conservation, damped physical calibration, two-way bridge/soundboard measured calibration, moving-bridge full-piano validation, and final JUCE MIDI acceptance as failed/pending. CTest 9/9 is coded-regression success only; this build is not acoustically calibrated or approved for listening.
+
+**Verdict: explicit mask conversion warning cleanup PASS; Windows build and coded tests PASS; 12-note realtime diagnostic PASS on this runner; physical/acoustic acceptance remains NOT ACCEPTED.**
