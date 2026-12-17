@@ -296,7 +296,8 @@ int main()
         constexpr std::size_t mapZone = 4;
         constexpr double precedingForce = 13.0;
         constexpr double currentForce = -27.0;
-        for (auto* candidate : { &mapSource, &drivenBoard })
+        const std::array<Soundboard*, 2> mapBoards { &mapSource, &drivenBoard };
+        for (auto* candidate : mapBoards)
         {
             (void) candidate->bridgeDisplacementAt(mapPosition);
             (void) candidate->bridgeVelocityAt(mapPosition);
