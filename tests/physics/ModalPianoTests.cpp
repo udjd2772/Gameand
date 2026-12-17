@@ -287,7 +287,7 @@ int main()
     // the provisional homogenized board. This is a code/constitutive check,
     // not a measured piano modal-frequency acceptance target.
     require(std::abs(board.modalFrequency(0) - 53.87185) < 0.01,
-            "first board Ritz mode must use the literature-derived orthotropic cross rigidity");
+            "first diagonal product-mode frequency must use the literature-derived orthotropic cross rigidity");
     require(board.modalEnergyDiagnosticJoules() == 0.0,
             "prepared and reset soundboard must begin with zero modal-energy diagnostic");
     const auto initialModalEnergy = board.modalEnergyDiagnosticJoules();
@@ -628,7 +628,7 @@ int main()
     require(board.modalT60Seconds(1) > 0.0,
             "higher-mode T60 must be finite and positive");
 
-    // The clamped Ritz basis must satisfy zero displacement at both board
+    // The clamped-beam product basis must satisfy zero displacement at both board
     // edges, and the same spatial function is used by bridge drive, mobility
     // and Rayleigh radiation.
     const auto leftEdge = board.modeShapeAt(0, 0.0, 0.5);
@@ -781,7 +781,7 @@ int main()
     for (std::size_t i = 0; i < fazioliF278Stage3Hz.size(); ++i)
         std::cout << fazioliF278Stage3Hz[i]
                   << (i + 1 == fazioliF278Stage3Hz.size() ? '\n' : ',');
-    std::cout << "CURRENT GENERIC CLAMPED-RITZ BOARD first six Hz=";
+    std::cout << "CURRENT DIAGONAL CLAMPED-BEAM PRODUCT APPROXIMATION first six Hz=";
     for (std::size_t i = 0; i < 6; ++i)
         std::cout << board.modalFrequency(i) << (i == 5 ? '\n' : ',');
     std::cout << "NOTE: literature frequencies are not one-to-one fit targets; "
