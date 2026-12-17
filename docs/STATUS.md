@@ -765,3 +765,12 @@ The latest source commit moves the per-key coupled-course tension/eigenfrequency
 - Processor render diagnostics: 1-note RTF 0.300635, 6-note 0.637182, 12-note 0.939112; A4 441.785 Hz / periodicity 0.998846. Hosted-runner variability; not acoustic acceptance.
 - Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/50007221911/artifacts/17094636739), 71,581,027 bytes, SHA-256 `215ee2eaef78feb2ddf1aa820c1ba0855659f80a17f98f8cf55f1dc0692dbfb0`; expires 2026-12-31.
 - Gates: Windows CI PASS; CTest 9/9 PASS; production energy closure NOT ESTABLISHED; acoustic calibration/listening approval NOT APPROVED.
+
+
+## Latest source change — orthotropic constitutive cross term (2026-12-17)
+
+Source head: `6a14c4a3d328a74b38e0dce83b72e8da838322a0` on `physics/soundboard-modal-redesign`.
+
+The soundboard's mixed bending coefficient no longer assumes γ=1 via `sqrt(D11*D22)`. It now uses the Norway-spruce literature prior γ=0.5257913865833348 derived from Boutillon & Ege (2013), Table 1 and the orthotropic plate constitutive equations. This changes the actual modal frequency calculation. For the existing provisional geometry/constants, the first calculated mode changes from 61.6369 Hz to about 53.8719 Hz.
+
+**Limit:** this is not a calibrated soundboard. The directional rigidities and areal mass are still provisional homogenized values, and the bare-panel material ratio is only a first-order prior when applied to a ribbed board. The model still lacks measured piano-specific geometry, rim/case coordinates, explicit rib/bridge heterogeneity, modal-shape/mobility fitting, high-frequency inter-rib waveguides and global passive course-board coupling. No listening approval is implied. Windows build/test validation for this commit is pending.
