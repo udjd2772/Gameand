@@ -10,7 +10,7 @@ constexpr std::size_t n = OrthotropicKirchhoffPlateElement::dofCount;
 using Vector = std::array<double, n>;
 using Matrix = OrthotropicKirchhoffPlateElement::Matrix;
 void require(bool ok, const char* message) {
-    if (!ok) { std::cerr << "FAILED: " << message << '\\n'; std::exit(1); }
+    if (!ok) { std::cerr << "FAILED: " << message << '\n'; std::exit(1); }
 }
 double quadratic(const Matrix& a, const Vector& q) {
     double v=0.0;
@@ -77,5 +77,5 @@ int main() {
     require(!OrthotropicKirchhoffPlateElement::calculate(
         lx,ly,-rhoA,d,unusedK,unusedM),"negative areal density must be rejected");
     std::cout << "Orthotropic Kirchhoff plate element: symmetric 16x16 stiffness/mass, "
-        << "rigid fields, constant-curvature patch and mass conservation passed.\\n";
+        << "rigid fields, constant-curvature patch and mass conservation passed.\n";
 }
