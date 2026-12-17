@@ -107,6 +107,27 @@ public:
         return zone < bridgeZoneCount
             ? modalDiscreteInputWorkByBridgeZoneJoules[zone] : 0.0;
     }
+    // Last rendered sample's exact discrete work attributed to one force zone.
+    double modalDiscreteInputWorkLastSampleAtBridgeZoneJoules(
+        std::size_t zone) const noexcept
+    {
+        return zone < bridgeZoneCount
+            ? lastSampleInputWorkByBridgeZoneJoules[zone] : 0.0;
+    }
+    // Discrete port velocity conjugate to the sample-held zone force:
+    // F_zone * v_discrete * dt equals that zone's exact recurrence work.
+    // This is a discrete-gradient diagnostic, not an instantaneous velocity.
+    double modalDiscretePortVelocityAtBridgeZoneMetresPerSecond(
+        std::size_t zone) const noexcept
+    {
+        return zone < bridgeZoneCount
+            ? lastSampleDiscretePortVelocity[zone] : 0.0;
+    }
+    double modalBridgeForceLastSampleAtBridgeZoneNewtons(
+        std::size_t zone) const noexcept
+    {
+        return zone < bridgeZoneCount ? lastSampleBridgeForceByZoneNewtons[zone] : 0.0;
+    }
     double modalDiscreteDissipationDiagnosticJoules() const noexcept
     {
         return modalDiscreteDissipationJoules;
@@ -168,6 +189,9 @@ private:
     std::size_t activeModes = 0;
     double modalDiscreteInputWorkJoules = 0.0;
     std::array<double, bridgeZoneCount> modalDiscreteInputWorkByBridgeZoneJoules {};
+    std::array<double, bridgeZoneCount> lastSampleInputWorkByBridgeZoneJoules {};
+    std::array<double, bridgeZoneCount> lastSampleBridgeForceByZoneNewtons {};
+    std::array<double, bridgeZoneCount> lastSampleDiscretePortVelocity {};
     double modalDiscreteDissipationJoules = 0.0;
     bool discreteEnergyLedgerEnabled = false;
     double sampleRate = 48000.0;
