@@ -1362,3 +1362,5 @@ The interface-work regression now drives a nonzero external board-port velocity 
 - Detailed derivation and limitations: `docs/SPATIAL_BRIDGE_ZONE_DISCRETE_WORK_LEDGER_2026-12-17.md`.
 - Baseline verification immediately before this change: Windows x64/MSVC Actions #578 passed build, physics tests, coupled-course diagnostics, moving-bridge diagnostics, deterministic A4 diagnostics, actual JUCE MIDI render diagnostics, and artifact upload. Processor diagnostic: A4 estimate 441.785 Hz; 12-note real-time factor 0.867083. These do not constitute acoustic approval.
 - New source/test commits after that baseline require a fresh Windows x64/MSVC run; do not count this feature as verified until its zone-ledger regression passes.
+
+- Follow-up lifecycle review found that `prepare()` resets the aggregate ledger but originally did not clear the newly added per-zone array. Added the matching reset and a re-prepare regression; this is included before the current Windows verification and avoids stale counters across sample-rate/reinitialization changes.
