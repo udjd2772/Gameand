@@ -744,3 +744,14 @@ The latest source commit moves the per-key coupled-course tension/eigenfrequency
 - Actual JUCE processBlock: one-note RTF **0.242567**, six-note **0.618238**, twelve-note **0.859055**; A4 441.785 Hz, periodicity 0.998846. These variable hosted-runner measurements are not acoustic acceptance.
 - Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/50002813228/artifacts/17092054957), 71,580,993 bytes, SHA-256 `893bc0ca365c79ba2fb9bd20950b82bb6472f33510c422b560ad4ed45d666baf`; expires 2026-12-31.
 - Gates: Windows CI PASS; CTest 9/9 PASS; test-reference redundant-copy optimization measured; production partitioned/global energy closure NOT ESTABLISHED; acoustic calibration/listening approval NOT APPROVED.
+
+
+## Windows #683 — documentation-head rebuild and current measured limits — 2026-12-17
+
+- Documentation-head source: `8864a93ea639424b2c1afe65f3229af665f183bd`; [Actions run 50007221911](https://github.com/udjd2772/Gameand/actions/runs/50007221911) PASS; Windows x64/MSVC Standalone/VST3; CTest **9/9**.
+- Eight-course/full-1,083-mode synchronized test reference: **1,152.937 ms** for 4,096 samples; max force residual `9.99287736e-11 N`, max port-work residual `3.12555158e-19 J`; max 7, mean 6.586914 iterations. Test reference only; not production performance.
+- Production partitioned work residual remains **2.64140803e-05 J (1x)**, **2.64114386e-05 J (2x)**, **2.64107791e-05 J (4x)**. The residual is accounted for by the measured mismatch between geometric board velocity and the force-conjugate discrete-gradient velocity. No production global energy-conservation claim.
+- Actual JUCE processBlock RTF: one-note **0.300635**, six-note **0.637182**, twelve-note **0.939112**. The twelve-note case is near real-time limit on this runner; do not treat one runner's value as a stable hardware benchmark. A4 estimate 441.785 Hz, periodicity 0.998846; neither metric proves acoustic realism.
+- Component profile at 12 voices / 48 kHz / 48,000 samples: course 963.851 ms, board 517.489 ms. Isolated projection: 4 zones 9.30031 us/output sample; 8 zones 10.7178 us/output sample. Next performance investigation should focus on the measured all-mode bridge-port projection while preserving all 1,083 FP64 modes and all requested ports.
+- Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/50007221911/artifacts/17094636739), 71,581,027 bytes, SHA-256 `215ee2eaef78feb2ddf1aa820c1ba0855659f80a17f98f8cf55f1dc0692dbfb0`; expires 2026-12-31.
+- Gates: Windows CI PASS; CTest 9/9 PASS; production energy closure NOT ESTABLISHED; acoustic calibration/listening approval NOT APPROVED.
