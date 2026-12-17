@@ -544,6 +544,7 @@ void Soundboard::reset() noexcept
     lastSampleInputWorkByBridgeZoneJoules.fill(0.0);
     lastSampleBridgeForceByZoneNewtons.fill(0.0);
     lastSampleDiscretePortVelocity.fill(0.0);
+    lastSampleDiscretePortVelocityOffset.fill(0.0);
     modalDiscreteDissipationJoules = 0.0;
 }
 
