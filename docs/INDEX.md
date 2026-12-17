@@ -16,3 +16,4 @@
 - [Windows candidate #543 and coupling gate — 2026-12-17](WINDOWS_CANDIDATE_543_AND_COUPLING_GATE_2026-12-17.md) — exact source/Actions/artifact evidence, measured diagnostics, failed intermediate runs, and the next synchronized-interface implementation gate.
 
 - [Soundboard regime redesign — 2026-12-17](SOUNDBOARD_REGIME_REDESIGN_2026-12-17.md) — measured rim-sensitive low modes, plate-to-waveguide frequency regimes, implementation design and validation gates.
+- [External physical-piano engine source audit — 2026-12-17](DONOR_ENGINE_AUDIT_2026-12-17.md) — source, physics, precision and license review of reusable piano engines; records why no donor has yet been integrated.

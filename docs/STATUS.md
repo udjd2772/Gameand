@@ -782,3 +782,9 @@ The soundboard's mixed bending coefficient no longer assumes γ=1 via `sqrt(D11*
 - Regression test: `f955840cb4e2a2749986fb7c049a6cad927d1734` — checks the resulting first provisional Ritz mode (53.87185 Hz at 48 kHz).
 - Windows Actions for the source change: [PR run #689](https://github.com/udjd2772/Gameand/actions/runs/50012990052) pending at last check; [push run #688](https://github.com/udjd2772/Gameand/actions/runs/50012979840) queued. No build/test result is claimed yet.
 - The change is a literature-informed constitutive correction, not a calibrated board model. The old rectangular geometry, provisional homogenized D11/D22 and areal mass, missing ribs/bridge/rim topology, and sample-held string-board coupling remain unresolved. Not approved for listening.
+
+## External engine reuse audit — 2026-12-17
+
+A source/license/precision comparison is recorded in [DONOR_ENGINE_AUDIT_2026-12-17.md](DONOR_ENGINE_AUDIT_2026-12-17.md). No donor code has been integrated. Pianolib is the first source tree to inspect (C++ toolbox, GPLv3 per its 2024 paper), but the GitLab source could not be retrieved in this environment, so its actual scope and FP64 implementation remain unverified. Unsampled Piano has the most relevant visible geometry-dependent FEM, but its real-time engine uses FP32 and its FEM shape/reaction storage is quantized; it cannot be copied wholesale. Coopiano is double-based but its soundboard is a stochastic empirical modal IR, not the required geometry-resolved plate model. Do not replace the current physical course/board path until an exact donor component is inspected and validated.
+
+**Current Windows validation:** source head 1400c0a0e875f06f89e009a82a22ea8a4c1f1a08, [Actions #693](https://github.com/udjd2772/Gameand/actions/runs/50013101205). Configure passed; Standalone/VST3 build was still running at the last poll; CTest had not started. No build/test success is claimed for this head.

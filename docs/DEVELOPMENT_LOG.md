@@ -1806,3 +1806,13 @@ For the current provisional geometry and board constants, the first Ritz frequen
 
 
 The same source change is now protected by a focused modal regression in `tests/physics/ModalPianoTests.cpp`: at 48 kHz the lowest generated Ritz frequency must be 53.87185 Hz within 0.01 Hz. This locks the constitutive calculation only; it is not a measured modal target or acoustic pass. Test-source commit: `f955840cb4e2a2749986fb7c049a6cad927d1734`.
+
+### External physical-piano source audit — 2026-12-17
+
+- Added [External physical-piano engine source audit](DONOR_ENGINE_AUDIT_2026-12-17.md) after the user directed reuse of an existing codebase instead of continued speculative reimplementation.
+- Pianolib (Castera & Chabassier, 2024) is the strongest research-model candidate by provenance: C++ piano-simulation toolbox, GPLv3 according to the paper. The GitLab source could not be retrieved in this environment (Anubis access denial; direct host DNS unavailable), so its actual modules, FP64 coverage, dependencies, and build status remain unverified. No Pianolib code was copied.
+- Unsampled Piano offers a geometry-dependent Reissner–Mindlin FEM soundboard with rib/bridge heterogeneity, but its mode-shape/reaction storage and real-time engine contain FP32 paths. Wholesale adoption would violate the FP64 invariant; only a modified offline FEM-data path is a candidate.
+- Coopiano is MIT/C++17 and predominantly double-based, but its soundboard is a stochastic empirical modal IR, not a geometry-resolved physical plate. It is not accepted as a replacement for the physical soundboard.
+- FigBug Piano's inspected DSP is float-based, and its README/GitHub license-version metadata conflict; it is not an approved donor.
+- No source code was changed in this audit. No donor was integrated, no acoustic improvement is claimed, and no listening acceptance is implied. This is an architecture/licensing gate, not an implementation result.
+- Windows Actions #693 (50013101205) for source head 1400c0a0e875f06f89e009a82a22ea8a4c1f1a08 had configured successfully but remained in Standalone/VST3 build at last poll; CTest had not started.
