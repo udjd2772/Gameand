@@ -494,3 +494,16 @@ The run's MIDI diagnostics estimate A4 at 441.785 Hz with periodicity 0.998846 a
 Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49932688346/artifacts/17060608349), 71,565,402 bytes, SHA-256 `a44539fb7e6e4dc48466182a5c14f54d7e10f7237d069ec3de44245f0929b3b4`.
 
 **Verdict: sparse input optimization and superposition regression pass; real-time performance has insufficient margin; physical/acoustic acceptance remains open.**
+
+
+## Explicit bridge-mask conversion and Actions #535 — 2026-12-17
+
+The bridge-port cache mask assignment now explicitly casts the requested-zone bitset to `std::uint8_t`. The mask represents only the fixed eight bridge zones, so the conversion is bounded by the existing mask width. This clears MSVC C4244 at the assignment without altering port activation, recurrence, FP64 calculations, or the 1,083-mode soundboard.
+
+Windows Actions #535 passed Standalone/VST3 build and all nine CTest targets. The prior C4244 warning is absent. Actual JUCE processBlock MIDI diagnostics measured 6-note RTF 0.494330 (repeat 0.493934) and 12-note RTF 0.714926 (repeat 0.718395). Eight-zone port projection median was 8.13379 µs/output sample. Hosted-runner timing is variable and not a guarantee for target PCs.
+
+Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49936976186/artifacts/17064140764), 71,565,089 bytes, SHA-256 `4be62cb388d5701a94fce6756e7423894d13223191812bd2f037c58b5a32124b`.
+
+Physical acceptance is still open: lossless coupled-course energy conservation, damped physical calibration, measured two-way bridge/soundboard calibration, moving-bridge full-piano validation, and final JUCE MIDI listening acceptance are not passed. A4 frequency/periodicity diagnostics alone do not establish piano realism.
+
+**Verdict: compiler warning cleanup and Windows coded regressions pass; acoustic and physical validation remain NOT ACCEPTED.**
