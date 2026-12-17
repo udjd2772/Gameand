@@ -814,3 +814,8 @@ The donor audit now includes Dussek, OpenPiano, bBpiano and additional research 
 Source head before correction: `8be350009ea09a5fe2e22054abafa11a510d2e8f`. Windows Actions #746 (push) and #747 (PR) failed in the test-target compile because the test referenced a discrete affine-port request method that was not present in `Soundboard`. Standalone and VST3 binaries compiled, but CTest and artifact upload were skipped. The documented opt-in behavior was not actually implemented in the source.
 
 The correction adds the missing API and request mask, computes affine velocity/midpoint offsets only for explicitly requested zones, and updates all synchronized reference fixtures to make those requests. Geometric bridge projections and the 1,083-mode FP64 recurrence are retained. No physical equations or tolerances were relaxed. New Windows build/test validation is pending; acoustic and listening approval remain NOT APPROVED.
+
+
+## 2026-12-18 — Affine-map modal regression fixture correction
+
+Windows runs #748/#749 compiled Standalone and VST3 but each had one CTest failure: the modal affine-map regression had not opted into the newly explicit per-zone map request. The fixture now requests both the primary and cross-coupled zones before rendering the source board. Existing numeric tolerances are retained. Synchronized course/board port residual checks and generalized eigen solver tests passed. Twelve-note real-time factor varied between 1.12047 (push run, gate failed) and 0.867199 (PR run, gate passed); treat performance as variable and not yet conclusively accepted. Acoustic/listening approval remains NOT APPROVED.

@@ -304,6 +304,8 @@ int main()
         {
             (void) candidate->bridgeDisplacementAt(mapPosition);
             (void) candidate->bridgeVelocityAt(mapPosition);
+            candidate->requestDiscretePortAffineMapAtBridgeZone(mapZone);
+            candidate->requestDiscretePortAffineMapAtBridgeZone(secondZone);
             candidate->addBridgeForce(precedingForce, mapPosition);
             (void) candidate->render();
         }
