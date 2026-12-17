@@ -476,6 +476,7 @@ void Soundboard::setDiscreteEnergyLedgerEnabled(bool enabled) noexcept
 {
     discreteEnergyLedgerEnabled = enabled;
     modalDiscreteInputWorkJoules = 0.0;
+    modalDiscreteInputWorkByBridgeZoneJoules.fill(0.0);
     modalDiscreteDissipationJoules = 0.0;
 }
 
@@ -493,6 +494,7 @@ void Soundboard::reset() noexcept
     projectedBridgePortMask = 0;
     pendingBridgeForceMask = 0;
     modalDiscreteInputWorkJoules = 0.0;
+    modalDiscreteInputWorkByBridgeZoneJoules.fill(0.0);
     modalDiscreteDissipationJoules = 0.0;
 }
 
@@ -613,8 +615,29 @@ double Soundboard::render() noexcept
                     const auto newStorage = next * next
                         + radiusSquared * current * current
                         - recurrence * next * current;
+                    const auto totalInputDisplacement =
+                        modalForce * storage->forceToDisplacementScale[i];
+                    const auto phaseTerm = recurrence * current
+                        - 2.0 * radiusSquared * previous;
                     modalDiscreteInputWorkJoules += scale
                         * (newStorage - radiusSquared * oldStorage);
+                    // For u_total = sum(u_zone), the exact recurrence input
+                    // work is scale * (u_total * phaseTerm + u_total^2).
+                    // Assign each zone scale * (u_zone * phaseTerm
+                    // + u_zone * u_total); summing zones is algebraically
+                    // identical, including simultaneous-zone cross terms.
+                    for (std::size_t forceZone = 0;
+                         forceZone < activeForceZoneCount; ++forceZone)
+                    {
+                        const auto zone = activeForceZones[forceZone];
+                        const auto zoneInputDisplacement =
+                            pendingZoneForces[zone]
+                            * storage->bridgeZoneShapesByZone[zone][i]
+                            * storage->forceToDisplacementScale[i];
+                        modalDiscreteInputWorkByBridgeZoneJoules[zone] += scale
+                            * (zoneInputDisplacement * phaseTerm
+                                + zoneInputDisplacement * totalInputDisplacement);
+                    }
                     modalDiscreteDissipationJoules += scale
                         * (1.0 - radiusSquared) * oldStorage;
                 }
