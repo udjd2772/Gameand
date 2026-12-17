@@ -379,6 +379,73 @@ int main()
         return 42;
     }
 
+    // Measure the actual CoupledPianoCourse internal board-port spring
+    // work against its stored interface potential. This is not the reduced
+    // point-mass reference above: it retains the course's full string modal
+    // state, shared bridge, and its own synchronized modal-board coordinates.
+    // The trapezoidal port-work quadrature and velocity-Verlet position drift
+    // need not close exactly at finite step size, so record the residual at
+    // 1x/2x/4x rather than imposing an unmeasured conservation threshold.
+    const auto synchronizedCoursePortWorkResidual = [&](int oversampling)
+    {
+        auto parameters = p;
+        parameters.integrationOversampling = oversampling;
+        parameters.boardModeCount = 2;
+        parameters.boardModes[0] = { 92.0, 0.0, 0.35, 0.8 };
+        parameters.boardModes[1] = { 237.0, 0.0, 0.18, -0.35 };
+        parameters.bridgeContactStiffnessNPerM = 4.8e5;
+        parameters.bridgeContactDampingNsPerM = 0.0;
+        CoupledPianoCourse model;
+        const auto invalid = std::numeric_limits<double>::quiet_NaN();
+        if (!model.prepare(parameters))
+            return std::array<double, 2> { invalid, invalid };
+        model.strike(2.0);
+        int contactSamples = 0;
+        while (model.hammerContactActive() && contactSamples < 24000)
+        {
+            (void) model.renderOneSample();
+            ++contactSamples;
+        }
+        if (model.hammerContactActive())
+            return std::array<double, 2> { invalid, invalid };
+
+        double maximumResidual = 0.0;
+        double accumulatedAbsoluteResidual = 0.0;
+        for (int sample = 0; sample < 12000; ++sample)
+        {
+            const auto oldRelative = model.bridgeDisplacementMetres()
+                - model.boardPointDisplacementMetres();
+            const auto oldSpringEnergy = 0.5
+                * parameters.bridgeContactStiffnessNPerM
+                * oldRelative * oldRelative;
+            (void) model.renderOneSample();
+            const auto newRelative = model.bridgeDisplacementMetres()
+                - model.boardPointDisplacementMetres();
+            const auto newSpringEnergy = 0.5
+                * parameters.bridgeContactStiffnessNPerM
+                * newRelative * newRelative;
+            const auto portWork = model.bridgeContactRelativePortWorkJoules();
+            const auto residual = (newSpringEnergy - oldSpringEnergy) - portWork;
+            if (!std::isfinite(residual) || !std::isfinite(newSpringEnergy))
+                return std::array<double, 2> { invalid, invalid };
+            maximumResidual = std::max(maximumResidual, std::abs(residual));
+            accumulatedAbsoluteResidual += std::abs(residual);
+        }
+        return std::array<double, 2> { maximumResidual, accumulatedAbsoluteResidual };
+    };
+    const auto coursePortWork1x = synchronizedCoursePortWorkResidual(1);
+    const auto coursePortWork2x = synchronizedCoursePortWorkResidual(2);
+    const auto coursePortWork4x = synchronizedCoursePortWorkResidual(4);
+    for (const auto& result : { coursePortWork1x, coursePortWork2x, coursePortWork4x })
+        if (!std::isfinite(result[0]) || !std::isfinite(result[1]))
+            return 51;
+    std::printf(
+        "Full-course internal board-port spring work residual (max/accumulated absolute J): "
+        "1x=%.9g/%.9g; 2x=%.9g/%.9g; 4x=%.9g/%.9g\n",
+        coursePortWork1x[0], coursePortWork1x[1],
+        coursePortWork2x[0], coursePortWork2x[1],
+        coursePortWork4x[0], coursePortWork4x[1]);
+
     // Distributed damper validation: compare the analytic finite-pad
     // dashpot projection against an independent calculation for the first mode.
     auto damperParameters = p;
