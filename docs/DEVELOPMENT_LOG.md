@@ -1625,3 +1625,15 @@ The actual JUCE processBlock diagnostics measured six-note RTF 0.623111 and twel
 Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49969724782/artifacts/17077672873): 71,570,582 bytes; SHA-256 `2ec96617a368971aa7f2ea286a353f5f9dda672328de0e6e85b87314111f2470`; expires 2026-12-31.
 
 **Verdict: Windows build/test PASS; observed discrete-port mismatch documented; production course/board energy conservation NOT PROVEN; acoustic/listening acceptance NOT APPROVED.**
+
+## Windows Actions #628 — eight-zone force-affinity regression — 2026-12-17
+
+Source commit 87b3ecefa55ffbc47b64c6be7b07b4644356fa0c passed Windows x64/MSVC Standalone/VST3 and CTest 9/9 in [Actions #628](https://github.com/udjd2772/Gameand/actions/runs/49971348002). The documentation policy workflow for the PR revision also passed.
+
+The new regression exercises the full Soundboard recurrence (all 1,083 modes) across all eight bridge-force zones. Three identical excited pre-step states receive a common per-zone force vector scaled by 1, 2, and 3. The second finite difference of the per-zone discrete-gradient port velocities is checked; maximum residual is 8.23994e-18 m/s. This supports the expected fixed-state affine force dependence. It does not solve the coupled course/board unknowns and is not a global conservation proof.
+
+Modal piano diagnostic: f1=110 Hz, periodicity=0.999099, contactSamples=229, maxCompression=0.000771917 m, bridge peak=9.65375, soundboard peak=0.406813. ProcessBlock single-note/six-note/twelve-note RTF = 0.289591 / 0.622351 / 0.926914; A4 estimate 441.785 Hz, periodicity 0.998846. CTest passed 9/9; the processBlock diagnostic itself remains pending final acceptance. Build/test success is not acoustic approval.
+
+Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49971348002/artifacts/17079197101), 71,570,695 bytes, SHA-256 d03cd59327a645c91f35f4256c383c1276e934e6571d7adc50a6ce8d20c07bd2, expires 2026-12-31.
+
+**Verdict: Windows build PASS; CTest 9/9 PASS; fixed-state eight-zone force-affinity PASS; synchronized course/board energy conservation NOT PROVEN; acoustic/listening acceptance NOT APPROVED.**

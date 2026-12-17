@@ -88,3 +88,15 @@ The difference is nearly invariant with this oversampling sweep. That points awa
 The partitioned course/board work residual remains 2.64140803e-05 J (1x), 2.64114386e-05 J (2x), and 2.64107791e-05 J (4x). Keep it visible and unresolved; do not reclassify it as damping, conservation, or a proven energy leak. Windows Actions #622 passed Standalone/VST3 and CTest 9/9. Twelve-note processBlock RTF was 0.920712 and six-note RTF 0.623111 on this hosted runner. The Windows artifact is 71,570,582 bytes, SHA-256 `2ec96617a368971aa7f2ea286a353f5f9dda672328de0e6e85b87314111f2470`.
 
 This observation does not alter the production render path. The next work item is an independent synchronized production-state reference map, first with one course and a reduced board, then with a multi-zone/full 1,083-mode check. Preserve FP64 and the full modal bank. Acoustic calibration/listening acceptance remains open.
+
+## Windows #628 — eight-zone force-affinity test result — 2026-12-17
+
+The new test creates three identical, already-excited full soundboards (1,083 modes, all eight bridge-force zones) and applies the same simultaneous per-zone force vector scaled by 1x, 2x, and 3x. It checks each zone's discrete-gradient velocity against the affine-in-scale property implied by the fixed-state recurrence work expression. The maximum second-difference residual was **8.23994e-18 m/s**. This is a very tight algebraic closure for the specific fixed-state recurrence calculation.
+
+This is useful for future implicit multi-zone port work because the zone velocity response has the expected affine force dependence at a frozen pre-step state. It does not yet give the synchronized course/board solve, since the course's force and endpoint states depend on the unknown coupled update. Nor does it establish global energy conservation or physical correctness of the interface.
+
+Windows PR diagnostic Actions #628 passed Standalone/VST3 build and CTest 9/9. The existing modal-piano diagnostic reported f1=110 Hz, periodicity=0.999099, 229 contact samples, maximum compression 0.000771917 m, bridge peak 9.65375, and soundboard peak 0.406813. Actual processBlock RTF was 0.289591 for the single-note render, 0.622351 for six notes, and 0.926914 for twelve notes on the hosted runner. A4 estimate was 441.785 Hz with periodicity 0.998846. The processor test's own output remains explicitly pending final acceptance.
+
+Artifact: 71,570,695 bytes, SHA-256 d03cd59327a645c91f35f4256c383c1276e934e6571d7adc50a6ce8d20c07bd2, [download from Actions #628](https://github.com/udjd2772/Gameand/actions/runs/49971348002/artifacts/17079197101), expiry 2026-12-31.
+
+Next step: derive the exact multi-zone discrete port map from the recurrence's full force-vector quadratic work form, then construct a synchronized implicit reference with one course and a reduced board. Only after that closes both course and board storage/work identities should it be compared against the production staggered port. Preserve current production audio until the reference demonstrates a measurable improvement.
