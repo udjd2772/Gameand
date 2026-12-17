@@ -536,3 +536,21 @@ The 2026-12-17 optimization moves sparse requested-zone bit decoding outside the
 **Engineering decision:** do not approximate prestress by manually shifting a few modal frequencies. A geometry-informed replacement must obtain the prestressed equilibrium (or consume a measured modal basis explicitly identified with the target instrument's stringing/downbearing state) before modal reduction. Modal shapes and bridge mobility must be revalidated after prestress.
 
 **Status:** research/design requirement only. No source physics was changed by this review, and it does not imply acoustic validation.
+
+
+## A13. Rim-sensitive low modes and frequency-regime soundboard structure — 2026-12-17
+
+**Sources**
+- H. Suzuki (1986), JASA 80(6), 1573–1582, DOI [10.1121/1.394321](https://doi.org/10.1121/1.394321), pp. 1575–1577 and 1581.
+- X. Boutillon & K. Ege (2013), DOI [10.1016/j.jsv.2013.03.015](https://doi.org/10.1016/j.jsv.2013.03.015).
+- P. Miranda Valiente, G. Squicciarini & D. J. Thompson (2024), DOI [10.1121/10.0025925](https://doi.org/10.1121/10.0025925).
+
+**Published findings:** Suzuki measured low resonances at 49.7, 76.5, 85.3, 116.1, 135.6 and 161.1 Hz. The 85.3 Hz feature is sensitive to rim damping/loading and is described as an interrelated rim/soundboard resonance. Boutillon & Ege describe a low-frequency coupled-subplate regime and a high-frequency regime of three neighboring inter-rib structural waveguides, with localization associated with irregular rib geometry. Suzuki also reports strongly frequency-dependent radiation efficiency. The 2024 comparison finds that soundboard representation affects string decay, bridge force and radiating surface motion.
+
+**Source-to-code finding:** the current generic clamped-Ritz bank reports first six frequencies 61.6369, 112.228, 119.313, 169.904, 188.477 and 206.240 Hz. It has no dynamic rim/case generalized coordinates, no bridge-separated sub-plate topology, and no explicit three-adjacent-waveguide high-frequency model. Its current modal frequencies and shapes are therefore not a reproduction of the measured grand-piano structure.
+
+**Engineering decision:** reject global rigidity/density retuning and isolated synthetic rim oscillators as fixes. Develop a coupled rim/case + sub-plate low-frequency system and a power-consistent local three-waveguide high-frequency system. Fit complex mobility, mode shapes/residues and damping jointly. Retain the current 1,083 FP64 states as the development baseline and avoid double-counting at the crossover.
+
+**Code/test surface:** `source/physics/ModalPiano.cpp`, `source/physics/ModalPiano.h`, `tests/processor/PhysicsComponentProfileTests.cpp`, and future low-mode/rim sensitivity, complex mobility, waveguide dispersion, crossover and radiation tests.
+
+**Status:** research-backed design gate only. No physical source behavior was changed by this literature audit. Detailed specification and #662 measurements: [SOUNDBOARD_REGIME_REDESIGN_2026-12-17.md](SOUNDBOARD_REGIME_REDESIGN_2026-12-17.md).
