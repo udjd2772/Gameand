@@ -123,6 +123,7 @@ if(BUILD_TESTING)
 
   add_executable(gameand_coupled_piano_course_tests
     source/physics/CoupledPianoCourse.cpp
+    source/physics/ModalPiano.cpp
     tests/physics/CoupledPianoCourseTests.cpp
   )
   target_include_directories(gameand_coupled_piano_course_tests PRIVATE source/physics)
