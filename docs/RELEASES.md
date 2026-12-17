@@ -419,3 +419,14 @@ This is a runner/engineering diagnostic only. The processor diagnostic still pri
 - Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/50007221911/artifacts/17094636739), **71,581,027 bytes**, ZIP SHA-256 `215ee2eaef78feb2ddf1aa820c1ba0855659f80a17f98f8cf55f1dc0692dbfb0`; expires 2026-12-31.
 
 **Classification: WINDOWS CI PASS / NOT APPROVED FOR LISTENING OR MUSICAL USE.**
+
+
+## candidate-build-683 — Windows x64 diagnostic — NOT APPROVED FOR LISTENING — 2026-12-17
+
+- Source commit: `8864a93ea639424b2c1afe65f3229af665f183bd`, branch `physics/soundboard-modal-redesign`.
+- Windows Actions [#683 / run 50007221911](https://github.com/udjd2772/Gameand/actions/runs/50007221911): Windows x64/MSVC Standalone/VST3 build succeeded; CTest **9/9**.
+- Synchronized 4,096-sample eight-course/full-1,083-mode test reference: **1,152.937 ms**, max force residual **9.99287736e-11 N**, max port-work residual **3.12555158e-19 J**, max iterations 7, mean 6.586914. Hosted-runner timing only; not a production performance claim.
+- Production partitioned course/board work residual remains **2.64140803e-05 J** at 1x; the discrepancy is attributed to port-velocity mismatch, so global production conservation is not established.
+- Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/50007221911/artifacts/17094636739), **71,581,027 bytes**, SHA-256 `215ee2eaef78feb2ddf1aa820c1ba0855659f80a17f98f8cf55f1dc0692dbfb0`; expires 2026-12-31.
+
+**Classification: WINDOWS CI PASS / NOT APPROVED FOR LISTENING OR MUSICAL USE.**
