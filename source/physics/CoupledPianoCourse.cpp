@@ -494,6 +494,7 @@ double CoupledPianoCourse::renderOneSample() noexcept
         damperContact = damperContactTarget
             + (damperContact - damperContactTarget) * damperDecay;
         const auto feltInput0 = feltPowerAtCurrentState();
+        const auto bridgeVelocity0 = bridgeVelocity;
         evaluate(position, velocity, feltInput0,
             bridgePosition, bridgeVelocity, boardPosition, boardVelocity,
             feltMemory, a0, h0, b0, boardA0, f0, contact0,
@@ -535,10 +536,10 @@ double CoupledPianoCourse::renderOneSample() noexcept
         // signs follow evaluate(): -F acts on the course bridge and +F acts
         // on the soundboard. Derive board velocity from v_course-v_relative
         // so the ledger observes the exact port state consumed by evaluate().
-        const auto boardVelocity0 = bridgeVelocity - contactRelativeVelocity0;
+        const auto boardVelocity0 = bridgeVelocity0 - contactRelativeVelocity0;
         const auto boardVelocity1 = bridgeVelocity - contactRelativeVelocity1;
         bridgeContactCourseWorkIntegral -= 0.5
-            * (contact0 * bridgeVelocity + contact1 * bridgeVelocity) * stepSeconds;
+            * (contact0 * bridgeVelocity0 + contact1 * bridgeVelocity) * stepSeconds;
         bridgeContactBoardWorkIntegral += 0.5
             * (contact0 * boardVelocity0 + contact1 * boardVelocity1) * stepSeconds;
         bridgeContactRelativeWorkIntegral += 0.5
