@@ -58,3 +58,10 @@ For relative displacement r = xb - xc, reduced mass mu, and spring stiffness k, 
 The discrete interface work is J * delta_r / delta_t = F_mid * delta_r. The regression checks that this equals the potential-energy increment and is the negative of the relative kinetic-energy increment, while total energy remains constant. This verifies the synchronized power-conjugate reference map independently of the production code. It does not yet validate the production course/soundboard interface or measured piano parameters.
 
 The next step is to connect this validated discrete map to reduced production course and board state updates without altering the shipping render path, then verify the mapping against a small board modal fixture. The full 1,083-mode board remains a later integration check.
+
+
+## Isolating wall-clock real-time acceptance tests — 2026-12-17
+
+The JUCE processor render regression includes an absolute real-time gate for six- and twelve-note renders (render-time / audio-duration must remain below 1.0). Unlike deterministic numerical tests, this threshold is sensitive to concurrent CPU work. Windows #612 ran CTest with `--parallel 2`; the processor render test overlapped the full 1,083-mode modal recurrence and component-profile tests. Its six-note RTF was 0.703999, while the twelve-note RTF rose to 1.16658. The twelve-note output remained finite and non-silent, but the concurrent timing is not a clean benchmark.
+
+Do not weaken or delete the absolute real-time acceptance threshold to make a noisy hosted run green. Instead, CMake now marks `gameand_processor_render_tests` as `RUN_SERIAL TRUE`. CTest may still parallelize the deterministic physics tests, but the wall-clock benchmark runs alone. The <1.0 six-note and twelve-note RTF requirements remain unchanged. A rerun on Windows is required to determine whether the isolated production render meets the threshold.
