@@ -11,7 +11,7 @@ namespace
 {
 void require(bool ok,const char* message)
 {
-    if(!ok){std::cerr<<"FAILED: "<<message<<'\\n';std::exit(1);}
+    if(!ok){std::cerr<<"FAILED: "<<message<<'\n';std::exit(1);}
 }
 }
 int main()
@@ -60,6 +60,6 @@ int main()
     require(!solveGeneralizedSymmetricEigen(infK,m,2,r),"non-finite K rejected");
     require(!solveGeneralizedSymmetricEigen(k,m,0,r),"empty problem rejected");
     std::cout<<"Generalized symmetric eigen solver diagnostic: FP64 residual, "
-        <<"mass orthogonality, analytic and invalid-input cases passed.\\n";
+        <<"mass orthogonality, analytic and invalid-input cases passed.\n";
     return 0;
 }
