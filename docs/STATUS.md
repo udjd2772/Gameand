@@ -755,3 +755,13 @@ The latest source commit moves the per-key coupled-course tension/eigenfrequency
 - Component profile at 12 voices / 48 kHz / 48,000 samples: course 963.851 ms, board 517.489 ms. Isolated projection: 4 zones 9.30031 us/output sample; 8 zones 10.7178 us/output sample. Next performance investigation should focus on the measured all-mode bridge-port projection while preserving all 1,083 FP64 modes and all requested ports.
 - Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/50007221911/artifacts/17094636739), 71,581,027 bytes, SHA-256 `215ee2eaef78feb2ddf1aa820c1ba0855659f80a17f98f8cf55f1dc0692dbfb0`; expires 2026-12-31.
 - Gates: Windows CI PASS; CTest 9/9 PASS; production energy closure NOT ESTABLISHED; acoustic calibration/listening approval NOT APPROVED.
+
+
+## Windows #683 — documentation-head verification — 2026-12-17
+
+- Source head `8864a93ea639424b2c1afe65f3229af665f183bd`; [Actions run 50007221911](https://github.com/udjd2772/Gameand/actions/runs/50007221911): Windows x64/MSVC Standalone/VST3 PASS; CTest **9/9 PASS**.
+- 4,096-sample synchronized eight-course/full-1,083-mode test reference: **1,152.937 ms**; max force residual **9.99287736e-11 N**; max port-work residual **3.12555158e-19 J**; max/mean iterations 7 / 6.586914; histogram unchanged from #679/#682. Runner timing is not a controlled benchmark and does not imply production RTF improvement.
+- Production partitioned course/board work residual remains **2.64140803e-05 J** at 1x, **2.64114386e-05 J** at 2x, **2.64107791e-05 J** at 4x. The measured gap is fully accounted for by mismatch between projected instantaneous board velocity and the discrete-gradient force-conjugate velocity. Production conservation is therefore NOT established.
+- Processor render diagnostics: 1-note RTF 0.300635, 6-note 0.637182, 12-note 0.939112; A4 441.785 Hz / periodicity 0.998846. Hosted-runner variability; not acoustic acceptance.
+- Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/50007221911/artifacts/17094636739), 71,581,027 bytes, SHA-256 `215ee2eaef78feb2ddf1aa820c1ba0855659f80a17f98f8cf55f1dc0692dbfb0`; expires 2026-12-31.
+- Gates: Windows CI PASS; CTest 9/9 PASS; production energy closure NOT ESTABLISHED; acoustic calibration/listening approval NOT APPROVED.
