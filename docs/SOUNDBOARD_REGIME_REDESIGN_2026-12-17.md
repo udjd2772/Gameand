@@ -4,7 +4,7 @@
 
 ## 1. Current verified baseline
 
-- PR #4 head at audit time: `1db17c68752e62cc9df3d8b3473099b6162fd380`; this head's source tree includes the eight-course synchronized diagnostic reference. The PR head update recorded here is documentation-only.
+- PR #4 source head at the initial audit: `1db17c68752e62cc9df3d8b3473099b6162fd380`; subsequent source-test benchmark-label correction: `f40410189ea295aeadc6b2a725cec1aa292eadc2`. The latter changes diagnostic output only; it does not change production sound physics.
 - Production still uses one generic orthotropic clamped-Ritz plate modal bank (up to 1,083 modes), eight bridge-force zones, and Rayleigh-style front-face radiation.
 - Production course/board coupling remains staggered and sample-held. The synchronized 8-course/full-board fixed-point reference is test-only; it is not in the audio callback.
 - All mechanical and signal state remains FP64. Do not reduce the active 1,083-mode count or configured course substeps to improve timing.
@@ -82,7 +82,15 @@ Miranda Valiente, Squicciarini & Thompson (2024), DOI 10.1121/10.0025925, compar
 - Artifact: [Actions #662 ZIP](https://github.com/udjd2772/Gameand/actions/runs/49993814116/artifacts/17089305458), 71,580,980 bytes, SHA-256 `5615debeee5ec0a20511fe36eeea8a6c9fda4a5bca72546736f421c0e3609661`.
 - Versioned diagnostic release: [candidate-build-662](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-662).
 
-## 7. Explicit non-claims
+## 7. Windows Actions #665 and benchmark-provenance correction
+
+- Windows x64/MSVC Standalone/VST3 build and CTest **9/9** passed for source head `794e0c6d028371952c0dd9572bb01fa815e0ec81` in [Actions #665](https://github.com/udjd2772/Gameand/actions/runs/49996187752); documentation policy [run 49996187760](https://github.com/udjd2772/Gameand/actions/runs/49996187760) passed.
+- Actual JUCE processBlock diagnostics: one-note RTF 0.234183; six-note 0.592744; twelve-note 0.811064. A4 estimate 441.785 Hz, periodicity 0.998846. 12-note peak 0.389043, RMS 0.0634513.
+- Separate 12-voice component profile: course 899.909 ms, board 582.145 ms per 48,000 samples; 8-zone projection median 9.7679 microseconds/output sample. These are isolated component timings, not end-to-end RTF.
+- Artifact: [Actions #665 ZIP](https://github.com/udjd2772/Gameand/actions/runs/49996187752/artifacts/17090250539), 71,580,961 bytes, SHA-256 `25a642605971a0283058fa9784532f63e825da8bce6af03a9e9997bcf7adf785`; release [candidate-build-665](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-665).
+- A subsequent test-only source commit `f40410189ea295aeadc6b2a725cec1aa292eadc2` separates the Suzuki Model L and Corradi Fazioli F278 stage-specific reference lists in test output. It is not included in #665 and requires a new Windows build/test run. It does not modify production sound physics.
+
+## 8. Explicit non-claims
 
 This run does not establish a realistic piano timbre, measured soundboard calibration, full-system course/board energy conservation, or user listening acceptance. The current production coupling remains sample-held. The 8-course synchronized fixed-point test proves the narrower tested port-work closure only; it still holds bridge displacement over the sample and does not close the complete interface-spring/global energy ledger.
 
