@@ -938,13 +938,14 @@ int main()
         gameand::physics::Soundboard board;
         const auto invalid = std::numeric_limits<double>::quiet_NaN();
         if (!course.prepare(parameters) || !board.prepare(parameters.sampleRate))
-            return std::array<double, 7> { invalid, invalid, invalid,
+            return std::array<double, 9> { invalid, invalid, invalid, invalid, invalid,
                 invalid, invalid, invalid, invalid };
         board.setDiscreteEnergyLedgerEnabled(true);
         course.strike(1.25);
         constexpr double keyPosition = 0.5;
         constexpr std::size_t bridgeZone = 4;
         double courseBoardWork = 0.0;
+        double predictedVelocityMismatchWork = 0.0;
         double projectedVelocitySquared = 0.0;
         double discreteVelocitySquared = 0.0;
         double velocityDifferenceSquared = 0.0;
@@ -952,14 +953,20 @@ int main()
         std::size_t drivenSamples = 0;
         for (int sample = 0; sample < 4096; ++sample)
         {
+            const auto heldBoardVelocity = board.bridgeVelocityAt(keyPosition);
             course.setExternalBoardPortState(
-                board.bridgeDisplacementAt(keyPosition),
-                board.bridgeVelocityAt(keyPosition));
+                board.bridgeDisplacementAt(keyPosition), heldBoardVelocity);
             (void) course.renderOneSample();
             courseBoardWork += course.bridgeContactBoardPortWorkJoules();
-            board.addBridgeForce(
-                course.bridgeContactForceSampleAverageNewtons(), keyPosition);
+            const auto sampleAverageForce =
+                course.bridgeContactForceSampleAverageNewtons();
+            board.addBridgeForce(sampleAverageForce, keyPosition);
             (void) board.render();
+            const auto forceConjugateVelocity =
+                board.modalDiscretePortVelocityAtBridgeZoneMetresPerSecond(bridgeZone);
+            predictedVelocityMismatchWork += sampleAverageForce
+                * (forceConjugateVelocity - heldBoardVelocity)
+                / parameters.sampleRate;
 
             // Compare the physical modal velocity projection consumed by the
             // next course step with the discrete-gradient velocity conjugate
@@ -977,8 +984,9 @@ int main()
                 if (!std::isfinite(projectedVelocity)
                     || !std::isfinite(discreteVelocity)
                     || !std::isfinite(difference))
-                    return std::array<double, 7> {
-                        invalid, invalid, invalid, invalid, invalid, invalid, invalid
+                    return std::array<double, 9> {
+                        invalid, invalid, invalid, invalid, invalid,
+                        invalid, invalid, invalid, invalid
                     };
                 projectedVelocitySquared += projectedVelocity * projectedVelocity;
                 discreteVelocitySquared += discreteVelocity * discreteVelocity;
@@ -993,8 +1001,10 @@ int main()
         const auto residual = boardDiscreteInputWork - courseBoardWork;
         const auto divisor = drivenSamples > 0
             ? static_cast<double>(drivenSamples) : 1.0;
-        return std::array<double, 7> {
+        return std::array<double, 9> {
             courseBoardWork, boardDiscreteInputWork, residual,
+            predictedVelocityMismatchWork,
+            residual - predictedVelocityMismatchWork,
             std::sqrt(projectedVelocitySquared / divisor),
             std::sqrt(discreteVelocitySquared / divisor),
             std::sqrt(velocityDifferenceSquared / divisor),
@@ -1021,12 +1031,18 @@ int main()
         partitioned2x[0], partitioned2x[1], partitioned2x[2],
         partitioned4x[0], partitioned4x[1], partitioned4x[2]);
     std::printf(
+        "Partitioned work-gap decomposition (measured / velocity-mismatch prediction / remainder, J): "
+        "1x=%.9g/%.9g/%.9g; 2x=%.9g/%.9g/%.9g; 4x=%.9g/%.9g/%.9g\n",
+        partitioned1x[2], partitioned1x[3], partitioned1x[4],
+        partitioned2x[2], partitioned2x[3], partitioned2x[4],
+        partitioned4x[2], partitioned4x[3], partitioned4x[4]);
+    std::printf(
         "Partitioned port velocity comparison (RMS m/s; projected/discrete-gradient/difference, then max difference): "
         "1x=%.9g/%.9g/%.9g/%.9g; 2x=%.9g/%.9g/%.9g/%.9g; "
         "4x=%.9g/%.9g/%.9g/%.9g\n",
-        partitioned1x[3], partitioned1x[4], partitioned1x[5], partitioned1x[6],
-        partitioned2x[3], partitioned2x[4], partitioned2x[5], partitioned2x[6],
-        partitioned4x[3], partitioned4x[4], partitioned4x[5], partitioned4x[6]);
+        partitioned1x[5], partitioned1x[6], partitioned1x[7], partitioned1x[8],
+        partitioned2x[5], partitioned2x[6], partitioned2x[7], partitioned2x[8],
+        partitioned4x[5], partitioned4x[6], partitioned4x[7], partitioned4x[8]);
 
 
 
