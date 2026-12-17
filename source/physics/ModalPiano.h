@@ -125,8 +125,9 @@ public:
     }
     // Exact affine map for the recurrence's force-conjugate port velocity:
     // v_discrete = offset + compliance * F_zone. The compliance matrix is
-    // constant after prepare(); the offset is refreshed on each ledger-enabled
-    // render. This is a discrete-gradient map, not instantaneous board velocity.
+    // constant after prepare(); the last-sample offset is diagnostic-ledger
+    // data, while the next-sample offset below is refreshed for requested
+    // bridge ports on every render. This is not instantaneous board velocity.
     double modalDiscretePortVelocityOffsetAtBridgeZoneMetresPerSecond(
         std::size_t zone) const noexcept
     {
