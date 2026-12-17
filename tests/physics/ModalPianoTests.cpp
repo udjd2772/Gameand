@@ -487,7 +487,7 @@ int main()
                 "fixed-state discrete port velocity must be affine under uniform multi-zone force scaling");
     }
     std::cout << "Eight-zone fixed-state force-affinity probe: max-residual="
-              << maximumForceAffinityResidual << " m/s\\n";
+              << maximumForceAffinityResidual << " m/s\n";
 
     const auto multiZoneStorage = multiZoneLedgerBoard.modalDiscreteStorageDiagnosticJoules();
     const auto multiZoneInput = multiZoneLedgerBoard.modalDiscreteInputWorkDiagnosticJoules();
