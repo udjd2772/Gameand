@@ -1583,3 +1583,16 @@ Windows artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actio
 The diagnostics still explicitly mark coupled-course energy conservation, damped physical calibration, two-way bridge/soundboard measured calibration, moving-bridge full-piano validation, and final JUCE MIDI acceptance as failed/pending. CTest 9/9 is coded-regression success only; this build is not acoustically calibrated or approved for listening.
 
 **Verdict: explicit mask conversion warning cleanup PASS; Windows build and coded tests PASS; 12-note realtime diagnostic PASS on this runner; physical/acoustic acceptance remains NOT ACCEPTED.**
+
+
+## Hammer contact-separation correction and Windows candidate #543 — 2026-12-17
+
+The intermediate source head `a358078474e3952d1d00dcda20bbdc3eee544162` built successfully but failed the physics test step in Windows runs [49940529247](https://github.com/udjd2772/Gameand/actions/runs/49940529247) and [49940521507](https://github.com/udjd2772/Gameand/actions/runs/49940521507). The failure was not relabelled as a pass. The subsequent commit `7425db9e73675a4f45c3675378e564d565b72a06` changes hammer-separation detection to use the contact-force transition.
+
+Windows x64/MSVC run [49942020431](https://github.com/udjd2772/Gameand/actions/runs/49942020431) passed Standalone/VST3 compilation, CTest **9/9**, and the diagnostic executables. Candidate [#543](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-543) was published as a diagnostic prerelease. Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49942020431/artifacts/17065702209) is 71,565,039 bytes, SHA-256 `43b9ea75baf0e86893178a3b723edb852eab88bc5d5fe5f37ce404c96a4ec0d0`, with expiry 2026-12-31.
+
+The latest actual JUCE render diagnostics are A4 estimate 441.785 Hz, periodicity 0.998846, peak 0.280964 and RMS 0.0296588. Six-note and twelve-note RTF were 0.601545 and 0.818438. The 1,083-mode board projection cost for 0/1/4/8 requested zones was 6.87457/7.26565/8.36788/9.92844 microseconds per output sample. These are hosted-runner diagnostics, not acoustic calibration, user listening approval, or hardware guarantees. All internal mechanics/DSP remain FP64 and all 1,083 board modes remain active.
+
+The diagnostics still explicitly classify lossless coupled-course validation, damped physical calibration, two-way bridge/soundboard calibration, moving-bridge full-piano validation and final JUCE MIDI acceptance as failed/pending. The production shared-board interface remains sample-held and staggered. The next engineering gate is an allocation-free production-port ledger and a synchronized one-course/one-board reference step, followed by two-zone and multi-note residual/convergence tests. Do not claim global passivity or acoustic success before those gates and explicit listening review.
+
+**Verdict: Windows CI PASS / NOT APPROVED FOR LISTENING OR MUSICAL USE.**
