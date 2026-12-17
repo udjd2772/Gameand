@@ -266,10 +266,12 @@ bool Soundboard::prepare(double newSampleRate) noexcept
         return false;
     }
 
-    // Research-based reduced model for a large grand soundboard. The clamped
-    // orthotropic plate approximation follows Boutillon & Ege (2013) and the
-    // modal-density/mobility calibration reported by Ege et al. (2013).
-    // It is deliberately not described as a fitted Steinway-specific board.
+    // Research-informed diagonal product approximation for a large grand
+    // soundboard. Its scalar frequencies use the clamped orthotropic plate
+    // dispersion form discussed by Boutillon & Ege (2013), with modal-density
+    // context from Ege et al. (2013). This is not a geometry-resolved FEM or
+    // the full coupled 2-D Ritz eigenproblem; see the formulation audit.
+    // It is not a fitted Steinway-specific board.
     constexpr double length = 1.70;
     constexpr double width = 1.30;
     constexpr double arealMass = 7.0;          // kg/m^2, board plus ribs
