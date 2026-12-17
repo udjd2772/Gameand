@@ -854,6 +854,3 @@ The diagnostic test's output newline literals were corrected in commit `f73dd0c0
 - New structured sparse mesh assembly is being added after those runs and therefore has not yet been Windows-validated. Do not treat the previous green runs as validation of the new assembler.
 - The local C1 plate element is now extended toward global matrices, but physical rim/frame/rib support, bridge attachment, constrained sparse eigensolution, damping, radiation and measured piano calibration remain unimplemented.
 - Production audio still uses the provisional 1,083-mode approximation. No acoustic/listening approval is implied by CI.
-
-
-> **2026-12-18 sparse boundary algebra:** Added exact homogeneous fixed-DOF elimination for the sparse generalized pair (K, M), retaining the free-coordinate map and removing identical rows/columns from both matrices. This does not select actual piano-rim support conditions; no physical boundary is assumed. Regression and Windows Actions validation for this new reducer are pending. Existing production soundboard/audio remains unchanged and listening approval is NOT APPROVED.

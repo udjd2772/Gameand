@@ -7,7 +7,7 @@
 using namespace gameand::physics;
 namespace {
 void require(bool ok,const char* message) {
-    if(!ok) { std::cerr << "FAILED: " << message << '\\n'; std::exit(1); }
+    if(!ok) { std::cerr << "FAILED: " << message << '\n'; std::exit(1); }
 }
 }
 int main() {
