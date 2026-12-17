@@ -355,6 +355,45 @@ int main()
     require(board.modalDiscreteInputWorkDiagnosticJoules() == 0.0
             && board.modalDiscreteDissipationDiagnosticJoules() == 0.0,
             "soundboard reset must clear cumulative discrete work ledgers");
+    // Three spatially separated bridge loads exercise the complete modal
+    // recurrence ledger with simultaneous multi-zone forcing. This verifies
+    // the board's discrete recurrence balance only; it does not close the
+    // course-to-board co-simulation interface.
+    Soundboard multiZoneLedgerBoard;
+    require(multiZoneLedgerBoard.prepare(sr),
+            "multi-zone discrete-ledger board must prepare");
+    multiZoneLedgerBoard.setDiscreteEnergyLedgerEnabled(true);
+    constexpr double ledgerPi = 3.1415926535897932384626433832795;
+    constexpr int multiZoneSamples = 8192;
+    for (int sample = 0; sample < multiZoneSamples; ++sample)
+    {
+        const auto time = static_cast<double>(sample) / sr;
+        multiZoneLedgerBoard.addBridgeForce(
+            3.0 * std::sin(2.0 * ledgerPi * 73.0 * time), 0.0625);
+        multiZoneLedgerBoard.addBridgeForce(
+            1.7 * std::sin(2.0 * ledgerPi * 113.0 * time + 0.31), 0.5625);
+        multiZoneLedgerBoard.addBridgeForce(
+            0.9 * std::cos(2.0 * ledgerPi * 241.0 * time), 0.9375);
+        (void) multiZoneLedgerBoard.render();
+    }
+    const auto multiZoneStorage = multiZoneLedgerBoard.modalDiscreteStorageDiagnosticJoules();
+    const auto multiZoneInput = multiZoneLedgerBoard.modalDiscreteInputWorkDiagnosticJoules();
+    const auto multiZoneDissipation =
+        multiZoneLedgerBoard.modalDiscreteDissipationDiagnosticJoules();
+    const auto multiZoneResidual = multiZoneStorage - multiZoneInput
+                                 + multiZoneDissipation;
+    const auto multiZoneScale = std::max({std::abs(multiZoneStorage),
+        std::abs(multiZoneInput), std::abs(multiZoneDissipation), 1.0e-30});
+    require(std::isfinite(multiZoneStorage) && multiZoneStorage > 0.0
+            && std::isfinite(multiZoneInput)
+            && std::isfinite(multiZoneDissipation) && multiZoneDissipation >= 0.0
+            && std::abs(multiZoneResidual) <= 1.0e-10 * multiZoneScale,
+            "three-zone forced soundboard recurrence ledger must close at FP64 tolerance");
+    std::cout << "Three-zone soundboard recurrence ledger: storage="
+              << multiZoneStorage << " J, input=" << multiZoneInput
+              << " J, dissipation=" << multiZoneDissipation
+              << " J, residual=" << multiZoneResidual << " J\\n";
+
     require(board.modalFrequency(0) > 40.0 && board.modalFrequency(0) < 70.0,
             "lowest soundboard mode must come from the plate eigenfrequency model");
     require(board.modalFrequency(11) > board.modalFrequency(0),
