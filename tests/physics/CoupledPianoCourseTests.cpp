@@ -10,6 +10,72 @@
 int main()
 {
     using gameand::physics::CoupledPianoCourse;
+
+    // Synchronized two-port reference: one course coordinate and one board
+    // coordinate coupled by a lossless interface spring. The implicit-midpoint
+    // update evaluates one shared midpoint force and applies its equal/opposite
+    // impulse to both sides. This is an analytical reference fixture, not yet
+    // a replacement for the production staggered interface.
+    {
+        constexpr double courseMass = 0.12;
+        constexpr double boardMass = 0.045;
+        constexpr double spring = 4.8e5;
+        constexpr double dt = 1.0 / 48000.0;
+        constexpr int samples = 4096;
+        const auto reducedMass = courseMass * boardMass
+            / (courseMass + boardMass);
+        const auto omegaSquared = spring / reducedMass;
+        double relativeDisplacement = 1.0e-4;
+        double relativeVelocity = 0.0;
+        const auto initialEnergy = 0.5 * reducedMass
+                * relativeVelocity * relativeVelocity
+            + 0.5 * spring * relativeDisplacement * relativeDisplacement;
+        double maximumEnergyError = 0.0;
+        double maximumPortWorkResidual = 0.0;
+        for (int sample = 0; sample < samples; ++sample)
+        {
+            const auto oldX = relativeDisplacement;
+            const auto oldV = relativeVelocity;
+            const auto c = 0.25 * dt * dt * omegaSquared;
+            relativeDisplacement = ((1.0 - c) * oldX + dt * oldV)
+                / (1.0 + c);
+            relativeVelocity = oldV - 0.5 * dt * omegaSquared
+                * (oldX + relativeDisplacement);
+
+            const auto midpointForce = spring
+                * 0.5 * (oldX + relativeDisplacement);
+            const auto relativeIncrement = relativeDisplacement - oldX;
+            const auto interfaceImpulse = midpointForce * dt;
+            const auto midpointRelativeVelocity = relativeIncrement / dt;
+            const auto portWork = interfaceImpulse
+                * midpointRelativeVelocity;
+            const auto potentialChange = 0.5 * spring
+                * (relativeDisplacement * relativeDisplacement - oldX * oldX);
+            const auto kineticChange = 0.5 * reducedMass
+                * (relativeVelocity * relativeVelocity - oldV * oldV);
+            const auto energy = 0.5 * reducedMass
+                    * relativeVelocity * relativeVelocity
+                + 0.5 * spring * relativeDisplacement * relativeDisplacement;
+            maximumEnergyError = std::max(maximumEnergyError,
+                std::abs(energy - initialEnergy));
+            maximumPortWorkResidual = std::max(maximumPortWorkResidual,
+                std::abs(kineticChange + portWork)
+                    + std::abs(potentialChange - portWork));
+            if (!std::isfinite(energy) || !std::isfinite(interfaceImpulse)
+                || !std::isfinite(portWork))
+                return 44;
+        }
+        std::printf("Synchronized two-coordinate midpoint reference: samples=%d initial-energy=%.12g J max-energy-drift=%.12g J max-port-work-residual=%.12g J\n",
+            samples, initialEnergy, maximumEnergyError,
+            maximumPortWorkResidual);
+        if (maximumEnergyError > initialEnergy * 2.0e-11
+            || maximumPortWorkResidual > initialEnergy * 2.0e-11)
+        {
+            std::fprintf(stderr,
+                "FAILED: synchronized course/board reference did not preserve power-conjugate work\n");
+            return 45;
+        }
+    }
     CoupledPianoCourse::Parameters p;
     p.sampleRate = 48000.0;
     p.feltRelaxationSeconds = 0.0; // isolate conservative mechanics in the lossless regression
