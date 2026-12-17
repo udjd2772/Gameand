@@ -30,3 +30,8 @@ This reduces the repeated full 1,083-mode recurrence work by 32x (8,192 to 256 s
 4. **Processor/MIDI and acoustic checks:** remain separate acceptance gates. A successful unit test or build is not a listening pass.
 
 No modal count, precision, damping, sample rate, or production audio-path behavior is reduced to make this test faster.
+
+
+## Windows CI execution policy
+
+The Windows workflow previously ran four diagnostic executables through verbose CTest and then launched the same four executables a second time in separate steps. Since each executable is already registered with CTest, those launches were duplicate work and did not add coverage. The workflow now runs the registered suite once with bounded two-way parallelism. Verbose CTest output still preserves the per-test diagnostic measurements in the job log. This changes test scheduling only; it does not skip a registered test or weaken any acceptance threshold.
