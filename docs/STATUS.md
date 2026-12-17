@@ -1315,3 +1315,12 @@ Implementation commits: `62edc45` (read-only API), `ca7f7ce` (work accumulation)
 Windows x64/MSVC validation is pending in [Actions #554](https://github.com/udjd2772/Gameand/actions/runs/49946649943); documentation policy is pending in [run #381](https://github.com/udjd2772/Gameand/actions/runs/49946649887). No result is claimed yet. Preserve FP64 and all 1,083 soundboard modes. The change is not listening-approved.
 
 The interface-work regression now drives a nonzero external board-port velocity and requires nonzero board-side work, so the sign identity exercises both sides of the port rather than a stationary-board special case. Test commit: `35256e8`. Its Windows build is pending; the previous run was superseded by this test update.
+
+
+## Synchronized course/board reference regression — 2026-12-17
+
+- Added a lossless reference test in which one stiff-string piano course and two soundboard modal coordinates advance together on the same internal substep grid. This is intentionally distinct from the production shared-board sample-held port.
+- The regression measures the combined course + board + bridge-contact-spring stored-energy envelope after hammer separation at 1x, 2x and 4x integration refinement. It rejects non-finite/non-positive energy and requires the 4x envelope to improve materially against 1x.
+- This is a numerical convergence gate for the reduced synchronized reference model, not a proof of exact discrete energy conservation, not a validation of the 1,083-mode production board, and not acoustic calibration.
+- Windows x64/MSVC Actions #560 passed Standalone/VST3 build, physics unit tests, all listed diagnostic steps and artifact upload for source/test head `35256e8c37aee58dc2d566e21d8bb04c07f4dd7b`. Documentation policy #391 passed.
+- Next: use this regression to establish a stable reference baseline, then instrument the production shared-board recurrence's own discrete storage and input-work increment before attempting a synchronized multi-course solver. Do not claim listening approval.
