@@ -1596,3 +1596,12 @@ The latest actual JUCE render diagnostics are A4 estimate 441.785 Hz, periodicit
 The diagnostics still explicitly classify lossless coupled-course validation, damped physical calibration, two-way bridge/soundboard calibration, moving-bridge full-piano validation and final JUCE MIDI acceptance as failed/pending. The production shared-board interface remains sample-held and staggered. The next engineering gate is an allocation-free production-port ledger and a synchronized one-course/one-board reference step, followed by two-zone and multi-note residual/convergence tests. Do not claim global passivity or acoustic success before those gates and explicit listening review.
 
 **Verdict: Windows CI PASS / NOT APPROVED FOR LISTENING OR MUSICAL USE.**
+
+
+## Candidate #619 — isolated Windows render gate and reciprocal-port diagnostics — 2026-12-17
+
+Source `1830e046c6297d206091a56f341dce3a31ba1631` built Standalone and VST3 on Windows x64/MSVC. Actions #619 passed CTest 9/9 in 60.28 s. The JUCE processBlock six-/twelve-note real-time factors were 0.624745 and 0.921349 with the hard <1.0 thresholds unchanged and the benchmark serialized against other CPU-heavy tests. A4 periodicity was 0.998846 at 441.785 Hz. The 12-voice component profile for 48,000 samples was 1,069.7 ms course and 621.26 ms board with all 1,083 soundboard modes active.
+
+This candidate demonstrates a successful Windows build and the recorded performance gates only. It is not acoustically calibrated or approved for listening. The production course/board port remains staggered: held board state is consumed by the course and the course's sample-average force is submitted to the board for its once-per-sample update. The board's exact recurrence work is conjugate to a discrete-gradient velocity, not automatically to the instantaneous modal velocity projection. The existing partitioned work residual around 2.6414e-05 J must not be described as a conservation pass or as a proven energy leak.
+
+The next test records same-sample RMS/max differences between these two port-velocity definitions through the actual course and full soundboard APIs at 1x/2x/4x. It is diagnostic only and leaves the production path unchanged pending an independently derived synchronized coupling map.

@@ -840,16 +840,20 @@ int main()
         parameters.integrationOversampling = oversampling;
         CoupledPianoCourse course;
         gameand::physics::Soundboard board;
+        const auto invalid = std::numeric_limits<double>::quiet_NaN();
         if (!course.prepare(parameters) || !board.prepare(parameters.sampleRate))
-            return std::array<double, 3> {
-                std::numeric_limits<double>::quiet_NaN(),
-                std::numeric_limits<double>::quiet_NaN(),
-                std::numeric_limits<double>::quiet_NaN()
-            };
+            return std::array<double, 7> { invalid, invalid, invalid,
+                invalid, invalid, invalid, invalid };
         board.setDiscreteEnergyLedgerEnabled(true);
         course.strike(1.25);
         constexpr double keyPosition = 0.5;
+        constexpr std::size_t bridgeZone = 4;
         double courseBoardWork = 0.0;
+        double projectedVelocitySquared = 0.0;
+        double discreteVelocitySquared = 0.0;
+        double velocityDifferenceSquared = 0.0;
+        double maximumVelocityDifference = 0.0;
+        std::size_t drivenSamples = 0;
         for (int sample = 0; sample < 4096; ++sample)
         {
             course.setExternalBoardPortState(
@@ -860,33 +864,73 @@ int main()
             board.addBridgeForce(
                 course.bridgeContactForceSampleAverageNewtons(), keyPosition);
             (void) board.render();
+
+            // Compare the physical modal velocity projection consumed by the
+            // next course step with the discrete-gradient velocity conjugate
+            // to this sample's exact recurrence work. They are different
+            // discrete quantities; this is a measurement, not an identity.
+            const auto force = board.modalBridgeForceLastSampleAtBridgeZoneNewtons(
+                bridgeZone);
+            if (force != 0.0)
+            {
+                const auto projectedVelocity = board.bridgeVelocityAt(keyPosition);
+                const auto discreteVelocity =
+                    board.modalDiscretePortVelocityAtBridgeZoneMetresPerSecond(
+                        bridgeZone);
+                const auto difference = discreteVelocity - projectedVelocity;
+                if (!std::isfinite(projectedVelocity)
+                    || !std::isfinite(discreteVelocity)
+                    || !std::isfinite(difference))
+                    return std::array<double, 7> {
+                        invalid, invalid, invalid, invalid, invalid, invalid, invalid
+                    };
+                projectedVelocitySquared += projectedVelocity * projectedVelocity;
+                discreteVelocitySquared += discreteVelocity * discreteVelocity;
+                velocityDifferenceSquared += difference * difference;
+                maximumVelocityDifference = std::max(maximumVelocityDifference,
+                    std::abs(difference));
+                ++drivenSamples;
+            }
         }
         const auto boardDiscreteInputWork =
             board.modalDiscreteInputWorkDiagnosticJoules();
         const auto residual = boardDiscreteInputWork - courseBoardWork;
-        return std::array<double, 3> {
-            courseBoardWork, boardDiscreteInputWork, residual
+        const auto divisor = drivenSamples > 0
+            ? static_cast<double>(drivenSamples) : 1.0;
+        return std::array<double, 7> {
+            courseBoardWork, boardDiscreteInputWork, residual,
+            std::sqrt(projectedVelocitySquared / divisor),
+            std::sqrt(discreteVelocitySquared / divisor),
+            std::sqrt(velocityDifferenceSquared / divisor),
+            maximumVelocityDifference
         };
     };
     const auto partitioned1x = runPartitionedPortLedger(1);
     const auto partitioned2x = runPartitionedPortLedger(2);
     const auto partitioned4x = runPartitionedPortLedger(4);
     for (const auto& ledger : {partitioned1x, partitioned2x, partitioned4x})
-        if (!std::isfinite(ledger[0]) || !std::isfinite(ledger[1])
-            || !std::isfinite(ledger[2]))
-        {
-            std::fprintf(stderr,
-                "FAILED: partitioned course/board discrete-work diagnostic became non-finite\n");
-            return 43;
-        }
+        for (const auto value : ledger)
+            if (!std::isfinite(value))
+            {
+                std::fprintf(stderr,
+                    "FAILED: partitioned course/board discrete-work diagnostic became non-finite\\n");
+                return 43;
+            }
     std::printf(
         "Partitioned course/board work residual (not a conservation pass): "
         "1x course=%.9g J board=%.9g J residual=%.9g J; "
         "2x course=%.9g J board=%.9g J residual=%.9g J; "
-        "4x course=%.9g J board=%.9g J residual=%.9g J\n",
+        "4x course=%.9g J board=%.9g J residual=%.9g J\\n",
         partitioned1x[0], partitioned1x[1], partitioned1x[2],
         partitioned2x[0], partitioned2x[1], partitioned2x[2],
         partitioned4x[0], partitioned4x[1], partitioned4x[2]);
+    std::printf(
+        "Partitioned port velocity comparison (RMS m/s; projected/discrete-gradient/difference, then max difference): "
+        "1x=%.9g/%.9g/%.9g/%.9g; 2x=%.9g/%.9g/%.9g/%.9g; "
+        "4x=%.9g/%.9g/%.9g/%.9g\\n",
+        partitioned1x[3], partitioned1x[4], partitioned1x[5], partitioned1x[6],
+        partitioned2x[3], partitioned2x[4], partitioned2x[5], partitioned2x[6],
+        partitioned4x[3], partitioned4x[4], partitioned4x[5], partitioned4x[6]);
 
 
     return 0;
