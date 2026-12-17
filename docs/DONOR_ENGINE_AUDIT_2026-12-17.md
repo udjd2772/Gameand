@@ -152,3 +152,16 @@ Repository inspected: https://github.com/mgth/unsampled-piano, current `main`, f
 5. Compare the reduced model against the current diagonal product approximation and measured data before switching production rendering.
 
 This follow-up strengthens the conclusion in [SOUNDBOARD_MODAL_FORMULATION_AUDIT_2026-12-17.md](SOUNDBOARD_MODAL_FORMULATION_AUDIT_2026-12-17.md): the next soundboard redesign should solve a real geometry-dependent generalized eigenproblem, not continue adjusting the diagonal frequency formula.
+
+
+### Geometry data source and validation claims inspected
+
+The donor's `docs/real_board.md` identifies its reference as the IRCAM Steinway D, based on Chabassier's 2012 thesis and Chabassier & Duruflé RT-425:
+
+- Thesis: https://pastel.hal.science/pastel-00690351/file/These.pdf — §I.3 and §II.3, board geometry, ribs, modal comparison and a 3-D elastodynamic reference.
+- RT-425: https://hal.inria.fr/hal-00688679v2/file/RT-425.pdf — §2 and Figure 2, thickness maps.
+- The donor reads 16 ribs into its mesh while the thesis describes 17; the donor explains that one is not placed. Rib angle is approximately 35.5° to the RT-425 frame x-axis, with 12–15 cm spacing; rib thickness is reported as 15–34 mm at the middle and 13–25 mm at the ends. Plate thickness is about 9 mm away from the rim, falling to about 7 mm near it. Main and bass bridge thickness profiles are also digitized from the figure.
+- Some dimensions are explicitly identified by the donor as less certain (notably bridge width), and values read from figures are not equivalent to a complete manufacturer CAD dataset. These should be recorded with uncertainty and not silently promoted to exact dimensions.
+- The donor reports 3.1% RMS frequency error over the first 20 modes against the thesis's 3-D model for a specified 9 mm plate / 25 mm ribs / 20 mm bridge comparison. This is a reported cross-model check, not an independent validation performed by Gameand.
+
+This gives Gameand a traceable **reference test geometry** for an independent FEM prototype. It does not establish that Gameand should be permanently tuned to a Steinway D, nor that this geometry represents all grand pianos.
