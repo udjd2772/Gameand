@@ -304,6 +304,8 @@ int main()
         {
             (void) candidate->bridgeDisplacementAt(mapPosition);
             (void) candidate->bridgeVelocityAt(mapPosition);
+            candidate->requestDiscretePortAffineMapAtBridgeZone(mapZone);
+            candidate->requestDiscretePortAffineMapAtBridgeZone(secondZone);
             candidate->addBridgeForce(precedingForce, mapPosition);
             (void) candidate->render();
         }
@@ -322,6 +324,8 @@ int main()
             mapSource.modalDiscretePortVelocityComplianceAtBridgeZones(mapZone, secondZone);
         const auto displacementBefore = drivenBoard.bridgeDisplacementAt(mapPosition);
         (void) drivenBoard.bridgeVelocityAt(mapPosition);
+        drivenBoard.requestDiscretePortAffineMapAtBridgeZone(mapZone);
+        drivenBoard.requestDiscretePortAffineMapAtBridgeZone(secondZone);
         drivenBoard.addBridgeForce(currentForce, mapPosition);
         drivenBoard.addBridgeForce(secondCurrentForce, secondPosition);
         (void) drivenBoard.render();

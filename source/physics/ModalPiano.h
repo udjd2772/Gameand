@@ -79,6 +79,10 @@ public:
     void reset() noexcept;
     // Each note applies force at its own position along the bridge.
     void addBridgeForce(double bridgeForceNewtons, double normalizedKeyPosition) noexcept;
+    // Request the exact next-sample discrete-gradient port map for one zone.
+    // This adds a full modal projection and is opt-in; normal audio rendering
+    // does not need it when using the sample-held physical port.
+    void requestDiscretePortAffineMapAtBridgeZone(std::size_t zone) noexcept;
     double bridgeDisplacementAt(double normalizedKeyPosition) const noexcept;
     double bridgeVelocityAt(double normalizedKeyPosition) const noexcept;
     double render() noexcept;
@@ -223,6 +227,7 @@ private:
     // This lets the reciprocal port include every retained board mode while
     // evaluating only the spatial ports that are actually connected.
     mutable std::uint8_t requestedBridgePortMask = 0;
+    std::uint8_t requestedDiscretePortMapMask = 0;
     std::uint8_t projectedBridgePortMask = 0;
     // Bit mask of bridge-force zones with a nonzero accumulated load for
     // the next modal update; avoids multiplying eight zero-force rows.

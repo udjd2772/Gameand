@@ -325,6 +325,7 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     lastSampleDiscretePortVelocity.fill(0.0);
     lastSampleDiscretePortVelocityOffset.fill(0.0);
     requestedBridgePortMask = 0;
+    requestedDiscretePortMapMask = 0;
     projectedBridgePortMask = 0;
     pendingBridgeForceMask = 0;
     activeModes = 0;
@@ -564,6 +565,7 @@ bool Soundboard::prepare(double newSampleRate) noexcept
 void Soundboard::setDiscreteEnergyLedgerEnabled(bool enabled) noexcept
 {
     discreteEnergyLedgerEnabled = enabled;
+    requestedDiscretePortMapMask = 0;
     modalDiscreteInputWorkJoules = 0.0;
     modalDiscreteInputWorkByBridgeZoneJoules.fill(0.0);
     lastSampleInputWorkByBridgeZoneJoules.fill(0.0);
@@ -614,6 +616,16 @@ void Soundboard::addBridgeForce(double bridgeForceNewtons,
         | static_cast<std::uint8_t>(1U << static_cast<unsigned int>(zone)));
 }
 
+void Soundboard::requestDiscretePortAffineMapAtBridgeZone(std::size_t zone) noexcept
+{
+    if (zone >= bridgeZoneCount || !prepared)
+        return;
+    const auto bit = static_cast<std::uint8_t>(1U << static_cast<unsigned int>(zone));
+    requestedDiscretePortMapMask = static_cast<std::uint8_t>(
+        requestedDiscretePortMapMask | bit);
+    requestedBridgePortMask = static_cast<std::uint8_t>(requestedBridgePortMask | bit);
+}
+
 double Soundboard::bridgeDisplacementAt(double normalizedKeyPosition) const noexcept
 {
     if (!prepared || !std::isfinite(normalizedKeyPosition))
@@ -649,6 +661,9 @@ double Soundboard::render() noexcept
     // to MSVC's auto-vectorizer without changing modal order or precision.
     const auto requestedPortBits = static_cast<unsigned int>(requestedBridgePortMask);
     requestedBridgePortMask = 0;
+    const auto requestedDiscreteMapBits =
+        static_cast<unsigned int>(requestedDiscretePortMapMask);
+    requestedDiscretePortMapMask = 0;
     const auto activeForceBits = static_cast<unsigned int>(pendingBridgeForceMask);
     pendingBridgeForceMask = 0;
     std::array<std::size_t, bridgeZoneCount> activeForceZones {};
@@ -799,60 +814,20 @@ double Soundboard::render() noexcept
     for (std::size_t requested = 0; requested < requestedZoneCount; ++requested)
     {
         const auto zone = requestedZones[requested];
-        // Four independent FP64 reduction lanes shorten the dependency
-        // chain in each full-modal projection. Every active mode still
-        // contributes to both displacement and velocity; only the summation
-        // order changes. This avoids the long serial accumulator chain that
-        // dominates the measured 8-zone projection cost on MSVC.
         double displacement0 = 0.0, displacement1 = 0.0;
         double displacement2 = 0.0, displacement3 = 0.0;
         const auto* shape = storage->bridgeZoneShapesByZone[zone].data();
-        // Reuse the cached previous projection when this port was requested
-        // on the preceding sample. A newly connected port needs one explicit
-        // projection of q[n-1], otherwise its first velocity would be biased.
         const auto projectPrevious = (projectedBridgePortMask
             & static_cast<std::uint8_t>(1U << static_cast<unsigned int>(zone))) == 0;
         double previous0 = 0.0, previous1 = 0.0;
         double previous2 = 0.0, previous3 = 0.0;
-        double velocityOffset0 = 0.0, velocityOffset1 = 0.0;
-        double velocityOffset2 = 0.0, velocityOffset3 = 0.0;
-        double midpointOffset0 = 0.0, midpointOffset1 = 0.0;
-        double midpointOffset2 = 0.0, midpointOffset3 = 0.0;
         std::size_t i = 0;
         for (; i + 3 < activeModes; i += 4)
         {
-            const auto q0 = storage->current[i];
-            const auto q1 = storage->current[i + 1];
-            const auto q2 = storage->current[i + 2];
-            const auto q3 = storage->current[i + 3];
-            displacement0 += q0 * shape[i];
-            displacement1 += q1 * shape[i + 1];
-            displacement2 += q2 * shape[i + 2];
-            displacement3 += q3 * shape[i + 3];
-            const auto next0 = storage->recurrence[i] * q0
-                - storage->radiusSquared[i] * storage->previous[i];
-            const auto next1 = storage->recurrence[i + 1] * q1
-                - storage->radiusSquared[i + 1] * storage->previous[i + 1];
-            const auto next2 = storage->recurrence[i + 2] * q2
-                - storage->radiusSquared[i + 2] * storage->previous[i + 2];
-            const auto next3 = storage->recurrence[i + 3] * q3
-                - storage->radiusSquared[i + 3] * storage->previous[i + 3];
-            const auto phase0 = storage->recurrence[i] * q0
-                - 2.0 * storage->radiusSquared[i] * storage->previous[i];
-            const auto phase1 = storage->recurrence[i + 1] * q1
-                - 2.0 * storage->radiusSquared[i + 1] * storage->previous[i + 1];
-            const auto phase2 = storage->recurrence[i + 2] * q2
-                - 2.0 * storage->radiusSquared[i + 2] * storage->previous[i + 2];
-            const auto phase3 = storage->recurrence[i + 3] * q3
-                - 2.0 * storage->radiusSquared[i + 3] * storage->previous[i + 3];
-            velocityOffset0 += discretePortVelocityOffsetScale[i] * shape[i] * phase0;
-            velocityOffset1 += discretePortVelocityOffsetScale[i + 1] * shape[i + 1] * phase1;
-            velocityOffset2 += discretePortVelocityOffsetScale[i + 2] * shape[i + 2] * phase2;
-            velocityOffset3 += discretePortVelocityOffsetScale[i + 3] * shape[i + 3] * phase3;
-            midpointOffset0 += 0.5 * shape[i] * (q0 + next0);
-            midpointOffset1 += 0.5 * shape[i + 1] * (q1 + next1);
-            midpointOffset2 += 0.5 * shape[i + 2] * (q2 + next2);
-            midpointOffset3 += 0.5 * shape[i + 3] * (q3 + next3);
+            displacement0 += storage->current[i] * shape[i];
+            displacement1 += storage->current[i + 1] * shape[i + 1];
+            displacement2 += storage->current[i + 2] * shape[i + 2];
+            displacement3 += storage->current[i + 3] * shape[i + 3];
             if (projectPrevious)
             {
                 previous0 += storage->previous[i] * shape[i];
@@ -863,34 +838,67 @@ double Soundboard::render() noexcept
         }
         for (; i < activeModes; ++i)
         {
-            const auto q = storage->current[i];
-            const auto qPrevious = storage->previous[i];
-            const auto next = storage->recurrence[i] * q
-                - storage->radiusSquared[i] * qPrevious;
-            const auto phase = storage->recurrence[i] * q
-                - 2.0 * storage->radiusSquared[i] * qPrevious;
-            displacement0 += q * shape[i];
-            velocityOffset0 += discretePortVelocityOffsetScale[i] * shape[i] * phase;
-            midpointOffset0 += 0.5 * shape[i] * (q + next);
+            displacement0 += storage->current[i] * shape[i];
             if (projectPrevious)
-                previous0 += qPrevious * shape[i];
+                previous0 += storage->previous[i] * shape[i];
         }
-        nextSampleDiscretePortVelocityOffset[zone] =
-            (velocityOffset0 + velocityOffset1)
-            + (velocityOffset2 + velocityOffset3);
-        nextSampleMidpointDisplacementOffset[zone] =
-            (midpointOffset0 + midpointOffset1)
-            + (midpointOffset2 + midpointOffset3);
         portDisplacement[zone] = (displacement0 + displacement1)
                               + (displacement2 + displacement3);
         const auto previousDisplacement = projectPrevious
             ? (previous0 + previous1) + (previous2 + previous3)
             : bridgeZoneDisplacement[zone];
-        // Difference consecutive projections of the same linear modal
-        // functional. After the first request this removes the second full
-        // modal reduction and the duplicate zone-major velocity transfer.
         portVelocity[zone] = (portDisplacement[zone] - previousDisplacement)
                            * sampleRate;
+
+        // The affine discrete-gradient maps are diagnostic/reference data,
+        // not needed by the production sample-held MIDI path. Compute them
+        // only when a caller explicitly requests this zone.
+        const auto mapBit = static_cast<unsigned int>(1U)
+            << static_cast<unsigned int>(zone);
+        if ((requestedDiscreteMapBits & mapBit) != 0U)
+        {
+            double velocityOffset0 = 0.0, velocityOffset1 = 0.0;
+            double velocityOffset2 = 0.0, velocityOffset3 = 0.0;
+            double midpointOffset0 = 0.0, midpointOffset1 = 0.0;
+            double midpointOffset2 = 0.0, midpointOffset3 = 0.0;
+            for (std::size_t mode = 0; mode < activeModes; ++mode)
+            {
+                const auto q = storage->current[mode];
+                const auto qPrevious = storage->previous[mode];
+                const auto next = storage->recurrence[mode] * q
+                    - storage->radiusSquared[mode] * qPrevious;
+                const auto phase = storage->recurrence[mode] * q
+                    - 2.0 * storage->radiusSquared[mode] * qPrevious;
+                const auto velocityTerm = discretePortVelocityOffsetScale[mode]
+                    * shape[mode] * phase;
+                const auto midpointTerm = 0.5 * shape[mode] * (q + next);
+                switch (mode & 3U)
+                {
+                    case 0:
+                        velocityOffset0 += velocityTerm;
+                        midpointOffset0 += midpointTerm;
+                        break;
+                    case 1:
+                        velocityOffset1 += velocityTerm;
+                        midpointOffset1 += midpointTerm;
+                        break;
+                    case 2:
+                        velocityOffset2 += velocityTerm;
+                        midpointOffset2 += midpointTerm;
+                        break;
+                    default:
+                        velocityOffset3 += velocityTerm;
+                        midpointOffset3 += midpointTerm;
+                        break;
+                }
+            }
+            nextSampleDiscretePortVelocityOffset[zone] =
+                (velocityOffset0 + velocityOffset1)
+                + (velocityOffset2 + velocityOffset3);
+            nextSampleMidpointDisplacementOffset[zone] =
+                (midpointOffset0 + midpointOffset1)
+                + (midpointOffset2 + midpointOffset3);
+        }
     }
     bridgeZoneDisplacement = portDisplacement;
     bridgeZoneVelocity = portVelocity;
