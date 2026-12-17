@@ -1204,20 +1204,23 @@ int main()
             int iteration = 0;
             for (; iteration < 32; ++iteration)
             {
-                auto trialCourses = courses;
                 std::array<double, zones> measuredForce {};
                 residual = 0.0;
                 for (std::size_t row = 0; row < zones; ++row)
                 {
+                    // Only this course is replayed for the current port trial.
+                    // Copying the full eight-course array here multiplied the
+                    // large modal-state copy cost by the number of zones.
+                    auto trialCourse = courses[row];
                     auto velocity = offset[row];
                     for (std::size_t column = 0; column < zones; ++column)
                         velocity += board.modalDiscretePortVelocityComplianceAtBridgeZones(
                             row, column) * solvedForce[column];
-                    trialCourses[row].setExternalBoardPortState(
+                    trialCourse.setExternalBoardPortState(
                         displacements[row], velocity);
-                    (void) trialCourses[row].renderOneSample();
+                    (void) trialCourse.renderOneSample();
                     measuredForce[row] =
-                        trialCourses[row].bridgeContactForceSampleAverageNewtons();
+                        trialCourse.bridgeContactForceSampleAverageNewtons();
                     if (!std::isfinite(measuredForce[row]))
                         return 61;
                     residual = std::max(residual,
