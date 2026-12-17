@@ -422,7 +422,7 @@ int main()
     const auto twelveToSixScaling = twelveRealtimeFactor / chordRealtimeFactor;
     std::cout << "TWELVE-TO-SIX-NOTE RENDER SCALING: ratio="
               << twelveToSixScaling
-              << " (same-run relative timing; absolute RTF is diagnostic)\\n";
+              << " (same-run relative timing; absolute RTF is diagnostic)\n";
     require(twelveToSixScaling < 2.5,
         "doubling polyphony must not increase render time by more than 2.5x");
     chordProcessor->releaseResources();
@@ -430,4 +430,4 @@ int main()
     return 0;
 }
 
-// CI trigger commit: ensure the twelve-note realtime gate is exercised on Windows.
+// CI trigger commit: ensure the twelve-note polyphony scaling gate is exercised on Windows.
