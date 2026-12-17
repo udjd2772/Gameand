@@ -1090,6 +1090,7 @@ int main()
                     bridgeZone, bridgeZone);
             double solvedForce = forceGuess;
             bool converged = false;
+            double convergedForceResidual = std::numeric_limits<double>::infinity();
             int iteration = 0;
             for (; iteration < 32; ++iteration)
             {
@@ -1101,11 +1102,10 @@ int main()
                 if (!std::isfinite(measuredForce))
                     return 55;
                 const auto residual = measuredForce - solvedForce;
-                maximumFixedPointResidual = std::max(maximumFixedPointResidual,
-                    std::abs(residual));
                 if (std::abs(residual) <= 1.0e-11
                     * std::max(1.0, std::abs(measuredForce)))
                 {
+                    convergedForceResidual = std::abs(residual);
                     solvedForce = measuredForce;
                     converged = true;
                     ++iteration;
@@ -1114,6 +1114,8 @@ int main()
                 solvedForce = measuredForce;
             }
             maximumIterations = std::max(maximumIterations, iteration);
+            maximumFixedPointResidual = std::max(maximumFixedPointResidual,
+                convergedForceResidual);
             if (!converged)
             {
                 std::fprintf(stderr,
