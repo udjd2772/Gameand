@@ -15,4 +15,5 @@
 
 - [Windows candidate #543 and coupling gate — 2026-12-17](WINDOWS_CANDIDATE_543_AND_COUPLING_GATE_2026-12-17.md) — exact source/Actions/artifact evidence, measured diagnostics, failed intermediate runs, and the next synchronized-interface implementation gate.
 
+- [Soundboard modal formulation audit — 2026-12-17](SOUNDBOARD_MODAL_FORMULATION_AUDIT_2026-12-17.md) — derivation of the omitted off-diagonal orthotropic plate terms and required full eigenproblem redesign.
 - [Soundboard regime redesign — 2026-12-17](SOUNDBOARD_REGIME_REDESIGN_2026-12-17.md) — measured rim-sensitive low modes, plate-to-waveguide frequency regimes, implementation design and validation gates.
