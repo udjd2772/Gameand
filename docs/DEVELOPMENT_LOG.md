@@ -1941,3 +1941,15 @@ The same source change is now protected by a focused modal regression in `tests/
 - Local element only: no mesh, rim/rib boundary conditions, bridge attachment, global sparse assembly, sparse eigensolver, damping or acoustic radiation is wired into production. Existing 1,083-mode audio approximation is unchanged.
 - Material axes must align with element axes; rotated grain requires a transformed constitutive tensor and is not silently approximated.
 - Prior Windows run #756 built Standalone/VST3 and passed 10/11 tests; the 12-note realtime factor was 1.12999 and failed the unchanged <1.0 gate. This new element requires a fresh Windows run. Acoustic/listening approval remains NOT APPROVED.
+
+
+## 2026-12-18 — Assemble the C1 orthotropic plate mesh into sparse global matrices
+
+- Added a uniform rectangular mesh assembler that maps the four local Hermite corner nodes into a shared global grid with four FP64 DOFs per node: transverse displacement, x/y slopes and mixed slope.
+- Assembles element stiffness and consistent mass into full symmetric CSR matrices. Duplicate element contributions are sorted and coalesced; exact zero entries are omitted. The implementation is offline/allocation-using and is not connected to the real-time audio callback.
+- Added an independent 2x1 mesh regression that compares every global CSR coefficient against separately accumulated dense element matrices, checks CSR matrix-vector products against dense references, and verifies total areal-mass conservation. It also rejects invalid mesh dimensions and density.
+- The assembler is a numerical infrastructure step, not a completed piano soundboard: it does not impose physical rim/frame/rib constraints, attach the bridge, solve eigenmodes, add damping, or calculate acoustic radiation. No assembled mesh has been substituted into production audio.
+- Corrected plate-element regression output newline literals in commit `a6752f4da024121eb40dc7a1395a6e300c935acf`; the correction changes no equations or assertions.
+- Windows x64/MSVC Push #759 and PR #760 on that corrected source both completed successfully: Standalone/VST3 build, physics/processor tests, artifact collection and upload passed. PR diagnostic release publication also passed. These runs validate the prior local element/material sources, not the new global assembler in this entry.
+- Next gate: Windows validation of the sparse assembler, then mesh-level constraints and a sparse generalized eigensolver with eigenpair residual, M-orthogonality and convergence checks. Existing dense solver remains limited to small dimensions; production audio remains unchanged.
+- Acoustic/listening approval: NOT APPROVED.

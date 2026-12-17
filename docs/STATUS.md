@@ -846,3 +846,11 @@ The diagnostic test's output newline literals were corrected in commit `f73dd0c0
 - Not yet a piano soundboard model: mesh assembly, ribs, rim/frame constraints, bridge zones, sparse generalized eigensolution and measured modal calibration remain outstanding. Production audio still uses the prior 1,083-mode provisional approximation.
 - Prior Windows run #756: Standalone/VST3 built; 10/11 tests passed. Twelve-note JUCE processBlock RTF was 1.12999, failing the unchanged <1.0 gate. New source requires fresh validation.
 - Acoustic/listening approval: NOT APPROVED.
+
+
+## 2026-12-18 — Latest verified source and next physical-model gate
+
+- Corrected plate-element test newline literals are now covered by successful Windows x64/MSVC Push #759 and PR #760. Both runs built Standalone/VST3, passed the physics/processor test step and uploaded the Windows artifact. PR diagnostic release publication succeeded.
+- New structured sparse mesh assembly is being added after those runs and therefore has not yet been Windows-validated. Do not treat the previous green runs as validation of the new assembler.
+- The local C1 plate element is now extended toward global matrices, but physical rim/frame/rib support, bridge attachment, constrained sparse eigensolution, damping, radiation and measured piano calibration remain unimplemented.
+- Production audio still uses the provisional 1,083-mode approximation. No acoustic/listening approval is implied by CI.
