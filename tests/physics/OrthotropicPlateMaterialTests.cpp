@@ -13,7 +13,7 @@ void require(bool condition, const char* message)
 {
     if (!condition)
     {
-        std::cerr << "FAILED: " << message << '\\n';
+        std::cerr << "FAILED: " << message << '\n';
         std::exit(1);
     }
 }
@@ -83,6 +83,6 @@ int main()
 
     std::cout << "Orthotropic plate material diagnostic: reciprocal plane-stress "
         << "constants, D11/D22/D12/D66, thickness scaling, isotropic limit and "
-        << "invalid inputs passed.\\n";
+        << "invalid inputs passed.\n";
     return 0;
 }
