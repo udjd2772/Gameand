@@ -1231,7 +1231,7 @@ int main()
             if (!converged)
             {
                 std::fprintf(stderr,
-                    "FAILED: eight actual-course port solve did not converge at sample %d; residual=%.12g N\\n",
+                    "FAILED: eight actual-course port solve did not converge at sample %d; residual=%.12g N\n",
                     sample, residual);
                 return 62;
             }
@@ -1270,7 +1270,7 @@ int main()
         std::printf(
             "Eight actual-course/full-board synchronized power-port reference: "
             "samples=%d modes=%zu max-force-residual=%.9g N "
-            "max-port-work-residual=%.9g J max-iterations=%d\\n",
+            "max-port-work-residual=%.9g J max-iterations=%d\n",
             samples, board.activeModeCount(), maximumForceResidual,
             maximumPortWorkResidual, maximumIterations);
         if (maximumForceResidual > 1.0e-9
