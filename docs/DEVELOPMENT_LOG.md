@@ -1654,3 +1654,13 @@ ProcessBlock performance diagnostics on this hosted Windows runner: single-note 
 Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49977866366/artifacts/17082430516): 71,580,974 bytes, SHA-256 d1b83ed10d3c105b54a7aec9bedf555eedff6ba39cb90e7f21499ca7dadd0f94.
 
 **Verdict: Windows build PASS; CTest 9/9 PASS; reduced eight-port reference energy closure PASS; full production course/board energy conservation NOT PROVEN; acoustic calibration/listening acceptance NOT APPROVED.**
+
+
+## Windows #639 — full-course internal board-port spring-work refinement baseline — 2026-12-17
+
+- Source head `08a7260ac5c4b865afccbdfe7bf3e0ecf3f801ee` passed Windows x64/MSVC Standalone/VST3 build and CTest **9/9** in [Actions #639](https://github.com/udjd2772/Gameand/actions/runs/49979959763). Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49979959763/artifacts/17082382589), 71,580,976 bytes, SHA-256 `19c187b76005e5b47ec2d861dd5f3791384eed8a5a48b0659f60e29db57ec236`.
+- New full-course internal board-port diagnostic used the actual three-string `CoupledPianoCourse` internal board coordinates, zero contact damping, 4.8e5 N/m interface spring, and 12,000 post-hammer free-flight samples. Maximum / accumulated absolute spring-potential-versus-relative-port-work residuals (J): 1x `8.14137634e-07 / 0.0023469815`; 2x `4.07042939e-07 / 0.00117342626`; 4x `2.03512973e-07 / 0.000586708445`. Both measures halve approximately with each doubling of the course substep count.
+- This is a local discrete-work refinement observation for the course's internal spring port. It does not include the production shared 1,083-mode soundboard and is not a global course/board energy-conservation result. Existing production staggered-port residuals remain unresolved: approximately `2.6414e-05 J` across 1x/2x/4x.
+- JUCE processBlock diagnostics: single-note RTF `0.252682`; six-note `0.502344`; twelve-note `0.728874`; A4 estimate `441.785 Hz`, periodicity `0.998846`; twelve-note peak `0.389043`, RMS `0.0634513`. Hosted-runner timings only; no listening approval.
+- Follow-up source change adds an explicit refinement gate requiring both maximum and accumulated absolute residual ratios to remain below 0.65 at 2x/1x and 4x/2x. The gate is intentionally diagnostic and leaves production audio unchanged. Windows verification for corrected source head `a72bd84a2924594371bfe579dc964b99d721cf62` is pending in Actions #643/#644; do not mark that test change verified until the run completes.
+- Classification: #639 Windows build PASS; CTest 9/9 PASS; local internal spring-work refinement trend OBSERVED; global production course/board conservation NOT ESTABLISHED; acoustic/listening acceptance NOT APPROVED.
