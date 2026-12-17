@@ -1925,3 +1925,9 @@ The same source change is now protected by a focused modal regression in `tests/
 - Replaced the soundboard's hard-coded 0.5257913865833348 coefficient with a calculation from the cited Norway-spruce inputs. The resulting ratio is exactly the same at the current double precision; the production modal frequencies and audio output are therefore intended to remain unchanged. The directional rigidities and areal mass remain provisional homogenized board values; this does not turn the diagonal product approximation into a coupled plate solution.
 - Added independent regressions for reciprocity, the cited spruce ratio, thickness-cubed rigidity scaling, thickness-independent dimensionless coupling, the isotropic limit, and invalid material inputs. No FP64 path, modal count, physical parameter, integration step, or acceptance tolerance was reduced.
 - Next validation: current-source Windows Standalone/VST3 build and all CTest suites, including the existing twelve-note RTF <1.0 gate. Acoustic/listening approval remains NOT APPROVED.
+
+
+## 2026-12-18 — Correct regression-test output newline literals
+
+- The first material-foundation commit's focused test used an over-escaped newline literal in its diagnostic output. Corrected the test source in the immediately following commit; no physical equations or assertions changed.
+- Windows run #752 for the initial material-foundation commit was cancelled when the branch advanced. It did not reach configure/build/CTest and is not a validation result. A fresh run is required against the corrected branch head.

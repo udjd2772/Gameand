@@ -831,3 +831,8 @@ Source head before this change: `d3c66891fe2ab860684b5acc30563aef3913641c`.
 - This is a constitutive foundation only. It does not implement a geometry-resolved plate, ribs, rim constraints, a coupled Ritz/FEM eigenproblem, or calibrated modal residues.
 - Windows Actions #750 on the prior source built Standalone/VST3 but failed 1/10 tests because twelve-note RTF was 1.07958. The <1.0 threshold is retained. The new source requires its own Windows build and full CTest validation.
 - Acoustic/listening approval: NOT APPROVED.
+
+
+### Follow-up source correction — orthotropic material test output
+
+The diagnostic test's output newline literals were corrected in commit `f73dd0c066a2755bb098b891587d4a45b5684aa8`. This is a source-format correction only; the numerical assertions and model equations are unchanged. Windows run #752 was cancelled before configuration completed when the branch advanced, so this source head still requires a fresh complete Windows validation.
