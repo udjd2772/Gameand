@@ -10,7 +10,7 @@
 
 The latest validated partitioned course/board diagnostic reports a work residual of **1.91005185e-05 J** at 1x, essentially unchanged at 2x/4x. Its decomposition attributes the gap to the difference between the held geometric board velocity consumed by the course and the force-conjugate discrete-gradient velocity of the board recurrence. The synchronized eight-course/full-board reference reports max force residual 9.98585103e-11 N and max port-work residual 1.65594941e-19 J over its diagnostic window, but remains test-only. It does not prove production energy conservation or close the complete interface-spring ledger.
 
-**Next engineering gate:** derive and validate a production fixed-point/discrete-gradient coupling path against the sample-held baseline. Measure end-to-end CPU cost at increasing active-note counts. Do not reduce FP64, string modes, soundboard modes, or integration accuracy to make it fit. Close the interface-spring energy ledger before claiming conservative production coupling.
+**Next physical-model gate:** replace the diagonal product-frequency approximation with a geometry-dependent FP64 generalized plate eigenproblem. Build a documented mesh/material/bridge/rim model, solve coupled eigenpairs, and validate modal mass, mode shapes, bridge residues and multiport mobility before switching production. The current partitioned coupling defect remains a separate mandatory gate; its force-conjugate solve must be addressed without relaxing integration accuracy or precision.
 
 ## Unresolved production coupling defect
 
