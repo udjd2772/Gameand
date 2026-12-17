@@ -407,3 +407,15 @@ This is a runner/engineering diagnostic only. The processor diagnostic still pri
 - Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/50002813228/artifacts/17092054957), **71,580,993 bytes**, ZIP SHA-256 `893bc0ca365c79ba2fb9bd20950b82bb6472f33510c422b560ad4ed45d666baf`; expires 2026-12-31.
 
 **Classification: WINDOWS CI PASS / NOT APPROVED FOR LISTENING OR MUSICAL USE.**
+
+
+## candidate-build-683 — Windows x64 diagnostic — NOT APPROVED FOR LISTENING — 2026-12-17
+
+- Documentation-head source commit: `8864a93ea639424b2c1afe65f3229af665f183bd`; Windows Actions [#683 / run 50007221911](https://github.com/udjd2772/Gameand/actions/runs/50007221911) succeeded; CTest **9/9**.
+- Eight-course/full-board 4,096-sample synchronized reference: **1,152.937 ms**, max force residual `9.99287736e-11 N`, max port-work residual `3.12555158e-19 J`, max 7 / mean 6.586914 iterations. Test-only diagnostic.
+- Production partitioned course/board work residual remains 2.64140803e-05 J at 1x, 2.64114386e-05 J at 2x, 2.64107791e-05 J at 4x; the measured discrepancy is attributable to the port-velocity mismatch. No conservation pass.
+- JUCE processBlock RTF: one-note 0.300635, six-note 0.637182, twelve-note 0.939112. Hosted runner measurement only; twelve-note case near real-time limit. A4 estimate 441.785 Hz, periodicity 0.998846; no acoustic approval implied.
+- Profile identifies all-mode bridge-port projection as a major board-side cost: 4-zone 9.30031 us/output sample; 8-zone 10.7178 us/output sample. Preserve FP64 and all 1,083 active modes.
+- Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/50007221911/artifacts/17094636739), **71,581,027 bytes**, ZIP SHA-256 `215ee2eaef78feb2ddf1aa820c1ba0855659f80a17f98f8cf55f1dc0692dbfb0`; expires 2026-12-31.
+
+**Classification: WINDOWS CI PASS / NOT APPROVED FOR LISTENING OR MUSICAL USE.**
