@@ -425,6 +425,70 @@ int main()
                 "all eight discrete bridge ports must reconstruct sample input work");
     }
 
+    // The discrete-gradient port velocity is affine in the complete force
+    // vector when the pre-step modal state is fixed: each zone's exact work
+    // contains a term linear in its force and a quadratic cross-force term;
+    // division by that zone's force leaves an affine function under uniform
+    // scaling of all simultaneously loaded zones. This is the algebraic
+    // property needed by a future implicit multi-zone port solve.
+    std::array<Soundboard, 3> affineBoards;
+    for (auto& affineBoard : affineBoards)
+    {
+        require(affineBoard.prepare(sr),
+                "force-affinity reference board must prepare");
+        affineBoard.setDiscreteEnergyLedgerEnabled(true);
+        for (int sample = 0; sample < 64; ++sample)
+        {
+            const auto time = static_cast<double>(sample) / sr;
+            for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
+            {
+                const auto frequency = 41.0 + 13.0 * static_cast<double>(zone);
+                const auto phase = 0.17 * static_cast<double>(zone);
+                const auto force = 0.35 + 0.11 * std::sin(
+                    2.0 * ledgerPi * frequency * time + phase);
+                const auto position = (static_cast<double>(zone) + 0.5)
+                    / static_cast<double>(Soundboard::bridgeZoneCount);
+                affineBoard.addBridgeForce(force, position);
+            }
+            (void) affineBoard.render();
+        }
+    }
+    std::array<std::array<double, Soundboard::bridgeZoneCount>, 3>
+        affinePortVelocities {};
+    for (std::size_t boardIndex = 0; boardIndex < affineBoards.size(); ++boardIndex)
+    {
+        const auto scale = static_cast<double>(boardIndex + 1);
+        for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
+        {
+            const auto baseForce = 0.4 + 0.09 * static_cast<double>(zone);
+            const auto position = (static_cast<double>(zone) + 0.5)
+                / static_cast<double>(Soundboard::bridgeZoneCount);
+            affineBoards[boardIndex].addBridgeForce(scale * baseForce, position);
+        }
+        (void) affineBoards[boardIndex].render();
+        for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
+            affinePortVelocities[boardIndex][zone] =
+                affineBoards[boardIndex]
+                    .modalDiscretePortVelocityAtBridgeZoneMetresPerSecond(zone);
+    }
+    double maximumForceAffinityResidual = 0.0;
+    for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
+    {
+        const auto firstDifference = affinePortVelocities[1][zone]
+            - affinePortVelocities[0][zone];
+        const auto secondDifference = affinePortVelocities[2][zone]
+            - affinePortVelocities[1][zone];
+        const auto residual = secondDifference - firstDifference;
+        maximumForceAffinityResidual = std::max(maximumForceAffinityResidual,
+            std::abs(residual));
+        const auto scale = std::max({std::abs(firstDifference),
+            std::abs(secondDifference), 1.0e-12});
+        require(std::abs(residual) <= 2.0e-10 * scale + 1.0e-14,
+                "fixed-state discrete port velocity must be affine under uniform multi-zone force scaling");
+    }
+    std::cout << "Eight-zone fixed-state force-affinity probe: max-residual="
+              << maximumForceAffinityResidual << " m/s\\n";
+
     const auto multiZoneStorage = multiZoneLedgerBoard.modalDiscreteStorageDiagnosticJoules();
     const auto multiZoneInput = multiZoneLedgerBoard.modalDiscreteInputWorkDiagnosticJoules();
     const auto multiZoneDissipation =
