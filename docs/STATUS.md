@@ -1373,3 +1373,12 @@ The interface-work regression now drives a nonzero external board-port velocity 
 - The diagnostic uses the existing opt-in ledger; it does not alter the audio path, force routing, FP64 precision, or the complete 1,083-mode bank.
 - This provides a board-side discrete power-conjugate pair, not a completed synchronized course/board solver or a proof of global conservation. Acoustic acceptance remains open.
 - Detailed derivation and limitations: docs/DISCRETE_POWER_CONJUGATE_BRIDGE_PORT_2026-12-17.md.
+
+
+## Efficient discrete bridge-port regression — 2026-12-17
+
+- Replaced the 8,192-sample, three-fixed-zone algebraic ledger regression with a 256-sample deterministic sweep over all eight zones (32x fewer full modal recurrence updates).
+- The shorter sweep now checks every sample and every zone: per-zone force/velocity/work reconstruction, aggregate sample identity, rotating unloaded-zone behavior, all-zone participation, cumulative zone-vs-aggregate work, full-bank storage/input/dissipation closure, and prepare-time clearing of cumulative and last-sample diagnostics.
+- All 1,083 FP64 modes remain active. This is a test-runtime reduction only; no production precision, modal count, damping, or audio path was reduced.
+- This validates the board-side discrete port algebra, not global course/board conservation or acoustic acceptance.
+- Detailed test design: docs/EFFICIENT_DISCRETE_PORT_TEST_STRATEGY_2026-12-17.md.
