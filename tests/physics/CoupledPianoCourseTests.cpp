@@ -239,7 +239,7 @@ int main()
             * std::max({1.0e-18, std::abs(coursePortWork),
                 std::abs(boardPortWork), std::abs(relativePortWork)}))
     {
-        std::fprintf(stderr, "FAILED: external bridge port work ledger identity was invalid\\n");
+        std::fprintf(stderr, "FAILED: external bridge port work ledger identity was invalid\n");
         return 40;
     }
 
@@ -312,12 +312,12 @@ int main()
     const auto freeEnergyRange1x = freeFlightEnergyRange(1);
     const auto freeEnergyRange2x = freeFlightEnergyRange(2);
     const auto freeEnergyRange4x = freeFlightEnergyRange(4);
-    std::printf("Lossless post-contact free-flight energy envelope: range-1x=%.9g range-2x=%.9g range-4x=%.9g\\n",
+    std::printf("Lossless post-contact free-flight energy envelope: range-1x=%.9g range-2x=%.9g range-4x=%.9g\n",
         freeEnergyRange1x, freeEnergyRange2x, freeEnergyRange4x);
     if (!std::isfinite(freeEnergyRange1x) || !std::isfinite(freeEnergyRange2x)
         || !std::isfinite(freeEnergyRange4x))
     {
-        std::fprintf(stderr, "FAILED: post-contact free-flight energy diagnostic was non-finite\\n");
+        std::fprintf(stderr, "FAILED: post-contact free-flight energy diagnostic was non-finite\n");
         return 41;
     }
 
@@ -367,7 +367,7 @@ int main()
     const auto synchronizedEnergyRange1x = synchronizedBoardEnergyRange(1);
     const auto synchronizedEnergyRange2x = synchronizedBoardEnergyRange(2);
     const auto synchronizedEnergyRange4x = synchronizedBoardEnergyRange(4);
-    std::printf("Synchronized lossless course/board energy envelope: range-1x=%.9g range-2x=%.9g range-4x=%.9g\\n",
+    std::printf("Synchronized lossless course/board energy envelope: range-1x=%.9g range-2x=%.9g range-4x=%.9g\n",
         synchronizedEnergyRange1x, synchronizedEnergyRange2x, synchronizedEnergyRange4x);
     if (!std::isfinite(synchronizedEnergyRange1x)
         || !std::isfinite(synchronizedEnergyRange2x)
@@ -375,7 +375,7 @@ int main()
         || synchronizedEnergyRange1x <= 0.0
         || synchronizedEnergyRange4x >= synchronizedEnergyRange1x * 0.9)
     {
-        std::fprintf(stderr, "FAILED: synchronized course/board energy envelope did not improve under refinement\\n");
+        std::fprintf(stderr, "FAILED: synchronized course/board energy envelope did not improve under refinement\n");
         return 42;
     }
 
@@ -913,21 +913,21 @@ int main()
             if (!std::isfinite(value))
             {
                 std::fprintf(stderr,
-                    "FAILED: partitioned course/board discrete-work diagnostic became non-finite\\n");
+                    "FAILED: partitioned course/board discrete-work diagnostic became non-finite\n");
                 return 43;
             }
     std::printf(
         "Partitioned course/board work residual (not a conservation pass): "
         "1x course=%.9g J board=%.9g J residual=%.9g J; "
         "2x course=%.9g J board=%.9g J residual=%.9g J; "
-        "4x course=%.9g J board=%.9g J residual=%.9g J\\n",
+        "4x course=%.9g J board=%.9g J residual=%.9g J\n",
         partitioned1x[0], partitioned1x[1], partitioned1x[2],
         partitioned2x[0], partitioned2x[1], partitioned2x[2],
         partitioned4x[0], partitioned4x[1], partitioned4x[2]);
     std::printf(
         "Partitioned port velocity comparison (RMS m/s; projected/discrete-gradient/difference, then max difference): "
         "1x=%.9g/%.9g/%.9g/%.9g; 2x=%.9g/%.9g/%.9g/%.9g; "
-        "4x=%.9g/%.9g/%.9g/%.9g\\n",
+        "4x=%.9g/%.9g/%.9g/%.9g\n",
         partitioned1x[3], partitioned1x[4], partitioned1x[5], partitioned1x[6],
         partitioned2x[3], partitioned2x[4], partitioned2x[5], partitioned2x[6],
         partitioned4x[3], partitioned4x[4], partitioned4x[5], partitioned4x[6]);
