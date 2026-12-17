@@ -1135,6 +1135,10 @@ int main()
             if (forceResidual > 1.0e-10 * std::max(1.0, std::abs(committedForce)))
                 return 57;
             const auto coursePortWork = course.bridgeContactBoardPortWorkJoules();
+            // The affine next-sample offset is refreshed only for explicitly
+            // requested zones. Request it before advancing the board so the
+            // next fixed-point iteration uses the actual free-state offset.
+            board.requestDiscretePortAffineMapAtBridgeZone(bridgeZone);
             board.addBridgeForce(committedForce, keyPosition);
             (void) board.render();
             const auto boardPortWork =

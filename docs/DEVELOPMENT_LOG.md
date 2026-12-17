@@ -1893,3 +1893,10 @@ The same source change is now protected by a focused modal regression in `tests/
 - Added regressions for a coupled 2-DOF non-diagonal mass problem, eigenpair residuals, M-orthogonality, an analytic diagonal problem, and rejection of indefinite/asymmetric/non-finite/empty inputs.
 - This is a numerical foundation only. It is not a FEM, is not used in the real-time audio path, and does not alter current sound generation. Sparse assembly/eigensolving and verified Reissner-Mindlin/MITC4 elements remain required before a physical plate can replace the diagonal approximation.
 - Current-source Windows build and test evidence remains pending; no solver test pass is claimed until Actions completes.
+
+
+## 2026-12-18 — Request the single-port affine map in the regression fixture
+
+- Windows Actions #740 compiled the current source and ran 9 tests: 8 passed, with only the single-course synchronized power-port fixture failing. Its fixed-point force residual was `7.12e-11 N`, but the port-work residual was `1.738e-06 J`; the 12-note processBlock RTF measured `0.812`, below the existing 1.0 limit.
+- Source audit found that the single-port fixture read the next-sample affine offset but never called `requestDiscretePortAffineMapAtBridgeZone()`. Since the map is now intentionally opt-in, the board did not refresh the affine intercept after each render. The eight-port fixture already requests its maps correctly.
+- Corrected only the single-port fixture: explicitly request its zone's affine map before submitting force and rendering the board. No production equations, physical parameters, precision, or tolerances were changed. The next Windows run must validate the correction and the newly added generalized eigen-solver tests.
