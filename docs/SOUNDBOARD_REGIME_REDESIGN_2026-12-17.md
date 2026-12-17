@@ -9,22 +9,27 @@
 - Production course/board coupling remains staggered and sample-held. The synchronized 8-course/full-board fixed-point reference is test-only; it is not in the audio callback.
 - All mechanical and signal state remains FP64. Do not reduce the active 1,083-mode count or configured course substeps to improve timing.
 
-## 2. New source-to-measurement discrepancy
+## 2. Cross-study modal evidence and limits of direct comparison
 
-The Windows #662 component diagnostic reports the current generic clamped-Ritz low modes as:
+The Windows #662/#665 diagnostic reports the current generic clamped-Ritz low modes as:
 
-| Mode index | Current model frequency (Hz) | Suzuki 1986 measured resonance (Hz) |
-|---:|---:|---:|
-| 1 | 61.6369 | 49.7 |
-| 2 | 112.228 | 76.5 |
-| 3 | 119.313 | 85.3 (rim-related) |
-| 4 | 169.904 | 116.1 |
-| 5 | 188.477 | 135.6 |
-| 6 | 206.240 | 161.1 |
+| Mode index | Current generic model frequency (Hz) |
+|---:|---:|
+| 1 | 61.6369 |
+| 2 | 112.228 |
+| 3 | 119.313 |
+| 4 | 169.904 |
+| 5 | 188.477 |
+| 6 | 206.240 |
 
-These are not small global tuning offsets. The measured 85.3 Hz resonance is associated with rim motion and is reported to disappear when mass is added to/damps the rim. Suzuki describes it as a coupled rim/soundboard phenomenon, not an independent soundboard-only mode. The first measured mode is near 49.7 Hz and has a broad trampoline-like shape. Source: H. Suzuki, JASA 80(6), 1573–1582 (1986), DOI 10.1121/1.394321; especially pp. 1575–1577.
+Two experimental references now anchor the comparison, but they must **not** be treated as a single per-mode target set:
 
-**Engineering conclusion:** do not force-fit the current clamped rectangular plate by globally changing its rigidity or density. The missing low-frequency dynamics are structural/boundary topology: a dynamically compliant rim/case boundary and interacting board regions. Adding an isolated 85.3 Hz oscillator would only imitate one resonance and would not reproduce the measured mode-shape change or its sensitivity to rim loading.
+- **Suzuki (1986):** Steinway Model L soundboard with rim, without strings and cast-iron frame. First six reported resonances: 49.7, 76.5, 85.3, 116.1, 135.6, 161.1 Hz. The 85.3 Hz feature is rim-sensitive and changes/disappears under rim loading/damping; it is a coupled rim/soundboard phenomenon, not an independent free oscillator.
+- **Corradi et al. (2017):** Fazioli F278 soundboard measured through manufacturing stages. At stage 3 (assembled on the frame), the first six measured modes are 43.1, 46.0, 60.8, 65.7, 75.7, 81.3 Hz. The same instrument's stage-2 first six are 11.9, 19.0, 28.2, 32.9, 47.9, 50.5 Hz. The large stage-dependent shift demonstrates why a generic clamped plate cannot be calibrated by copying another piano's frequencies.
+
+These datasets concern different pianos, geometries, boundary states and modal shapes. The current model's frequencies are therefore a **structural-topology warning**, not a direct error vector against either study. A defensible fit requires same-instrument geometry and mode-shape/bridge-mobility data; frequency-only cross-piano fitting would be misleading.
+
+**Engineering conclusion:** do not globally rescale plate rigidity/density to force these unrelated lists to coincide, and do not add an isolated 85.3 Hz oscillator. The next model must represent manufacturing-relevant board structure and rim/frame support, then be calibrated against a consistent instrument dataset. For a generic model without measured geometry, preserve the explicit provisional/un-calibrated classification.
 
 ## 3. Frequency-regime evidence
 
