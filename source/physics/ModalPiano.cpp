@@ -571,6 +571,7 @@ void Soundboard::setDiscreteEnergyLedgerEnabled(bool enabled) noexcept
     lastSampleDiscretePortVelocity.fill(0.0);
     lastSampleDiscretePortVelocityOffset.fill(0.0);
     nextSampleDiscretePortVelocityOffset.fill(0.0);
+    nextSampleMidpointDisplacementOffset.fill(0.0);
     modalDiscreteDissipationJoules = 0.0;
 }
 
@@ -594,6 +595,7 @@ void Soundboard::reset() noexcept
     lastSampleDiscretePortVelocity.fill(0.0);
     lastSampleDiscretePortVelocityOffset.fill(0.0);
     nextSampleDiscretePortVelocityOffset.fill(0.0);
+    nextSampleMidpointDisplacementOffset.fill(0.0);
     modalDiscreteDissipationJoules = 0.0;
 }
 
@@ -673,6 +675,7 @@ double Soundboard::render() noexcept
     lastSampleDiscretePortVelocity.fill(0.0);
     lastSampleDiscretePortVelocityOffset.fill(0.0);
     nextSampleDiscretePortVelocityOffset.fill(0.0);
+    nextSampleMidpointDisplacementOffset.fill(0.0);
     std::array<double, bridgeZoneCount> sampleInputWorkByZone {};
     if (discreteEnergyLedgerEnabled)
         for (std::size_t zone = 0; zone < bridgeZoneCount; ++zone)
