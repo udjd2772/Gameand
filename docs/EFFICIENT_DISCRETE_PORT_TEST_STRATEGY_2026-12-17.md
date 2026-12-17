@@ -74,3 +74,17 @@ Windows candidate #619 (source `1830e046c6297d206091a56f341dce3a31ba1631`) passe
 The production staggered port passes the board's last projected modal displacement/velocity into each course, then submits a sample-average contact force to the board. The board's exact discrete recurrence work ledger has a different power-conjugate velocity, defined as (v_d=W/(F\,dt)). The two velocities are not assumed equal. A partitioned work residual near (2.6414\times10^{-5}) J at 1x/2x/4x remains a diagnostic gap, not a conservation proof or a quantified physical energy leak.
 
 The new regression compares, for the same loaded output samples and same bridge zone, (a) the instantaneous modal velocity projection returned by the production Soundboard API and (b) the discrete-gradient velocity reconstructed from the exact recurrence work. It records RMS and maximum differences at 1x/2x/4x. This test is deliberately observational: it does not use the discrete-gradient velocity to drive the course, does not equate the two definitions, and does not modify production audio. The results will guide a mathematically power-conjugate synchronized interface design.
+
+## Windows #622 observation and interpretation — 2026-12-17
+
+The same-sample production-API velocity probe now has a completed Windows result. RMS values are shown as projected modal velocity / discrete-gradient velocity / difference, with the final value the maximum absolute difference:
+
+- 1x: 0.00514539285 / 0.00535045172 / 0.000305858788 m/s; max difference 0.000891750419 m/s.
+- 2x: 0.00514471714 / 0.00534976017 / 0.000305847515 m/s; max difference 0.000891742422 m/s.
+- 4x: 0.00514470819 / 0.00534975364 / 0.000305854210 m/s; max difference 0.000891740435 m/s.
+
+The difference is nearly invariant with this oversampling sweep. That points away from a simple “increase substeps until the mismatch vanishes” fix. It does not, by itself, identify the correct physical interface map: the instantaneous modal projection and the recurrence's discrete-gradient velocity are different discrete-time quantities. The next derivation must choose a shared port state/impulse and a compatible work increment, then verify the resulting course and board storage changes on both sides.
+
+The partitioned course/board work residual remains 2.64140803e-05 J (1x), 2.64114386e-05 J (2x), and 2.64107791e-05 J (4x). Keep it visible and unresolved; do not reclassify it as damping, conservation, or a proven energy leak. Windows Actions #622 passed Standalone/VST3 and CTest 9/9. Twelve-note processBlock RTF was 0.920712 and six-note RTF 0.623111 on this hosted runner. The Windows artifact is 71,570,582 bytes, SHA-256 `2ec96617a368971aa7f2ea286a353f5f9dda672328de0e6e85b87314111f2470`.
+
+This observation does not alter the production render path. The next work item is an independent synchronized production-state reference map, first with one course and a reduced board, then with a multi-zone/full 1,083-mode check. Preserve FP64 and the full modal bank. Acoustic calibration/listening acceptance remains open.

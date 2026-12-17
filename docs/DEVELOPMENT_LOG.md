@@ -1605,3 +1605,23 @@ Source `1830e046c6297d206091a56f341dce3a31ba1631` built Standalone and VST3 on W
 This candidate demonstrates a successful Windows build and the recorded performance gates only. It is not acoustically calibrated or approved for listening. The production course/board port remains staggered: held board state is consumed by the course and the course's sample-average force is submitted to the board for its once-per-sample update. The board's exact recurrence work is conjugate to a discrete-gradient velocity, not automatically to the instantaneous modal velocity projection. The existing partitioned work residual around 2.6414e-05 J must not be described as a conservation pass or as a proven energy leak.
 
 The new regression records same-sample RMS/max differences between these two port-velocity definitions through the actual course and full soundboard APIs at 1x/2x/4x. It is diagnostic only and leaves the production path unchanged pending an independently derived synchronized coupling map.
+
+## Windows Actions #622 — production port-velocity observation — 2026-12-17
+
+Source head `f8e887b588b29a0eeb3e4dbcec2757705e51d891` passed Windows x64/MSVC Standalone/VST3 build and CTest **9/9** in [Actions #622](https://github.com/udjd2772/Gameand/actions/runs/49969724782). The documentation policy workflow also passed ([run #474](https://github.com/udjd2772/Gameand/actions/runs/49969724763)).
+
+The new observational regression exercises the actual CoupledPianoCourse and full Soundboard APIs, collecting same-sample projected modal velocity and board recurrence discrete-gradient velocity at the loaded bridge zone. RMS projected/discrete-gradient/difference and maximum absolute difference (m/s) were:
+
+- 1x: 0.00514539285 / 0.00535045172 / 0.000305858788; max 0.000891750419.
+- 2x: 0.00514471714 / 0.00534976017 / 0.000305847515; max 0.000891742422.
+- 4x: 0.00514470819 / 0.00534975364 / 0.000305854210; max 0.000891740435.
+
+The mismatch is nearly unchanged by this oversampling sweep. The test does not assert equality, does not feed the discrete-gradient velocity back into the course, and does not change production audio. It supplies evidence that simply increasing internal substeps is unlikely to resolve this particular interface-definition mismatch.
+
+The production partitioned work residual remains 2.64140803e-05 J / 2.64114386e-05 J / 2.64107791e-05 J at 1x/2x/4x. This is not a conservation pass or a measured physical leak. The eight-zone board ledger identity still closes to 5.42101e-20 J with aggregate and summed-zone input work both 3.8698e-05 J.
+
+The actual JUCE processBlock diagnostics measured six-note RTF 0.623111 and twelve-note RTF 0.920712; A4 estimate 441.785 Hz, periodicity 0.998846. These are single hosted Windows runner measurements. The processor diagnostic still explicitly says final acceptance is pending. CTest passed 9/9; physical calibration and listening approval are not established.
+
+Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49969724782/artifacts/17077672873): 71,570,582 bytes; SHA-256 `2ec96617a368971aa7f2ea286a353f5f9dda672328de0e6e85b87314111f2470`; expires 2026-12-31.
+
+**Verdict: Windows build/test PASS; observed discrete-port mismatch documented; production course/board energy conservation NOT PROVEN; acoustic/listening acceptance NOT APPROVED.**
