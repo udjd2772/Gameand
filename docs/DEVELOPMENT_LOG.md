@@ -1858,3 +1858,7 @@ The same source change is now protected by a focused modal regression in `tests/
 - GPL-3.0-or-later applies. The source was studied only; no code was copied. An independent C++ FP64 implementation or compatible dependency is required, with all modal shapes, residues, radiation weights and runtime state retained as double.
 - Expanded [DONOR_ENGINE_AUDIT_2026-12-17.md](DONOR_ENGINE_AUDIT_2026-12-17.md) with method, precision and licensing findings; added it to [INDEX.md](INDEX.md).
 - Physical-model priority is now the geometry-dependent plate eigenproblem. The staggered port work gap remains a separate unresolved requirement; neither issue is declared solved.
+
+
+- Follow-up read of the donor's `docs/real_board.md` identified traceable Steinway D reference geometry from Chabassier (2012) and RT-425: rib count/angle/spacing/thickness, plate thickness taper and bridge thickness profiles. Some values are digitized from figures and bridge width is explicitly uncertain; the thesis reports 17 ribs while the mesh places 16. Treat this as a documented prototype geometry with uncertainty, not exact manufacturer CAD or a universal grand-piano template.
+- The donor reports 3.1% RMS frequency error over the first 20 modes against the thesis's 3-D elastodynamic comparison for one specified board construction. Recorded as the donor's reported result only; Gameand has not independently reproduced it.
