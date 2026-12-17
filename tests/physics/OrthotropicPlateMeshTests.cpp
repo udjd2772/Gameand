@@ -1,4 +1,5 @@
 #include "OrthotropicPlateMesh.h"
+#include "SparsePlateConstraints.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -94,6 +95,32 @@ int main() {
     require(!StructuredOrthotropicPlateMesh::assemble(
         nx,ny,lx,ly,0.0,d,invalidK,invalidM),
         "invalid density must be rejected by the element assembler");
+
+
+    SparsePlateConstraintReduction reduction;
+    SparsePlateMatrixCsr reducedK,reducedM;
+    const std::vector<std::size_t> fixedDofs {0, 1, 2, 3, 0, dimension-1};
+    require(reduction.apply(k,m,fixedDofs,reducedK,reducedM),
+        "homogeneous fixed-DOF reduction must succeed");
+    require(reducedK.dimension==dimension-4 && reducedM.dimension==dimension-4,
+        "duplicate fixed coordinates must be removed exactly once");
+    require(reduction.freeDofIndices.size()==dimension-4,
+        "reduction must retain the original coordinate map");
+    for (std::size_t i=0;i<reduction.freeDofIndices.size();++i)
+        for (std::size_t j=0;j<reduction.freeDofIndices.size();++j) {
+            const auto oi=reduction.freeDofIndices[i];
+            const auto oj=reduction.freeDofIndices[j];
+            require(std::abs(reducedK.coefficient(i,j)-k.coefficient(oi,oj))<1.0e-12,
+                "reduced stiffness must be the exact free-free principal submatrix");
+            require(std::abs(reducedM.coefficient(i,j)-m.coefficient(oi,oj))<1.0e-14,
+                "reduced mass must be the exact free-free principal submatrix");
+        }
+    require(!reduction.apply(k,m,{dimension},reducedK,reducedM),
+        "out-of-range fixed coordinate must be rejected");
+    require(reducedK.dimension==0 && reducedM.dimension==0,
+        "failed reduction must not leave partial matrices");
+    require(!reduction.apply(k,SparsePlateMatrixCsr{}, {},reducedK,reducedM),
+        "mismatched generalized matrix pair must be rejected");
 
     std::cout << "Structured orthotropic plate mesh: sparse CSR assembly, dense-reference "
         << "equivalence, matrix-vector products and global mass conservation passed.\n";
