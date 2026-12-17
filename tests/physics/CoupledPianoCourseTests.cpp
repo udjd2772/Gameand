@@ -446,6 +446,35 @@ int main()
         coursePortWork2x[0], coursePortWork2x[1],
         coursePortWork4x[0], coursePortWork4x[1]);
 
+    // This residual compares the exact change in the course's internal
+    // bridge-contact spring potential with substep-integrated relative port
+    // work. It is a local convergence check, not a global energy-conservation
+    // claim. Refinement must reduce both worst-step and accumulated residuals.
+    const auto maxResidualRatio2x = coursePortWork2x[0]
+        / std::max(coursePortWork1x[0], 1.0e-30);
+    const auto maxResidualRatio4x = coursePortWork4x[0]
+        / std::max(coursePortWork2x[0], 1.0e-30);
+    const auto accumulatedResidualRatio2x = coursePortWork2x[1]
+        / std::max(coursePortWork1x[1], 1.0e-30);
+    const auto accumulatedResidualRatio4x = coursePortWork4x[1]
+        / std::max(coursePortWork2x[1], 1.0e-30);
+    if (!(maxResidualRatio2x < 0.65 && maxResidualRatio4x < 0.65
+        && accumulatedResidualRatio2x < 0.65
+        && accumulatedResidualRatio4x < 0.65))
+    {
+        std::fprintf(stderr,
+            "FAILED: internal board-port spring work residual did not converge; "
+            "max ratios=%.9g/%.9g accumulated ratios=%.9g/%.9g\\n",
+            maxResidualRatio2x, maxResidualRatio4x,
+            accumulatedResidualRatio2x, accumulatedResidualRatio4x);
+        return 52;
+    }
+    std::printf(
+        "Internal board-port spring work refinement ratios (2x/1x, 4x/2x): "
+        "max=%.9g/%.9g accumulated=%.9g/%.9g\\n",
+        maxResidualRatio2x, maxResidualRatio4x,
+        accumulatedResidualRatio2x, accumulatedResidualRatio4x);
+
     // Distributed damper validation: compare the analytic finite-pad
     // dashpot projection against an independent calculation for the first mode.
     auto damperParameters = p;
