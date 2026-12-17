@@ -418,6 +418,14 @@ int main()
               << " J, port-residual=" << multiZonePortResidual
               << " J, dissipation=" << multiZoneDissipation
               << " J, residual=" << multiZoneResidual << " J\\n";
+    require(multiZoneLedgerBoard.prepare(sr),
+            "multi-zone ledger board must re-prepare after its work regression");
+    require(multiZoneLedgerBoard.modalDiscreteInputWorkDiagnosticJoules() == 0.0,
+            "soundboard prepare must clear aggregate discrete input work");
+    for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
+        require(multiZoneLedgerBoard
+                    .modalDiscreteInputWorkAtBridgeZoneDiagnosticJoules(zone) == 0.0,
+                "soundboard prepare must clear every per-zone discrete work ledger");
 
     require(board.modalFrequency(0) > 40.0 && board.modalFrequency(0) < 70.0,
             "lowest soundboard mode must come from the plate eigenfrequency model");
