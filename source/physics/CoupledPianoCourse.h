@@ -121,6 +121,7 @@ public:
     double modalHammerForceShape(std::size_t stringIndex, std::size_t modeIndex) const noexcept;
     int internalSubsteps() const noexcept { return substeps; }
     bool isPrepared() const noexcept { return prepared; }
+    bool hammerContactActive() const noexcept { return hammerActive; }
 
 private:
     static constexpr double pi = 3.1415926535897932384626433832795;
