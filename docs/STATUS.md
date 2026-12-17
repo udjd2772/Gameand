@@ -1324,3 +1324,12 @@ The interface-work regression now drives a nonzero external board-port velocity 
 - This is a numerical convergence gate for the reduced synchronized reference model, not a proof of exact discrete energy conservation, not a validation of the 1,083-mode production board, and not acoustic calibration.
 - Windows x64/MSVC Actions #560 passed Standalone/VST3 build, physics unit tests, all listed diagnostic steps and artifact upload for source/test head `35256e8c37aee58dc2d566e21d8bb04c07f4dd7b`. Documentation policy #391 passed.
 - Next: use this regression to establish a stable reference baseline, then instrument the production shared-board recurrence's own discrete storage and input-work increment before attempting a synchronized multi-course solver. Do not claim listening approval.
+
+
+## Three-zone soundboard recurrence ledger regression — 2026-12-17
+
+- Added a 48 kHz, 8,192-sample regression that simultaneously forces three spatially separated bridge zones with distinct deterministic excitation frequencies.
+- The complete 1,083-mode board remains active. The opt-in discrete recurrence ledger measures its recurrence-consistent modal storage, net discrete input work and homogeneous recurrence dissipation.
+- Acceptance checks the signed balance `storage - input + dissipation = 0` with a scale-aware FP64 tolerance. This tests the board recurrence under multi-zone forcing; it does not certify course-to-board interface work or the production staggered coupling.
+- Prior source/test head `f8206aedebf808864bfb2830f52fc12ccd40094f` passed Windows x64/MSVC Actions #564 and PR validation #565, including physics tests, diagnostics and the Windows artifact upload. Documentation policy #399/#400 passed.
+- Keep the synchronized single-course/board reference as a separate gate. Next, connect the course port's force impulse to the board's discrete forcing map and measure the full co-simulation residual without replacing the board's exact recurrence ledger with continuous-time F·v estimates.
