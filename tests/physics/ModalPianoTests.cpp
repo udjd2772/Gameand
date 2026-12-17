@@ -281,6 +281,59 @@ int main()
                 "sparse multi-zone soundboard response must equal independent-zone superposition");
     }
 
+    // The board's next-sample midpoint displacement and discrete-gradient
+    // velocity are affine functions of the eight bridge-zone forces. Verify
+    // both maps against an independently advanced board, including the
+    // force-dependent compliance term; these are the port variables needed
+    // for a power-conjugate sample-level course/board interconnection.
+    {
+        Soundboard mapSource, drivenBoard;
+        require(mapSource.prepare(sr) && drivenBoard.prepare(sr),
+                "affine port-map boards must prepare");
+        mapSource.setDiscreteEnergyLedgerEnabled(true);
+        drivenBoard.setDiscreteEnergyLedgerEnabled(true);
+        constexpr double mapPosition = 0.56;
+        constexpr std::size_t mapZone = 4;
+        constexpr double precedingForce = 13.0;
+        constexpr double currentForce = -27.0;
+        for (auto* candidate : { &mapSource, &drivenBoard })
+        {
+            (void) candidate->bridgeDisplacementAt(mapPosition);
+            (void) candidate->bridgeVelocityAt(mapPosition);
+            candidate->addBridgeForce(precedingForce, mapPosition);
+            (void) candidate->render();
+        }
+
+        const auto displacementOffset =
+            mapSource.modalMidpointDisplacementOffsetForNextSampleAtBridgeZone(mapZone);
+        const auto displacementCompliance =
+            mapSource.modalMidpointDisplacementComplianceAtBridgeZones(mapZone, mapZone);
+        const auto velocityOffset =
+            mapSource.modalDiscretePortVelocityOffsetForNextSampleAtBridgeZone(mapZone);
+        const auto velocityCompliance =
+            mapSource.modalDiscretePortVelocityComplianceAtBridgeZones(mapZone, mapZone);
+        const auto displacementBefore = drivenBoard.bridgeDisplacementAt(mapPosition);
+        (void) drivenBoard.bridgeVelocityAt(mapPosition);
+        drivenBoard.addBridgeForce(currentForce, mapPosition);
+        (void) drivenBoard.render();
+        const auto displacementAfter = drivenBoard.bridgeDisplacementAt(mapPosition);
+        const auto actualMidpointDisplacement =
+            0.5 * (displacementBefore + displacementAfter);
+        const auto predictedMidpointDisplacement =
+            displacementOffset + displacementCompliance * currentForce;
+        const auto predictedDiscreteVelocity =
+            velocityOffset + velocityCompliance * currentForce;
+        const auto actualDiscreteVelocity =
+            drivenBoard.modalDiscretePortVelocityAtBridgeZone(mapZone);
+        require(std::isfinite(predictedMidpointDisplacement)
+                && std::isfinite(predictedDiscreteVelocity)
+                && std::abs(actualMidpointDisplacement - predictedMidpointDisplacement)
+                    <= std::max(1.0e-18, std::abs(actualMidpointDisplacement) * 2.0e-10)
+                && std::abs(actualDiscreteVelocity - predictedDiscreteVelocity)
+                    <= std::max(1.0e-12, std::abs(actualDiscreteVelocity) * 2.0e-10),
+                "next-sample midpoint displacement and discrete-gradient velocity affine maps must reproduce the full modal recurrence");
+    }
+
     Soundboard board;
     require(board.prepare(sr), "shared soundboard modal bank must prepare");
     // Regression for the explicit Norway-spruce orthotropy prior used by
