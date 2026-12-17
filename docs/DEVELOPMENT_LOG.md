@@ -1862,3 +1862,10 @@ The same source change is now protected by a focused modal regression in `tests/
 
 - Follow-up read of the donor's `docs/real_board.md` identified traceable Steinway D reference geometry from Chabassier (2012) and RT-425: rib count/angle/spacing/thickness, plate thickness taper and bridge thickness profiles. Some values are digitized from figures and bridge width is explicitly uncertain; the thesis reports 17 ribs while the mesh places 16. Treat this as a documented prototype geometry with uncertainty, not exact manufacturer CAD or a universal grand-piano template.
 - The donor reports 3.1% RMS frequency error over the first 20 modes against the thesis's 3-D elastodynamic comparison for one specified board construction. Recorded as the donor's reported result only; Gameand has not independently reproduced it.
+
+
+### Diagnostic terminology cleanup
+
+- Updated the ModalPiano source comment to describe the soundboard as a research-informed **diagonal product approximation**, explicitly not a geometry-resolved FEM or full coupled 2-D Ritz eigenproblem.
+- Updated the regression assertion text to avoid calling the scalar product frequencies true plate eigenfrequencies. The assertions still enforce the same frequency ordering, 1,083-state count and 20 kHz ceiling; no physical equations or numerical tolerances changed.
+- Source/test commits: `4306671624f8b404dbcaec6d3e01651d6cce6c7f`, `8bce3a5dc3161f039b316a45f8838384b7474171`, `ed06574609c35f1a3bdabde55e93237dc183b9d6`. PR Windows validation #712 is running; no validation claim until it completes.
