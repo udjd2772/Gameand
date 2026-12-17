@@ -73,3 +73,51 @@ The inspected digital-waveguide, hammer, and piano implementation uses float ext
 ## Next source-integration gate
 
 Obtain and inspect the full Pianolib source tree and build instructions. Produce a file-by-file reuse map with exact types, equations, dependencies, licenses, and tests. Only then choose a minimal donor component and add a Windows Actions build/test target. Do not add a source-vendoring commit that cannot be compiled or exercised.
+## Expanded research intake directive — 2026-12-17
+
+The user has explicitly directed that the research search must not exclude useful work merely because it is non-commercial, GPL, AGPL, or otherwise inconvenient. Apply this as a broad research-intake policy:
+
+- Read and compare relevant papers, theses, datasets, experimental reports, source repositories, and implementation notes regardless of commercial-use classification.
+- For code, distinguish private local study/use from copying into this public GitHub repository. A non-commercial intention does not itself grant copying rights or waive a source license. Publicly visible source must still be used under its actual license/permission; no-license and proprietary/no-cloning material is not a donor.
+- Preserve the user's FP64 invariant. FP32 paths can still be studied as references, but are not adopted unchanged into the internal physical/audio signal path.
+- Record negative findings and partial reuse opportunities rather than silently dropping candidates.
+
+### Additional candidates inspected
+
+#### Dussek — broad physical-modeling and calibration reference
+
+**Source:** https://github.com/ccoors/dussek, AGPL-3.0-or-later, Rust engine with C++ plugin; README reports Windows builds and real-time hammer/string/soundboard/damper/pedal simulation.
+
+Its architecture has a physical parameter compiler (engine/src/physics.rs) for stiff strings, inharmonicity, frequency-dependent losses, bridge coupling, coupled unison modes, hammer/felt force, and modal soundboard data; nonlinear felt contact and sub-stepping in engine/src/voice.rs; eight bridge excitation zones and per-zone radiation responses; and sympathetic resonance.
+
+**Precision incompatibility:** engine/src/kernel.rs explicitly uses f32 complex one-pole banks and f32 drive buffers; engine/src/resonance.rs likewise stores resonance poles, coupling and share in f32. voice.rs states that exact mode state is kept in f64 and re-synchronized periodically, while the fast modal kernel remains f32. This is not acceptable as-is for Gameand's all-FP64 internal audio/physics requirement. It is nevertheless an important reference for hammer contact, bridge-force accounting, calibration workflow, eight-zone radiation, performance measurements, regression testing and instrument-data schema. Any port must retain the equations and convert the complete runtime state/kernel to FP64, then remeasure CPU cost and stability.
+
+**Model limitation:** its documented soundboard is a synthetic modal board with fitted radiation responses, not a geometry-resolved rib/bridge/rim FEM. Use as a calibration and runtime architecture reference, not as proof of a fully geometry-resolved piano body.
+
+#### OpenPiano — finite-difference string and hammer reference
+
+**Source:** https://github.com/michele-perrone/OpenPiano, AGPL-3.0.
+
+The inspected string_hammer.h has double hammer/string physical parameters and finite-difference string state, including bridge boundary impedance and nonlinear hammer contact. The piano.h block/audio buffers are float, so it cannot be copied unchanged into the FP64 path. The README describes the project as alpha quality and identifies finite differences as its string solution. Potential use: compare its FD equations, boundary treatment, and hammer/string interaction with Gameand's modal course model; port equations with double state only after stability and convergence tests.
+
+#### bBpiano — research references are useful; implementation is not a permitted donor
+
+**Source:** https://github.com/opus-arc/bBpiano.
+
+The repository's current LICENSE is explicitly a proprietary "CLI Use and Extension License 1.2", not an open-source license. It says no source code, implementation details, or model parameters are licensed by the agreement, and it prohibits cloning the synthesis functionality / protected implementation. Its non-commercial extension permission is narrowly constrained to communicating through the public interface and does not authorize copying the engine. Therefore do not copy or port its code or implementation. Its cited literature and public research references may still be read independently: Bank et al. (2000), Bensa et al. (2003), Bank, Zambon & Fontana (2010), Chabassier, Chaigne & Joly (2013), Plath (2019), and Tominaga & Sato (2026). Treat those papers and datasets according to their own access and use terms.
+
+#### Simple reference implementations
+
+- https://github.com/lucainiaoge/piano-physics-model describes a hammer–string–bridge–soundboard simulation and includes a review PDF based on Balázs Bank's work. Inspect its actual LICENSE and code before reuse; repository visibility alone is not a license grant.
+- https://github.com/joaocarvalhoopen/Physically_Modelled_Piano_in_Odin is MIT and documents commuted waveguide techniques, hammer hardness, calibrated loop filters, detuning, sympathetic resonance, and damper behavior. Its README calls the project a simple learning model, so use it for algorithmic comparisons, not as a production-quality donor.
+- https://github.com/danielpodrazka/piano is a useful MIT reference for modal synthesis, hammer nonlinearity and measured decay fitting, but its soundboard is based on impulse responses derived from reference recordings; not a fully physical board.
+- https://github.com/Lorenzoncina/Physical-Modeling-Piano-Synthesis documents hammer/string finite differences and waveguides, but approximates the soundboard with a recorded-piano convolution. Not a replacement for a physical soundboard.
+
+### Revised priority
+
+1. Continue seeking actual Pianolib source access and inspect its full C++ model.
+2. Deep-audit Dussek's physics, fitting/calibration and test methodology; it is the broadest currently accessible real-time physical piano reference, but port only FP64-compatible equations/modules.
+3. Cross-check hammer/string finite-difference and contact equations against OpenPiano, Unsampled Piano and primary literature.
+4. Retain Unsampled Piano's geometry-dependent FEM as a leading soundboard geometry donor, subject to eliminating its quantized/FP32 export/runtime paths.
+5. Do not copy bBpiano implementation. Extract and study only independently accessible papers and datasets.
+6. Build a comparison harness with identical note/velocity/strike geometry and report modal frequencies, decay, bridge force, mobility, energy balance, spectral envelopes, CPU cost, and numerical precision. No source is accepted based on repository claims alone.
