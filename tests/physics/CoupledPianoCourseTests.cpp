@@ -1030,6 +1030,14 @@ int main()
         partitioned1x[0], partitioned1x[1], partitioned1x[2],
         partitioned2x[0], partitioned2x[1], partitioned2x[2],
         partitioned4x[0], partitioned4x[1], partitioned4x[2]);
+    for (const auto& ledger : { partitioned1x, partitioned2x, partitioned4x })
+        if (std::abs(ledger[4]) > 1.0e-12)
+        {
+            std::fprintf(stderr,
+                "FAILED: partitioned work gap was not explained by the discrete-port velocity mismatch; remainder=%.12g J\n",
+                ledger[4]);
+            return 53;
+        }
     std::printf(
         "Partitioned work-gap decomposition (measured / velocity-mismatch prediction / remainder, J): "
         "1x=%.9g/%.9g/%.9g; 2x=%.9g/%.9g/%.9g; 4x=%.9g/%.9g/%.9g\n",
