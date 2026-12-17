@@ -1963,3 +1963,14 @@ The same source change is now protected by a focused modal regression in `tests/
 - This is only a mathematical constraint mechanism. It intentionally does not impose a clamped, simply-supported or elastic piano rim. Actual support behavior needs physical geometry and calibrated compliance; no real piano boundary condition is inferred here.
 - Windows Push #761 and PR #762 validated the preceding structured CSR mesh assembler: both built Standalone/VST3, passed physics/processor CTest and uploaded Windows artifacts; PR diagnostic candidate release succeeded. The new constraint reducer is newer than those runs and remains unvalidated pending the next Windows Actions.
 - Acoustic/listening approval: NOT APPROVED.
+
+
+## 2026-12-18 — Diagnose the first global-mesh/constraint Windows regression
+
+- Windows Actions run #767 (`50159515112`, source `4b1ca3a5f63e71f4454d70ee153ed42ef4bc12c4`) configured and built the Standalone/VST3 targets successfully, then ran all 14 CTest cases: 12 passed, 2 failed. The sparse constraint unit test itself passed.
+- The mesh integration fixture supplied fixed DOFs `{0, 1, 2, 3, 0, dimension-1}`: five unique coordinates, because the duplicated zero is removed once and the final coordinate is distinct. Its assertion incorrectly expected only four removed coordinates. Corrected the expected reduced dimension and free-coordinate count to `dimension-5`; no reducer or physical equation changed.
+- Corrected a second test-only diagnostic newline in the sparse constraint test so it emits an actual line break rather than the two visible characters `\\n`.
+- The other failure is the unchanged JUCE 12-note realtime gate: 1.09449 seconds to render one second at 48 kHz (RTF 1.09449); six-note RTF was 0.739091. The run also reported top-register note peaks around 0.0039–0.0043 and a 12-voice component profile of 1,152.62 ms course plus 815.756 ms board in its isolated benchmark. These measurements are runner diagnostics, not acoustic acceptance or device guarantees.
+- No performance threshold was relaxed, no tests were disabled, and no float32 path was introduced into the internal physics. The 12-note timing failure remains open and requires profiling of the actual JUCE processBlock path, not extrapolation from the isolated component benchmark.
+- The sparse plate constraint test passed, but the combined mesh fixture was red because of its incorrect expected cardinality. The corrected test requires a fresh Windows run. The mesh/constraint implementation remains offline infrastructure and is not connected to production audio.
+- Acoustic/listening approval: NOT APPROVED.

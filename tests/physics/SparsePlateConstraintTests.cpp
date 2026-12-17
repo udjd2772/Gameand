@@ -45,5 +45,5 @@ int main() {
     SparsePlateMatrixCsr bad=m; bad.values[0]=std::numeric_limits<double>::quiet_NaN();
     require(!reduction.apply(k,bad,{},kr,mr),"non-finite source matrix must fail");
     std::cout << "Sparse plate constraints: exact symmetric K/M principal reduction, "
-        << "coordinate mapping and invalid-input rejection passed.\\n";
+        << "coordinate mapping and invalid-input rejection passed.\n";
 }

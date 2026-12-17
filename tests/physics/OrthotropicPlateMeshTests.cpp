@@ -102,9 +102,9 @@ int main() {
     const std::vector<std::size_t> fixedDofs {0, 1, 2, 3, 0, dimension-1};
     require(reduction.apply(k,m,fixedDofs,reducedK,reducedM),
         "homogeneous fixed-DOF reduction must succeed");
-    require(reducedK.dimension==dimension-4 && reducedM.dimension==dimension-4,
+    require(reducedK.dimension==dimension-5 && reducedM.dimension==dimension-5,
         "duplicate fixed coordinates must be removed exactly once");
-    require(reduction.freeDofIndices.size()==dimension-4,
+    require(reduction.freeDofIndices.size()==dimension-5,
         "reduction must retain the original coordinate map");
     for (std::size_t i=0;i<reduction.freeDofIndices.size();++i)
         for (std::size_t j=0;j<reduction.freeDofIndices.size();++j) {
