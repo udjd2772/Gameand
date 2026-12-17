@@ -536,10 +536,9 @@ double CoupledPianoCourse::renderOneSample() noexcept
         // on the soundboard. Derive board velocity from v_course-v_relative
         // so the ledger observes the exact port state consumed by evaluate().
         const auto boardVelocity0 = bridgeVelocity - contactRelativeVelocity0;
-        const auto boardVelocity1 = bridgeVelocity - b1 * half - contactRelativeVelocity1;
+        const auto boardVelocity1 = bridgeVelocity - contactRelativeVelocity1;
         bridgeContactCourseWorkIntegral -= 0.5
-            * (contact0 * bridgeVelocity + contact1 * (bridgeVelocity + half * b0 + half * b1))
-            * stepSeconds;
+            * (contact0 * bridgeVelocity + contact1 * bridgeVelocity) * stepSeconds;
         bridgeContactBoardWorkIntegral += 0.5
             * (contact0 * boardVelocity0 + contact1 * boardVelocity1) * stepSeconds;
         bridgeContactRelativeWorkIntegral += 0.5
