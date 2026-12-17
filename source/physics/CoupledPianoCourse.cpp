@@ -225,6 +225,9 @@ void CoupledPianoCourse::reset() noexcept
     boardVelocity.fill(0.0);
     lastBridgeContactForce = 0.0;
     lastBridgeContactForceSampleAverage = 0.0;
+    lastBridgeContactCoursePortWork = 0.0;
+    lastBridgeContactBoardPortWork = 0.0;
+    lastBridgeContactRelativePortWork = 0.0;
     lastBridgeContactRelativeVelocity = 0.0;
     lastBridgeDriveForce = 0.0;
     released = false;
@@ -481,6 +484,9 @@ double CoupledPianoCourse::renderOneSample() noexcept
         return power;
     };
     double bridgeContactForceTimeIntegral = 0.0;
+    double bridgeContactCourseWorkIntegral = 0.0;
+    double bridgeContactBoardWorkIntegral = 0.0;
+    double bridgeContactRelativeWorkIntegral = 0.0;
     for (int step = 0; step < substeps; ++step)
     {
         const auto damperDecay = damperContactTarget > damperContact
@@ -524,6 +530,21 @@ double CoupledPianoCourse::renderOneSample() noexcept
             feltMemory, a1, h1, b1, boardA1, f1, contact1,
             contactRelativeVelocity1, drive1);
         bridgeContactForceTimeIntegral += 0.5 * (contact0 + contact1) * stepSeconds;
+        // Integrate the power-conjugate interface variables at the same
+        // internal substep endpoints used by the mechanics integrator. The
+        // signs follow evaluate(): -F acts on the course bridge and +F acts
+        // on the soundboard. Derive board velocity from v_course-v_relative
+        // so the ledger observes the exact port state consumed by evaluate().
+        const auto boardVelocity0 = bridgeVelocity - contactRelativeVelocity0;
+        const auto boardVelocity1 = bridgeVelocity - b1 * half - contactRelativeVelocity1;
+        bridgeContactCourseWorkIntegral -= 0.5
+            * (contact0 * bridgeVelocity + contact1 * (bridgeVelocity + half * b0 + half * b1))
+            * stepSeconds;
+        bridgeContactBoardWorkIntegral += 0.5
+            * (contact0 * boardVelocity0 + contact1 * boardVelocity1) * stepSeconds;
+        bridgeContactRelativeWorkIntegral += 0.5
+            * (contact0 * contactRelativeVelocity0
+                + contact1 * contactRelativeVelocity1) * stepSeconds;
         hammerVelocity += half * h1;
         bridgeVelocity += half * b1;
         for (std::size_t s = 0; s < p.stringCount; ++s)
@@ -546,6 +567,9 @@ double CoupledPianoCourse::renderOneSample() noexcept
     const auto outputSampleSeconds = stepSeconds * static_cast<double>(substeps);
     lastBridgeContactForceSampleAverage = outputSampleSeconds > 0.0
         ? bridgeContactForceTimeIntegral / outputSampleSeconds : 0.0;
+    lastBridgeContactCoursePortWork = bridgeContactCourseWorkIntegral;
+    lastBridgeContactBoardPortWork = bridgeContactBoardWorkIntegral;
+    lastBridgeContactRelativePortWork = bridgeContactRelativeWorkIntegral;
     return std::isfinite(bridgeVelocity) ? bridgeVelocity : 0.0;
 }
 
