@@ -1974,3 +1974,14 @@ The same source change is now protected by a focused modal regression in `tests/
 - No performance threshold was relaxed, no tests were disabled, and no float32 path was introduced into the internal physics. The 12-note timing failure remains open and requires profiling of the actual JUCE processBlock path, not extrapolation from the isolated component benchmark.
 - The sparse plate constraint test passed, but the combined mesh fixture was red because of its incorrect expected cardinality. The corrected test requires a fresh Windows run. The mesh/constraint implementation remains offline infrastructure and is not connected to production audio.
 - Acoustic/listening approval: NOT APPROVED.
+
+
+## 2026-12-18 — Distributed elastic edge-foundation operator (offline)
+
+- Added a separate sparse FP64 boundary stiffness operator for a structured C1 Kirchhoff plate mesh. It integrates transverse displacement support and normal-slope rotational support along all four boundary edges using cubic-Hermite trace interpolation and four-point Gauss quadrature.
+- Dimensional definitions: transverse line-foundation coefficient kw is N/m²; normal-slope rotational coefficient kr is N. The operator adds stiffness only: no artificial mass, damping, or penalty constraints.
+- The operator is returned separately from plate bending stiffness. No piano rim, calibrated coefficients, or production audio changes are assumed.
+- Tests check CSR symmetry, exact perimeter energy for uniform displacement, exact affine-tilt energy, zero-coefficient behavior and invalid inputs.
+- Offline boundary contribution only; physical rim/frame/ribs, bridge attachment, sparse generalized eigensolver and measured modal calibration remain outstanding.
+- Latest Windows run #769 (50165599777, source cf39a5e916491aaa2a5a1b958310209ea3464c8b) reported 14/14 CTest cases passed. Twelve-note processBlock RTF was 0.993032 (six-note 0.88968); margin remains fragile. This run predates the edge-foundation source.
+- Acoustic/listening approval: NOT APPROVED.

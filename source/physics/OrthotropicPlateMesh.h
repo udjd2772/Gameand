@@ -69,6 +69,7 @@ private:
     };
 
     friend struct StructuredOrthotropicPlateMesh;
+    friend struct OrthotropicPlateEdgeFoundation;
 };
 
 struct StructuredOrthotropicPlateMesh

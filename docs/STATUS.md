@@ -859,3 +859,8 @@ The diagnostic test's output newline literals were corrected in commit `f73dd0c0
 
 
 > **2026-12-18 sparse boundary algebra:** Added exact homogeneous fixed-DOF elimination for the sparse generalized pair (K, M), retaining the free-coordinate map and removing identical rows/columns from both matrices. This does not select actual piano-rim support conditions; no physical boundary is assumed. Regression and Windows Actions validation for this new reducer are pending. Existing production soundboard/audio remains unchanged and listening approval is NOT APPROVED.
+
+
+> **2026-12-18 runner diagnostic — run #769:** Windows Standalone/VST3 build and 14/14 CTest cases were reported passed. Twelve-note RTF was 0.993032; no robust performance headroom is claimed. This validates the corrected mesh/constraint fixture, not the new edge-foundation source.
+>
+> **New unvalidated source — 2026-12-18:** A separate sparse FP64 edge-foundation stiffness operator with dimensioned transverse and normal-slope coefficients is added. It is not yet connected to global K/M or production audio; new quadrature/energy tests require Windows validation. No piano rim coefficients are assumed. Acoustic/listening approval: NOT APPROVED.
