@@ -382,3 +382,15 @@ This is a runner/engineering diagnostic only. The processor diagnostic still pri
 - The build verifies the test-only separation of Suzuki Model L and Corradi Fazioli F278 modal reference data. It does not change production board physics or validate acoustic realism.
 
 **Classification: WINDOWS CI PASS / NOT APPROVED FOR LISTENING OR MUSICAL USE.**
+
+
+## candidate-build-679 — Windows x64 diagnostic — NOT APPROVED FOR LISTENING — 2026-12-17
+
+- Source commit: `794346fd10978a34b1963d610ad3ba528419b5f9`, branch `physics/soundboard-modal-redesign`.
+- Windows Actions [#679 / run 50000777492](https://github.com/udjd2772/Gameand/actions/runs/50000777492): Standalone/VST3 build succeeded; CTest **9/9**.
+- 4,096-sample eight-course/full-1,083-mode synchronized test reference: max force residual 9.99287736e-11 N; max port-work residual 3.12555158e-19 J; max iterations 7; mean 6.586914; solver time 1,268.687 ms. Iteration histogram: 1:71, 2:1, 3:8, 4:42, 5:9, 6:1085, 7:2880.
+- This is test-only replay/reference work, not a production coupling implementation. Its iteration cost is too high to justify direct processBlock integration. Existing production coupling and its unresolved global energy balance are unchanged.
+- Actual JUCE processBlock diagnostics: one-note RTF 0.262021; six-note RTF 0.604272; A4 estimate 441.785 Hz, periodicity 0.998846. Hosted-runner timings are not acoustic acceptance.
+- Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/50000777492/artifacts/17091078330), 71,580,962 bytes, SHA-256 `7f15137bae29924ee8d83d9fb5a555335d1e0e6aa2e26627a3ca821aa0907292`; expires 2026-12-31.
+
+**Classification: WINDOWS CI PASS / NOT APPROVED FOR LISTENING OR MUSICAL USE.**
