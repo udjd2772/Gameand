@@ -1343,3 +1343,11 @@ The interface-work regression now drives a nonzero external board-port velocity 
 - This is the first test that places the actual processor-style force routing and the soundboard's exact recurrence work accounting in one fixture. It does not yet close the global course+board energy balance, account for every course dissipation term, or validate calibrated piano acoustics.
 - Test commit: 5ca84e309f5b6aecec35f56dc53d0384b8485f9c. Windows x64/MSVC verification is pending in Actions #567 (run status must be checked before classifying the result).
 - Keep FP64 throughout, retain all 1,083 soundboard modes, and do not introduce artificial damping or reduce modal/temporal quality to make the residual appear smaller.
+
+
+## Partitioned-port probe compile correction — 2026-12-17
+
+- The first Windows attempt for the new port-work probe (#568) built the standalone/VST3 targets but failed while compiling the physics test source. MSVC identified a literal escaped newline after the first include directive and over-escaped newline sequences in the newly added diagnostic strings; the resulting parser errors were cascading errors from those source-format defects, not failures in the piano model.
+- Corrected the include separation and C++ string escapes, then added the direct standard-library array include used by the probe's fixed-size result records.
+- Correction commits: c2975c5 (newline escapes) and a1194e6 (explicit array include). The first failed attempt produced no test result and no artifact; it is not counted as a successful build.
+- The corrected source is being rebuilt on Windows x64/MSVC. Do not infer test success until the new run completes physics unit tests and all diagnostic steps.
