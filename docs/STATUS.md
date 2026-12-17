@@ -1333,3 +1333,13 @@ The interface-work regression now drives a nonzero external board-port velocity 
 - Acceptance checks the signed balance `storage - input + dissipation = 0` with a scale-aware FP64 tolerance. This tests the board recurrence under multi-zone forcing; it does not certify course-to-board interface work or the production staggered coupling.
 - Prior source/test head `f8206aedebf808864bfb2830f52fc12ccd40094f` passed Windows x64/MSVC Actions #564 and PR validation #565, including physics tests, diagnostics and the Windows artifact upload. Documentation policy #399/#400 passed.
 - Keep the synchronized single-course/board reference as a separate gate. Next, connect the course port's force impulse to the board's discrete forcing map and measure the full co-simulation residual without replacing the board's exact recurrence ledger with continuous-time F·v estimates.
+
+
+## Production partitioned course/board work-residual probe — 2026-12-17
+
+- Inspected source/PluginProcessor.cpp: each active course reads the shared board's last projected displacement/velocity, advances through its internal substeps, submits its sample-average contact force, and the shared board advances once after all courses. This confirms the production port is staggered/sample-held, not a synchronized shared-state solve.
+- Added a deterministic 4,096-sample probe for one external-port course and the complete soundboard. It accumulates the course-side substep-integrated board-port work and independently reads the board's exact discrete recurrence input-work ledger after each board update.
+- The probe repeats at 1x/2x/4x course integration oversampling and reports both work values and their difference. It checks finiteness only; it intentionally does not call a small residual a pass or impose a physically unjustified tolerance. The gap is the measured partitioned-coupling residual to be reduced by a power-consistent synchronized reference.
+- This is the first test that places the actual processor-style force routing and the soundboard's exact recurrence work accounting in one fixture. It does not yet close the global course+board energy balance, account for every course dissipation term, or validate calibrated piano acoustics.
+- Test commit: 5ca84e309f5b6aecec35f56dc53d0384b8485f9c. Windows x64/MSVC verification is pending in Actions #567 (run status must be checked before classifying the result).
+- Keep FP64 throughout, retain all 1,083 soundboard modes, and do not introduce artificial damping or reduce modal/temporal quality to make the residual appear smaller.
