@@ -332,3 +332,16 @@ This is a runner/engineering diagnostic only. The processor diagnostic still pri
 - [Artifact](https://github.com/udjd2772/Gameand/actions/runs/49923255200/artifacts/17056007777), 71,564,550 bytes; SHA-256 `916325a6a01e0f974238b76dddd6727018e4704092b6c46dd0b9fefadfe11761`; expires 2026-12-30.
 - An earlier per-sample energy-ledger implementation caused a six-note real-time regression; the diagnostic ledger is now opt-in and disabled in normal rendering. FP64 and all 1,083 modes are retained.
 - CI success is not physical/acoustic acceptance. Coupling energy conservation, calibration, moving-bridge full-piano validation, and listening approval remain open.
+
+
+## candidate-build-543 — Windows x64 diagnostic build — NOT APPROVED — 2026-12-17
+
+- Source commit: `7425db9e73675a4f45c3675378e564d565b72a06`, branch `physics/soundboard-modal-redesign`.
+- Windows Actions: [run 49942020431](https://github.com/udjd2772/Gameand/actions/runs/49942020431); Standalone/VST3 build succeeded; CTest **9/9**.
+- Versioned release: [candidate-build-543](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-543).
+- Artifact: [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49942020431/artifacts/17065702209), 71,565,039 bytes; SHA-256 `43b9ea75baf0e86893178a3b723edb852eab88bc5d5fe5f37ce404c96a4ec0d0`; expires 2026-12-31.
+- A4 JUCE render: estimated 441.785 Hz, periodicity 0.998846, peak 0.280964, RMS 0.0296588. Six-note RTF 0.601545; twelve-note RTF 0.818438.
+- All 1,083 board modes and FP64 state remain. The prior source head failed its physics test; commit `7425db9` corrected hammer-separation detection and passed.
+- Diagnostic executables still label global lossless coupling, damped calibration, two-way measured board calibration, moving-bridge full-piano validation and final MIDI listening acceptance as failed/pending.
+
+**Classification: Windows CI PASS / NOT APPROVED FOR LISTENING OR MUSICAL USE.** Runner diagnostics are not measured acoustic validation or user listening approval.
