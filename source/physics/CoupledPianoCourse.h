@@ -100,6 +100,23 @@ public:
     {
         return lastBridgeContactForceSampleAverage;
     }
+    // Signed discrete work accumulated over the latest output sample.
+    // Course work uses the force acting on the course (-F_contact) times
+    // bridge velocity; board work uses +F_contact times board-port velocity.
+    // Relative work is F_contact * (v_course - v_board). Their exact
+    // quadrature identity is W_course + W_board = -W_relative.
+    double bridgeContactCoursePortWorkJoules() const noexcept
+    {
+        return lastBridgeContactCoursePortWork;
+    }
+    double bridgeContactBoardPortWorkJoules() const noexcept
+    {
+        return lastBridgeContactBoardPortWork;
+    }
+    double bridgeContactRelativePortWorkJoules() const noexcept
+    {
+        return lastBridgeContactRelativePortWork;
+    }
     double bridgeContactRelativeVelocityMetresPerSecond() const noexcept
     {
         return lastBridgeContactRelativeVelocity;
@@ -155,6 +172,9 @@ private:
     double lastTotalHammerForce = 0.0;
     double lastBridgeContactForce = 0.0;
     double lastBridgeContactForceSampleAverage = 0.0;
+    double lastBridgeContactCoursePortWork = 0.0;
+    double lastBridgeContactBoardPortWork = 0.0;
+    double lastBridgeContactRelativePortWork = 0.0;
     double lastBridgeContactRelativeVelocity = 0.0;
     double lastBridgeDriveForce = 0.0;
     bool released = false;
