@@ -29,6 +29,7 @@ Source changes are on `physics/soundboard-modal-redesign`:
 - Initial work accumulation: `ca7f7cec3c8d826498ec3d5060c162b6ad23cb24`
 - Regression: `7da6cf98c1d69e55403b7ae22fef3804ef78b3ef`
 - Midpoint-state quadrature correction: `b6b8c3e9b3179bdce050ebc20d92ced83bcbc810`
+- Preserve the first evaluated bridge velocity separately so both force-evaluation states enter the trapezoidal work integral: `f9ed202f520cfccd5434676af4fec2a6dfde548a`
 
 Windows x64/MSVC validation for the latest source commit is queued as [Actions #554](https://github.com/udjd2772/Gameand/actions/runs/49946649943). Documentation policy is queued as [run #381](https://github.com/udjd2772/Gameand/actions/runs/49946649887). No build/test pass is claimed until those runs complete.
 
