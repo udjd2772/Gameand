@@ -1364,3 +1364,12 @@ The interface-work regression now drives a nonzero external board-port velocity 
 - New source/test commits after that baseline require a fresh Windows x64/MSVC run; do not count this feature as verified until its zone-ledger regression passes.
 
 - Follow-up lifecycle review found that `prepare()` resets the aggregate ledger but originally did not clear the newly added per-zone array. Added the matching reset and a re-prepare regression; this is included before the current Windows verification and avoids stale counters across sample-rate/reinitialization changes.
+
+
+## Discrete power-conjugate bridge-port diagnostic — 2026-12-17
+
+- Added an exact per-output-sample discrete-gradient velocity for each loaded bridge zone: \(v_{z,d}=W_z/(F_z\Delta t)\), where \(W_z\) is that zone's exact recurrence input work and \(F_z\) is the sample-held force. This is not instantaneous physical bridge velocity.
+- The identity \(\sum_z F_zv_{z,d}\Delta t=\sum_z W_z\) is tested under simultaneous three-zone forcing, including unloaded-zone and invalid-index behavior.
+- The diagnostic uses the existing opt-in ledger; it does not alter the audio path, force routing, FP64 precision, or the complete 1,083-mode bank.
+- This provides a board-side discrete power-conjugate pair, not a completed synchronized course/board solver or a proof of global conservation. Acoustic acceptance remains open.
+- Detailed derivation and limitations: docs/DISCRETE_POWER_CONJUGATE_BRIDGE_PORT_2026-12-17.md.
