@@ -675,3 +675,12 @@ The latest source commit moves the per-key coupled-course tension/eigenfrequency
 - JUCE processBlock diagnostics: single-note RTF `0.252682`; six-note `0.502344`; twelve-note `0.728874`; A4 estimate `441.785 Hz`, periodicity `0.998846`; twelve-note peak `0.389043`, RMS `0.0634513`. Hosted-runner timings only; no listening approval.
 - Follow-up source change adds an explicit refinement gate requiring both maximum and accumulated absolute residual ratios to remain below 0.65 at 2x/1x and 4x/2x. The gate is intentionally diagnostic and leaves production audio unchanged. Windows verification for corrected source head `a72bd84a2924594371bfe579dc964b99d721cf62` is pending in Actions #643/#644; do not mark that test change verified until the run completes.
 - Classification: #639 Windows build PASS; CTest 9/9 PASS; local internal spring-work refinement trend OBSERVED; global production course/board conservation NOT ESTABLISHED; acoustic/listening acceptance NOT APPROVED.
+
+
+## Windows #643 — internal spring-port refinement regression passed — 2026-12-17
+
+- Corrected test source `a72bd84a2924594371bfe579dc964b99d721cf62` built successfully with Windows x64/MSVC Standalone/VST3 and CTest **9/9** in [Actions #643](https://github.com/udjd2772/Gameand/actions/runs/49982003551). The follow-up PR run #644 was cancelled by a newer push before compilation; #643 is the completed verification for this exact source head.
+- The new internal course spring-work refinement gate passed. Maximum-residual ratios (2x/1x, 4x/2x): `0.499968214 / 0.499979127`; accumulated-absolute-residual ratios: `0.499972523 / 0.499996007`. All are below the test's 0.65 threshold.
+- CTest: **100% tests passed, 0 tests failed out of 9**. Twelve-note JUCE processBlock RTF `0.94311`, peak `0.389043`, RMS `0.0634513`; A4 estimate `441.785 Hz`, periodicity `0.998846`. This is a narrow hosted-runner timing result, not user-device performance or acoustic approval.
+- Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49982003551/artifacts/17083307845), 71,580,942 bytes; SHA-256 `8b322df842321dbe449cd035907332cdd1de699a2ab40c857244e0bf12d8a3ed`.
+- Classification: Windows build PASS; CTest 9/9 PASS; internal spring-port refinement gate PASS; production course/board energy conservation NOT ESTABLISHED; acoustic/listening acceptance NOT APPROVED.
