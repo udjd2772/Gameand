@@ -369,3 +369,16 @@ This is a runner/engineering diagnostic only. The processor diagnostic still pri
 - This build predates the later test-only literature-diagnostic correction and does not validate it. CI success is not acoustic calibration or user listening acceptance. Production sample-held coupling and global course/board energy conservation remain unresolved.
 
 **Classification: WINDOWS CI PASS / NOT APPROVED FOR LISTENING OR MUSICAL USE.**
+
+
+## candidate-build-671 — Windows x64 diagnostic — NOT APPROVED FOR LISTENING — 2026-12-17
+
+- Source commit: `bc3389115369e39041e370d707639d580f255eb6`, branch `physics/soundboard-modal-redesign`.
+- Windows Actions [#671](https://github.com/udjd2772/Gameand/actions/runs/49998514468): Standalone/VST3 build succeeded; CTest **9/9**. Engineering-record policy [run 49998514416](https://github.com/udjd2772/Gameand/actions/runs/49998514416) passed.
+- Actual JUCE processBlock RTF: one note **0.203252**, six notes **0.398335**, twelve notes **0.556590**. A4 estimate 441.785 Hz, periodicity 0.998846.
+- Separate 12-voice component profile: course 646.466 ms, board 369.591 ms over 48,000 samples; 8-zone port projection 6.42955 μs/output sample. These are not end-to-end render times.
+- Test diagnostics: 8-course/full-board synchronized reference max force residual 9.9919184e-11 N and max port-work residual 3.12555158e-19 J; production partitioned work residual remains 2.64140803e-05 J at 1x and is explained by held-velocity vs discrete-gradient mismatch. This is not a production conservation pass.
+- Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49998514468/artifacts/17090975509), 71,581,006 bytes, SHA-256 `95b05644743a982ca81682b2e5f56e084d88e9216ee861d00e4f66ac3eb26a57`; release [candidate-build-671](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-671).
+- The build verifies the test-only separation of Suzuki Model L and Corradi Fazioli F278 modal reference data. It does not change production board physics or validate acoustic realism.
+
+**Classification: WINDOWS CI PASS / NOT APPROVED FOR LISTENING OR MUSICAL USE.**
