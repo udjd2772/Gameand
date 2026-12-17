@@ -1780,3 +1780,15 @@ Interpretation: the timing gate's failure was not reproduced on an unchanged rer
 - 48k-sample component profile: at 12 voices course **963.851 ms**, board **517.489 ms** (board 10.781 us/output sample); isolated 8-zone projection median **514.455 ms / 10.7178 us/output sample**, 4-zone **446.415 ms / 9.30031 us/output sample**. This identifies full-modal bridge-port projection as a major measured board-side cost. Do not reduce mode count, FP64 precision, or connected physical ports to improve it.
 - Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/50007221911/artifacts/17094636739), **71,581,027 bytes**, SHA-256 `215ee2eaef78feb2ddf1aa820c1ba0855659f80a17f98f8cf55f1dc0692dbfb0`; expires 2026-12-31.
 - Classification: Windows CI PASS; CTest 9/9 PASS; diagnostic artifact only. Production course/board energy closure and acoustic/listening approval remain open.
+
+
+## 2026-12-17 — Windows #683: documentation-head verification
+
+- Documentation commit under test: `8864a93ea639424b2c1afe65f3229af665f183bd`.
+- Windows Actions [run 50007221911](https://github.com/udjd2772/Gameand/actions/runs/50007221911): Windows x64/MSVC Standalone/VST3 build succeeded; CTest **9/9 passed**.
+- The 4,096-sample, eight-course/full-1,083-mode synchronized test reference measured **1,152.937 ms**, versus 1,189.076 ms in #682 and 1,268.687 ms in #679. The #683 vs #682 difference is 3.04%; across #679 to #683 it is 9.12%. These are individual hosted-runner timings, not a controlled benchmark or a production audio speedup claim. Iteration max/mean/histogram remained 7 / 6.586914 / `1:71 2:1 3:8 4:42 5:9 6:1085 7:2880`.
+- Synchronized reference residuals: max force **9.99287736e-11 N**, max port-work **3.12555158e-19 J**.
+- Crucial production diagnostic remains unchanged: partitioned course/board work residual **2.64140803e-05 J** at 1x (2x **2.64114386e-05 J**, 4x **2.64107791e-05 J**); decomposition attributes the full gap to mismatch between projected instantaneous board velocity and the discrete-gradient force-conjugate velocity. This is explicitly **not** a production conservation pass.
+- Processor render diagnostics on this runner: one-note RTF **0.300635**, six-note RTF **0.637182**, twelve-note RTF **0.939112**; A4 estimate **441.785 Hz**, periodicity **0.998846**. These values vary with runner load and do not establish acoustic acceptance or musical quality.
+- Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/50007221911/artifacts/17094636739), **71,581,027 bytes**, SHA-256 `215ee2eaef78feb2ddf1aa820c1ba0855659f80a17f98f8cf55f1dc0692dbfb0`; expires 2026-12-31.
+- Classification: Windows CI PASS; CTest 9/9 PASS; production partitioned/global energy closure NOT ESTABLISHED; acoustic calibration/listening approval NOT APPROVED.
