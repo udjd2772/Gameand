@@ -412,6 +412,39 @@ int main()
             && std::abs(multiZoneLedgerBoard
                 .modalDiscreteInputWorkAtBridgeZoneDiagnosticJoules(7)) > 0.0,
             "sum of spatial bridge-zone work ledgers must reproduce aggregate discrete input work");
+    // Convert each zone's exact recurrence work into the discrete-gradient
+    // velocity conjugate to the sample-held force. The reconstructed sum
+    // must reproduce the exact work even with simultaneous cross-zone terms.
+    double lastSampleZoneWork = 0.0;
+    double lastSampleForceVelocityWork = 0.0;
+    for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
+    {
+        const auto zoneForce =
+            multiZoneLedgerBoard.modalBridgeForceLastSampleAtBridgeZoneNewtons(zone);
+        const auto zoneVelocity =
+            multiZoneLedgerBoard.modalDiscretePortVelocityAtBridgeZoneMetresPerSecond(zone);
+        const auto zoneWork =
+            multiZoneLedgerBoard.modalDiscreteInputWorkLastSampleAtBridgeZoneJoules(zone);
+        require(std::isfinite(zoneForce) && std::isfinite(zoneVelocity)
+                && std::isfinite(zoneWork),
+                "last-sample discrete bridge-port diagnostics must remain finite");
+        lastSampleZoneWork += zoneWork;
+        lastSampleForceVelocityWork += zoneForce * zoneVelocity / sr;
+        if (zoneForce == 0.0)
+            require(zoneVelocity == 0.0 && zoneWork == 0.0,
+                    "an unloaded bridge zone must have zero discrete work and port velocity");
+    }
+    const auto lastSamplePortResidual =
+        lastSampleForceVelocityWork - lastSampleZoneWork;
+    const auto lastSamplePortScale = std::max({std::abs(lastSampleForceVelocityWork),
+        std::abs(lastSampleZoneWork), 1.0e-30});
+    require(std::abs(lastSamplePortResidual) <= 1.0e-11 * lastSamplePortScale,
+            "force times discrete-gradient port velocity must reconstruct exact multi-zone recurrence work");
+    require(multiZoneLedgerBoard
+                .modalDiscretePortVelocityAtBridgeZoneMetresPerSecond(
+                    Soundboard::bridgeZoneCount) == 0.0,
+            "out-of-range discrete bridge-port velocity query must return zero");
+
     std::cout << "Three-zone soundboard recurrence ledger: storage="
               << multiZoneStorage << " J, input=" << multiZoneInput
               << " J, zone-input-sum=" << multiZoneInputByZones
