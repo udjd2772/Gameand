@@ -464,14 +464,14 @@ int main()
     {
         std::fprintf(stderr,
             "FAILED: internal board-port spring work residual did not converge; "
-            "max ratios=%.9g/%.9g accumulated ratios=%.9g/%.9g\\n",
+            "max ratios=%.9g/%.9g accumulated ratios=%.9g/%.9g\n",
             maxResidualRatio2x, maxResidualRatio4x,
             accumulatedResidualRatio2x, accumulatedResidualRatio4x);
         return 52;
     }
     std::printf(
         "Internal board-port spring work refinement ratios (2x/1x, 4x/2x): "
-        "max=%.9g/%.9g accumulated=%.9g/%.9g\\n",
+        "max=%.9g/%.9g accumulated=%.9g/%.9g\n",
         maxResidualRatio2x, maxResidualRatio4x,
         accumulatedResidualRatio2x, accumulatedResidualRatio4x);
 
