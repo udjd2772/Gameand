@@ -46,9 +46,11 @@ double clampedBeamBeta(unsigned int mode) noexcept
         ? roots[mode] : (static_cast<double>(mode) + 0.5) * pi;
 }
 
-// Clamped-clamped Euler-Bernoulli beam basis used as a separable Ritz basis
-// for the orthotropic plate. Frequency and all spatial transfers use the
-// same eigenfunction, including both zero-displacement and zero-slope edges.
+// Clamped-clamped Euler-Bernoulli beam functions form a separable product
+// basis for this diagonal modal approximation. The product functions enforce
+// zero displacement and slope at all four edges, but the implementation does
+// not solve the full coupled 2-D orthotropic Ritz eigenproblem: cross-bending
+// terms can couple distinct product functions and are omitted off-diagonal.
 double clampedBeamShapeRaw(unsigned int mode, double x) noexcept
 {
     const auto beta = clampedBeamBeta(mode);
@@ -324,7 +326,7 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     projectedBridgePortMask = 0;
     pendingBridgeForceMask = 0;
     activeModes = 0;
-    // The orthotropic constitutive coupling changes the density of Ritz
+    // The orthotropic diagonal approximation changes the density of candidate
     // frequencies below the audio ceiling. Do not fail preparation merely
     // because more than modeCount candidate modes lie below that ceiling:
     // collect candidates, sort by physical frequency, then retain the lowest
