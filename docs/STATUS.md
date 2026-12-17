@@ -807,3 +807,10 @@ A source/license/precision comparison is recorded in [DONOR_ENGINE_AUDIT_2026-12
 ## Expanded research intake policy — 2026-12-17
 
 The donor audit now includes Dussek, OpenPiano, bBpiano and additional research references. Relevant research will be reviewed regardless of commercial-use classification. Code reuse is a separate question: public repository visibility or a non-commercial intention does not grant copying rights. bBpiano's current proprietary license expressly prohibits cloning its implementation, so its papers/references may be studied but its engine code will not be copied. Dussek and OpenPiano are valuable AGPL references, but their inspected real-time paths contain FP32 buffers/kernels; neither may be adopted unchanged under the FP64 requirement. Full details and next priorities are in [DONOR_ENGINE_AUDIT_2026-12-17.md](DONOR_ENGINE_AUDIT_2026-12-17.md).
+
+
+## 2026-12-18 — Latest source correction: affine-port request API
+
+Source head before correction: `8be350009ea09a5fe2e22054abafa11a510d2e8f`. Windows Actions #746 (push) and #747 (PR) failed in the test-target compile because the test referenced a discrete affine-port request method that was not present in `Soundboard`. Standalone and VST3 binaries compiled, but CTest and artifact upload were skipped. The documented opt-in behavior was not actually implemented in the source.
+
+The correction adds the missing API and request mask, computes affine velocity/midpoint offsets only for explicitly requested zones, and updates all synchronized reference fixtures to make those requests. Geometric bridge projections and the 1,083-mode FP64 recurrence are retained. No physical equations or tolerances were relaxed. New Windows build/test validation is pending; acoustic and listening approval remain NOT APPROVED.

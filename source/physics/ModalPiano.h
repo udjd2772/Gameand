@@ -176,6 +176,10 @@ public:
     // Expensive full-bank accounting is opt-in so normal audio rendering
     // does not pay for diagnostic-only per-mode energy calculations.
     void setDiscreteEnergyLedgerEnabled(bool enabled) noexcept;
+    // Request the exact next-sample affine port map for one bridge zone.
+    // Also requests the geometric bridge projection needed by that map.
+    // The request is consumed by the next render() call.
+    void requestDiscretePortAffineMapAtBridgeZone(std::size_t zone) const noexcept;
     double modalFrequency(std::size_t index) const noexcept;
     double modeShapeAt(std::size_t index, double normalizedX, double normalizedY) const noexcept;
     std::size_t activeModeCount() const noexcept { return activeModes; }
@@ -223,6 +227,7 @@ private:
     // This lets the reciprocal port include every retained board mode while
     // evaluating only the spatial ports that are actually connected.
     mutable std::uint8_t requestedBridgePortMask = 0;
+    mutable std::uint8_t requestedDiscreteAffinePortMask = 0;
     std::uint8_t projectedBridgePortMask = 0;
     // Bit mask of bridge-force zones with a nonzero accumulated load for
     // the next modal update; avoids multiplying eight zero-force rows.

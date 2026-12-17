@@ -325,6 +325,7 @@ bool Soundboard::prepare(double newSampleRate) noexcept
     lastSampleDiscretePortVelocity.fill(0.0);
     lastSampleDiscretePortVelocityOffset.fill(0.0);
     requestedBridgePortMask = 0;
+    requestedDiscreteAffinePortMask = 0;
     projectedBridgePortMask = 0;
     pendingBridgeForceMask = 0;
     activeModes = 0;
@@ -548,6 +549,10 @@ bool Soundboard::prepare(double newSampleRate) noexcept
 
     sampleRate = newSampleRate;
     pendingZoneForces.fill(0.0);
+    requestedBridgePortMask = 0;
+    requestedDiscreteAffinePortMask = 0;
+    projectedBridgePortMask = 0;
+    pendingBridgeForceMask = 0;
     modalDiscreteInputWorkJoules = 0.0;
     modalDiscreteInputWorkByBridgeZoneJoules.fill(0.0);
     lastSampleInputWorkByBridgeZoneJoules.fill(0.0);
@@ -573,6 +578,16 @@ void Soundboard::setDiscreteEnergyLedgerEnabled(bool enabled) noexcept
     nextSampleDiscretePortVelocityOffset.fill(0.0);
     nextSampleMidpointDisplacementOffset.fill(0.0);
     modalDiscreteDissipationJoules = 0.0;
+}
+
+void Soundboard::requestDiscretePortAffineMapAtBridgeZone(std::size_t zone) const noexcept
+{
+    if (zone >= bridgeZoneCount || !prepared)
+        return;
+    const auto bit = static_cast<std::uint8_t>(1U << static_cast<unsigned int>(zone));
+    requestedBridgePortMask = static_cast<std::uint8_t>(requestedBridgePortMask | bit);
+    requestedDiscreteAffinePortMask = static_cast<std::uint8_t>(
+        requestedDiscreteAffinePortMask | bit);
 }
 
 void Soundboard::reset() noexcept
@@ -648,7 +663,10 @@ double Soundboard::render() noexcept
     // keep bridge transfer rows zone-major. This exposes the long modal loops
     // to MSVC's auto-vectorizer without changing modal order or precision.
     const auto requestedPortBits = static_cast<unsigned int>(requestedBridgePortMask);
+    const auto requestedAffinePortBits = static_cast<unsigned int>(
+        requestedDiscreteAffinePortMask);
     requestedBridgePortMask = 0;
+    requestedDiscreteAffinePortMask = 0;
     const auto activeForceBits = static_cast<unsigned int>(pendingBridgeForceMask);
     pendingBridgeForceMask = 0;
     std::array<std::size_t, bridgeZoneCount> activeForceZones {};
@@ -799,6 +817,8 @@ double Soundboard::render() noexcept
     for (std::size_t requested = 0; requested < requestedZoneCount; ++requested)
     {
         const auto zone = requestedZones[requested];
+        const auto calculateAffineMap = (requestedAffinePortBits
+            & (1U << static_cast<unsigned int>(zone))) != 0U;
         // Four independent FP64 reduction lanes shorten the dependency
         // chain in each full-modal projection. Every active mode still
         // contributes to both displacement and velocity; only the summation
@@ -829,30 +849,33 @@ double Soundboard::render() noexcept
             displacement1 += q1 * shape[i + 1];
             displacement2 += q2 * shape[i + 2];
             displacement3 += q3 * shape[i + 3];
-            const auto next0 = storage->recurrence[i] * q0
-                - storage->radiusSquared[i] * storage->previous[i];
-            const auto next1 = storage->recurrence[i + 1] * q1
-                - storage->radiusSquared[i + 1] * storage->previous[i + 1];
-            const auto next2 = storage->recurrence[i + 2] * q2
-                - storage->radiusSquared[i + 2] * storage->previous[i + 2];
-            const auto next3 = storage->recurrence[i + 3] * q3
-                - storage->radiusSquared[i + 3] * storage->previous[i + 3];
-            const auto phase0 = storage->recurrence[i] * q0
-                - 2.0 * storage->radiusSquared[i] * storage->previous[i];
-            const auto phase1 = storage->recurrence[i + 1] * q1
-                - 2.0 * storage->radiusSquared[i + 1] * storage->previous[i + 1];
-            const auto phase2 = storage->recurrence[i + 2] * q2
-                - 2.0 * storage->radiusSquared[i + 2] * storage->previous[i + 2];
-            const auto phase3 = storage->recurrence[i + 3] * q3
-                - 2.0 * storage->radiusSquared[i + 3] * storage->previous[i + 3];
-            velocityOffset0 += discretePortVelocityOffsetScale[i] * shape[i] * phase0;
-            velocityOffset1 += discretePortVelocityOffsetScale[i + 1] * shape[i + 1] * phase1;
-            velocityOffset2 += discretePortVelocityOffsetScale[i + 2] * shape[i + 2] * phase2;
-            velocityOffset3 += discretePortVelocityOffsetScale[i + 3] * shape[i + 3] * phase3;
-            midpointOffset0 += 0.5 * shape[i] * (q0 + next0);
-            midpointOffset1 += 0.5 * shape[i + 1] * (q1 + next1);
-            midpointOffset2 += 0.5 * shape[i + 2] * (q2 + next2);
-            midpointOffset3 += 0.5 * shape[i + 3] * (q3 + next3);
+            if (calculateAffineMap)
+            {
+                const auto next0 = storage->recurrence[i] * q0
+                    - storage->radiusSquared[i] * storage->previous[i];
+                const auto next1 = storage->recurrence[i + 1] * q1
+                    - storage->radiusSquared[i + 1] * storage->previous[i + 1];
+                const auto next2 = storage->recurrence[i + 2] * q2
+                    - storage->radiusSquared[i + 2] * storage->previous[i + 2];
+                const auto next3 = storage->recurrence[i + 3] * q3
+                    - storage->radiusSquared[i + 3] * storage->previous[i + 3];
+                const auto phase0 = storage->recurrence[i] * q0
+                    - 2.0 * storage->radiusSquared[i] * storage->previous[i];
+                const auto phase1 = storage->recurrence[i + 1] * q1
+                    - 2.0 * storage->radiusSquared[i + 1] * storage->previous[i + 1];
+                const auto phase2 = storage->recurrence[i + 2] * q2
+                    - 2.0 * storage->radiusSquared[i + 2] * storage->previous[i + 2];
+                const auto phase3 = storage->recurrence[i + 3] * q3
+                    - 2.0 * storage->radiusSquared[i + 3] * storage->previous[i + 3];
+                velocityOffset0 += discretePortVelocityOffsetScale[i] * shape[i] * phase0;
+                velocityOffset1 += discretePortVelocityOffsetScale[i + 1] * shape[i + 1] * phase1;
+                velocityOffset2 += discretePortVelocityOffsetScale[i + 2] * shape[i + 2] * phase2;
+                velocityOffset3 += discretePortVelocityOffsetScale[i + 3] * shape[i + 3] * phase3;
+                midpointOffset0 += 0.5 * shape[i] * (q0 + next0);
+                midpointOffset1 += 0.5 * shape[i + 1] * (q1 + next1);
+                midpointOffset2 += 0.5 * shape[i + 2] * (q2 + next2);
+                midpointOffset3 += 0.5 * shape[i + 3] * (q3 + next3);
+            }
             if (projectPrevious)
             {
                 previous0 += storage->previous[i] * shape[i];
@@ -865,22 +888,28 @@ double Soundboard::render() noexcept
         {
             const auto q = storage->current[i];
             const auto qPrevious = storage->previous[i];
-            const auto next = storage->recurrence[i] * q
-                - storage->radiusSquared[i] * qPrevious;
-            const auto phase = storage->recurrence[i] * q
-                - 2.0 * storage->radiusSquared[i] * qPrevious;
             displacement0 += q * shape[i];
-            velocityOffset0 += discretePortVelocityOffsetScale[i] * shape[i] * phase;
-            midpointOffset0 += 0.5 * shape[i] * (q + next);
+            if (calculateAffineMap)
+            {
+                const auto next = storage->recurrence[i] * q
+                    - storage->radiusSquared[i] * qPrevious;
+                const auto phase = storage->recurrence[i] * q
+                    - 2.0 * storage->radiusSquared[i] * qPrevious;
+                velocityOffset0 += discretePortVelocityOffsetScale[i] * shape[i] * phase;
+                midpointOffset0 += 0.5 * shape[i] * (q + next);
+            }
             if (projectPrevious)
                 previous0 += qPrevious * shape[i];
         }
-        nextSampleDiscretePortVelocityOffset[zone] =
-            (velocityOffset0 + velocityOffset1)
-            + (velocityOffset2 + velocityOffset3);
-        nextSampleMidpointDisplacementOffset[zone] =
-            (midpointOffset0 + midpointOffset1)
-            + (midpointOffset2 + midpointOffset3);
+        if (calculateAffineMap)
+        {
+            nextSampleDiscretePortVelocityOffset[zone] =
+                (velocityOffset0 + velocityOffset1)
+                + (velocityOffset2 + velocityOffset3);
+            nextSampleMidpointDisplacementOffset[zone] =
+                (midpointOffset0 + midpointOffset1)
+                + (midpointOffset2 + midpointOffset3);
+        }
         portDisplacement[zone] = (displacement0 + displacement1)
                               + (displacement2 + displacement3);
         const auto previousDisplacement = projectPrevious
