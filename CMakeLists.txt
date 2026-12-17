@@ -206,6 +206,16 @@ if(BUILD_TESTING)
   endif()
   add_test(NAME gameand_generalized_eigen_tests COMMAND gameand_generalized_eigen_tests)
 
+  add_executable(gameand_orthotropic_plate_element_tests
+    tests/physics/OrthotropicPlateElementTests.cpp
+  )
+  target_include_directories(gameand_orthotropic_plate_element_tests PRIVATE source/physics)
+  target_compile_features(gameand_orthotropic_plate_element_tests PRIVATE cxx_std_20)
+  if(MSVC)
+    target_compile_options(gameand_orthotropic_plate_element_tests PRIVATE /W4 /permissive-)
+  endif()
+  add_test(NAME gameand_orthotropic_plate_element_tests COMMAND gameand_orthotropic_plate_element_tests)
+
   add_executable(gameand_orthotropic_plate_material_tests
     tests/physics/OrthotropicPlateMaterialTests.cpp
   )

@@ -836,3 +836,13 @@ Source head before this change: `d3c66891fe2ab860684b5acc30563aef3913641c`.
 ### Follow-up source correction — orthotropic material test output
 
 The diagnostic test's output newline literals were corrected in commit `f73dd0c066a2755bb098b891587d4a45b5684aa8`. This is a source-format correction only; the numerical assertions and model equations are unchanged. Windows run #752 was cancelled before configuration completed when the branch advanced, so this source head still requires a fresh complete Windows validation.
+
+
+## 2026-12-18 — C1 orthotropic Kirchhoff plate element foundation
+
+- Added a local 4-node, 16-DOF bicubic Hermite plate element, with FP64 stiffness and consistent mass matrices integrated by 4x4 Gauss quadrature.
+- Uses complete aligned orthotropic bending coefficients (D11, D22, D12, D66); areal mass is a separate explicit input.
+- Independent tests cover symmetry, rigid transverse fields, constant-curvature patch energy, areal-mass conservation and invalid inputs.
+- Not yet a piano soundboard model: mesh assembly, ribs, rim/frame constraints, bridge zones, sparse generalized eigensolution and measured modal calibration remain outstanding. Production audio still uses the prior 1,083-mode provisional approximation.
+- Prior Windows run #756: Standalone/VST3 built; 10/11 tests passed. Twelve-note JUCE processBlock RTF was 1.12999, failing the unchanged <1.0 gate. New source requires fresh validation.
+- Acoustic/listening approval: NOT APPROVED.

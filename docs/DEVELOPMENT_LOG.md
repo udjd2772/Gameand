@@ -1931,3 +1931,13 @@ The same source change is now protected by a focused modal regression in `tests/
 
 - The first material-foundation commit's focused test used an over-escaped newline literal in its diagnostic output. Corrected the test source in the immediately following commit; no physical equations or assertions changed.
 - Windows run #752 for the initial material-foundation commit was cancelled when the branch advanced. It did not reach configure/build/CTest and is not a validation result. A fresh run is required against the corrected branch head.
+
+
+## 2026-12-18 — Add a C1 orthotropic Kirchhoff plate element foundation
+
+- Added a four-node bicubic Hermite Kirchhoff plate element with 16 nodal degrees of freedom (transverse displacement, x/y slopes and mixed slope at each corner).
+- Integrates the aligned-orthotropy bending energy with separate D11, D22, D12 and D66 coefficients using 4x4 Gauss-Legendre quadrature; forms a consistent mass matrix from an explicit areal-density input.
+- Added regressions for matrix symmetry, three rigid transverse fields, exact constant-curvature patch energy including twisting curvature, areal-mass conservation and invalid inputs.
+- Local element only: no mesh, rim/rib boundary conditions, bridge attachment, global sparse assembly, sparse eigensolver, damping or acoustic radiation is wired into production. Existing 1,083-mode audio approximation is unchanged.
+- Material axes must align with element axes; rotated grain requires a transformed constitutive tensor and is not silently approximated.
+- Prior Windows run #756 built Standalone/VST3 and passed 10/11 tests; the 12-note realtime factor was 1.12999 and failed the unchanged <1.0 gate. This new element requires a fresh Windows run. Acoustic/listening approval remains NOT APPROVED.
