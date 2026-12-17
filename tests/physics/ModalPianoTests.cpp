@@ -358,27 +358,73 @@ int main()
     for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
         require(board.modalDiscreteInputWorkAtBridgeZoneDiagnosticJoules(zone) == 0.0,
                 "soundboard reset must clear every per-zone discrete work ledger");
-    // Three spatially separated bridge loads exercise the complete modal
-    // recurrence ledger with simultaneous multi-zone forcing. This verifies
-    // the board's discrete recurrence balance only; it does not close the
-    // course-to-board co-simulation interface.
+    // A short deterministic sweep covers all eight spatial ports and their
+    // simultaneous cross terms. Check the per-sample power identity directly;
+    // 256 samples are sufficient for this algebraic ledger test (not a modal
+    // frequency-response or acoustic validation).
     Soundboard multiZoneLedgerBoard;
     require(multiZoneLedgerBoard.prepare(sr),
             "multi-zone discrete-ledger board must prepare");
     multiZoneLedgerBoard.setDiscreteEnergyLedgerEnabled(true);
     constexpr double ledgerPi = 3.1415926535897932384626433832795;
-    constexpr int multiZoneSamples = 8192;
+    constexpr int multiZoneSamples = 256;
+    std::array<double, Soundboard::bridgeZoneCount> absoluteZoneWork {};
     for (int sample = 0; sample < multiZoneSamples; ++sample)
     {
         const auto time = static_cast<double>(sample) / sr;
-        multiZoneLedgerBoard.addBridgeForce(
-            3.0 * std::sin(2.0 * ledgerPi * 73.0 * time), 0.0625);
-        multiZoneLedgerBoard.addBridgeForce(
-            1.7 * std::sin(2.0 * ledgerPi * 113.0 * time + 0.31), 0.5625);
-        multiZoneLedgerBoard.addBridgeForce(
-            0.9 * std::cos(2.0 * ledgerPi * 241.0 * time), 0.9375);
+        for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
+        {
+            // Leave a rotating unloaded port in the force vector to exercise
+            // exact zero handling while every zone is loaded on other samples.
+            if ((static_cast<std::size_t>(sample) + zone) % 9U == 0U)
+                continue;
+            const auto frequency = 37.0 + 11.0 * static_cast<double>(zone);
+            const auto phase = 0.23 * static_cast<double>(zone);
+            const auto amplitude = 0.7 + 0.16 * static_cast<double>(zone);
+            const auto modulation = std::sin(2.0 * ledgerPi * frequency * time + phase)
+                + 0.25 * std::cos(2.0 * ledgerPi * (frequency + 19.0) * time - phase);
+            const auto alternating = (sample % 2 == 0) ? 1.0 : -1.0;
+            const auto force = alternating * amplitude * modulation;
+            const auto position = (static_cast<double>(zone) + 0.5)
+                / static_cast<double>(Soundboard::bridgeZoneCount);
+            multiZoneLedgerBoard.addBridgeForce(force, position);
+        }
         (void) multiZoneLedgerBoard.render();
+
+        double sampleWorkByZones = 0.0;
+        double sampleForceVelocityWork = 0.0;
+        for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
+        {
+            const auto force =
+                multiZoneLedgerBoard.modalBridgeForceLastSampleAtBridgeZoneNewtons(zone);
+            const auto velocity =
+                multiZoneLedgerBoard.modalDiscretePortVelocityAtBridgeZoneMetresPerSecond(zone);
+            const auto work =
+                multiZoneLedgerBoard.modalDiscreteInputWorkLastSampleAtBridgeZoneJoules(zone);
+            require(std::isfinite(force) && std::isfinite(velocity) && std::isfinite(work),
+                    "per-sample discrete bridge-port values must remain finite");
+            sampleWorkByZones += work;
+            sampleForceVelocityWork += force * velocity / sr;
+            absoluteZoneWork[zone] += std::abs(work);
+            if (force == 0.0)
+                require(velocity == 0.0 && work == 0.0,
+                        "an unloaded bridge zone must have zero discrete work and port velocity");
+            else
+            {
+                const auto zoneReconstructedWork = force * velocity / sr;
+                const auto zoneScale = std::max({std::abs(work),
+                    std::abs(zoneReconstructedWork), 1.0e-30});
+                require(std::abs(zoneReconstructedWork - work) <= 1.0e-11 * zoneScale,
+                        "each zone's force and discrete port velocity must reconstruct its exact work");
+            }
+        }
+        const auto sampleResidual = sampleForceVelocityWork - sampleWorkByZones;
+        const auto sampleScale = std::max({std::abs(sampleForceVelocityWork),
+            std::abs(sampleWorkByZones), 1.0e-30});
+        require(std::abs(sampleResidual) <= 1.0e-11 * sampleScale,
+                "all eight discrete bridge ports must reconstruct sample input work");
     }
+
     const auto multiZoneStorage = multiZoneLedgerBoard.modalDiscreteStorageDiagnosticJoules();
     const auto multiZoneInput = multiZoneLedgerBoard.modalDiscreteInputWorkDiagnosticJoules();
     const auto multiZoneDissipation =
@@ -392,8 +438,8 @@ int main()
     {
         const auto zoneWork =
             multiZoneLedgerBoard.modalDiscreteInputWorkAtBridgeZoneDiagnosticJoules(zone);
-        require(std::isfinite(zoneWork),
-                "each soundboard bridge-zone input-work ledger must remain finite");
+        require(std::isfinite(zoneWork) && absoluteZoneWork[zone] > 0.0,
+                "every bridge zone must contribute finite nonzero work during the sweep");
         multiZoneInputByZones += zoneWork;
     }
     const auto multiZonePortResidual = multiZoneInputByZones - multiZoneInput;
@@ -403,62 +449,34 @@ int main()
             && std::isfinite(multiZoneInput)
             && std::isfinite(multiZoneDissipation) && multiZoneDissipation >= 0.0
             && std::abs(multiZoneResidual) <= 1.0e-10 * multiZoneScale,
-            "three-zone forced soundboard recurrence ledger must close at FP64 tolerance");
-    require(std::abs(multiZonePortResidual) <= 1.0e-10 * multiZonePortScale
-            && std::abs(multiZoneLedgerBoard
-                .modalDiscreteInputWorkAtBridgeZoneDiagnosticJoules(0)) > 0.0
-            && std::abs(multiZoneLedgerBoard
-                .modalDiscreteInputWorkAtBridgeZoneDiagnosticJoules(4)) > 0.0
-            && std::abs(multiZoneLedgerBoard
-                .modalDiscreteInputWorkAtBridgeZoneDiagnosticJoules(7)) > 0.0,
+            "eight-zone forced soundboard recurrence ledger must close at FP64 tolerance");
+    require(std::abs(multiZonePortResidual) <= 1.0e-10 * multiZonePortScale,
             "sum of spatial bridge-zone work ledgers must reproduce aggregate discrete input work");
-    // Convert each zone's exact recurrence work into the discrete-gradient
-    // velocity conjugate to the sample-held force. The reconstructed sum
-    // must reproduce the exact work even with simultaneous cross-zone terms.
-    double lastSampleZoneWork = 0.0;
-    double lastSampleForceVelocityWork = 0.0;
-    for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
-    {
-        const auto zoneForce =
-            multiZoneLedgerBoard.modalBridgeForceLastSampleAtBridgeZoneNewtons(zone);
-        const auto zoneVelocity =
-            multiZoneLedgerBoard.modalDiscretePortVelocityAtBridgeZoneMetresPerSecond(zone);
-        const auto zoneWork =
-            multiZoneLedgerBoard.modalDiscreteInputWorkLastSampleAtBridgeZoneJoules(zone);
-        require(std::isfinite(zoneForce) && std::isfinite(zoneVelocity)
-                && std::isfinite(zoneWork),
-                "last-sample discrete bridge-port diagnostics must remain finite");
-        lastSampleZoneWork += zoneWork;
-        lastSampleForceVelocityWork += zoneForce * zoneVelocity / sr;
-        if (zoneForce == 0.0)
-            require(zoneVelocity == 0.0 && zoneWork == 0.0,
-                    "an unloaded bridge zone must have zero discrete work and port velocity");
-    }
-    const auto lastSamplePortResidual =
-        lastSampleForceVelocityWork - lastSampleZoneWork;
-    const auto lastSamplePortScale = std::max({std::abs(lastSampleForceVelocityWork),
-        std::abs(lastSampleZoneWork), 1.0e-30});
-    require(std::abs(lastSamplePortResidual) <= 1.0e-11 * lastSamplePortScale,
-            "force times discrete-gradient port velocity must reconstruct exact multi-zone recurrence work");
     require(multiZoneLedgerBoard
                 .modalDiscretePortVelocityAtBridgeZoneMetresPerSecond(
                     Soundboard::bridgeZoneCount) == 0.0,
             "out-of-range discrete bridge-port velocity query must return zero");
 
-    std::cout << "Three-zone soundboard recurrence ledger: storage="
-              << multiZoneStorage << " J, input=" << multiZoneInput
+    std::cout << "Eight-zone discrete bridge-port sweep: samples=" << multiZoneSamples
+              << ", storage=" << multiZoneStorage << " J, input=" << multiZoneInput
               << " J, zone-input-sum=" << multiZoneInputByZones
               << " J, port-residual=" << multiZonePortResidual
               << " J, dissipation=" << multiZoneDissipation
-              << " J, residual=" << multiZoneResidual << " J\\n";
+              << " J, residual=" << multiZoneResidual << " J\n";
     require(multiZoneLedgerBoard.prepare(sr),
             "multi-zone ledger board must re-prepare after its work regression");
     require(multiZoneLedgerBoard.modalDiscreteInputWorkDiagnosticJoules() == 0.0,
             "soundboard prepare must clear aggregate discrete input work");
     for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
         require(multiZoneLedgerBoard
-                    .modalDiscreteInputWorkAtBridgeZoneDiagnosticJoules(zone) == 0.0,
-                "soundboard prepare must clear every per-zone discrete work ledger");
+                    .modalDiscreteInputWorkAtBridgeZoneDiagnosticJoules(zone) == 0.0
+                && multiZoneLedgerBoard
+                    .modalDiscreteInputWorkLastSampleAtBridgeZoneJoules(zone) == 0.0
+                && multiZoneLedgerBoard
+                    .modalDiscretePortVelocityAtBridgeZoneMetresPerSecond(zone) == 0.0
+                && multiZoneLedgerBoard
+                    .modalBridgeForceLastSampleAtBridgeZoneNewtons(zone) == 0.0,
+                "soundboard prepare must clear cumulative and last-sample bridge-port diagnostics");
 
     require(board.modalFrequency(0) > 40.0 && board.modalFrequency(0) < 70.0,
             "lowest soundboard mode must come from the plate eigenfrequency model");
