@@ -283,6 +283,11 @@ int main()
 
     Soundboard board;
     require(board.prepare(sr), "shared soundboard modal bank must prepare");
+    // Regression for the explicit Norway-spruce orthotropy prior used by
+    // the provisional homogenized board. This is a code/constitutive check,
+    // not a measured piano modal-frequency acceptance target.
+    require(std::abs(board.modalFrequency(0) - 53.87185) < 0.01,
+            "first board Ritz mode must use the literature-derived orthotropic cross rigidity");
     require(board.modalEnergyDiagnosticJoules() == 0.0,
             "prepared and reset soundboard must begin with zero modal-energy diagnostic");
     const auto initialModalEnergy = board.modalEnergyDiagnosticJoules();
