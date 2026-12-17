@@ -35,3 +35,12 @@ No modal count, precision, damping, sample rate, or production audio-path behavi
 ## Windows CI execution policy
 
 The Windows workflow previously ran four diagnostic executables through verbose CTest and then launched the same four executables a second time in separate steps. Since each executable is already registered with CTest, those launches were duplicate work and did not add coverage. The workflow now runs the registered suite once with bounded two-way parallelism. Verbose CTest output still preserves the per-test diagnostic measurements in the job log. This changes test scheduling only; it does not skip a registered test or weaken any acceptance threshold.
+
+
+## Windows #606 result and follow-up coupling gate
+
+Windows x64/MSVC Actions #606 passed CTest 9/9 in 28.03 s with the registered suite executed once. The all-eight-zone, 256-sample test reported aggregate/zone input work of 3.8698e-05 J, port reconstruction residual -3.38813e-20 J, and recurrence closure residual 5.42101e-20 J. This confirms the board-side discrete recurrence and power-conjugate diagnostic identities for the tested sweep.
+
+The separate production-style partitioned probe reported a 4x course-side work of 0.000628457 J and board recurrence input work of 0.000654868 J, a difference of 2.64108e-05 J. The 1x and 4x differences are nearly equal, so merely increasing course oversampling does not close the discrepancy. This remains a comparison of different discrete work definitions under sample-held/staggered coupling; it is neither a measured physical energy loss nor a conservation failure.
+
+The next efficient experiment must avoid another long full-bank sweep: first construct a reduced synchronized fixture with one course and one analytically defined board coordinate, use the same discrete force impulse and conjugate displacement increment on both sides, and verify the combined work/storage identity over a short deterministic trajectory. Only after that passes should the same interface map be exercised against the complete 1,083-mode board. Do not retrofit the production audio path based only on the current residual.
