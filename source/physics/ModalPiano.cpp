@@ -638,6 +638,20 @@ double Soundboard::bridgeVelocityAt(double normalizedKeyPosition) const noexcept
     return bridgeZoneVelocity[zone];
 }
 
+Soundboard::NextSamplePowerPortState
+Soundboard::requestNextSamplePowerPortState(std::size_t bridgeZone) const noexcept
+{
+    if (!prepared || bridgeZone >= bridgeZoneCount)
+        return {};
+
+    requestedBridgePortMask = static_cast<std::uint8_t>(requestedBridgePortMask
+        | static_cast<std::uint8_t>(1U << static_cast<unsigned int>(bridgeZone)));
+    return {
+        nextSampleDiscretePortVelocityOffset[bridgeZone],
+        nextSampleMidpointDisplacementOffset[bridgeZone]
+    };
+}
+
 double Soundboard::render() noexcept
 {
     if (!prepared)

@@ -1,3 +1,71 @@
+# Current redesign status — 2026-12-17
+
+**Branch:** `physics/monolithic-core-redesign`  
+**Original redesign baseline:** `84af129c50dc412cdf8ce57b1268eac1512bf531`  
+**Amended first-commit candidate:** `597b623f4ec8ca6c27b979a7e5075002d2f70cc8`  
+**Commit budget:** five commits maximum; see
+[FIVE_COMMIT_PHYSICAL_CORE_REDESIGN_2026-12-17.md](FIVE_COMMIT_PHYSICAL_CORE_REDESIGN_2026-12-17.md).
+
+Windows Actions [#735 / 50031183060](https://github.com/udjd2772/Gameand/actions/runs/50031183060)
+compiled Standalone and VST3 successfully but CTest failed **2/9**:
+- Test 5: the eight-port synchronized spring reference still read the
+  next-sample affine velocity offset without requesting the eight bridge
+  zones. The first commit corrected a different eight-port test block, not
+  this reference. The failing test reported a port-work residual of
+  `1.17687336494e-5 J`.
+- Test 8: twelve-note 48 kHz render took `1,398.72 ms` for one second of
+  audio (RTF `1.39872`). Six-note RTF was `0.909781`. The threshold is not
+  relaxed. Profiling measured the 1,083-mode board at `8.06834 μs/sample`
+  with no requested zones and `26.325 μs/sample` with eight zones.
+
+The eight-actual-course/full-board test-only synchronized solver still
+reached maximum force residual `9.98585659e-11 N` and maximum port-work
+residual `1.66018458e-19 J`, but required `1,292.065 ms / 4,096 samples`
+and is not suitable for direct callback use.
+
+The first commit is being amended before proceeding: the missed reference
+must explicitly request each port before consuming its affine intercept.
+Commit 2 remains reserved for canonical simultaneous course/board coupling;
+commit 3 for a geometry-dependent orthotropic plate eigenproblem; commit 4
+for complete causal piano integration; commit 5 for measured real-time
+hardening and acceptance tests.
+
+**Acceptance:** not complete; no acoustic/listening approval.
+ 
+---
+
+# Current redesign status — 2026-12-17
+
+**Redesign branch:** `physics/monolithic-core-redesign`  
+**Base source:** `84af129c50dc412cdf8ce57b1268eac1512bf531`  
+**Commit budget:** maximum five substantive commits; see
+[Five-commit physical-core redesign](FIVE_COMMIT_PHYSICAL_CORE_REDESIGN_2026-12-17.md).
+
+The latest Windows run [#730 / 50023007616](https://github.com/udjd2772/Gameand/actions/runs/50023007616)
+compiled Standalone and VST3 successfully but CTest failed **2/9**. The
+eight-port synchronized energy-port reference failed because it queried
+affine offsets without registering the zones for projection; the 12-note
+processor diagnostic measured RTF **1.32952** and failed the existing
+real-time gate. The build is not accepted, no artifact was uploaded, and no
+acoustic acceptance is established.
+
+The current production course/board route remains sample-held and staggered.
+The 8-course/full-1,083-mode fixed-point reference is test-only and cost
+**1,277.306 ms / 4,096 samples** in this run; it must not be copied directly
+into the audio callback. The soundboard remains a diagonal product-mode
+approximation rather than a full coupled 2-D orthotropic eigenproblem.
+
+Commit 1 introduces an explicit request-and-return power-port API so all
+affine intercepts used by a solver are guaranteed to be refreshed after the
+next render. The remaining four commits are reserved for canonical coupled
+state, geometry-dependent board eigenproblem, full causal piano integration,
+and real-time/acceptance hardening. FP64, 1,083 states, eight bridge zones and
+user-selected polyphony semantics remain unchanged.
+
+**Acceptance:** not complete; not approved for listening.
+ 
+---
+
 # Development status
 
 > **Latest validated Windows diagnostic: candidate-build-698 (2026-12-17).** Validated source `383b13b74da7dc680cea80e6d4d7075bd350089f`; Windows x64/MSVC Standalone/VST3 build and CTest **9/9 passed**. [PR Actions #698](https://github.com/udjd2772/Gameand/actions/runs/50016778537) · [Artifact 17099267970](https://github.com/udjd2772/Gameand/actions/runs/50016778537/artifacts/17099267970) · [Release](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-698). Artifact SHA-256 `0f0ec8de962cf278b1c66596a65e28e0611c5e3ca4ccc57a8edcdcfc04d36118`.

@@ -1869,3 +1869,60 @@ The same source change is now protected by a focused modal regression in `tests/
 - Updated the ModalPiano source comment to describe the soundboard as a research-informed **diagonal product approximation**, explicitly not a geometry-resolved FEM or full coupled 2-D Ritz eigenproblem.
 - Updated the regression assertion text to avoid calling the scalar product frequencies true plate eigenfrequencies. The assertions still enforce the same frequency ordering, 1,083-state count and 20 kHz ceiling; no physical equations or numerical tolerances changed.
 - Source/test commits: `4306671624f8b404dbcaec6d3e01651d6cce6c7f`, `8bce3a5dc3161f039b316a45f8838384b7474171`, `ed06574609c35f1a3bdabde55e93237dc183b9d6`. PR Windows validation #712 is running; no validation claim until it completes.
+
+
+## 2026-12-17 — Five-commit physical-core redesign initiated
+
+- User directive: redesign the complete physical-piano engine and complete
+  within no more than five commits. A hard five-commit execution contract is
+  recorded in `FIVE_COMMIT_PHYSICAL_CORE_REDESIGN_2026-12-17.md`; exceeding
+  the limit is not permitted. If any physical gate remains open at commit 5,
+  the project must still be reported as incomplete.
+- Baseline source: `84af129c50dc412cdf8ce57b1268eac1512bf531`,
+  branch `physics/soundboard-modal-redesign`.
+- Windows Actions run #730 / ID `50023007616`: configure and Standalone/VST3
+  build passed; CTest failed 2/9. Test 5 failed the eight-port synchronized
+  energy-port assertion: predicted board work `2.23778243458e-4 J`,
+  measured board work `3.22354901187e-5 J`, maximum port-work residual
+  `1.17687336494e-5 J`. Inspection found the test read affine offsets through
+  raw getters without registering the zones for the next modal projection.
+  Test 8 failed the 12-note RTF gate: `1.32952` (1,329.52 ms for 1 second
+  of 48 kHz audio). Six-note RTF was `0.888927`. No artifact was uploaded.
+- Other measured diagnostic in the same run: eight actual courses + full
+  1,083-mode board test reference reached maximum force residual
+  `9.98585659e-11 N`, maximum port-work residual
+  `1.66018458e-19 J`, and cost `1,277.306 ms / 4,096 samples`. It remains
+  a test-only solver and is not suitable for direct callback integration.
+- Commit 1 adds an explicit board power-port request API and changes the
+  eight-port reference to register each zone before reading its affine
+  intercept. It does not relax any assertion or change precision/mode count.
+- The production sample-held coupling, diagonal product-mode board
+  approximation, calibration gaps and real-time performance failure remain
+  open. No acoustic or listening success is claimed.
+
+
+## 2026-12-17 — Actions #735 result and first-commit correction
+
+- Source commit tested: `b3a47e6d534497ba71fb0d66cb69ea8328230f6e`.
+- Windows build: Configure PASS; Standalone/VST3 compile PASS; CTest
+  **7/9 PASS, 2 FAIL**; no artifact was collected.
+- Test 5 failure: the eight-port synchronized spring reference at
+  `tests/physics/CoupledPianoCourseTests.cpp` still used the raw next-sample
+  velocity-offset getter without registering its bridge zone. The earlier
+  first-commit edit fixed a separate eight-course test block, not this
+  reference. Residual was `1.17687336494e-5 J`, with predicted/measured board
+  work `2.23778243458e-4 / 3.22354901187e-5 J`.
+- Test 8 failure: 12-note processor render was `1,398.72 ms` per 48,000
+  samples (RTF `1.39872`); six-note render was `909.781 ms` (RTF
+  `0.909781`). The 12-note real-time gate remains strict.
+- Profile: 1,083-mode board `8.06834 μs/sample` for zero requested zones,
+  `10.3865 μs/sample` for one, `17.2727 μs/sample` for four, and
+  `26.325 μs/sample` for eight. Port projections are a dominant measured
+  bottleneck.
+- The eight-course/full-board reference converged to
+  `9.98585659e-11 N` force residual and `1.66018458e-19 J` port-work
+  residual, but took `1,292.065 ms / 4,096 samples`; it is not a viable
+  callback solver.
+- The first commit is amended to register each port in the eight-port
+  synchronized spring reference before reading its affine offset. No
+  tolerance, precision, mode-count or performance threshold is changed.

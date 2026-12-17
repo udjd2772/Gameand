@@ -1199,8 +1199,8 @@ int main()
             for (std::size_t row = 0; row < zones; ++row)
             {
                 displacements[row] = board.bridgeDisplacementAt(keyPositions[row]);
-                offset[row] =
-                    board.modalDiscretePortVelocityOffsetForNextSampleAtBridgeZoneMetresPerSecond(row);
+                const auto portState = board.requestNextSamplePowerPortState(row);
+                offset[row] = portState.discreteVelocityOffsetMetresPerSecond;
             }
 
             bool converged = false;
@@ -1355,8 +1355,8 @@ int main()
             std::array<std::array<double, zones + 1>, zones> system {};
             for (std::size_t row = 0; row < zones; ++row)
             {
-                offset[row] =
-                    board.modalDiscretePortVelocityOffsetForNextSampleAtBridgeZoneMetresPerSecond(row);
+                const auto portState = board.requestNextSamplePowerPortState(row);
+                offset[row] = portState.discreteVelocityOffsetMetresPerSecond;
                 for (std::size_t column = 0; column < zones; ++column)
                 {
                     const auto compliance =

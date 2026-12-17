@@ -430,3 +430,25 @@ This is a runner/engineering diagnostic only. The processor diagnostic still pri
 - Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/50007221911/artifacts/17094636739), **71,581,027 bytes**, SHA-256 `215ee2eaef78feb2ddf1aa820c1ba0855659f80a17f98f8cf55f1dc0692dbfb0`; expires 2026-12-31.
 
 **Classification: WINDOWS CI PASS / NOT APPROVED FOR LISTENING OR MUSICAL USE.**
+
+
+## Candidate #730 — withdrawn engineering result (2026-12-17)
+
+- Source: `84af129c50dc412cdf8ce57b1268eac1512bf531`.
+- Windows Actions run: [50023007616](https://github.com/udjd2772/Gameand/actions/runs/50023007616).
+- Standalone/VST3 compilation: PASS. CTest: **7/9 passed, 2 failed**.
+- Failure details: eight-port energy-port test residual
+  `1.17687336494e-5 J`; 12-note processor RTF `1.32952`.
+- Artifact: none (artifact collection skipped after test failure).
+- Status: WITHDRAWN / NOT APPROVED FOR LISTENING OR MUSICAL USE.
+
+
+## Candidate #735 — failed engineering result (2026-12-17)
+
+- Source: `b3a47e6d534497ba71fb0d66cb69ea8328230f6e`.
+- Windows Actions: [50031183060](https://github.com/udjd2772/Gameand/actions/runs/50031183060).
+- Standalone/VST3 compile: PASS; CTest: **7/9 passed, 2 failed**.
+- Failures: eight-port reference work residual `1.17687336494e-5 J`;
+  12-note render RTF `1.39872`.
+- Artifact: none; collection skipped after CTest failure.
+- Status: FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE.

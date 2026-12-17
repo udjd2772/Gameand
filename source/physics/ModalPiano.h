@@ -75,12 +75,25 @@ public:
         double real = 0.0;
         double imag = 0.0;
     };
+    // Affine discrete power-port intercepts for the next modal recurrence.
+    // Requesting a zone also schedules its state projection after the next render.
+    struct NextSamplePowerPortState
+    {
+        double discreteVelocityOffsetMetresPerSecond = 0.0;
+        double midpointDisplacementOffsetMetres = 0.0;
+    };
     bool prepare(double sampleRate) noexcept;
     void reset() noexcept;
     // Each note applies force at its own position along the bridge.
     void addBridgeForce(double bridgeForceNewtons, double normalizedKeyPosition) noexcept;
     double bridgeDisplacementAt(double normalizedKeyPosition) const noexcept;
     double bridgeVelocityAt(double normalizedKeyPosition) const noexcept;
+    // Register a bridge zone for the next projection and return the affine
+    // intercepts already prepared from the latest board state. The caller
+    // combines these with the constant 8x8 compliance matrices before solving
+    // the simultaneous force vector.
+    NextSamplePowerPortState requestNextSamplePowerPortState(
+        std::size_t bridgeZone) const noexcept;
     double render() noexcept;
     // Continuous-time mechanical-energy proxy using backward-difference velocity.
     // Retained for compatibility; it is not invariant under the discrete recurrence.

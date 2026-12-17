@@ -629,3 +629,21 @@ Required validation before claiming a physically energy-consistent coupling:
 - Compare a power-consistent midpoint/implicit port solve (or another proven discrete-gradient/passivity-preserving scheme) against the current held-port baseline. Preserve all FP64 states and all board modes.
 
 Research basis: Chabassier & Joly (2010), DOI 10.1016/j.cma.2010.04.013, on fully implicit energy-preserving schemes; Chabassier, Chaigne & Joly (2013), DOI 10.1121/1.4809649, on global piano modeling and energy-preserving coupling. See RESEARCH.md. The present implementation remains a staggered engineering approximation, not a reproduction of those schemes.
+
+
+## 2026-12-17 — Canonical physical-core redesign contract
+
+The active source remains a set of isolated mechanics components coordinated
+by a staggered processor loop. The target redesign is one causal mechanical
+system with a shared board and all active courses advanced through a common
+discrete-time power interface. The exact five-commit scope, equations/gates,
+and stop conditions are in
+[FIVE_COMMIT_PHYSICAL_CORE_REDESIGN_2026-12-17.md](FIVE_COMMIT_PHYSICAL_CORE_REDESIGN_2026-12-17.md).
+
+The first implementation step makes affine board-port intercept acquisition
+explicit: a caller requests a zone's next-sample power-port state, which also
+registers that zone for the next modal projection. This prevents a solver from
+silently consuming stale intercepts. It is a port-API correction, not yet a
+production coupling redesign. The board remains a diagonal product-mode
+approximation, and the production course/board path remains sample-held until
+the canonical coupled state and its complete energy ledger are implemented.
