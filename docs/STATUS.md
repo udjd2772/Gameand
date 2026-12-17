@@ -733,3 +733,14 @@ The latest source commit moves the per-key coupled-course tension/eigenfrequency
 - Actual JUCE processBlock diagnostic: one-note RTF **0.262021**, six-note RTF **0.604272**; A4 estimate 441.785 Hz, periodicity 0.998846. Hosted-runner figures are not user-machine guarantees.
 - Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/50000777492/artifacts/17091078330), 71,580,962 bytes; SHA-256 `7f15137bae29924ee8d83d9fb5a555335d1e0e6aa2e26627a3ca821aa0907292`.
 - Gates: Windows CI PASS; CTest 9/9 PASS; test-reference sample-port closure PASS; production global course/board energy conservation NOT ESTABLISHED; real-time viability of this iterative method NOT ESTABLISHED; physical acoustic calibration/listening approval NOT APPROVED.
+
+
+## Windows #682 — test-reference copy-cost optimization — 2026-12-17
+
+- Latest verified source head: `8a6d82f6123a440b25f0a660982dbb0aab9daff4`; [Actions run 50002813228](https://github.com/udjd2772/Gameand/actions/runs/50002813228) completed successfully. Windows x64/MSVC Standalone/VST3 build PASS; CTest **9/9 PASS**.
+- In the 4,096-sample eight-course/full-1,083-mode test reference, removed a redundant copy of the entire eight-course state array from each fixed-point iteration; only the course currently replayed is copied. This is a test-only optimization; production physics and FP64 state are unchanged.
+- Measured solver elapsed time: **1,189.076 ms**, versus **1,268.687 ms** in #679 (single-run reduction **6.27%**). Iterations unchanged: max 7, mean 6.586914, histogram 1:71 / 2:1 / 3:8 / 4:42 / 5:9 / 6:1085 / 7:2880. Do not interpret this hosted-runner test-reference result as a production audio speedup.
+- Numerical residuals retained: max force **9.99287736e-11 N**; max port-work **3.12555158e-19 J**.
+- Actual JUCE processBlock: one-note RTF **0.242567**, six-note **0.618238**, twelve-note **0.859055**; A4 441.785 Hz, periodicity 0.998846. These variable hosted-runner measurements are not acoustic acceptance.
+- Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/50002813228/artifacts/17092054957), 71,580,993 bytes, SHA-256 `893bc0ca365c79ba2fb9bd20950b82bb6472f33510c422b560ad4ed45d666baf`; expires 2026-12-31.
+- Gates: Windows CI PASS; CTest 9/9 PASS; test-reference redundant-copy optimization measured; production partitioned/global energy closure NOT ESTABLISHED; acoustic calibration/listening approval NOT APPROVED.
