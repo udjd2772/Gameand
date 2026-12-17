@@ -195,6 +195,55 @@ int main()
         return 3;
     }
 
+    // After the hammer separates, the lossless course should exhibit
+    // bounded discrete-time energy error. Measure that free-flight envelope
+    // independently at 1x/2x/4x internal refinement so contact energy exchange
+    // does not hide the integrator's long-term conservative behavior.
+    const auto freeFlightEnergyRange = [&](int oversampling)
+    {
+        auto parameters = p;
+        parameters.integrationOversampling = oversampling;
+        CoupledPianoCourse model;
+        if (!model.prepare(parameters))
+            return std::numeric_limits<double>::quiet_NaN();
+        model.strike(2.0);
+        int contactSamples = 0;
+        while (model.hammerContactActive() && contactSamples < 24000)
+        {
+            (void) model.renderOneSample();
+            ++contactSamples;
+        }
+        if (model.hammerContactActive())
+            return std::numeric_limits<double>::quiet_NaN();
+
+        const auto referenceEnergy = model.storedEnergyJoules();
+        if (!std::isfinite(referenceEnergy) || referenceEnergy <= 0.0)
+            return std::numeric_limits<double>::quiet_NaN();
+        auto minimumEnergy = referenceEnergy;
+        auto maximumEnergy = referenceEnergy;
+        for (int sample = 0; sample < 12000; ++sample)
+        {
+            (void) model.renderOneSample();
+            const auto energy = model.storedEnergyJoules();
+            if (!std::isfinite(energy) || energy < 0.0)
+                return std::numeric_limits<double>::quiet_NaN();
+            minimumEnergy = std::min(minimumEnergy, energy);
+            maximumEnergy = std::max(maximumEnergy, energy);
+        }
+        return (maximumEnergy - minimumEnergy) / referenceEnergy;
+    };
+    const auto freeEnergyRange1x = freeFlightEnergyRange(1);
+    const auto freeEnergyRange2x = freeFlightEnergyRange(2);
+    const auto freeEnergyRange4x = freeFlightEnergyRange(4);
+    std::printf("Lossless post-contact free-flight energy envelope: range-1x=%.9g range-2x=%.9g range-4x=%.9g\\n",
+        freeEnergyRange1x, freeEnergyRange2x, freeEnergyRange4x);
+    if (!std::isfinite(freeEnergyRange1x) || !std::isfinite(freeEnergyRange2x)
+        || !std::isfinite(freeEnergyRange4x))
+    {
+        std::fprintf(stderr, "FAILED: post-contact free-flight energy diagnostic was non-finite\\n");
+        return 41;
+    }
+
     // Distributed damper validation: compare the analytic finite-pad
     // dashpot projection against an independent calculation for the first mode.
     auto damperParameters = p;
