@@ -2050,3 +2050,14 @@ The same source change is now protected by a focused modal regression in `tests/
 - 1,083 모드 목표와 FP64 유지. 고유치 해석은 prepare/offline 단계에서만 수행하고 audio callback에는 allocation/eigensolve를 넣지 않는다. 12음 성능 계측은 사용자 지시에 따라 테스트/합격 게이트에서 완전히 제외한다.
 - Windows Actions run `50213201317` (commit `93150cd838c215c1859052fc371362e203c1fe56`)의 모든 필수 단계는 runner 기준 success로 종료했다. 이는 현재 분리형 모델 코드의 빌드/테스트 상태일 뿐, 결합 FEM 생산 경로 또는 음질의 승인 근거가 아니다.
 
+
+
+## 2026-12-18 — Restore sixteen-note real-time performance gate
+
+- User instruction: restore a 16-note performance test. The excluded 12-note performance test remains excluded.
+- Added a 16-note simultaneous MIDI workload to the real JUCE `AudioProcessor::processBlock` integration test, rendering the same slightly-over-one-second block sequence used by the six-note diagnostic.
+- The test records wall-clock render duration, computes RTF against the exact rendered sample duration (`sampleCount / 48,000`), and requires RTF < 1.0. It also checks finite, non-clipping, non-silent output and MIDI event consumption.
+- The 6-note performance gate remains unchanged. The 12-note section remains functional-only: no timer, elapsed-time report, RTF, or performance threshold.
+- Updated the CMake test description and status record to distinguish the 6-/16-note performance gates from the 12-note functional check.
+- This restores a test; it does not claim the engine currently passes the 16-note gate. Windows Actions must execute the updated source before reporting its measured result. Acoustic/listening approval remains NOT APPROVED.
+
