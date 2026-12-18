@@ -160,7 +160,7 @@ private:
     double contactHalfWidth(const ModeArray& q, std::size_t stringIndex) const noexcept;
 
     Parameters p {};
-    ModeArray position {}, velocity {}, stiffness {}, damping {}, damperDecayRates {}, damperDampingCoefficient {}, modalMass {}, coupling {}, inverseModalMass {}, stiffnessPerMass {}, dampingPerMass {}, couplingPerMass {}, strikeShape {}, frequencies {};
+    ModeArray position {}, velocity {}, stiffness {}, damping {}, damperDecayRates {}, damperDampingCoefficient {}, modalMass {}, coupling {}, inverseModalMass {}, stiffnessPerMass {}, dampingPerMass {}, damperDampingPerMass {}, couplingPerMass {}, strikeShape {}, frequencies {};
     std::array<std::size_t, maximumStrings> modeCounts {};
     std::array<double, maximumStrings> feltMemory {};
     std::array<double, maximumBoardModes> boardPosition {}, boardVelocity {};
