@@ -14,7 +14,7 @@ int main(){
  OrthotropicPlateBendingRigidity d{};require(material.calculateBendingRigidity(d),"plate material must be admissible");
  constexpr std::size_t nx=2,ny=2,dim=36;constexpr double lx=0.6,ly=0.4,rhoA=8.3;
  SparsePlateMatrixCsr k,m;require(StructuredOrthotropicPlateMesh::assemble(nx,ny,lx,ly,rhoA,d,k,m),"base plate must assemble");
- const auto baseK=k.nonzeroCount(),baseM=m.nonzeroCount();
+ const auto baseK=k.nonzeroCount(),baseM=m.nonzeroCount();\n const auto plateK=k;
  constexpr double young=11.0e9,second=2.4e-10,area=1.2e-4,density=430.0;
  require(OrthotropicPlateRibAssembly::addRibLine(nx,ny,lx,ly,OrthotropicPlateRibAssembly::Axis::x,1,young,second,area,density,k,m),"x rib must assemble");
  require(k.dimension==dim&&m.dimension==dim&&k.nonzeroCount()>baseK&&m.nonzeroCount()>baseM,"rib must add entries without changing global dimensions");
@@ -23,11 +23,11 @@ int main(){
  require(m.multiply(one,mv),"combined mass product must succeed");double total=0;
  for(std::size_t i=0;i<dim;i+=4)total+=mv[i];
  require(std::abs(total-(rhoA*lx*ly+density*area*lx))<2e-11,"combined plate and rib mass must be conserved");
- require(k.coefficient(4,4)>0.0,"x rib must couple into wx slope DOF");
+ require(k.coefficient(17,17)>plateK.coefficient(17,17),"x rib must add stiffness to the wx slope DOF");
  require(!OrthotropicPlateRibAssembly::addRibLine(nx,ny,lx,ly,OrthotropicPlateRibAssembly::Axis::y,99,young,second,area,density,k,m),"invalid rib line must be rejected");
  require(k.dimension==dim&&m.dimension==dim,"rejected insertion must leave matrices intact");
- SparsePlateMatrixCsr ky,my;require(StructuredOrthotropicPlateMesh::assemble(nx,ny,lx,ly,rhoA,d,ky,my),"fresh plate must assemble");
+ SparsePlateMatrixCsr ky,my;require(StructuredOrthotropicPlateMesh::assemble(nx,ny,lx,ly,rhoA,d,ky,my),"fresh plate must assemble");\n const auto plateY=ky;
  require(OrthotropicPlateRibAssembly::addRibLine(nx,ny,lx,ly,OrthotropicPlateRibAssembly::Axis::y,1,young,second,area,density,ky,my),"y rib must assemble");
- require(ky.coefficient(2,2)>0.0,"y rib must couple into wy slope DOF");
+ require(ky.coefficient(6,6)>plateY.coefficient(6,6),"y rib must add stiffness to the wy slope DOF");
  std::cout<<"Orthotropic plate/rib assembly: shared C1 DOFs, CSR symmetry, axis mapping and mass conservation passed.\n";
 }

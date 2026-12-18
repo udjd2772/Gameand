@@ -20,7 +20,7 @@ struct OrthotropicPlateRibAssembly {
   const auto nx=ex+1,ny=ey+1;
   if(nx>max/ny||nx*ny>max/4)return false;
   const auto dim=nx*ny*4;
-  if(!validPair(stiffness,mass,dim)||!std::isfinite(lx)||!std::isfinite(ly)
+  if((axis!=Axis::x&&axis!=Axis::y)||!validPair(stiffness,mass,dim)||!std::isfinite(lx)||!std::isfinite(ly)
      ||lx<=0||ly<=0)return false;
   const bool horizontal=axis==Axis::x;
   const auto segments=horizontal?ex:ey;
