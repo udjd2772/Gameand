@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <complex>
 #include <vector>
 
 namespace gameand::physics
@@ -525,6 +526,87 @@ public:
     double modalDecayRatePerSecond(std::size_t mode) const noexcept
     {
         return mode < coefficients.size() ? coefficients[mode].sigma : 0.0;
+    }
+
+    double modalT60Seconds(std::size_t mode) const noexcept
+    {
+        const auto sigma = modalDecayRatePerSecond(mode);
+        return sigma > 0.0 ? std::log(1000.0) / sigma : 0.0;
+    }
+
+    struct Mobility
+    {
+        double conductanceSecondsPerKg = 0.0;
+        double susceptanceSecondsPerKg = 0.0;
+    };
+
+    struct RadiationTransfer
+    {
+        double real = 0.0;
+        double imag = 0.0;
+    };
+
+    double modeShapeAt(std::size_t mode, double normalizedX,
+                       double normalizedY) const noexcept
+    {
+        if (!prepared || mode >= modes.frequenciesHz.size()
+            || !validPoint(normalizedX, normalizedY))
+            return 0.0;
+        double shape = 0.0;
+        return CoupledOrthotropicPlateEigenmodes::evaluateTransverseDisplacement(
+            p.plate, modes, mode, normalizedX, normalizedY, shape) ? shape : 0.0;
+    }
+
+    double modalMassKg(std::size_t mode) const noexcept
+    {
+        return prepared && mode < modes.frequenciesHz.size() ? 1.0 : 0.0;
+    }
+
+    double modalLossFactor(std::size_t mode) const noexcept
+    {
+        if (!prepared || mode >= coefficients.size()
+            || !(coefficients[mode].omega > 0.0))
+            return 0.0;
+        return 2.0 * coefficients[mode].sigma / coefficients[mode].omega;
+    }
+
+    Mobility mobilityAt(double normalizedX, double normalizedY,
+                        double frequencyHz) const noexcept
+    {
+        Mobility result;
+        if (!prepared || !validPoint(normalizedX, normalizedY)
+            || !std::isfinite(frequencyHz) || frequencyHz <= 0.0)
+            return result;
+        const auto omega = 2.0 * 3.1415926535897932384626433832795 * frequencyHz;
+        std::complex<double> mobility {};
+        for (std::size_t mode = 0; mode < coefficients.size(); ++mode)
+        {
+            const auto shape = modeShapeAt(mode, normalizedX, normalizedY);
+            const auto& c = coefficients[mode];
+            const auto loss = modalLossFactor(mode);
+            const auto denominator = std::complex<double>(
+                c.omega * c.omega - omega * omega, loss * c.omega * omega);
+            mobility += std::complex<double>(0.0, omega) * shape * shape
+                / denominator;
+        }
+        result.conductanceSecondsPerKg = mobility.real();
+        result.susceptanceSecondsPerKg = mobility.imag();
+        return result;
+    }
+
+    RadiationTransfer radiationTransferForMode(std::size_t mode) const noexcept
+    {
+        if (!prepared || mode >= coefficients.size())
+            return {};
+        const auto omega = coefficients[mode].omega;
+        const auto area = p.plate.lengthXMetres * p.plate.lengthYMetres;
+        const auto phase = omega * p.radiationObservationDistanceMetres
+            / p.speedOfSoundMetresPerSecond;
+        const auto scale = p.airDensityKgPerCubicMetre * omega * area
+            * radiationShapes[mode]
+            / (2.0 * 3.1415926535897932384626433832795
+                * p.radiationObservationDistanceMetres);
+        return { scale * std::sin(phase), scale * std::cos(phase) };
     }
 
     double modalT60Seconds(std::size_t mode) const noexcept
