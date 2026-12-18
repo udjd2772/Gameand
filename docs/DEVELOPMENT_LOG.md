@@ -2028,3 +2028,11 @@ The same source change is now protected by a focused modal regression in `tests/
 - Updated `tests/processor/ProcessorRenderTests.cpp`: removed the twelve-note wall-clock timer, render-time output and RTF < 1.0 assertion. The twelve-note render remains only as a functional integration check for finite, non-clipping, non-silent output; it no longer measures or gates speed.
 - Updated the CMake test comment to make the policy explicit. The six-note diagnostic is unchanged. All physical-model, FP64, modal, numerical, and remaining processor assertions remain enabled; no tests or precision checks were removed.
 - Historical 12-note RTF failures remain in the log as historical observations only and must not be used to mark a future build failed. New builds must be judged by compilation and the remaining functional/numerical tests.
+
+
+## 2026-12-18 — Exclude twelve-voice component timing as well
+
+- A repository audit after removal of the JUCE twelve-note RTF gate found a second timing diagnostic in `PhysicsComponentProfileTests.cpp`: a 12-voice course profile plus a bridge-port projection trial driven by 12 synthetic voices. Although it was not a pass/fail speed threshold, it still performed the excluded twelve-voice performance measurement.
+- Removed the 12-voice course profile invocation and changed the projection benchmark drive count to six. One- and six-voice component profiles remain available for diagnosis; the six-note processor timing diagnostic remains unchanged.
+- This change affects only the profiling test workload. Production source and all physical-model equations remain untouched. Functional 12-note rendering remains non-timing and retains its signal-integrity checks.
+- Required next gate: Windows Standalone/VST3 build and full CTest against this source. Acoustic/listening approval remains NOT APPROVED.
