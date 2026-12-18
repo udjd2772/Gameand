@@ -58,12 +58,21 @@ int main()
 
     const auto midpointOffset0 =
         board.midpointDisplacementOffsetForNextSampleAtBridgePort(0);
+    const auto velocityOffset0 =
+        board.discretePortVelocityOffsetForNextSampleAtBridgePort(0);
+    const auto velocityCompliance00 =
+        board.discretePortVelocityComplianceAtBridgePorts(0, 0);
+    const auto velocityCompliance01 =
+        board.discretePortVelocityComplianceAtBridgePorts(0, 1);
     const auto midpointCompliance00 =
         board.midpointDisplacementComplianceAtBridgePorts(0, 0);
     const auto midpointCompliance01 =
         board.midpointDisplacementComplianceAtBridgePorts(0, 1);
     require(midpointCompliance00 > 0.0 && std::isfinite(midpointCompliance01),
         "coupled bridge ports must expose a finite positive midpoint compliance");
+    require(velocityCompliance00 > 0.0 && std::isfinite(velocityCompliance01)
+            && std::isfinite(velocityOffset0),
+        "force-conjugate bridge velocity map must expose finite affine coefficients");
     require(board.addBridgeForce(0, 12.0),
         "first bridge port must accept a finite point force");
     require(board.addBridgeForce(1, -3.0),
@@ -77,6 +86,15 @@ int main()
         + midpointCompliance00 * 12.0 + midpointCompliance01 * -3.0;
     require(std::abs(predictedMidpoint - 0.5 * displacement) < 1.0e-11,
         "affine midpoint bridge map must reproduce the rendered force response");
+    const auto predictedPortVelocity = velocityOffset0
+        + velocityCompliance00 * 12.0 + velocityCompliance01 * -3.0;
+    require(std::abs(board.discretePortVelocityAtBridgePort(0)
+                     - predictedPortVelocity)
+                < std::max(1.0e-12, std::abs(predictedPortVelocity) * 1.0e-10),
+        "force-conjugate discrete port velocity must match the exact affine recurrence map");
+    require(std::isfinite(12.0 * board.discretePortVelocityAtBridgePort(0)
+                          / p.sampleRate),
+        "force-conjugate port work must remain finite");
     require(std::isfinite(bridgeVelocity)
             && std::abs(bridgeVelocity - displacement * p.sampleRate) < 1.0e-10,
         "bridge velocity must match the current FP64 backward-difference displacement rate");
