@@ -81,6 +81,29 @@ int main()
             "hammer compression must remain within a plausible millimetre scale");
     require(peak > 1.0e-8, "nonlinear hammer contact must excite measurable bridge force");
 
+    // Mid-plane stretching adds a shared, amplitude-dependent tension:
+    // exciting the same string with EA enabled must produce a nonzero
+    // geometric tension increment and a different coupled modal response.
+    auto stretchingParameters = p;
+    stretchingParameters.axialRigidityNewtons = 1.0e7;
+    ModalString stretchingString;
+    require(stretchingString.prepare(stretchingParameters),
+        "geometrically nonlinear string must prepare with finite axial rigidity");
+    stretchingString.strike(5.0);
+    double stretchingResponseDifference = 0.0;
+    for (int i = 0; i < 4096; ++i)
+    {
+        const auto force = stretchingString.renderBridgeForce();
+        require(std::isfinite(force)
+                && std::isfinite(stretchingString.lastGeometricTensionIncrementNewtons()),
+            "geometric string tension and bridge force must remain finite");
+        if (i > 64)
+            stretchingResponseDifference += std::abs(force - bridgeForce[static_cast<std::size_t>(i)]);
+    }
+    require(stretchingString.lastGeometricTensionIncrementNewtons() > 0.0
+            && stretchingResponseDifference > 1.0e-8,
+        "transverse string motion must generate amplitude-dependent tension and cross-modal response");
+
     // Faster hammer motion should compress the nonlinear felt further.
     ModalString harderStrike;
     require(harderStrike.prepare(p), "second hammer test string must prepare");

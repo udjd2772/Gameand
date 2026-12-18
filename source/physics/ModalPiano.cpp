@@ -105,6 +105,7 @@ bool ModalString::prepare(const Parameters& parameters) noexcept
         || !finite(parameters.inharmonicity) || parameters.inharmonicity < 0.0
         || parameters.inharmonicity > 0.02
         || !finite(parameters.tensionNewtons) || parameters.tensionNewtons <= 0.0
+        || !finite(parameters.axialRigidityNewtons) || parameters.axialRigidityNewtons < 0.0
         || !finite(parameters.linearDensityKgPerMetre) || parameters.linearDensityKgPerMetre <= 0.0
         || !finite(parameters.hammerMassKg) || parameters.hammerMassKg <= 0.0
         || !finite(parameters.strikePosition) || parameters.strikePosition <= 0.0
@@ -140,6 +141,7 @@ bool ModalString::prepare(const Parameters& parameters) noexcept
         mode.modalMass = modalMass;
 
         const auto k = n * pi / p.lengthMetres;
+        mode.waveNumberSquared = k * k;
         const auto shapeAtStrike = std::sin(k * x);
         const auto spatialAperture = std::exp(-0.5 * k * k
             * p.hammerWidthMetres * p.hammerWidthMetres);
@@ -170,6 +172,7 @@ void ModalString::reset() noexcept
     hammerDisplacement = 0.0;
     hammerVelocity = 0.0;
     maximumCompression = 0.0;
+    geometricTensionIncrement = 0.0;
     contactSamples = 0;
     hammerActive = false;
 }
@@ -231,10 +234,22 @@ double ModalString::renderBridgeForce() noexcept
         }
     }
 
+    // Mid-plane stretching couples all transverse modes through one
+    // instantaneous axial-tension increment. For sine modes,
+    // integral(w_x^2 dx) = L/2 * sum(k_n^2 q_n^2), hence
+    // deltaT = EA/4 * sum(k_n^2 q_n^2).
+    double modalSlopeEnergy = 0.0;
+    for (const auto& mode : modes)
+        modalSlopeEnergy += mode.waveNumberSquared * mode.current * mode.current;
+    geometricTensionIncrement = 0.25 * p.axialRigidityNewtons * modalSlopeEnergy;
+
     double bridgeForce = 0.0;
     for (auto& mode : modes)
     {
-        const auto modalAcceleration = contactForce * mode.strikeShape / mode.modalMass;
+        const auto contactAcceleration = contactForce * mode.strikeShape / mode.modalMass;
+        const auto stretchingAcceleration = -geometricTensionIncrement
+            * mode.waveNumberSquared * mode.current / p.linearDensityKgPerMetre;
+        const auto modalAcceleration = contactAcceleration + stretchingAcceleration;
         const auto next = mode.recurrence * mode.current
                         - mode.radiusSquared * mode.previous
                         + modalAcceleration * dt2;

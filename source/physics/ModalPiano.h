@@ -18,6 +18,8 @@ public:
         double fundamentalHz = 220.0;
         double inharmonicity = 0.0002;
         double tensionNewtons = 700.0;
+        // Axial EA of the string; transverse motion adds geometric tension.
+        double axialRigidityNewtons = 1.0e5;
         double linearDensityKgPerMetre = 0.01;
         double hammerMassKg = 0.008;
         double strikePosition = 0.13;
@@ -37,6 +39,7 @@ public:
     bool hammerContactActive() const noexcept { return hammerActive; }
     std::size_t hammerContactSamples() const noexcept { return contactSamples; }
     double maximumHammerCompressionMetres() const noexcept { return maximumCompression; }
+    double lastGeometricTensionIncrementNewtons() const noexcept { return geometricTensionIncrement; }
 
 private:
     struct Mode
@@ -49,12 +52,14 @@ private:
         double bridgeForcePerMetre = 0.0;
         double strikeShape = 0.0;
         double modalMass = 0.0;
+        double waveNumberSquared = 0.0;
     };
     Parameters p {};
     std::array<Mode, modeCount> modes {};
     double hammerDisplacement = 0.0;
     double hammerVelocity = 0.0;
     double maximumCompression = 0.0;
+    double geometricTensionIncrement = 0.0;
     std::size_t contactSamples = 0;
     bool hammerActive = false;
     bool prepared = false;
