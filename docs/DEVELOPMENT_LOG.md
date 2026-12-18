@@ -1994,3 +1994,11 @@ The same source change is now protected by a focused modal regression in `tests/
 - This is a tested algebraic composition step toward a generalized eigenproblem, not yet an eigenanalysis or calibrated piano support model. It does not impose boundary values, select rim coefficients, or modify production audio.
 - The PR Windows run for source 00f01ca406cd9421a588027ef112d4893bb7b1b9 compiled Standalone/VST3 and passed 15/15 CTest cases, including the edge-foundation quadrature test. The paired push run compiled but failed the wall-clock 12-note processBlock threshold at RTF 1.10387; PR-run RTF was 0.903198. This variance is recorded without changing the threshold.
 - New sparse-composition test has not yet been built on Windows. Acoustic/listening approval: NOT APPROVED.
+
+
+## 2026-12-18 — Correct sparse matrix test registration after Windows configure failure
+
+- Windows PR Actions #774 (run 50193178179, merge commit 3806d4df441ead689f6516ba9c1ac8fa5503eaff) failed during CMake generation, before compilation: `tests/physics/SparsePlateMatrixOperationsTests.cpp` was referenced by a standalone target but does not exist.
+- The CSR addition implementation and assertions are already exercised from `tests/physics/OrthotropicPlateEdgeFoundationTests.cpp`; that fixture constructs plate K/M, merges K_plate + K_edge, verifies unchanged mass, checks symmetry and rejects malformed input.
+- Removed only the stale duplicate executable/test registration from CMakeLists.txt. Kept the integrated regression and all assertions. No test was disabled, no tolerance or physical parameter changed, and no FP64/model path changed.
+- Required next gate: rerun Windows Standalone/VST3 configure/build and the complete CTest suite against the corrected PR head. Acoustic/listening approval remains NOT APPROVED.
