@@ -44,7 +44,9 @@ public:
         const auto n = stiffness.dimension;
         if (!valid(stiffness) || !valid(mass) || mass.dimension != n
             || n == 0 || options.modeCount == 0
-            || options.modeCount > n || options.maximumIterations == 0
+            || options.modeCount > n
+            || n > std::numeric_limits<std::size_t>::max() / options.modeCount
+            || options.maximumIterations == 0
             || !std::isfinite(options.eigenTolerance)
             || options.eigenTolerance <= 0.0
             || !std::isfinite(options.massSolveTolerance)
@@ -52,9 +54,13 @@ public:
             || options.massSolveTolerance >= 1.0)
             return false;
 
+        const auto extraIterations = options.modeCount
+            > std::numeric_limits<std::size_t>::max() - 8
+            ? std::numeric_limits<std::size_t>::max() : options.modeCount + 8;
         const auto iterations = std::min(n,
-            std::max(options.modeCount + 8, options.maximumIterations));
-        if (iterations < options.modeCount)
+            std::max(extraIterations, options.maximumIterations));
+        if (iterations < options.modeCount
+            || iterations > std::numeric_limits<std::size_t>::max() / iterations)
             return false;
 
         std::vector<double> q(n, 0.0), previous(n, 0.0), kq, z, mq, r, mr;
@@ -213,6 +219,9 @@ private:
             || a.rowOffsets.front() != 0
             || a.rowOffsets.back() != a.values.size())
             return false;
+        double scale = 0.0;
+        for (const auto value : a.values) scale = std::max(scale, std::abs(value));
+        const auto symmetryTolerance = 1.0e-11 * std::max(1.0, scale);
         for (std::size_t row = 0; row < a.dimension; ++row)
         {
             if (a.rowOffsets[row] > a.rowOffsets[row + 1]
@@ -228,6 +237,9 @@ private:
                     return false;
                 previous = col;
                 first = false;
+                if (std::abs(a.values[p] - a.coefficient(col, row))
+                    > symmetryTolerance)
+                    return false;
             }
         }
         return true;
