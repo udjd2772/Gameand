@@ -1,0 +1,231 @@
+#pragma once
+
+#include "CoupledOrthotropicPlateEigenmodes.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <vector>
+
+namespace gameand::physics
+{
+// Time-domain modal realization of the full coupled 2-D orthotropic plate.
+// The eigenvectors come directly from the generalized K*phi=lambda*M*phi
+// problem; the mass-normalized modal coordinates are advanced in FP64.
+// This is an independent replacement soundboard core, not the legacy
+// separable beam-product approximation.
+class CoupledOrthotropicPlateSoundboard
+{
+public:
+    struct BridgePort
+    {
+        double normalizedX = 0.5;
+        double normalizedY = 0.5;
+    };
+
+    struct Parameters
+    {
+        CoupledOrthotropicPlateEigenmodes::Parameters plate;
+        double modalLossFactor = 0.025;
+        std::vector<BridgePort> bridgePorts;
+        std::size_t radiationQuadratureX = 8;
+        std::size_t radiationQuadratureY = 8;
+    };
+
+    bool prepare(const Parameters& parameters)
+    {
+        prepared = false;
+        p = {};
+        modes = {};
+        bridgeShapes.clear();
+        modalForces.clear();
+        qPrevious.clear();
+        qCurrent.clear();
+        qNext.clear();
+        radiationShapes.clear();
+
+        if (!std::isfinite(parameters.modalLossFactor)
+            || parameters.modalLossFactor < 0.0
+            || parameters.modalLossFactor >= 1.0
+            || parameters.bridgePorts.empty()
+            || parameters.radiationQuadratureX == 0
+            || parameters.radiationQuadratureY == 0)
+            return false;
+        for (const auto& port : parameters.bridgePorts)
+            if (!validPoint(port.normalizedX, port.normalizedY))
+                return false;
+
+        CoupledOrthotropicPlateEigenmodes::Result solved;
+        if (!CoupledOrthotropicPlateEigenmodes::solve(parameters.plate, solved))
+            return false;
+
+        p = parameters;
+        modes = std::move(solved);
+        const auto count = p.plate.eigen.modeCount;
+        const auto portCount = p.bridgePorts.size();
+        bridgeShapes.assign(portCount * count, 0.0);
+        modalForces.assign(count, 0.0);
+        qPrevious.assign(count, 0.0);
+        qCurrent.assign(count, 0.0);
+        qNext.assign(count, 0.0);
+        radiationShapes.assign(count, 0.0);
+        coefficients.resize(count);
+
+        for (std::size_t port = 0; port < portCount; ++port)
+            for (std::size_t mode = 0; mode < count; ++mode)
+            {
+                double shape = 0.0;
+                if (!CoupledOrthotropicPlateEigenmodes::evaluateTransverseDisplacement(
+                        p.plate, modes, mode,
+                        p.bridgePorts[port].normalizedX,
+                        p.bridgePorts[port].normalizedY, shape))
+                    return false;
+                bridgeShapes[port * count + mode] = shape;
+            }
+
+        // Midpoint area quadrature computes the spatially averaged normal
+        // velocity used as the radiating-area source term.
+        const auto nx = p.radiationQuadratureX;
+        const auto ny = p.radiationQuadratureY;
+        for (std::size_t iy = 0; iy < ny; ++iy)
+            for (std::size_t ix = 0; ix < nx; ++ix)
+            {
+                const auto x = (static_cast<double>(ix) + 0.5)
+                    / static_cast<double>(nx);
+                const auto y = (static_cast<double>(iy) + 0.5)
+                    / static_cast<double>(ny);
+                for (std::size_t mode = 0; mode < count; ++mode)
+                {
+                    double shape = 0.0;
+                    if (!CoupledOrthotropicPlateEigenmodes::evaluateTransverseDisplacement(
+                            p.plate, modes, mode, x, y, shape))
+                        return false;
+                    radiationShapes[mode] += shape
+                        / static_cast<double>(nx * ny);
+                }
+            }
+
+        samplePeriod = 1.0 / p.plate.eigen.sampleRate;
+        for (std::size_t mode = 0; mode < count; ++mode)
+        {
+            const auto omega = 2.0 * 3.1415926535897932384626433832795
+                * modes.frequenciesHz[mode];
+            const auto sigma = 0.5 * p.modalLossFactor * omega;
+            const auto dampedSquared = std::max(0.0, omega * omega - sigma * sigma);
+            const auto damped = std::sqrt(dampedSquared);
+            const auto decay = std::exp(-sigma * samplePeriod);
+            const auto angle = damped * samplePeriod;
+            const auto cosine = std::cos(angle);
+            const auto sineOverDamped = damped > omega * 1.0e-10
+                ? std::sin(angle) / damped : samplePeriod;
+            auto& c = coefficients[mode];
+            c.omega = omega;
+            c.radiusSquared = decay * decay;
+            c.recurrence = 2.0 * decay * cosine;
+            c.forceScale = (1.0 - decay
+                * (cosine + sigma * sineOverDamped)) / (omega * omega);
+            if (!std::isfinite(c.forceScale) || c.forceScale <= 0.0)
+                return false;
+        }
+        prepared = true;
+        return true;
+    }
+
+    void reset() noexcept
+    {
+        std::fill(qPrevious.begin(), qPrevious.end(), 0.0);
+        std::fill(qCurrent.begin(), qCurrent.end(), 0.0);
+        std::fill(qNext.begin(), qNext.end(), 0.0);
+        std::fill(modalForces.begin(), modalForces.end(), 0.0);
+        lastRadiationVelocity = 0.0;
+    }
+
+    bool addBridgeForce(std::size_t port, double forceNewtons) noexcept
+    {
+        if (!prepared || port >= p.bridgePorts.size()
+            || !std::isfinite(forceNewtons))
+            return false;
+        const auto count = modalForces.size();
+        const auto* shape = bridgeShapes.data() + port * count;
+        for (std::size_t mode = 0; mode < count; ++mode)
+            modalForces[mode] += forceNewtons * shape[mode];
+        return true;
+    }
+
+    // Advances one sample with forces held constant over the sample interval.
+    // Returns area-averaged normal surface velocity (m/s).
+    double render() noexcept
+    {
+        if (!prepared)
+            return 0.0;
+        double radiationVelocity = 0.0;
+        for (std::size_t mode = 0; mode < qCurrent.size(); ++mode)
+        {
+            const auto next = coefficients[mode].recurrence * qCurrent[mode]
+                - coefficients[mode].radiusSquared * qPrevious[mode]
+                + coefficients[mode].forceScale * modalForces[mode];
+            qNext[mode] = next;
+            radiationVelocity += radiationShapes[mode]
+                * (next - qCurrent[mode]) / samplePeriod;
+        }
+        qPrevious.swap(qCurrent);
+        qCurrent.swap(qNext);
+        std::fill(modalForces.begin(), modalForces.end(), 0.0);
+        lastRadiationVelocity = radiationVelocity;
+        return radiationVelocity;
+    }
+
+    double displacementAtBridgePort(std::size_t port) const noexcept
+    {
+        if (!prepared || port >= p.bridgePorts.size())
+            return 0.0;
+        double displacement = 0.0;
+        const auto count = qCurrent.size();
+        const auto* shape = bridgeShapes.data() + port * count;
+        for (std::size_t mode = 0; mode < count; ++mode)
+            displacement += shape[mode] * qCurrent[mode];
+        return displacement;
+    }
+
+    double modalFrequency(std::size_t mode) const noexcept
+    {
+        return mode < modes.frequenciesHz.size() ? modes.frequenciesHz[mode] : 0.0;
+    }
+
+    std::size_t activeModeCount() const noexcept
+    {
+        return prepared ? modes.frequenciesHz.size() : 0;
+    }
+
+    double lastRadiationVelocityMetresPerSecond() const noexcept
+    {
+        return lastRadiationVelocity;
+    }
+
+private:
+    struct Recurrence
+    {
+        double omega = 0.0;
+        double recurrence = 0.0;
+        double radiusSquared = 0.0;
+        double forceScale = 0.0;
+    };
+
+    static bool validPoint(double x, double y) noexcept
+    {
+        return std::isfinite(x) && std::isfinite(y)
+            && x >= 0.0 && x <= 1.0 && y >= 0.0 && y <= 1.0;
+    }
+
+    Parameters p;
+    CoupledOrthotropicPlateEigenmodes::Result modes;
+    std::vector<double> bridgeShapes;
+    std::vector<double> modalForces;
+    std::vector<double> qPrevious, qCurrent, qNext;
+    std::vector<double> radiationShapes;
+    std::vector<Recurrence> coefficients;
+    double samplePeriod = 1.0 / 48000.0;
+    double lastRadiationVelocity = 0.0;
+    bool prepared = false;
+};
+} // namespace gameand::physics

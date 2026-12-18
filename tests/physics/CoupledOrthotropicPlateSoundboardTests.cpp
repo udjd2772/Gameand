@@ -1,0 +1,90 @@
+#include "CoupledOrthotropicPlateSoundboard.h"
+#include "OrthotropicPlateMaterial.h"
+
+#include <cmath>
+#include <cstdlib>
+#include <iostream>
+
+using namespace gameand::physics;
+
+namespace
+{
+void require(bool condition, const char* message)
+{
+    if (!condition)
+    {
+        std::cerr << "FAIL: " << message << '\n';
+        std::exit(1);
+    }
+}
+}
+
+int main()
+{
+    OrthotropicPlateMaterial spruce { 15.8e9, 0.85e9, 0.84e9, 0.3, 0.01 };
+    OrthotropicPlateBendingRigidity bending {};
+    require(spruce.calculateBendingRigidity(bending),
+        "soundboard material must produce a valid bending tensor");
+
+    CoupledOrthotropicPlateSoundboard::Parameters p;
+    p.plate.elementsX = 4;
+    p.plate.elementsY = 4;
+    p.plate.lengthXMetres = 1.70;
+    p.plate.lengthYMetres = 1.30;
+    p.plate.arealDensityKgPerSquareMetre = 7.0;
+    p.plate.bendingRigidity = bending;
+    p.plate.elementMaterialAnglesRadians.assign(16, 0.23);
+    p.plate.eigen.sampleRate = 48000.0;
+    p.plate.eigen.modeCount = 6;
+    p.plate.eigen.maximumIterations = 36;
+    p.plate.eigen.maximumMassSolveIterations = 600;
+    p.plate.eigen.eigenTolerance = 1.0e-9;
+    p.plate.eigen.massSolveTolerance = 1.0e-11;
+    require(CoupledOrthotropicPlateEigenmodes::makeClampedPerimeterDofs(
+            4, 4, p.plate.fixedDofIndices),
+        "test plate boundary constraints must be valid");
+    p.bridgePorts = { { 0.35, 0.12 }, { 0.65, 0.12 } };
+    p.radiationQuadratureX = 8;
+    p.radiationQuadratureY = 8;
+
+    CoupledOrthotropicPlateSoundboard board;
+    require(board.prepare(p),
+        "time-domain soundboard must prepare from the coupled 2-D eigenmodes");
+    require(board.activeModeCount() == 6,
+        "soundboard must retain the configured coupled eigenmode count");
+    require(board.modalFrequency(0) > 0.0
+            && board.modalFrequency(1) > board.modalFrequency(0),
+        "soundboard modal frequencies must come from the sorted plate eigenpairs");
+
+    require(board.addBridgeForce(0, 12.0),
+        "first bridge port must accept a finite point force");
+    require(board.addBridgeForce(1, -3.0),
+        "second bridge port must accept a finite point force");
+    const auto radiation = board.render();
+    require(std::isfinite(radiation),
+        "coupled soundboard render must produce finite radiating velocity");
+    const auto displacement = board.displacementAtBridgePort(0);
+    require(std::isfinite(displacement) && std::abs(displacement) > 0.0,
+        "bridge point force must excite the coupled plate modal state");
+    require(!board.addBridgeForce(2, 1.0),
+        "out-of-range bridge port must be rejected");
+
+    double peak = std::abs(displacement);
+    for (int sample = 0; sample < 12000; ++sample)
+    {
+        board.render();
+        peak = std::max(peak, std::abs(board.displacementAtBridgePort(0)));
+    }
+    const auto tail = std::abs(board.displacementAtBridgePort(0));
+    require(tail < peak,
+        "damped coupled plate response must decay after the bridge force is removed");
+
+    board.reset();
+    require(board.displacementAtBridgePort(0) == 0.0,
+        "reset must clear all coupled modal displacement state");
+
+    std::cout << "coupled orthotropic plate soundboard: PASS; modes="
+              << board.activeModeCount() << ", first-Hz="
+              << board.modalFrequency(0) << '\n';
+    return 0;
+}

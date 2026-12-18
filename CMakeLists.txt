@@ -279,6 +279,17 @@ if(BUILD_TESTING)
   add_test(NAME gameand_coupled_orthotropic_plate_eigenmodes_tests
     COMMAND gameand_coupled_orthotropic_plate_eigenmodes_tests)
 
+  add_executable(gameand_coupled_orthotropic_plate_soundboard_tests
+    tests/physics/CoupledOrthotropicPlateSoundboardTests.cpp
+  )
+  target_include_directories(gameand_coupled_orthotropic_plate_soundboard_tests PRIVATE source/physics)
+  target_compile_features(gameand_coupled_orthotropic_plate_soundboard_tests PRIVATE cxx_std_20)
+  if(MSVC)
+    target_compile_options(gameand_coupled_orthotropic_plate_soundboard_tests PRIVATE /W4 /permissive-)
+  endif()
+  add_test(NAME gameand_coupled_orthotropic_plate_soundboard_tests
+    COMMAND gameand_coupled_orthotropic_plate_soundboard_tests)
+
   add_executable(gameand_orthotropic_plate_rib_assembly_tests
     tests/physics/OrthotropicPlateRibAssemblyTests.cpp
   )
