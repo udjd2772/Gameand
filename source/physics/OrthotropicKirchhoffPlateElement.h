@@ -66,7 +66,11 @@ struct OrthotropicKirchhoffPlateElement
                             + d.d12NewtonMetres
                                 * (xx[i] * yy[j] + yy[i] * xx[j])
                             + d.d22NewtonMetres * yy[i] * yy[j]
-                            + 4.0 * d.d66NewtonMetres * xy[i] * xy[j];
+                            + 2.0 * d.d16NewtonMetres
+                * (xx[i] * xy[j] + xy[i] * xx[j])
+            + 2.0 * d.d26NewtonMetres
+                * (yy[i] * xy[j] + xy[i] * yy[j])
+            + 4.0 * d.d66NewtonMetres * xy[i] * xy[j];
                         stiffness[i * dofCount + j] += weight * bending;
                         mass[i * dofCount + j] += weight * arealDensity
                             * n[i] * n[j];
@@ -109,6 +113,8 @@ private:
             || !std::isfinite(d.d22NewtonMetres)
             || !std::isfinite(d.d12NewtonMetres)
             || !std::isfinite(d.d66NewtonMetres)
+            || !std::isfinite(d.d16NewtonMetres)
+            || !std::isfinite(d.d26NewtonMetres)
             || d.d11NewtonMetres <= 0.0 || d.d22NewtonMetres <= 0.0
             || d.d66NewtonMetres <= 0.0)
             return false;
