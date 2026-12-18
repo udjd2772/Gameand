@@ -68,6 +68,24 @@ int main() {
     require(std::abs(quadratic(m,translation)-rhoA*lx*ly)<2.0e-12,
         "consistent mass must conserve areal mass");
 
+
+    OrthotropicPlateBendingRigidity rotated {};
+    require(d.rotated(0.41, rotated),
+        "obliquely rotated orthotropic rigidity must be admissible");
+    Matrix rotatedK {}, rotatedM {};
+    require(OrthotropicKirchhoffPlateElement::calculate(
+        lx,ly,rhoA,rotated,rotatedK,rotatedM),
+        "element must assemble full rotated D16/D26 tensor");
+    const auto rotatedExpected=lx*ly*(rotated.d11NewtonMetres*kx*kx
+        +2.0*rotated.d12NewtonMetres*kx*ky
+        +rotated.d22NewtonMetres*ky*ky
+        +4.0*rotated.d16NewtonMetres*kx*kxy
+        +4.0*rotated.d26NewtonMetres*ky*kxy
+        +4.0*rotated.d66NewtonMetres*kxy*kxy);
+    require(std::abs(quadratic(rotatedK,patch)-rotatedExpected)
+        <2.0e-11*std::max(1.0,std::abs(rotatedExpected)),
+        "rotated constant-curvature patch must include D16/D26 coupling");
+
     auto bad=d; bad.d66NewtonMetres=0.0;
     Matrix unusedK {},unusedM {};
     require(!OrthotropicKirchhoffPlateElement::calculate(
