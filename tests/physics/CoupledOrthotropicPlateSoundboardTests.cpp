@@ -46,6 +46,7 @@ int main()
     p.bridgePorts = { { 0.35, 0.12 }, { 0.65, 0.12 } };
     p.radiationQuadratureX = 8;
     p.radiationQuadratureY = 8;
+    p.radiationObservationDistanceMetres = 0.01;
 
     CoupledOrthotropicPlateSoundboard board;
     require(board.prepare(p),
@@ -120,6 +121,19 @@ int main()
     const auto radiation = board.render();
     require(std::isfinite(radiation),
         "coupled soundboard render must produce finite radiating velocity");
+    require(std::isfinite(board.lastRadiationVolumeVelocityCubicMetresPerSecond())
+            && std::isfinite(board.lastRadiatedPressurePascals()),
+        "surface radiation must produce finite volume velocity and delayed far-field pressure");
+    const auto expectedVolumeVelocity = p.plate.lengthXMetres
+        * p.plate.lengthYMetres * radiation;
+    require(std::abs(board.lastRadiationVolumeVelocityCubicMetresPerSecond()
+                     - expectedVolumeVelocity)
+                < std::max(1.0e-15, std::abs(expectedVolumeVelocity) * 1.0e-12),
+        "radiating-area velocity integral must equal plate area times mean normal velocity");
+    board.render();
+    require(std::isfinite(board.lastRadiatedPressurePascals())
+            && std::abs(board.lastRadiatedPressurePascals()) > 0.0,
+        "delayed far-field monopole pressure must respond after the acoustic propagation delay");
     const auto displacement = board.displacementAtBridgePort(0);
     const auto bridgeVelocity = board.velocityAtBridgePort(0);
     const auto predictedMidpoint = midpointOffset0

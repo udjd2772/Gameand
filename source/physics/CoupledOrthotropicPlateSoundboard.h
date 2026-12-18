@@ -36,6 +36,11 @@ public:
         std::vector<BridgePort> bridgePorts;
         std::size_t radiationQuadratureX = 8;
         std::size_t radiationQuadratureY = 8;
+        // Single far-field observation point for the baffled-plate monopole
+        // approximation. Propagation delay is represented in sample history.
+        double radiationObservationDistanceMetres = 1.0;
+        double airDensityKgPerCubicMetre = 1.204;
+        double speedOfSoundMetresPerSecond = 343.0;
     };
 
     bool prepare(const Parameters& parameters)
@@ -51,6 +56,7 @@ public:
         qCurrent.clear();
         qNext.clear();
         radiationShapes.clear();
+        radiationVolumeVelocityHistory.clear();
 
         if (!std::isfinite(parameters.sampleRate)
             || parameters.sampleRate < 22050.0 || parameters.sampleRate > 384000.0
@@ -63,7 +69,14 @@ public:
             || parameters.stiffnessProportionalDampingSeconds < 0.0
             || parameters.bridgePorts.empty()
             || parameters.radiationQuadratureX == 0
-            || parameters.radiationQuadratureY == 0)
+            || parameters.radiationQuadratureY == 0
+            || !std::isfinite(parameters.radiationObservationDistanceMetres)
+            || parameters.radiationObservationDistanceMetres <= 0.0
+            || parameters.radiationObservationDistanceMetres > 100.0
+            || !std::isfinite(parameters.airDensityKgPerCubicMetre)
+            || parameters.airDensityKgPerCubicMetre <= 0.0
+            || !std::isfinite(parameters.speedOfSoundMetresPerSecond)
+            || parameters.speedOfSoundMetresPerSecond <= 0.0)
             return false;
         for (const auto& port : parameters.bridgePorts)
             if (!validPoint(port.normalizedX, port.normalizedY))
@@ -122,6 +135,11 @@ public:
             }
 
         samplePeriod = 1.0 / p.sampleRate;
+        radiationDelaySamples = p.radiationObservationDistanceMetres
+            * p.sampleRate / p.speedOfSoundMetresPerSecond;
+        radiationVolumeVelocityHistory.assign(
+            static_cast<std::size_t>(std::ceil(radiationDelaySamples)) + 4, 0.0);
+        radiationHistoryWriteIndex = 0;
         for (std::size_t mode = 0; mode < count; ++mode)
         {
             const auto omega = 2.0 * 3.1415926535897932384626433832795
@@ -198,6 +216,11 @@ public:
         std::fill(lastSampleDiscretePortVelocity.begin(),
             lastSampleDiscretePortVelocity.end(), 0.0);
         lastRadiationVelocity = 0.0;
+        lastRadiationVolumeVelocity = 0.0;
+        lastRadiatedPressurePascals = 0.0;
+        std::fill(radiationVolumeVelocityHistory.begin(),
+            radiationVolumeVelocityHistory.end(), 0.0);
+        radiationHistoryWriteIndex = 0;
     }
 
     bool addBridgeForce(std::size_t port, double forceNewtons) noexcept
@@ -271,6 +294,27 @@ public:
         std::fill(modalForces.begin(), modalForces.end(), 0.0);
         std::fill(pendingBridgeForces.begin(), pendingBridgeForces.end(), 0.0);
         lastRadiationVelocity = radiationVelocity;
+        const auto plateArea = p.plate.lengthXMetres * p.plate.lengthYMetres;
+        lastRadiationVolumeVelocity = plateArea * radiationVelocity;
+        if (!radiationVolumeVelocityHistory.empty())
+        {
+            radiationVolumeVelocityHistory[radiationHistoryWriteIndex] =
+                lastRadiationVolumeVelocity;
+            const auto delayedVolumeVelocity = sampleRadiationHistory(
+                radiationDelaySamples);
+            const auto previousDelayedVolumeVelocity = sampleRadiationHistory(
+                radiationDelaySamples + 1.0);
+            // Far-field baffled-plate monopole: p = rho/(2*pi*r) * dQ/dt.
+            // This is the emission-time pressure; propagation delay r/c is
+            // applied by sampling the stored volume-velocity history above.
+            lastRadiatedPressurePascals = p.airDensityKgPerCubicMetre
+                / (2.0 * 3.1415926535897932384626433832795
+                    * p.radiationObservationDistanceMetres)
+                * (delayedVolumeVelocity - previousDelayedVolumeVelocity)
+                * p.sampleRate;
+            radiationHistoryWriteIndex = (radiationHistoryWriteIndex + 1)
+                % radiationVolumeVelocityHistory.size();
+        }
         return radiationVelocity;
     }
 
@@ -504,6 +548,16 @@ public:
         return lastRadiationVelocity;
     }
 
+    double lastRadiationVolumeVelocityCubicMetresPerSecond() const noexcept
+    {
+        return lastRadiationVolumeVelocity;
+    }
+
+    double lastRadiatedPressurePascals() const noexcept
+    {
+        return lastRadiatedPressurePascals;
+    }
+
 private:
     struct Recurrence
     {
@@ -513,6 +567,21 @@ private:
         double radiusSquared = 0.0;
         double forceScale = 0.0;
     };
+
+    double sampleRadiationHistory(double ageSamples) const noexcept
+    {
+        if (radiationVolumeVelocityHistory.empty()
+            || !std::isfinite(ageSamples) || ageSamples < 0.0)
+            return 0.0;
+        const auto wholeAge = static_cast<std::size_t>(std::floor(ageSamples));
+        const auto fraction = ageSamples - static_cast<double>(wholeAge);
+        const auto size = radiationVolumeVelocityHistory.size();
+        const auto index0 = (radiationHistoryWriteIndex + size
+            - (wholeAge % size)) % size;
+        const auto index1 = (index0 + size - 1) % size;
+        return radiationVolumeVelocityHistory[index0] * (1.0 - fraction)
+            + radiationVolumeVelocityHistory[index1] * fraction;
+    }
 
     static bool validPoint(double x, double y) noexcept
     {
@@ -533,6 +602,11 @@ private:
     std::vector<Recurrence> coefficients;
     double samplePeriod = 1.0 / 48000.0;
     double lastRadiationVelocity = 0.0;
+    double lastRadiationVolumeVelocity = 0.0;
+    double lastRadiatedPressurePascals = 0.0;
+    double radiationDelaySamples = 0.0;
+    std::vector<double> radiationVolumeVelocityHistory;
+    std::size_t radiationHistoryWriteIndex = 0;
     bool prepared = false;
 };
 } // namespace gameand::physics
