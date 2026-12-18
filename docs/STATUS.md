@@ -920,3 +920,11 @@ The diagnostic test's output newline literals were corrected in commit `f73dd0c0
 - No twelve-note elapsed-time or throughput result is produced by the component profile. Functional twelve-note processor rendering remains a non-timing integration check only.
 - No production physics, FP64 state, modal count, sample rate, substep resolution, or physical parameter was changed. Windows validation is required for this test-only cleanup.
 - Acoustic/listening approval remains NOT APPROVED.
+
+
+## 2026-12-18 — Sixteen-note regression and damper-active free-mode specialization
+
+- Windows push run `50217699873` checked out source commit `bf6c88dd984cc5a6c1658a6658bf294cc558aed9`. Standalone and VST3 compilation succeeded; CTest failed 14/15 only because the 16-note real-time gate measured RTF 1.24785 (1,251.18 ms for the approximately one-second render). Six-note RTF was 0.788382. The 12-note section remained functional-only with no timing metric.
+- The 16-voice component profile measured course time 1,243.71 ms and shared-board time 989.019 ms per 48,000 output samples. This confirms that both the per-course solver and shared board remain expensive; the earlier coefficient-precompute candidate did not meet the 16-note gate.
+- New source candidate: when hammer contact is absent, the modal equation is linear even while the damper is falling. Cache damper damping divided by modal mass during `prepare()`, then use a specialized FP64 free-string recurrence with the live damper-contact multiplier. This avoids the generic per-mode contact lambda and repeated force-to-acceleration conversion while retaining every modal stiffness, base damping, damper damping, bridge reaction, and internal substep.
+- This candidate has not yet passed Windows regression. The 16-note RTF < 1.0 gate remains mandatory; 12-note performance measurement remains excluded. Acoustic/listening approval remains NOT APPROVED.
