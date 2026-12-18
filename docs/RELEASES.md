@@ -444,3 +444,14 @@ This is a runner/engineering diagnostic only. The processor diagnostic still pri
 This candidate contains the Stage 15 sample-rate-specific orthotropic mode cutoff and additional absolute/relative course-to-board discrete port-work diagnostics. No Windows build/test conclusion or artifact is claimed while run #935 is active. Even if it passes, it remains **NOT APPROVED FOR LISTENING OR MUSICAL USE** pending complete physical/acoustic and user listening acceptance.
 
 Earlier superseded Windows candidates #929–#934 were cancelled while the source commits were being assembled; they did not complete configure/build/test and produced no artifact. Their exact run IDs are listed in the Stage 15 entry in `DEVELOPMENT_LOG.md`.
+
+
+## Candidate build #951 — PENDING / NOT APPROVED
+
+**Date:** 2026-12-18  
+**Source commit:** [cf924add0268616fa8620216db4a37ccf8fe99e7](https://github.com/udjd2772/Gameand/commit/cf924add0268616fa8620216db4a37ccf8fe99e7)  
+**Branch:** `physics/soundboard-modal-redesign`  
+**Windows push run:** [#951 / 50315637012](https://github.com/udjd2772/Gameand/actions/runs/50315637012) — configure was still running when recorded.  
+**Documentation policy:** Push #908 and PR #909 passed; these checks do not establish a Windows build or physics-test result.
+
+Candidate #951 contains the Stage 16 correction that reads exact external/internal board-port velocity in the course work ledger, a small-velocity regression, a corrected low-rate test invariant, and an independent short-plate mode-pruning regression. No Windows build or CTest outcome is claimed while run #951 is active. No artifact is available or claimed. Any eventual runner pass remains an engineering diagnostic only; the candidate is **NOT APPROVED FOR LISTENING OR MUSICAL USE** pending physical/acoustic validation and user listening acceptance.
