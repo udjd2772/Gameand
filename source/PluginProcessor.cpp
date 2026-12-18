@@ -295,7 +295,7 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
 {
     using Soundboard = gameand::physics::Soundboard;
     constexpr int maximumPortSolveIterations = 32;
-    constexpr double portSolveRelativeTolerance = 1.0e-10;
+    constexpr double portSolveRelativeTolerance = 1.0e-13;
 
     auto forceGuess = previousBridgePortForceGuess;
     Soundboard::BridgeZoneForces measuredForces {};
