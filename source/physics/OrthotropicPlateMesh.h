@@ -79,7 +79,8 @@ struct StructuredOrthotropicPlateMesh
     static bool assemble(std::size_t elementsX, std::size_t elementsY,
         double lengthXMetres, double lengthYMetres, double arealDensity,
         const OrthotropicPlateBendingRigidity& rigidity,
-        SparsePlateMatrixCsr& stiffness, SparsePlateMatrixCsr& mass)
+        SparsePlateMatrixCsr& stiffness, SparsePlateMatrixCsr& mass,
+        const std::vector<double>& elementMaterialAnglesRadians = {})
     {
         stiffness = {};
         mass = {};
@@ -99,7 +100,9 @@ struct StructuredOrthotropicPlateMesh
             return false;
         const auto dimension = nodeCount * 4;
         const auto elementCount = elementsX * elementsY;
-        if (elementCount > maxSize / (16 * 16))
+        if ((!elementMaterialAnglesRadians.empty()
+                && elementMaterialAnglesRadians.size() != elementCount)
+            || elementCount > maxSize / (16 * 16))
             return false;
 
         const auto dx = lengthXMetres / static_cast<double>(elementsX);
@@ -116,9 +119,15 @@ struct StructuredOrthotropicPlateMesh
         for (std::size_t ey = 0; ey < elementsY; ++ey)
             for (std::size_t ex = 0; ex < elementsX; ++ex)
             {
+                const auto elementIndex = ex + elementsX * ey;
+                auto elementRigidity = rigidity;
+                if (!elementMaterialAnglesRadians.empty()
+                    && !rigidity.rotated(elementMaterialAnglesRadians[elementIndex],
+                        elementRigidity))
+                    return false;
                 OrthotropicKirchhoffPlateElement::Matrix localK {}, localM {};
                 if (!OrthotropicKirchhoffPlateElement::calculate(
-                    dx, dy, arealDensity, rigidity, localK, localM))
+                    dx, dy, arealDensity, elementRigidity, localK, localM))
                     return false;
 
                 const std::size_t nodes[4] {
