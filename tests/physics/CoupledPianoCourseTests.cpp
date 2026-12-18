@@ -547,9 +547,10 @@ int main()
         maxResidualRatio2x, maxResidualRatio4x,
         accumulatedResidualRatio2x, accumulatedResidualRatio4x);
 
-    // Opt-in course loss ledger. It integrates the existing damping powers
-    // at the beginning/end of each velocity-Verlet substep; it does not
-    // change the force law or claim whole-system energy closure.
+    // The previous total energy residual did not reduce at 1x/2x/4x.
+    // Split the same trajectory at the first no-force hammer sample so the
+    // impact/contact residual can be distinguished from free-decay damping.
+    // This remains a diagnostic only; no conservation tolerance is invented.
     {
         auto lossless = p;
         lossless.bridgeLossPerSecond = 0.0;
@@ -579,9 +580,16 @@ int main()
         struct DissipationRun
         {
             bool valid = false;
+            int contactSamples = 0;
             double initialEnergy = 0.0;
+            double energyAtSeparation = 0.0;
+            double maximumSeparationHalfWidthMetres = 0.0;
             double finalEnergy = 0.0;
+            CoupledPianoCourse::DissipationWorkBreakdown impactWork {};
+            CoupledPianoCourse::DissipationWorkBreakdown freeFlightWork {};
             CoupledPianoCourse::DissipationWorkBreakdown work {};
+            double impactResidual = 0.0;
+            double freeFlightResidual = 0.0;
             double balanceResidual = 0.0;
         };
         const auto runDissipationAudit = [&](int oversampling)
@@ -610,37 +618,72 @@ int main()
             model.strike(2.0);
             model.release();
             result.initialEnergy = model.storedEnergyJoules();
+            const auto addWork = [](CoupledPianoCourse::DissipationWorkBreakdown& total,
+                                    const CoupledPianoCourse::DissipationWorkBreakdown& step)
+            {
+                total.stringModalDampingJoules += step.stringModalDampingJoules;
+                total.bridgeDampingJoules += step.bridgeDampingJoules;
+                total.internalBoardModalDampingJoules +=
+                    step.internalBoardModalDampingJoules;
+                total.bridgeContactDashpotJoules += step.bridgeContactDashpotJoules;
+                total.feltMemoryRelaxationJoules +=
+                    step.feltMemoryRelaxationJoules;
+            };
+            const auto validStep = [](const CoupledPianoCourse::DissipationWorkBreakdown& step)
+            {
+                return std::isfinite(step.totalJoules()) && step.totalJoules() >= 0.0
+                    && std::isfinite(step.stringModalDampingJoules)
+                    && std::isfinite(step.bridgeDampingJoules)
+                    && std::isfinite(step.internalBoardModalDampingJoules)
+                    && std::isfinite(step.bridgeContactDashpotJoules)
+                    && std::isfinite(step.feltMemoryRelaxationJoules)
+                    && step.stringModalDampingJoules >= 0.0
+                    && step.bridgeDampingJoules >= 0.0
+                    && step.internalBoardModalDampingJoules >= 0.0
+                    && step.bridgeContactDashpotJoules >= 0.0
+                    && step.feltMemoryRelaxationJoules >= 0.0;
+            };
+            constexpr int maximumContactSamples = 24000;
+            while (model.hammerContactActive()
+                && result.contactSamples < maximumContactSamples)
+            {
+                (void) model.renderOneSample();
+                const auto step = model.lastSampleDissipationWorkJoules();
+                if (!validStep(step))
+                    return result;
+                addWork(result.impactWork, step);
+                ++result.contactSamples;
+            }
+            if (model.hammerContactActive())
+                return result;
+            result.energyAtSeparation = model.storedEnergyJoules();
+            for (std::size_t string = 0; string < parameters.stringCount; ++string)
+                result.maximumSeparationHalfWidthMetres = std::max(
+                    result.maximumSeparationHalfWidthMetres,
+                    model.hammerContactHalfWidthMetres(string));
             for (int sample = 0; sample < 12000; ++sample)
             {
                 (void) model.renderOneSample();
                 const auto step = model.lastSampleDissipationWorkJoules();
-                const auto total = step.totalJoules();
-                if (!std::isfinite(total) || total < 0.0
-                    || !std::isfinite(step.stringModalDampingJoules)
-                    || !std::isfinite(step.bridgeDampingJoules)
-                    || !std::isfinite(step.internalBoardModalDampingJoules)
-                    || !std::isfinite(step.bridgeContactDashpotJoules)
-                    || !std::isfinite(step.feltMemoryRelaxationJoules)
-                    || step.stringModalDampingJoules < 0.0
-                    || step.bridgeDampingJoules < 0.0
-                    || step.internalBoardModalDampingJoules < 0.0
-                    || step.bridgeContactDashpotJoules < 0.0
-                    || step.feltMemoryRelaxationJoules < 0.0)
+                if (!validStep(step))
                     return result;
-                result.work.stringModalDampingJoules += step.stringModalDampingJoules;
-                result.work.bridgeDampingJoules += step.bridgeDampingJoules;
-                result.work.internalBoardModalDampingJoules +=
-                    step.internalBoardModalDampingJoules;
-                result.work.bridgeContactDashpotJoules +=
-                    step.bridgeContactDashpotJoules;
-                result.work.feltMemoryRelaxationJoules +=
-                    step.feltMemoryRelaxationJoules;
+                addWork(result.freeFlightWork, step);
             }
+            result.work = result.impactWork;
+            addWork(result.work, result.freeFlightWork);
             result.finalEnergy = model.storedEnergyJoules();
-            result.balanceResidual = result.finalEnergy - result.initialEnergy
-                + result.work.totalJoules();
+            result.impactResidual = result.energyAtSeparation
+                - result.initialEnergy + result.impactWork.totalJoules();
+            result.freeFlightResidual = result.finalEnergy
+                - result.energyAtSeparation + result.freeFlightWork.totalJoules();
+            result.balanceResidual = result.impactResidual
+                + result.freeFlightResidual;
             result.valid = std::isfinite(result.initialEnergy)
+                && std::isfinite(result.energyAtSeparation)
+                && std::isfinite(result.maximumSeparationHalfWidthMetres)
                 && std::isfinite(result.finalEnergy)
+                && std::isfinite(result.impactResidual)
+                && std::isfinite(result.freeFlightResidual)
                 && std::isfinite(result.balanceResidual)
                 && result.initialEnergy > 0.0
                 && result.work.stringModalDampingJoules > 0.0
@@ -659,26 +702,24 @@ int main()
             return 67;
         }
         std::printf(
-            "Course modeled dissipation ledger (1x/2x/4x): "
-            "string=%.9g/%.9g/%.9g J bridge=%.9g/%.9g/%.9g J "
-            "board=%.9g/%.9g/%.9g J contact=%.9g/%.9g/%.9g J "
-            "felt=%.9g/%.9g/%.9g J energy-balance-residual=%.9g/%.9g/%.9g J\n",
-            loss1x.work.stringModalDampingJoules,
-            loss2x.work.stringModalDampingJoules,
-            loss4x.work.stringModalDampingJoules,
-            loss1x.work.bridgeDampingJoules,
-            loss2x.work.bridgeDampingJoules,
-            loss4x.work.bridgeDampingJoules,
-            loss1x.work.internalBoardModalDampingJoules,
-            loss2x.work.internalBoardModalDampingJoules,
-            loss4x.work.internalBoardModalDampingJoules,
-            loss1x.work.bridgeContactDashpotJoules,
-            loss2x.work.bridgeContactDashpotJoules,
-            loss4x.work.bridgeContactDashpotJoules,
-            loss1x.work.feltMemoryRelaxationJoules,
-            loss2x.work.feltMemoryRelaxationJoules,
-            loss4x.work.feltMemoryRelaxationJoules,
-            loss1x.balanceResidual, loss2x.balanceResidual, loss4x.balanceResidual);
+            "Course dissipation work by phase (1x/2x/4x): "
+            "contact-samples=%d/%d/%d max-separation-half-width=%.9g/%.9g/%.9g m "
+            "impact-work=%.9g/%.9g/%.9g J "
+            "free-flight-work=%.9g/%.9g/%.9g J "
+            "impact-residual=%.9g/%.9g/%.9g J "
+            "free-flight-residual=%.9g/%.9g/%.9g J "
+            "total-residual=%.9g/%.9g/%.9g J\n",
+            loss1x.contactSamples, loss2x.contactSamples, loss4x.contactSamples,
+            loss1x.maximumSeparationHalfWidthMetres,
+            loss2x.maximumSeparationHalfWidthMetres,
+            loss4x.maximumSeparationHalfWidthMetres,
+            loss1x.impactWork.totalJoules(), loss2x.impactWork.totalJoules(),
+            loss4x.impactWork.totalJoules(), loss1x.freeFlightWork.totalJoules(),
+            loss2x.freeFlightWork.totalJoules(), loss4x.freeFlightWork.totalJoules(),
+            loss1x.impactResidual, loss2x.impactResidual, loss4x.impactResidual,
+            loss1x.freeFlightResidual, loss2x.freeFlightResidual,
+            loss4x.freeFlightResidual, loss1x.balanceResidual,
+            loss2x.balanceResidual, loss4x.balanceResidual);
     }
     // Distributed damper validation: compare the analytic finite-pad
     // dashpot projection against an independent calculation for the first mode.

@@ -611,3 +611,10 @@ The current policy excludes wall-clock timing and real-time-factor checks for si
 - **Actions artifact:** [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/50343691232/artifacts/17246499944), ID `17246499944`, 72,507,429 bytes, SHA-256 `7658438728ab17c4e4fb12d14aaf2e865ad3a3923bfce7dc630672f896439e31`.
 - **Release:** [candidate-build-976](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-976), [Gameand-976-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-976/Gameand-976-Windows-x64.zip), asset SHA-256 `2d2d0514aba85da9572251a86601a605b867ac4c6a8097659b487cd07ffa75a2`.
 - **Energy note:** five loss channels positive/finite; the 1x/2x/4x residual does not converge, so global energy closure remains unproven. Not approved for listening.
+## Stage 23 — split impact/free-flight energy residual diagnostic — PENDING WINDOWS VALIDATION
+
+- **Change:** test-only modification to `tests/physics/CoupledPianoCourseTests.cpp`.
+- **Diagnostic:** split the Stage 22 total dissipation audit into impact/contact and post-separation free-flight energy balances; record no-force contact separation sample count and residual geometric hammer half-width.
+- **Purpose:** isolate contact-force conjugacy/separation-energy effects from the damping-work quadrature residual.
+- **Production changes:** none. No physics equation, parameter, FP64 arithmetic, mode/substep budget, or acceptance threshold changed.
+- **Status:** Windows x64/MSVC CTest pending. Not approved for listening or musical use.

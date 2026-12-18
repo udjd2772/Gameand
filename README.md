@@ -196,15 +196,12 @@ The previous candidate `95e2e5c` compiled Standalone/VST3 but failed CTest 19/20
 - Status: **FAILED predecessor / NEW CANDIDATE PENDING / NOT APPROVED FOR LISTENING OR MUSICAL USE**.
 
 
-## Latest engineering candidate — Stage 22 course dissipation ledger validated; energy closure still open
+## Latest engineering candidate — Stage 23 impact/free-flight energy isolation pending
 
-**Windows x64/MSVC build and CTest: PASS · Energy-balance audit: NOT CLOSED · Listening: NOT APPROVED.**
+Stage 22's five-channel dissipation ledger passed Windows x64/MSVC build and CTest 19/19 in Push #974 and PR #976. However, the total course-energy residual was approximately `1.83e-4 J` and slightly increased from 1x to 4x substep refinement. This is not global energy closure.
 
-Stage 22 adds an opt-in FP64 per-output-sample breakdown of five existing loss channels (string modal/damper, bridge, private board modes, bridge-contact dashpot, hereditary felt relaxation). It is disabled by default and does not alter force laws or integration.
+Stage 23 changes only the physics regression diagnostic. It splits the Stage 22 test trajectory at the first no-force hammer sample and reports (a) work/residual during hammer impact/contact, (b) work/residual during post-separation free decay, and (c) geometric hammer indentation remaining at the no-force separation point. The purpose is to distinguish a contact-force/energy conjugacy issue from velocity-Verlet damping-work quadrature error before changing any production equation.
 
-- Push [#974](https://github.com/udjd2772/Gameand/actions/runs/50343431642): Standalone/VST3 and CTest **19/19** passed; [ZIP artifact](https://github.com/udjd2772/Gameand/actions/runs/50343431642/artifacts/17248332295), SHA-256 `47821940922e426ea8b6943d093150b9de2c883b743fa91804b986aa01f6dbba`.
-- PR [#976](https://github.com/udjd2772/Gameand/actions/runs/50343691232): Standalone/VST3 and CTest **19/19** passed; [candidate-build-976 Release](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-976), [ZIP artifact](https://github.com/udjd2772/Gameand/actions/runs/50343691232/artifacts/17246499944), Actions artifact SHA-256 `7658438728ab17c4e4fb12d14aaf2e865ad3a3923bfce7dc630672f896439e31`.
-- PR #975 was cancelled during Configure after a documentation-only PR update; it performed no compile or tests. PR #976 tested the updated PR head. Documentation policy Push #938/#940 and PR #939/#941 passed.
-- At 1×/2×/4× internal integration the five dissipation terms were positive and stable. Total balance residuals were `1.83129633e-4`, `1.83280109e-4`, and `1.83322597e-4 J`, respectively. The residual did **not** decrease with refinement; this is evidence the ledger is only a trapezoidal loss estimate and that a work/energy term remains unaccounted for.
+Existing 1x/2x/4x runs: [Push #974](https://github.com/udjd2772/Gameand/actions/runs/50343431642), [PR #976](https://github.com/udjd2772/Gameand/actions/runs/50343691232). Windows verification of the Stage 23 diagnostic split is pending.
 
-The current production coupling remains a sample-level eight-zone fixed-point solve, not a common internal-substep-grid monolithic solve. Whole-system energy closure, physical/acoustic calibration and listening approval remain open. **NOT APPROVED FOR LISTENING OR MUSICAL USE.**
+No physical force law, precision, material coefficient, modal budget, substep policy, solver tolerance or six-/sixteen-note timing policy changes in this stage. The instrument remains **NOT APPROVED FOR LISTENING OR MUSICAL USE**.
