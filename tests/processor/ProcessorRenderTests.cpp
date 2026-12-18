@@ -379,13 +379,12 @@ int main()
         rateProcessor->releaseResources();
     }
 
-    // Worst-case production voice-count check: six simultaneous notes.
+    // Six-note production render: functional and numerical checks only.
     auto chordProcessor = std::make_unique<GameandAudioProcessor>();
     chordProcessor->prepareToPlay(sampleRate, blockSize);
     double chordPeak = 0.0, chordSquareSum = 0.0;
     std::size_t chordSamples = 0;
     const std::array<int, 6> chordNotes {{48, 55, 60, 64, 67, 72}};
-    const auto chordStart = std::chrono::steady_clock::now();
     for (int block = 0; block < blockCount; ++block)
     {
         buffer.clear();
@@ -409,13 +408,9 @@ int main()
             ++chordSamples;
         }
     }
-    const auto chordEnd = std::chrono::steady_clock::now();
-    const auto chordMilliseconds = std::chrono::duration<double, std::milli>(chordEnd - chordStart).count();
     const auto chordRms = std::sqrt(chordSquareSum / static_cast<double>(chordSamples));
-    const auto chordRealtimeFactor = chordMilliseconds / 1000.0;
-    std::cout << "SIX-NOTE JUCE processBlock polyphony diagnostic: peak=" << chordPeak
-              << ", RMS=" << chordRms << ", render-time-ms=" << chordMilliseconds
-              << ", realtime-factor=" << chordRealtimeFactor
+    std::cout << "SIX-NOTE JUCE processBlock functional diagnostic (timing omitted): peak=" << chordPeak
+              << ", RMS=" << chordRms
               << ", mean-port-solve-iterations="
               << chordProcessor->bridgePortSolveMeanIterationsSincePrepare()
               << ", maximum-port-solve-iterations="
@@ -477,9 +472,8 @@ int main()
     // non-silent multi-note signal behavior.
     chordProcessor->releaseResources();
 
-    // Sixteen-note performance gate is intentionally retained as the
-    // representative multi-note real-time capacity check. The twelve-note
-    // workload above remains functional-only and is never timed.
+    // Sixteen-note production render: functional and numerical checks only.
+    // Six-/sixteen-note timing is excluded from acceptance by user direction.
     chordProcessor->prepareToPlay(sampleRate, blockSize);
     double sixteenPeak = 0.0, sixteenSquareSum = 0.0;
     std::size_t sixteenSamples = 0;
@@ -487,7 +481,6 @@ int main()
         36, 38, 40, 43, 45, 48, 50, 52,
         55, 57, 60, 62, 64, 67, 69, 72
     }};
-    const auto sixteenStart = std::chrono::steady_clock::now();
     for (int block = 0; block < blockCount; ++block)
     {
         buffer.clear();
@@ -514,22 +507,12 @@ int main()
             ++sixteenSamples;
         }
     }
-    const auto sixteenEnd = std::chrono::steady_clock::now();
-    const auto sixteenMilliseconds = std::chrono::duration<double, std::milli>(
-        sixteenEnd - sixteenStart).count();
     const auto sixteenRms = std::sqrt(sixteenSquareSum
         / static_cast<double>(sixteenSamples));
-    const auto renderedSeconds = static_cast<double>(sixteenSamples) / sampleRate;
-    const auto sixteenRealtimeFactor = sixteenMilliseconds
-        / (1000.0 * renderedSeconds);
-    std::cout << "SIXTEEN-NOTE JUCE processBlock performance gate: peak="
-              << sixteenPeak << ", RMS=" << sixteenRms
-              << ", render-time-ms=" << sixteenMilliseconds
-              << ", realtime-factor=" << sixteenRealtimeFactor << "\\n";
+    std::cout << "SIXTEEN-NOTE JUCE processBlock functional diagnostic (timing omitted): peak="
+              << sixteenPeak << ", RMS=" << sixteenRms << "\\n";
     require(sixteenPeak > 20.0e-6 && sixteenRms > 0.0,
         "sixteen-note output must be non-silent");
-    require(sixteenRealtimeFactor < 1.0,
-        "sixteen-note render must complete faster than real time");
     require(chordProcessor->lastBridgePortSolveConverged(),
         "sixteen-note production bridge-port solve must converge");
     require(chordProcessor->lastBridgePortSolveIterations() > 0

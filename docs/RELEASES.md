@@ -513,3 +513,28 @@ The failure is a naming collision between the cumulative failure-counter storage
 **Artifacts:** none; skipped after CTest failure.
 
 Stage 20 batches shared soundboard port-map calculations to remove redundant per-note work. This candidate remains **NOT APPROVED FOR LISTENING OR MUSICAL USE**.
+
+
+## Candidate build #968 — Stage 20 Windows Push — FAILED TEST POLICY / NO ARTIFACT
+
+- **Date:** 2026-12-19
+- **Source commit:** [01297cdfd62b035377ec3371650acd247544be58](https://github.com/udjd2772/Gameand/commit/01297cdfd62b035377ec3371650acd247544be58)
+- **Actions:** [Windows Push #968 / run 50335743961](https://github.com/udjd2772/Gameand/actions/runs/50335743961)
+- **Result:** Windows 2022/MSVC Configure and Standalone/VST3 build succeeded; CTest 19/20. Only the 16-note real-time factor assertion failed.
+- **Diagnostics:** one-note render-time 525.928 ms per 48,000 samples; six-note RTF 2.0177; sixteen-note RTF 4.04277; six-note maximum coupling iterations 5, failed samples 0, maximum relative port-work residual 1.00041e-10; 12-note functional test passed.
+- **Artifacts:** none; collection/upload/release steps skipped after CTest failure.
+- **Status:** runner test failed under the then-active performance gate; timing values are historical only following the user's Stage 21 instruction. Not approved for listening or musical use.
+
+## Candidate build #969 — Stage 20 Windows PR — FAILED TEST POLICY / NO ARTIFACT
+
+- **Date:** 2026-12-19
+- **Source commit:** [01297cdfd62b035377ec3371650acd247544be58](https://github.com/udjd2772/Gameand/commit/01297cdfd62b035377ec3371650acd247544be58)
+- **Actions:** [Windows PR #969 / run 50335754347](https://github.com/udjd2772/Gameand/actions/runs/50335754347)
+- **Result:** Windows 2022/MSVC Configure and Standalone/VST3 build succeeded; CTest 19/20. Only the 16-note real-time factor assertion failed.
+- **Diagnostics:** one-note render-time 330.007 ms per 48,000 samples; six-note RTF 1.27368; sixteen-note RTF 2.6018; 12-note functional test passed.
+- **Artifacts:** none; collection/upload/release steps skipped after CTest failure.
+- **Status:** runner test failed under the then-active performance gate; timing values are historical only following the user's Stage 21 instruction. Not approved for listening or musical use.
+
+## Stage 21 — polyphony functional checks retained; six-/sixteen-note performance gates removed
+
+The current policy excludes wall-clock timing and real-time-factor checks for six and sixteen simultaneous notes. Their actual render paths remain in the processor test, with numerical checks for finite output, no clipping, non-silence, fixed-point convergence, zero failed solve samples, and the existing course/board discrete port-work residual limit. The standalone component timing profiler remains buildable but is no longer automatically executed by CTest. No production-model equations, precision, mode counts, substeps or tolerances changed. Windows validation is pending.

@@ -176,9 +176,8 @@ if(BUILD_TESTING)
     target_compile_options(gameand_processor_render_tests PRIVATE /W4 /permissive-)
   endif()
   add_test(NAME gameand_processor_render_tests COMMAND gameand_processor_render_tests)
-  # Processor tests retain functional signal checks. Six- and sixteen-note
-  # timing are performance gates; twelve-note RTF is intentionally not measured
-  # or used for pass/fail. Keep this test serial to limit runner contention.
+  # All polyphony cases are functional/numerical checks only. Six- and
+  # sixteen-note render timing is deliberately excluded from acceptance.
   set_tests_properties(gameand_processor_render_tests PROPERTIES RUN_SERIAL TRUE)
 
   # Isolate per-course and shared soundboard costs without adding timers to
@@ -193,7 +192,8 @@ if(BUILD_TESTING)
   if(MSVC)
     target_compile_options(gameand_physics_component_profile_tests PRIVATE /W4 /permissive-)
   endif()
-  add_test(NAME gameand_physics_component_profile_tests COMMAND gameand_physics_component_profile_tests)
+  # Keep the timing profiler available as a manually invoked diagnostic target,
+  # but do not register it with CTest: six-/sixteen-note performance is excluded.
 
   add_executable(gameand_generalized_eigen_tests
     source/physics/GeneralizedSymmetricEigen.cpp
