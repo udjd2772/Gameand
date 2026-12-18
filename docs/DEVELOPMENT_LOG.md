@@ -2061,3 +2061,12 @@ The same source change is now protected by a focused modal regression in `tests/
 - Updated the CMake test description and status record to distinguish the 6-/16-note performance gates from the 12-note functional check.
 - This restores a test; it does not claim the engine currently passes the 16-note gate. Windows Actions must execute the updated source before reporting its measured result. Acoustic/listening approval remains NOT APPROVED.
 
+
+
+## 2026-12-18 — Diagnose restored sixteen-note performance gate
+
+- Windows PR Actions run #791 (50214648464, source 7208be25) compiled Standalone/VST3 successfully, then failed CTest 14/15. The only failed test was the restored 16-note JUCE processBlock real-time gate.
+- Measured 16-note RTF was 1.23863 (1,241.93 ms to render the approximately one-second sequence); six-note RTF was 0.775591. The 12-note test remained functional-only and emitted no elapsed-time or RTF metric.
+- Isolated soundboard profiling measured 305.002 ms/s with zero queried bridge ports, 358.896 ms/s with one, 518.383 ms/s with four, and 729.358 ms/s with eight, retaining all 1,083 modes. This shows spatial-projection cost but does not separate course and board costs in the actual 16-note processor path.
+- Added a 16-voice course/board split profile to PhysicsComponentProfileTests.cpp. It is diagnostic only and adds no timing pass/fail gate. The next Windows run can distinguish per-voice course cost from shared-board cost at the 16-voice workload.
+- No threshold was relaxed, no modes or FP64 calculations were removed, and no 12-note performance measurement was reintroduced. The 16-note RTF<1.0 gate remains. Acoustic/listening approval remains NOT APPROVED.
