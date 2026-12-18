@@ -370,7 +370,7 @@ int main()
 
     // Reuse the six-note processor object to avoid placing a third large
     // processor/voice bank on the test thread's limited Windows stack.
-    // Twelve simultaneous notes are a hard real-time polyphony gate.
+    // Twelve simultaneous notes are a functional polyphony integration check only.
     chordProcessor->prepareToPlay(sampleRate, blockSize);
     double twelvePeak = 0.0, twelveSquareSum = 0.0;
     std::size_t twelveSamples = 0;
