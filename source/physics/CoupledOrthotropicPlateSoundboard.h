@@ -86,9 +86,40 @@ public:
         if (!CoupledOrthotropicPlateEigenmodes::solve(parameters.plate, solved))
             return false;
 
+        // The offline eigensolve requests the configured mode budget, then the
+        // time-domain realization retains only modes strictly below 0.45*fs.
+        // Keep the eigenvectors mass-normalized; compact their row-major
+        // [full DOF][mode] storage so every subsequent operator uses this
+        // sample-rate-specific active basis.
+        const auto requestedCount = parameters.plate.eigen.modeCount;
+        if (requestedCount == 0
+            || solved.frequenciesHz.size() != requestedCount
+            || solved.eigenvaluesPerSecondSquared.size() != requestedCount
+            || solved.fullDimension == 0
+            || solved.fullEigenvectors.size() != solved.fullDimension * requestedCount)
+            return false;
+        const auto cutoffHz = parameters.sampleRate * 0.45;
+        const auto activeEnd = std::lower_bound(
+            solved.frequenciesHz.begin(), solved.frequenciesHz.end(), cutoffHz);
+        const auto count = static_cast<std::size_t>(
+            std::distance(solved.frequenciesHz.begin(), activeEnd));
+        if (count == 0)
+            return false;
+        if (count < requestedCount)
+        {
+            std::vector<double> activeEigenvectors(solved.fullDimension * count);
+            for (std::size_t dof = 0; dof < solved.fullDimension; ++dof)
+                std::copy_n(solved.fullEigenvectors.data() + dof * requestedCount,
+                    count, activeEigenvectors.data() + dof * count);
+            solved.fullEigenvectors.swap(activeEigenvectors);
+            solved.frequenciesHz.resize(count);
+            solved.eigenvaluesPerSecondSquared.resize(count);
+            solved.residualBounds.resize(count);
+        }
+
         p = parameters;
+        p.plate.eigen.modeCount = count;
         modes = std::move(solved);
-        const auto count = p.plate.eigen.modeCount;
         const auto portCount = p.bridgePorts.size();
         bridgeShapes.assign(portCount * count, 0.0);
         modalForces.assign(count, 0.0);
