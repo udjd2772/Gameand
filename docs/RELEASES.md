@@ -538,3 +538,14 @@ Stage 20 batches shared soundboard port-map calculations to remove redundant per
 ## Stage 21 — polyphony functional checks retained; six-/sixteen-note performance gates removed
 
 The current policy excludes wall-clock timing and real-time-factor checks for six and sixteen simultaneous notes. Their actual render paths remain in the processor test, with numerical checks for finite output, no clipping, non-silence, fixed-point convergence, zero failed solve samples, and the existing course/board discrete port-work residual limit. The standalone component timing profiler remains buildable but is no longer automatically executed by CTest. No production-model equations, precision, mode counts, substeps or tolerances changed. Windows validation is pending.
+
+
+## Candidate build #970 / #971 — Stage 21 polyphony functional checks — PENDING
+
+- **Date:** 2026-12-19
+- **Source commit:** [49bf5bb81f2526b8f21f59f916d1f31481d9c00b](https://github.com/udjd2772/Gameand/commit/49bf5bb81f2526b8f21f59f916d1f31481d9c00b)
+- **Windows Push:** [#970 / run 50339160435](https://github.com/udjd2772/Gameand/actions/runs/50339160435)
+- **Windows PR:** [#971 / run 50339171082](https://github.com/udjd2772/Gameand/actions/runs/50339171082)
+- **Documentation policy:** Push #932 / run 50339160473 and PR #933 / run 50339171118 passed.
+- **Current state:** Windows x64/MSVC jobs are in progress. Compile, CTest, packaging, artifact SHA-256 and release results are pending.
+- **Change:** six-/sixteen-note timing acceptance removed; functional and numerical checks retained. NOT APPROVED FOR LISTENING OR MUSICAL USE.
