@@ -219,7 +219,7 @@ int main()
     std::cout << "SINGLE-NOTE DISCRETE PORT-WORK DIAGNOSTIC: max-absolute-residual="
               << processor->lastBlockBridgePortWorkResidualJoules()
               << " J, max-relative-residual="
-              << processor->lastBlockBridgePortWorkRelativeResidual() << "\\n";
+              << processor->lastBlockBridgePortWorkRelativeResidual() << "\n";
     require(processor->lastBlockBridgePortWorkRelativeResidual() < 1.0e-8,
             "single-note course/board discrete port work must close within tolerance");
 
@@ -530,7 +530,7 @@ int main()
     std::cout << "SIXTEEN-NOTE DISCRETE PORT-WORK DIAGNOSTIC: max-absolute-residual="
               << chordProcessor->lastBlockBridgePortWorkResidualJoules()
               << " J, max-relative-residual="
-              << chordProcessor->lastBlockBridgePortWorkRelativeResidual() << "\\n";
+              << chordProcessor->lastBlockBridgePortWorkRelativeResidual() << "\n";
     require(chordProcessor->lastBlockBridgePortWorkRelativeResidual() < 1.0e-8,
         "sixteen-note course/board discrete port work must close within tolerance");
     chordProcessor->releaseResources();
