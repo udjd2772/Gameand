@@ -75,6 +75,7 @@ public:
         alpha.reserve(iterations);
         beta.reserve(iterations);
         double betaPrevious = 0.0;
+        double terminalBeta = 0.0;
         const auto massSolveLimit = options.maximumMassSolveIterations == 0
             ? (n > std::numeric_limits<std::size_t>::max() / 4
                 ? std::numeric_limits<std::size_t>::max() : 4 * n)
@@ -116,8 +117,13 @@ public:
             if (!std::isfinite(normSquared) || normSquared < -1.0e-13)
                 return false;
             const auto nextBeta = std::sqrt(std::max(0.0, normSquared));
-            if (step + 1 == iterations
-                || nextBeta <= options.eigenTolerance
+            if (step + 1 == iterations)
+            {
+                terminalBeta = nextBeta;
+                beta.push_back(0.0);
+                break;
+            }
+            if (nextBeta <= options.eigenTolerance
                     * std::max(1.0, std::abs(diagonal)))
             {
                 beta.push_back(0.0);
@@ -166,8 +172,8 @@ public:
                 return false;
             }
             result.eigenvalues[mode] = eigenvalue;
-            const auto tail = m > 1 ? beta[m - 1] : 0.0;
-            result.residualBounds[mode] = std::abs(tail * rotations[(m - 1) * m + column]);
+            result.residualBounds[mode] = std::abs(
+                terminalBeta * rotations[(m - 1) * m + column]);
             for (std::size_t row = 0; row < n; ++row)
                 for (std::size_t j = 0; j < m; ++j)
                     result.eigenvectors[row * options.modeCount + mode]
