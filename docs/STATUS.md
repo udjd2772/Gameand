@@ -961,3 +961,11 @@ The diagnostic test's output newline literals were corrected in commit `f73dd0c0
 - Rib geometry and section are explicit: selected mesh node line, span, Young's modulus, second moment, area and density. The insertion is atomic; invalid line indices or invalid inputs leave the original matrix pair unchanged.
 - Added regressions for both rib orientations, global CSR symmetry, shared slope-DOF coupling and conservation of combined plate-plus-rib translational mass.
 - Piano-specific rib maps/sections, bridge attachment, rim/frame boundaries and production soundboard integration remain outstanding. Acoustic approval remains NOT APPROVED; Windows Actions validation pending.
+
+
+## Windows Actions response — 2026-12-18 (run 50238128271)
+
+- MSVC configure and standalone/VST3 compilation succeeded.
+- CTest failed in two targets. The new rib assembly regression incorrectly required the CSR nonzero count to increase. Rib contributions can legitimately merge into entries already present in the plate's CSR sparsity pattern; nonzero-count growth is therefore not a valid assembly criterion. Replaced that assertion with direct operator-difference checks while retaining global dimension, symmetry, axis-coupling and mass-conservation checks.
+- The processor render test also failed its active 16-note real-time performance gate: 1.21964 s render time for a 1.0 s audio interval (real-time factor 1.2164). This is a genuine performance regression/failure, not a compile issue. Per project priority, no precision-reducing shortcut or premature engine optimization is being introduced before the physical model is complete. The 16-note gate remains active and must pass in later optimization work.
+- Actions run: Windows build/test failed; documentation policy passed. Artifact upload was skipped. Acoustic approval remains NOT APPROVED.

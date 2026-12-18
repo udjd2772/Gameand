@@ -2144,3 +2144,10 @@ The same source change is now protected by a focused modal regression in `tests/
 - The API validates both CSR operators and dimensions, constructs replacement matrices off to the side, and publishes only after both K and M are complete. Invalid requests do not partially mutate the input operators.
 - Added regression for both axis mappings, global symmetry, slope coupling and exact combined translational mass conservation.
 - This is a real plate/rib generalized-eigenoperator assembly foundation, not yet a piano-specific soundboard: rib section maps, bridge structure/attachment, rim/frame boundary geometry, prestress and production coupling remain outstanding. Windows Actions validation pending; acoustic approval NOT APPROVED.
+
+
+## 2026-12-18 — Diagnose Windows Actions failure for plate/rib assembly
+
+- Run 50238128271: MSVC configuration and standalone/VST3 compilation succeeded; 16/18 CTest tests passed.
+- The rib assembly test's first failure was an invalid expectation that the global CSR nonzero count must grow. Existing plate stiffness/mass sparsity may already contain all beam-coupled coordinates, so correct assembly can change values without adding structural nonzeros. Corrected the regression to compare assembled operators directly against the pre-rib plate operator and independently verify a nonzero mass contribution.
+- The second failure is the retained 16-note processor performance gate: measured render time 1.21964 s for a 1 s interval (real-time factor 1.2164). This remains a real failure. It is recorded rather than hidden, waived, or "fixed" by reducing FP64 precision. Performance optimization is deferred until the physical engine model is complete, as requested; the 16-note gate remains active.

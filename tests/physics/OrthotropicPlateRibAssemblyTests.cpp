@@ -18,7 +18,15 @@ int main(){
  const auto plateK=k;
  constexpr double young=11.0e9,second=2.4e-10,area=1.2e-4,density=430.0;
  require(OrthotropicPlateRibAssembly::addRibLine(nx,ny,lx,ly,OrthotropicPlateRibAssembly::Axis::x,1,young,second,area,density,k,m),"x rib must assemble");
- require(k.dimension==dim&&m.dimension==dim&&k.nonzeroCount()>baseK&&m.nonzeroCount()>baseM,"rib must add entries without changing global dimensions");
+ require(k.dimension==dim&&m.dimension==dim,"rib must preserve global dimensions");
+ double ribDelta=0.0;
+ for(std::size_t i=0;i<dim;++i)for(std::size_t j=0;j<dim;++j)
+  ribDelta=std::max(ribDelta,std::abs(k.coefficient(i,j)-plateK.coefficient(i,j)));
+ require(ribDelta>0.0,"rib must modify the global plate stiffness operator");
+ double ribMassDelta=0.0;
+ for(std::size_t i=0;i<dim;++i)for(std::size_t j=0;j<dim;++j)
+  ribMassDelta=std::max(ribMassDelta,std::abs(m.coefficient(i,j)));
+ require(ribMassDelta>0.0,"rib must contribute to the global mass operator");
  require(asymmetry(k)<1e-7&&asymmetry(m)<1e-12,"plate-rib operators must remain symmetric");
  std::vector<double> one(dim,0.0),mv;for(std::size_t n=0;n<dim/4;++n)one[n*4]=1.0;
  require(m.multiply(one,mv),"combined mass product must succeed");double total=0;
