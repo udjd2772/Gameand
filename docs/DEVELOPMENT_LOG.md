@@ -2002,3 +2002,12 @@ The same source change is now protected by a focused modal regression in `tests/
 - The CSR addition implementation and assertions are already exercised from `tests/physics/OrthotropicPlateEdgeFoundationTests.cpp`; that fixture constructs plate K/M, merges K_plate + K_edge, verifies unchanged mass, checks symmetry and rejects malformed input.
 - Removed only the stale duplicate executable/test registration from CMakeLists.txt. Kept the integrated regression and all assertions. No test was disabled, no tolerance or physical parameter changed, and no FP64/model path changed.
 - Required next gate: rerun Windows Standalone/VST3 configure/build and the complete CTest suite against the corrected PR head. Acoustic/listening approval remains NOT APPROVED.
+
+
+## 2026-12-18 — Preserve zero CSR identity after negative-input tests
+
+- Windows PR Actions #775 (run 50203805568, source 9384d7d86a5dc7607a4b199090edf11418ee905a) configured and built Standalone/VST3 successfully, then failed CTest 13/15.
+- Failure 1: edge-foundation test reused the zero CSR object after intentionally rejected negative/infinite-coefficient assembly. The production assembly contract correctly clears output on failure, so the later K+0 identity assertion was given an empty matrix. The test now explicitly checks output clearing and reassembles a dimensioned zero operator before testing the additive identity. No production code behavior changed.
+- Failure 2: twelve-note JUCE processBlock RTF was 1.09237 (six-note 0.735); the <1.0 real-time gate remains unchanged. Component profile at 12 voices measured course 1,308.48 ms and board 997.562 ms per 48,000 samples; the isolated eight-zone port projection measured 788.447 ms. This indicates that per-sample 1,083-mode board updates plus repeated spatial port reductions dominate the measured cost. No accuracy, mode-count, or precision reduction is authorized.
+- The other 13 CTest cases passed, including the generalized FP64 eigenpair residual/mass-orthogonality test and sparse plate mesh test. Standalone/VST3 compilation passed; test failure prevented artifact publication.
+- Next work: validate the corrected fixture on Windows, then profile and optimize only the measured board update/port-projection loops while preserving all 1,083 modes and FP64 state. Acoustic/listening approval remains NOT APPROVED.

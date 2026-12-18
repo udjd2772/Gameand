@@ -22,8 +22,12 @@ int main(){
  const auto expectedTilt=kw*(2*lx*lx*lx/3+ly*lx*lx)+kr*2*ly;
  require(std::abs(energy(edgeK,q)-expectedTilt)<3e-12*std::max(1.0,expectedTilt),"affine tilt exact edge energy");
  SparsePlateMatrixCsr zero;require(OrthotropicPlateEdgeFoundation::assemble(nx,ny,lx,ly,0,0,zero)&&zero.dimension==dim&&zero.nonzeroCount()==0,"zero foundation");
- require(!OrthotropicPlateEdgeFoundation::assemble(nx,ny,lx,ly,-1,kr,zero)&&zero.dimension==0,"negative coefficient rejected");
- require(!OrthotropicPlateEdgeFoundation::assemble(nx,ny,lx,ly,kw,std::numeric_limits<double>::infinity(),zero),"infinite coefficient rejected");
+ require(!OrthotropicPlateEdgeFoundation::assemble(nx,ny,lx,ly,-1,kr,zero)&&zero.dimension==0,"negative coefficient rejected and output cleared");
+ require(!OrthotropicPlateEdgeFoundation::assemble(nx,ny,lx,ly,kw,std::numeric_limits<double>::infinity(),zero)&&zero.dimension==0,"infinite coefficient rejected and output cleared");
+ // Failed assembly deliberately clears its output. Recreate the dimensioned
+ // zero operator before using it as the additive identity below.
+ require(OrthotropicPlateEdgeFoundation::assemble(nx,ny,lx,ly,0,0,zero)
+     &&zero.dimension==dim&&zero.nonzeroCount()==0,"rebuild dimensioned zero foundation after rejected inputs");
  const OrthotropicPlateMaterial material{15.8e9,.85e9,.84e9,.3,.01};
  OrthotropicPlateBendingRigidity rigidity{};require(material.calculateBendingRigidity(rigidity),"plate rigidity");
  SparsePlateMatrixCsr plateK,plateM,combinedK,combinedM;
