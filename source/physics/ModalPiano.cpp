@@ -215,15 +215,43 @@ double ModalString::renderBridgeForce() noexcept
         if (compression > 0.0)
         {
             maximumCompression = std::max(maximumCompression, compression);
-            const auto rootCompression = std::sqrt(compression);
-            const auto relativeVelocity = hammerVelocity - velocityAtStrike;
-            const auto elasticForce = p.feltStiffnessNPerM15
-                                    * compression * rootCompression;
-            const auto dissipativeForce = p.feltDampingNsPerM15
-                                        * rootCompression * relativeVelocity;
-            contactForce = std::max(0.0, elasticForce + dissipativeForce);
+            // Solve the nonlinear felt law against the hammer/string
+            // effective mass instead of evaluating force from an unconstrained
+            // predicted overlap. The same sample-held force updates hammer
+            // and string modal coordinates, enforcing equal-and-opposite
+            // contact impulse in the discrete step.
+            double inverseEffectiveMass = 1.0 / p.hammerMassKg;
+            for (const auto& mode : modes)
+                inverseEffectiveMass += mode.strikeShape * mode.strikeShape
+                    / mode.modalMass;
+            const auto freeRelativeVelocity = hammerVelocity - velocityAtStrike;
+            const auto freeCompression = compression;
+            const auto maximumForce = freeCompression
+                / (dt2 * inverseEffectiveMass);
+            const auto contactLaw = [&](double force)
+            {
+                const auto correctedCompression = std::max(0.0,
+                    freeCompression - force * dt2 * inverseEffectiveMass);
+                const auto correctedRelativeVelocity = freeRelativeVelocity
+                    - force * dt * inverseEffectiveMass;
+                const auto root = std::sqrt(correctedCompression);
+                return p.feltStiffnessNPerM15 * correctedCompression * root
+                    + p.feltDampingNsPerM15 * root * correctedRelativeVelocity;
+            };
+            double lowerForce = 0.0;
+            double upperForce = maximumForce;
+            for (int iteration = 0; iteration < 32; ++iteration)
+            {
+                const auto candidate = 0.5 * (lowerForce + upperForce);
+                if (candidate - contactLaw(candidate) > 0.0)
+                    upperForce = candidate;
+                else
+                    lowerForce = candidate;
+            }
+            contactForce = 0.5 * (lowerForce + upperForce);
             hammerVelocity -= contactForce * dt / p.hammerMassKg;
-            hammerDisplacement = predictedHammerPosition;
+            hammerDisplacement = predictedHammerPosition
+                - contactForce * dt2 / p.hammerMassKg;
             ++contactSamples;
         }
         else

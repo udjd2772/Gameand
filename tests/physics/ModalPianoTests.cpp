@@ -86,19 +86,24 @@ int main()
     // geometric tension increment and a different coupled modal response.
     auto stretchingParameters = p;
     stretchingParameters.axialRigidityNewtons = 1.0e7;
+    auto linearParameters = p;
+    linearParameters.axialRigidityNewtons = 0.0;
     ModalString stretchingString;
-    require(stretchingString.prepare(stretchingParameters),
-        "geometrically nonlinear string must prepare with finite axial rigidity");
+    ModalString linearReference;
+    require(stretchingString.prepare(stretchingParameters)
+            && linearReference.prepare(linearParameters),
+        "geometrically nonlinear and linear reference strings must prepare");
     stretchingString.strike(5.0);
+    linearReference.strike(5.0);
     double stretchingResponseDifference = 0.0;
     for (int i = 0; i < 4096; ++i)
     {
-        const auto force = stretchingString.renderBridgeForce();
-        require(std::isfinite(force)
+        const auto nonlinearForce = stretchingString.renderBridgeForce();
+        const auto linearForce = linearReference.renderBridgeForce();
+        require(std::isfinite(nonlinearForce) && std::isfinite(linearForce)
                 && std::isfinite(stretchingString.lastGeometricTensionIncrementNewtons()),
             "geometric string tension and bridge force must remain finite");
-        if (i > 64)
-            stretchingResponseDifference += std::abs(force - bridgeForce[static_cast<std::size_t>(i)]);
+        stretchingResponseDifference += std::abs(nonlinearForce - linearForce);
     }
     require(stretchingString.lastGeometricTensionIncrementNewtons() > 0.0
             && stretchingResponseDifference > 1.0e-8,
