@@ -903,3 +903,12 @@ The diagnostic test's output newline literals were corrected in commit `f73dd0c0
 - Updated `tests/processor/ProcessorRenderTests.cpp`: removed the twelve-note wall-clock timer, render-time output and RTF < 1.0 assertion. The twelve-note render remains only as a functional integration check for finite, non-clipping, non-silent output; it no longer measures or gates speed.
 - Updated the CMake test comment to make the policy explicit. The six-note diagnostic is unchanged. All physical-model, FP64, modal, numerical, and remaining processor assertions remain enabled; no tests or precision checks were removed.
 - Historical 12-note RTF failures remain in the log as historical observations only and must not be used to mark a future build failed. New builds must be judged by compilation and the remaining functional/numerical tests.
+
+
+## 2026-12-18 — Remove twelve-voice timing from component profiles
+
+- Follow-up audit found that the non-gating component profile executable still timed a 12-voice course batch and used 12 synthetic bridge drives in its timed port-projection trials.
+- Removed the 12-voice course timing case and reduced the timed bridge-drive workload to six voices. One- and six-voice component diagnostics remain; the separate six-note processor diagnostic is unchanged.
+- No twelve-note elapsed-time or throughput result is produced by the component profile. Functional twelve-note processor rendering remains a non-timing integration check only.
+- No production physics, FP64 state, modal count, sample rate, substep resolution, or physical parameter was changed. Windows validation is required for this test-only cleanup.
+- Acoustic/listening approval remains NOT APPROVED.
