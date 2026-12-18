@@ -588,3 +588,26 @@ The current policy excludes wall-clock timing and real-time-factor checks for si
 - **Documentation policy:** Push #938 / run 50343431632 and PR #939 / run 50343442335 are queued.
 - **Change:** optional per-output-sample loss estimates for five existing course mechanisms; force/state equations unchanged; lossless/damped/1x-2x-4x numerical regressions added.
 - **Status:** Windows x64/MSVC build, CTest and artifact outcomes pending. NOT APPROVED FOR LISTENING OR MUSICAL USE.
+
+## Candidate build #974 — Stage 22 Windows Push — PASS / ENGINEERING ARTIFACT
+
+- **Source:** [8bea9e9f64ecccb0db367e009d5b39a97758f4f9](https://github.com/udjd2772/Gameand/commit/8bea9e9f64ecccb0db367e009d5b39a97758f4f9)
+- **Actions:** [Windows Push #974 / run 50343431642](https://github.com/udjd2772/Gameand/actions/runs/50343431642)
+- **Result:** Standalone/VST3 build passed, CTest **19/19**.
+- **Artifact:** [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/50343431642/artifacts/17248332295), ID `17248332295`, 72,507,387 bytes, SHA-256 `47821940922e426ea8b6943d093150b9de2c883b743fa91804b986aa01f6dbba`.
+- **Energy note:** five dissipation channels measured positive/finite. 1x/2x/4x balance residuals `1.83129633e-4` / `1.83280109e-4` / `1.83322597e-4 J`; no global closure claim. Not approved for listening.
+
+## Candidate build #975 — Stage 22 superseded PR run — CANCELLED / NO ARTIFACT
+
+- **Actions:** [Windows PR #975 / run 50343442232](https://github.com/udjd2772/Gameand/actions/runs/50343442232)
+- **Result:** cancelled during Configure after documentation-only PR-head update; no compilation, CTest or artifact.
+- **Replacement:** [Windows PR #976 / run 50343691232](https://github.com/udjd2772/Gameand/actions/runs/50343691232). This was a superseded duplicate attempt, not a source failure.
+
+## Candidate build #976 — Stage 22 Windows PR — PASS / DIAGNOSTIC RELEASE
+
+- **PR head:** [9317bf3121325b5e54de8f9353fb5f931c2c5bce](https://github.com/udjd2772/Gameand/commit/9317bf3121325b5e54de8f9353fb5f931c2c5bce); contains Stage 22 source change `8bea9e9f64ecccb0db367e009d5b39a97758f4f9`.
+- **Actions:** [Windows PR #976 / run 50343691232](https://github.com/udjd2772/Gameand/actions/runs/50343691232)
+- **Result:** Standalone/VST3 build passed, CTest **19/19**, package and diagnostic Release publication passed.
+- **Actions artifact:** [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/50343691232/artifacts/17246499944), ID `17246499944`, 72,507,429 bytes, SHA-256 `7658438728ab17c4e4fb12d14aaf2e865ad3a3923bfce7dc630672f896439e31`.
+- **Release:** [candidate-build-976](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-976), [Gameand-976-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-976/Gameand-976-Windows-x64.zip), asset SHA-256 `2d2d0514aba85da9572251a86601a605b867ac4c6a8097659b487cd07ffa75a2`.
+- **Energy note:** five loss channels positive/finite; the 1x/2x/4x residual does not converge, so global energy closure remains unproven. Not approved for listening.

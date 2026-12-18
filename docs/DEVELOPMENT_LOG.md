@@ -2320,3 +2320,11 @@ The same source change is now protected by a focused modal regression in `tests/
 
 
 - Stage 22 source commit [8bea9e9f64ecccb0db367e009d5b39a97758f4f9](https://github.com/udjd2772/Gameand/commit/8bea9e9f64ecccb0db367e009d5b39a97758f4f9) started Windows Push #974 / run `50343431642` and PR #975 / run `50343442232`. Documentation policy Push #938 / run `50343431632` and PR #939 / run `50343442335` were queued. All compile/CTest/package outcomes remain pending until completed job logs are inspected.
+
+## 2026-12-19 — Stage 22 Windows validation and balance-residual investigation
+
+- Push #974 / run `50343431642` and final PR-head #976 / run `50343691232` both passed Windows 2022/MSVC Standalone/VST3 build and CTest **19/19**. Push artifact ID `17248332295` SHA-256 `47821940922e426ea8b6943d093150b9de2c883b743fa91804b986aa01f6dbba`; PR artifact ID `17246499944` SHA-256 `7658438728ab17c4e4fb12d14aaf2e865ad3a3923bfce7dc630672f896439e31`.
+- PR #975 / run `50343442232` was cancelled during Configure following documentation sync; no compile/test/artifact. PR #976 is the replacement and tested latest head `9317bf3121325b5e54de8f9353fb5f931c2c5bce`. Diagnostic Release `candidate-build-976` published; release-asset SHA-256 `2d2d0514aba85da9572251a86601a605b867ac4c6a8097659b487cd07ffa75a2`.
+- Test measured five positive finite modeled loss channels for a damped course. Values at 1x/2x/4x are logged in docs/STATUS.md. The free course lossless regression reports exactly zero.
+- Crucial finding: the residual `E_final - E_initial + D` remains approximately `1.83e-4 J` and slightly increases from 1x to 4x. The test did not assert it passes; do not call it conserved. This suggests either a missing/non-conjugate work term or that the current trapezoidal endpoint-power estimates do not match the velocity-Verlet discrete energy transfer. Next work should isolate damping-kick work and hammer/string contact mapping before changing any production equations.
+- No force laws, physical coefficients, FP64 state, modal budgets, substep policy or solver/work thresholds changed in Stage 22. Listening/physical acceptance remains **NOT APPROVED FOR LISTENING OR MUSICAL USE**.

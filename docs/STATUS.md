@@ -1062,3 +1062,13 @@ The diagnostic test's output newline literals were corrected in commit `f73dd0c0
 
 
 > **Stage 22 Actions started:** Source commit [8bea9e9f64ecccb0db367e009d5b39a97758f4f9](https://github.com/udjd2772/Gameand/commit/8bea9e9f64ecccb0db367e009d5b39a97758f4f9). Windows Push candidate #974 / run `50343431642`; Windows PR candidate #975 / run `50343442232`. Documentation policy Push #938 / run `50343431632` and PR #939 / run `50343442335` are queued. Compile, CTest, packaging and artifact results are pending.
+
+## 2026-12-19 — Stage 22 Windows results and energy-balance finding
+
+- Windows Push #974 / run `50343431642`: Standalone/VST3 build passed, CTest **19/19**, ZIP artifact uploaded. Artifact ID `17248332295`, SHA-256 `47821940922e426ea8b6943d093150b9de2c883b743fa91804b986aa01f6dbba`.
+- Windows PR #975 / run `50343442232` was cancelled during Configure when documentation-only changes advanced the PR head. It did not compile or run tests and produced no artifact.
+- Replacement Windows PR #976 / run `50343691232`: Standalone/VST3 build passed, CTest **19/19**, ZIP and diagnostic Release uploaded. Actions artifact ID `17246499944`, SHA-256 `7658438728ab17c4e4fb12d14aaf2e865ad3a3923bfce7dc630672f896439e31`. Release [candidate-build-976](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-976); release asset SHA-256 `2d2d0514aba85da9572251a86601a605b867ac4c6a8097659b487cd07ffa75a2`.
+- Documentation policy Push #938/#940 and PR #939/#941 passed.
+- The new lossless case reported exactly zero loss. Damped 1x/2x/4x runs reported positive finite values for all five channels. 1x: string `0.00238715179 J`, bridge `1.51763763e-5 J`, board `0.000182151725 J`, contact `0.000712474226 J`, felt `0.00188273975 J`, balance residual `0.000183129633 J`. 2x residual `0.000183280109 J`; 4x residual `0.000183322597 J`.
+- The balance residual does not reduce as the internal substep count increases. This is not a passing global energy-conservation test; the regression intentionally only validates loss-channel positivity/finiteness and records the residual without an invented acceptance tolerance. Investigate missing discrete work or non-conjugate force mapping before any conservation claim.
+- The current coupled course/board path is still sample-level and not a common-substep monolithic solve. Physical/acoustic acceptance remains **NOT APPROVED FOR LISTENING OR MUSICAL USE**.
