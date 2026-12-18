@@ -119,3 +119,16 @@ This Stage 22 course snapshot is a diagnostic quadrature, not an exact discrete-
 The Stage 22 course loss snapshot passed the positivity/finiteness checks, but the test's total balance residual remained around `1.83e-4 J` and did not decrease under 1x/2x/4x refinement. Before modifying the mechanics, the regression now partitions the same damped trajectory at the first no-force hammer separation sample. It measures impact/contact energy change plus dissipated work separately from subsequent free-flight energy change plus dissipated work, and records the residual geometric half-width at separation.
 
 If the impact residual dominates, inspect the consistency between the centre-point compression used by the stored felt potential and the finite contact-patch averaged modal force applied to the string, as well as any energy discarded when `hammerActive` is cleared. If the free-flight residual dominates, derive the exact discrete damping work for the velocity-Verlet kick sequence rather than using a continuous trapezoidal power approximation. These are hypotheses to distinguish with the split measurement, not findings yet. No production equation is changed by this diagnostic.
+## Stage 23 result and Stage 24 contact-energy terms
+
+Windows Push #978 / run `50347535731` and PR #979 / run `50347547473` passed Standalone/VST3 and CTest 19/19. Both produced the same split diagnostic:
+
+- Impact/contact residual at 1x/2x/4x: `1.83372346e-4`, `1.83365278e-4`, `1.83356135e-4 J`.
+- Free-flight residual: `-2.42715051e-7`, `-8.51713003e-8`, `-3.35389991e-8 J`.
+- Contact ended after 172 output samples at each refinement; geometric half-width reported at the first no-force sample was about `2.4448 mm`.
+
+The residual is therefore concentrated in the impact/contact interval. Free-flight energy balance improves substantially with refinement, so Stage 24 instruments the impact Hamiltonian mismatch before changing the physical model.
+
+For each string, define `F_raw = F0 (u^p - epsilon*z)` and `F_applied = clamp(F_raw, 0, 5000)`. The centre-point potential uses the centre shape `phi_n`; the modal equations apply finite-patch shape `phi_bar_n = phi_n*sinc(k_n*a)`. The signed endpoint power mismatch due to finite-patch projection is `F_applied * (phi_bar_n - phi_n) * qdot_n`. The signed mismatch due to unilateral/upper-force clamping is `(F_raw - F_applied) * (hammervelocity - strikePosition*bridgevelocity - sum(phi_n*qdot_n))`. Both are integrated trapezoidally as diagnostic work terms. At the first no-force transition, the existing stored-energy branch removes the active compression term; Stage 24 records `U_before - U_after` separately.
+
+Under this bookkeeping, the impact residual is expected to be explained by `W_patch + W_clamp - U_removed`, subject to the remaining numerical integration residual. These signed terms are never added to the dissipated-work total and must not be described as physical damping. Stage 24 imposes no conservation threshold; Windows validation is pending.

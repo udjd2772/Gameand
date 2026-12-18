@@ -2335,3 +2335,17 @@ The same source change is now protected by a focused modal regression in `tests/
 - Report impact residual and post-separation residual individually at each integration oversampling. No unmeasured acceptance threshold is added; the existing positive/finite loss-channel checks remain unchanged.
 - Purpose: determine whether the residual is primarily associated with the hammer/string contact interval (potentially a mismatch between centre-point compression and finite-patch modal force shape, or a separation-state energy drop) or with damping-work quadrature during free decay.
 - This commit changes only the regression test and engineering records. No production mechanics, force map, energy function, FP64 precision, coefficients, mode counts, substeps or solver thresholds changed. Windows validation pending.
+## 2026-12-19 — Stage 23 Windows result: residual localized to hammer contact
+
+- Windows Push #978 / run `50347535731` and PR #979 / run `50347547473` both built Standalone/VST3 and passed CTest **19/19**. Push artifact `17248954154`, SHA-256 `e3d104e9cb1639dc11c4d98e594e85b9b3600d73043e49bce90bc91caa470415`; PR artifact `17249592837`, SHA-256 `7cc617ccedac5ab30611c8d792bb9411f43d6fd3aaf1644f361018774cade53d`.
+- Candidate Release [candidate-build-979](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-979), release asset SHA-256 `6d54c2b3b880f76fb63565fa60cb2ac6a3a46934c9badbe30a5eeadac460e048`. Docs policy #944/#945 passed.
+- Split results 1x/2x/4x: impact residual `1.83372346e-4 / 1.83365278e-4 / 1.83356135e-4 J`; free-flight residual `-2.42715051e-7 / -8.51713003e-8 / -3.35389991e-8 J`. Hammer no-force contact transition occurred after 172 output samples; geometric half-width at separation `2.44477404 / 2.44482440 / 2.44483928 mm`.
+- This indicates the remaining residual is concentrated in hammer contact. It does not establish whether the cause is finite-patch modal mapping, unilateral force clamping, stored felt potential branch removal, or another contact term.
+
+## 2026-12-19 — Stage 24: signed hammer-contact energy mismatch audit (Windows validation pending)
+
+- Added opt-in, allocation-free per-output-sample audit fields for finite-patch modal-force projection mismatch, unilateral/clamped contact-force mismatch and felt compression potential removed at the first no-force contact separation transition.
+- The finite-patch term compares the applied modal force shape `phi*sinc(k*a)` against the centre-point shape used by the existing felt potential. The unilateral term compares raw felt potential-gradient force with the existing clamp. The separation term records the signed branch-change in the existing stored-energy expression when active compression is cleared.
+- These quantities are signed energy-balance mismatch terms, not physical dissipation. The diagnostic expectation is `impact residual ≈ patch mismatch work + unilateral force mismatch work - felt potential removed`, leaving the measured numerical residual explicit.
+- Added dynamic-state restore coverage for the new per-sample contact audit snapshot; existing 1x/2x/4x impact/free-flight output is retained. No unmeasured conservation tolerance is added.
+- No production force law, state transition, stored-energy equation, FP64 precision, modal budget, substep policy, solver threshold or polyphony timing policy changed. Windows x64/MSVC build/CTest pending.

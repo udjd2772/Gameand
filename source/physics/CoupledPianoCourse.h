@@ -66,6 +66,22 @@ public:
         }
     };
 
+    // Signed, opt-in bookkeeping for the unilateral hammer/string interface.
+    // These terms are energy-balance mismatch terms, not physical damping.
+    struct HammerContactEnergyAudit
+    {
+        double finitePatchModalForceMismatchWorkJoules = 0.0;
+        double unilateralContactForceMismatchWorkJoules = 0.0;
+        double feltPotentialRemovedAtForceSeparationJoules = 0.0;
+
+        double explainedImpactResidualJoules() const noexcept
+        {
+            return finitePatchModalForceMismatchWorkJoules
+                + unilateralContactForceMismatchWorkJoules
+                - feltPotentialRemovedAtForceSeparationJoules;
+        }
+    };
+
     struct Parameters
     {
         double sampleRate = 48000.0;
@@ -108,6 +124,10 @@ public:
     DissipationWorkBreakdown lastSampleDissipationWorkJoules() const noexcept
     {
         return lastSampleDissipation;
+    }
+    HammerContactEnergyAudit lastSampleHammerContactEnergyAudit() const noexcept
+    {
+        return lastSampleHammerContactEnergyAudit;
     }
     // Restore time-varying state into a workspace prepared with matching immutable course parameters.
     bool copyDynamicStateFrom(const CoupledPianoCourse& source) noexcept;
@@ -207,6 +227,7 @@ private:
     double lastBridgeContactRelativeVelocity = 0.0;
     double lastBridgeDriveForce = 0.0;
     DissipationWorkBreakdown lastSampleDissipation {};
+    HammerContactEnergyAudit lastSampleHammerContactEnergyAudit {};
     bool dissipationLedgerEnabled = false;
     bool released = false;
     double stepSeconds = 1.0 / 48000.0;

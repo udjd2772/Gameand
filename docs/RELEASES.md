@@ -618,3 +618,27 @@ The current policy excludes wall-clock timing and real-time-factor checks for si
 - **Purpose:** isolate contact-force conjugacy/separation-energy effects from the damping-work quadrature residual.
 - **Production changes:** none. No physics equation, parameter, FP64 arithmetic, mode/substep budget, or acceptance threshold changed.
 - **Status:** Windows x64/MSVC CTest pending. Not approved for listening or musical use.
+## Candidate build #978 — Stage 23 Windows Push — PASS / ENGINEERING ARTIFACT
+
+- **Source:** [84a39a247abea5a67ad72f8bab4805ceb1657c31](https://github.com/udjd2772/Gameand/commit/84a39a247abea5a67ad72f8bab4805ceb1657c31)
+- **Actions:** [Windows Push #978 / run 50347535731](https://github.com/udjd2772/Gameand/actions/runs/50347535731)
+- **Result:** Windows x64/MSVC Standalone/VST3 build and CTest **19/19** passed.
+- **Artifact:** [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/50347535731/artifacts/17248954154), ID `17248954154`, SHA-256 `e3d104e9cb1639dc11c4d98e594e85b9b3600d73043e49bce90bc91caa470415`.
+- **Energy diagnostic:** impact residual `1.83372346e-4 / 1.83365278e-4 / 1.83356135e-4 J`; free-flight residual `-2.42715051e-7 / -8.51713003e-8 / -3.35389991e-8 J` (1x/2x/4x). No global energy closure claim; not approved for listening.
+
+## Candidate build #979 — Stage 23 Windows PR — PASS / DIAGNOSTIC RELEASE
+
+- **PR head:** `84a39a247abea5a67ad72f8bab4805ceb1657c31`.
+- **Actions:** [Windows PR #979 / run 50347547473](https://github.com/udjd2772/Gameand/actions/runs/50347547473)
+- **Result:** Windows x64/MSVC Standalone/VST3 build and CTest **19/19** passed; artifact upload and diagnostic Release publication succeeded.
+- **Artifact:** [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/50347547473/artifacts/17249592837), ID `17249592837`, SHA-256 `7cc617ccedac5ab30611c8d792bb9411f43d6fd3aaf1644f361018774cade53d`.
+- **Release:** [candidate-build-979](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-979), asset [Gameand-979-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-979/Gameand-979-Windows-x64.zip), asset SHA-256 `6d54c2b3b880f76fb63565fa60cb2ac6a3a46934c9badbe30a5eeadac460e048`.
+- **Energy diagnostic:** same impact/free-flight residual split as #978. Not approved for listening.
+
+## Stage 24 — signed hammer-contact energy mismatch audit — PENDING WINDOWS VALIDATION
+
+- **Source:** `source/physics/CoupledPianoCourse.h/.cpp`, `tests/physics/CoupledPianoCourseTests.cpp`.
+- **Change:** opt-in signed audit of finite-patch modal-force mismatch, unilateral/clamped-force mismatch and felt compression potential removed at contact separation. These are not dissipated work.
+- **Regression:** reports explained and unexplained impact residual at 1x/2x/4x, keeps the Stage 23 free-flight residual output, and checks dynamic-state restore for the new audit snapshot.
+- **Production mechanics:** unchanged. No equation, parameter, precision, mode/substep budget or acceptance threshold changed.
+- **Status:** Windows x64/MSVC build and CTest pending; not approved for listening or musical use.

@@ -237,6 +237,7 @@ void CoupledPianoCourse::reset() noexcept
     lastBridgeContactRelativeVelocity = 0.0;
     lastBridgeDriveForce = 0.0;
     lastSampleDissipation = {};
+    lastSampleHammerContactEnergyAudit = {};
     released = false;
 }
 
@@ -531,7 +532,46 @@ double CoupledPianoCourse::renderOneSample() noexcept
         }
         return power;
     };
+    const auto hammerContactEnergyMismatchPowersAtCurrentState = [&](
+        const std::array<double, maximumStrings>& feltPower) noexcept
+    {
+        std::array<double, 2> powers {};
+        if (!hammerActive)
+            return powers;
+
+        for (std::size_t s = 0; s < p.stringCount; ++s)
+        {
+            const auto rawContactForce = p.feltForceScaleNewtons
+                * (feltPower[s] - p.feltHysteresisRatio * feltMemory[s]);
+            const auto appliedContactForce = std::clamp(rawContactForce, 0.0, 5000.0);
+            auto centreCompressionVelocity = hammerVelocity
+                - p.strings[s].strikePosition * bridgeVelocity;
+            for (std::size_t n = 0; n < modeCounts[s]; ++n)
+                centreCompressionVelocity -= strikeShape[s][n] * velocity[s][n];
+            powers[1] += (rawContactForce - appliedContactForce)
+                * centreCompressionVelocity;
+
+            if (appliedContactForce > 0.0)
+            {
+                const auto halfWidth = contactHalfWidth(position, s);
+                for (std::size_t n = 0; n < modeCounts[s]; ++n)
+                {
+                    const auto waveNumber = static_cast<double>(n + 1) * pi
+                        / p.strings[s].lengthMetres;
+                    const auto widthArgument = waveNumber * halfWidth;
+                    const auto widthAverage = std::abs(widthArgument) > 1.0e-12
+                        ? std::sin(widthArgument) / widthArgument : 1.0;
+                    const auto centreShape = strikeShape[s][n];
+                    powers[0] += appliedContactForce
+                        * (centreShape * widthAverage - centreShape)
+                        * velocity[s][n];
+                }
+            }
+        }
+        return powers;
+    };
     DissipationWorkBreakdown dissipationWork {};
+    HammerContactEnergyAudit hammerContactEnergyAudit {};
     double bridgeContactForceTimeIntegral = 0.0;
     double bridgeContactCourseWorkIntegral = 0.0;
     double bridgeContactBoardWorkIntegral = 0.0;
@@ -558,6 +598,9 @@ double CoupledPianoCourse::renderOneSample() noexcept
                 * contactRelativeVelocity0 : 0.0;
         const auto feltMemoryRelaxationPower0 = dissipationLedgerEnabled
             ? feltMemoryRelaxationPowerAtCurrentState(feltInput0) : 0.0;
+        const auto hammerContactMismatchPower0 = dissipationLedgerEnabled
+            ? hammerContactEnergyMismatchPowersAtCurrentState(feltInput0)
+            : std::array<double, 2> {};
         if (dissipationLedgerEnabled)
             bridgeDampingPower0 = bridgeDamping
                 * bridgeVelocity0 * bridgeVelocity0;
@@ -649,8 +692,16 @@ double CoupledPianoCourse::renderOneSample() noexcept
                 * relativeVelocityEnd * relativeVelocityEnd;
             const auto feltMemoryRelaxationPower1 =
                 feltMemoryRelaxationPowerAtCurrentState(feltPower1);
-            const auto integratePower = [this](double power0,
-                                                double power1) noexcept
+            const auto hammerContactMismatchPower1 =
+                hammerContactEnergyMismatchPowersAtCurrentState(feltPower1);
+            hammerContactEnergyAudit.finitePatchModalForceMismatchWorkJoules +=
+                0.5 * (hammerContactMismatchPower0[0]
+                    + hammerContactMismatchPower1[0]) * stepSeconds;
+            hammerContactEnergyAudit.unilateralContactForceMismatchWorkJoules +=
+                0.5 * (hammerContactMismatchPower0[1]
+                    + hammerContactMismatchPower1[1]) * stepSeconds;
+            const auto integratePower = [](double power0,
+                                             double power1) noexcept
             {
                 return 0.5 * (power0 + power1) * stepSeconds;
             };
@@ -677,7 +728,33 @@ double CoupledPianoCourse::renderOneSample() noexcept
         // substep means the hammer has physically left the string(s); this
         // remains valid even if the absolute hammer coordinate is negative.
         if (hammerActive && previousHammerForce > 0.0 && f1 <= 0.0)
+        {
+            if (dissipationLedgerEnabled)
+            {
+                const auto feltScale = p.feltForceScaleNewtons
+                    * p.feltCompressionScaleMetres;
+                for (std::size_t s = 0; s < p.stringCount; ++s)
+                {
+                    const auto compression = std::max(0.0,
+                        hammerPosition - stringAtStrike(position, s))
+                        / p.feltCompressionScaleMetres;
+                    const auto memory = std::max(0.0, feltMemory[s]);
+                    const auto exponent = p.feltExponent;
+                    const auto memoryPotential = p.feltHysteresisRatio
+                        * exponent / (exponent + 1.0)
+                        * std::pow(memory, (exponent + 1.0) / exponent);
+                    const auto potentialBeforeRelease = feltScale
+                        * (std::pow(compression, exponent + 1.0)
+                                / (exponent + 1.0)
+                            - p.feltHysteresisRatio * compression * memory
+                            + memoryPotential);
+                    const auto potentialAfterRelease = feltScale * memoryPotential;
+                    hammerContactEnergyAudit.feltPotentialRemovedAtForceSeparationJoules +=
+                        potentialBeforeRelease - potentialAfterRelease;
+                }
+            }
             hammerActive = false;
+        }
     }
     const auto outputSampleSeconds = stepSeconds * static_cast<double>(substeps);
     lastBridgeContactForceSampleAverage = outputSampleSeconds > 0.0
@@ -695,6 +772,7 @@ double CoupledPianoCourse::renderOneSample() noexcept
             : bridgeContactBoardWorkIntegral;
     lastBridgeContactRelativePortWork = bridgeContactRelativeWorkIntegral;
     lastSampleDissipation = dissipationWork;
+    lastSampleHammerContactEnergyAudit = hammerContactEnergyAudit;
     return std::isfinite(bridgeVelocity) ? bridgeVelocity : 0.0;
 }
 
@@ -702,7 +780,10 @@ void CoupledPianoCourse::setDissipationLedgerEnabled(bool enabled) noexcept
 {
     dissipationLedgerEnabled = enabled;
     if (!enabled)
+    {
         lastSampleDissipation = {};
+        lastSampleHammerContactEnergyAudit = {};
+    }
 }
 
 double CoupledPianoCourse::storedEnergyJoules() const noexcept
@@ -791,6 +872,7 @@ bool CoupledPianoCourse::copyDynamicStateFrom(
     lastBridgeContactRelativeVelocity = source.lastBridgeContactRelativeVelocity;
     lastBridgeDriveForce = source.lastBridgeDriveForce;
     lastSampleDissipation = source.lastSampleDissipation;
+    lastSampleHammerContactEnergyAudit = source.lastSampleHammerContactEnergyAudit;
     released = source.released;
     damperContact = source.damperContact;
     damperContactTarget = source.damperContactTarget;

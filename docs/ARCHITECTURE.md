@@ -703,3 +703,9 @@ The course model now exposes an opt-in, allocation-free per-output-sample breakd
 The ledger is disabled by default and only reports the most recent output sample when explicitly enabled. It does not change the production audio path, integration scheme, force law, parameters, mode counts or FP64 state. Dynamic-state workspace restores preserve the last diagnostic snapshot.
 
 These per-course trapezoidal integrals are diagnostic dissipation estimates, not an exact discrete energy identity. The coupled orthotropic soundboard retains its separate exact-recurrence storage/input-work/dissipation ledger. Neither subsystem ledger alone establishes complete global course/board energy conservation; the sample-level eight-zone force fixed point is not a common internal-substep-grid monolithic solve. Windows validation is pending.
+
+## Signed hammer-contact energy-mismatch audit — Stage 24
+
+The opt-in course ledger now separates three signed contact bookkeeping terms from dissipated work: finite-patch modal force versus centre-point felt-potential gradient, unilateral/clamped applied force versus the raw potential-gradient force, and the felt compression potential removed when `hammerActive` is cleared at the first no-force separation transition. The first two are integrated as endpoint power mismatches over the existing Verlet substeps; the third records the exact branch-change in the existing stored-energy expression at that transition.
+
+The algebraic impact-residual expectation is the sum of the two signed mismatch works minus the signed felt potential removed at separation. The audit is enabled only with the existing diagnostic flag, is copied with dynamic state, and does not alter any force, state or integrator equation. It is a hypothesis-checking ledger, not a proof of energy conservation. Windows validation is pending.

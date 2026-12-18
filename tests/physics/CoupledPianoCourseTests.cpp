@@ -181,13 +181,26 @@ int main()
         workspace.setDissipationLedgerEnabled(true);
         source.strike(2.35);
         source.setExternalBoardPortState(1.7e-5, -0.013);
-        (void) source.renderOneSample();
+        for (int sample = 0; sample < 96; ++sample)
+            (void) source.renderOneSample();
         source.release();
         source.setDamperContactTarget(0.42);
         if (!workspace.copyDynamicStateFrom(source))
         {
             std::fprintf(stderr, "FAILED: compatible course workspace rejected dynamic state restore\n");
             return 47;
+        }
+        const auto sourceContactAudit = source.lastSampleHammerContactEnergyAudit();
+        const auto workspaceContactAudit = workspace.lastSampleHammerContactEnergyAudit();
+        if (sourceContactAudit.finitePatchModalForceMismatchWorkJoules
+                != workspaceContactAudit.finitePatchModalForceMismatchWorkJoules
+            || sourceContactAudit.unilateralContactForceMismatchWorkJoules
+                != workspaceContactAudit.unilateralContactForceMismatchWorkJoules
+            || sourceContactAudit.feltPotentialRemovedAtForceSeparationJoules
+                != workspaceContactAudit.feltPotentialRemovedAtForceSeparationJoules)
+        {
+            std::fprintf(stderr, "FAILED: dynamic-state restore lost hammer-contact energy audit snapshot\\n");
+            return 70;
         }
         const auto sourceOutput = source.renderOneSample();
         const auto workspaceOutput = workspace.renderOneSample();
@@ -586,6 +599,7 @@ int main()
             double maximumSeparationHalfWidthMetres = 0.0;
             double finalEnergy = 0.0;
             CoupledPianoCourse::DissipationWorkBreakdown impactWork {};
+            CoupledPianoCourse::HammerContactEnergyAudit contactAudit {};
             CoupledPianoCourse::DissipationWorkBreakdown freeFlightWork {};
             CoupledPianoCourse::DissipationWorkBreakdown work {};
             double impactResidual = 0.0;
@@ -652,6 +666,13 @@ int main()
                 if (!validStep(step))
                     return result;
                 addWork(result.impactWork, step);
+                const auto audit = model.lastSampleHammerContactEnergyAudit();
+                result.contactAudit.finitePatchModalForceMismatchWorkJoules +=
+                    audit.finitePatchModalForceMismatchWorkJoules;
+                result.contactAudit.unilateralContactForceMismatchWorkJoules +=
+                    audit.unilateralContactForceMismatchWorkJoules;
+                result.contactAudit.feltPotentialRemovedAtForceSeparationJoules +=
+                    audit.feltPotentialRemovedAtForceSeparationJoules;
                 ++result.contactSamples;
             }
             if (model.hammerContactActive())
@@ -684,13 +705,17 @@ int main()
                 && std::isfinite(result.finalEnergy)
                 && std::isfinite(result.impactResidual)
                 && std::isfinite(result.freeFlightResidual)
+                && std::isfinite(result.contactAudit.finitePatchModalForceMismatchWorkJoules)
+                && std::isfinite(result.contactAudit.unilateralContactForceMismatchWorkJoules)
+                && std::isfinite(result.contactAudit.feltPotentialRemovedAtForceSeparationJoules)
                 && std::isfinite(result.balanceResidual)
                 && result.initialEnergy > 0.0
                 && result.work.stringModalDampingJoules > 0.0
                 && result.work.bridgeDampingJoules > 0.0
                 && result.work.internalBoardModalDampingJoules > 0.0
                 && result.work.bridgeContactDashpotJoules > 0.0
-                && result.work.feltMemoryRelaxationJoules > 0.0;
+                && result.work.feltMemoryRelaxationJoules > 0.0
+                && result.contactAudit.feltPotentialRemovedAtForceSeparationJoules > 0.0;
             return result;
         };
         const auto loss1x = runDissipationAudit(1);
@@ -702,21 +727,31 @@ int main()
             return 67;
         }
         std::printf(
-            "Course dissipation work by phase (1x/2x/4x): "
-            "contact-samples=%d/%d/%d max-separation-half-width=%.9g/%.9g/%.9g m "
-            "impact-work=%.9g/%.9g/%.9g J "
-            "free-flight-work=%.9g/%.9g/%.9g J "
+            "Course dissipation and contact-energy audit (1x/2x/4x): "
             "impact-residual=%.9g/%.9g/%.9g J "
+            "patch-work=%.9g/%.9g/%.9g J "
+            "unilateral-force-work=%.9g/%.9g/%.9g J "
+            "felt-potential-removed=%.9g/%.9g/%.9g J "
+            "explained-impact-residual=%.9g/%.9g/%.9g J "
+            "unexplained-impact-residual=%.9g/%.9g/%.9g J "
             "free-flight-residual=%.9g/%.9g/%.9g J "
             "total-residual=%.9g/%.9g/%.9g J\n",
-            loss1x.contactSamples, loss2x.contactSamples, loss4x.contactSamples,
-            loss1x.maximumSeparationHalfWidthMetres,
-            loss2x.maximumSeparationHalfWidthMetres,
-            loss4x.maximumSeparationHalfWidthMetres,
-            loss1x.impactWork.totalJoules(), loss2x.impactWork.totalJoules(),
-            loss4x.impactWork.totalJoules(), loss1x.freeFlightWork.totalJoules(),
-            loss2x.freeFlightWork.totalJoules(), loss4x.freeFlightWork.totalJoules(),
             loss1x.impactResidual, loss2x.impactResidual, loss4x.impactResidual,
+            loss1x.contactAudit.finitePatchModalForceMismatchWorkJoules,
+            loss2x.contactAudit.finitePatchModalForceMismatchWorkJoules,
+            loss4x.contactAudit.finitePatchModalForceMismatchWorkJoules,
+            loss1x.contactAudit.unilateralContactForceMismatchWorkJoules,
+            loss2x.contactAudit.unilateralContactForceMismatchWorkJoules,
+            loss4x.contactAudit.unilateralContactForceMismatchWorkJoules,
+            loss1x.contactAudit.feltPotentialRemovedAtForceSeparationJoules,
+            loss2x.contactAudit.feltPotentialRemovedAtForceSeparationJoules,
+            loss4x.contactAudit.feltPotentialRemovedAtForceSeparationJoules,
+            loss1x.contactAudit.explainedImpactResidualJoules(),
+            loss2x.contactAudit.explainedImpactResidualJoules(),
+            loss4x.contactAudit.explainedImpactResidualJoules(),
+            loss1x.impactResidual - loss1x.contactAudit.explainedImpactResidualJoules(),
+            loss2x.impactResidual - loss2x.contactAudit.explainedImpactResidualJoules(),
+            loss4x.impactResidual - loss4x.contactAudit.explainedImpactResidualJoules(),
             loss1x.freeFlightResidual, loss2x.freeFlightResidual,
             loss4x.freeFlightResidual, loss1x.balanceResidual,
             loss2x.balanceResidual, loss4x.balanceResidual);
