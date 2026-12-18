@@ -2108,3 +2108,13 @@ The same source change is now protected by a focused modal regression in `tests/
 
 
 > **2026-12-18 — Windows compile failure correction (source `fb5e1f44` → `4a275381`):** The latest Windows run `50224812414` completed CMake configuration and compiled the Standalone/VST3 targets, but the aggregate build failed while compiling `tests/physics/OrthotropicPlateMeshTests.cpp`: `invalidK` and `invalidM` were referenced in the per-element orientation rejection checks before declaration (MSVC C2065 at line 121/124). Moved the local sparse-matrix declarations before their first use; no solver, material, element, production audio, precision, or test tolerance was changed. New Windows run `50235569190` is queued for commit `4a275381`; tests and artifacts have not yet run. The source failure is corrected, not yet build-verified. Acoustic approval remains **NOT APPROVED**.
+
+
+## 2026-12-18 — Add sparse generalized Lanczos eigenanalysis
+
+- Added `SparseGeneralizedSymmetricEigen`, an offline FP64 iterative solver for the generalized symmetric problem (Kx=\\lambda Mx), accepting the existing symmetric CSR stiffness and mass operators directly. It does not densify the full plate matrices.
+- The operator application is matrix-free over CSR. Each Lanczos step solves (Mz=Kq) with diagonally preconditioned conjugate gradients, then uses full two-pass M-inner-product reorthogonalization. The reduced tridiagonal problem is diagonalized separately to extract the requested lowest eigenpairs.
+- Results include eigenvalues, M-orthonormal eigenvectors, iteration count and a Lanczos terminal residual estimate. The solver rejects malformed CSR, non-finite values, failed/non-positive mass solves and non-positive Ritz values.
+- Added a Windows CTest target with a deterministic diagonal generalized problem whose exact eigenvalues are 1, 4 and 9, plus an M-orthonormality check.
+- The solver is not yet connected to mesh assembly, physical support constraints, ribs/bridge/rim, or production soundboard state. It has not yet passed Windows Actions; do not claim FEM integration or acoustic validity.
+- Previous run 50235569190 passed Windows Standalone/VST3, CTest and artifact upload for source 4a275381. That result does not validate this new solver. The final source head 3bb72254 has Actions queued. Acoustic/listening approval remains NOT APPROVED.

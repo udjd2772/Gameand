@@ -629,3 +629,10 @@ Required validation before claiming a physically energy-consistent coupling:
 - Compare a power-consistent midpoint/implicit port solve (or another proven discrete-gradient/passivity-preserving scheme) against the current held-port baseline. Preserve all FP64 states and all board modes.
 
 Research basis: Chabassier & Joly (2010), DOI 10.1016/j.cma.2010.04.013, on fully implicit energy-preserving schemes; Chabassier, Chaigne & Joly (2013), DOI 10.1121/1.4809649, on global piano modeling and energy-preserving coupling. See RESEARCH.md. The present implementation remains a staggered engineering approximation, not a reproduction of those schemes.
+
+
+## Sparse generalized plate eigenanalysis — implementation boundary
+
+`SparseGeneralizedSymmetricEigen` provides an offline FP64 Lanczos path over the CSR (K) and (M) operators assembled by the orthotropic plate mesh. It solves the generalized symmetric problem without materializing a dense matrix of the full plate dimension. The mass inverse action is computed iteratively with diagonally preconditioned conjugate gradients; Lanczos vectors are reorthogonalized in the (M)-inner product, and the small projected tridiagonal system yields the lowest requested modes.
+
+This is a numerical solver foundation, not a complete soundboard. It is not yet called by `PluginProcessor`, and no physical plate geometry, piano-specific rim/frame support, ribs, bridge attachment, crown/downbearing prestress, damping, radiation transfer, or string/board reciprocal production coupling has been integrated through this path. The solver's unit regression and Windows Actions result must pass before it is used by the FEM pipeline. Acoustic/listening approval remains NOT APPROVED.
