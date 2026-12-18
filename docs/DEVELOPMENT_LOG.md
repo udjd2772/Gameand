@@ -2135,3 +2135,12 @@ The same source change is now protected by a focused modal regression in `tests/
 - The element returns the standard symmetric bending stiffness matrix (EI/L³ scaling) and consistent mass matrix (ρAL/420 scaling). Its DOF order is [w1, θ1, w2, θ2]. The intended conforming mapping is [w, wx] for x-directed ribs and [w, wy] for y-directed ribs.
 - Regression checks rigid translation and rigid rotation nullspaces, positive bending energy under relative displacement, matrix symmetry and exact mass conservation. Invalid/zero geometric and section inputs are rejected.
 - Important boundary: the element is not yet coupled into the plate's global CSR K/M matrices. The next step is a sparse assembly API that inserts rib contributions into the shared plate-node DOFs, followed by orientation/placement and eigenfrequency-shift tests. Windows Actions validation pending; acoustic approval NOT APPROVED.
+
+
+## 2026-12-18 — Assemble rib lines into the coupled plate CSR matrices
+
+- Added OrthotropicPlateRibAssembly::addRibLine, merging Euler–Bernoulli stiffness and consistent mass contributions into the plate's sorted CSR K/M matrices without independent beam coordinates or penalty springs.
+- X ribs map local beam DOFs to plate [w, wx]; Y ribs map to [w, wy]. Segments share displacement and directional slope at every mesh node.
+- The API validates both CSR operators and dimensions, constructs replacement matrices off to the side, and publishes only after both K and M are complete. Invalid requests do not partially mutate the input operators.
+- Added regression for both axis mappings, global symmetry, slope coupling and exact combined translational mass conservation.
+- This is a real plate/rib generalized-eigenoperator assembly foundation, not yet a piano-specific soundboard: rib section maps, bridge structure/attachment, rim/frame boundary geometry, prestress and production coupling remain outstanding. Windows Actions validation pending; acoustic approval NOT APPROVED.

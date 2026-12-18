@@ -953,3 +953,11 @@ The diagnostic test's output newline literals were corrected in commit `f73dd0c0
 - The local coordinates are [w1, dw/ds1, w2, dw/ds2]. A later plate assembly maps an x-oriented rib to [w, wx] and a y-oriented rib to [w, wy], preserving the plate's C1 Hermite nodal kinematics.
 - Added checks for symmetric stiffness/mass, zero energy in rigid translation/rotation, positive energy for relative transverse displacement, and exact total rib-mass conservation.
 - This commit adds the physical beam element only. It is not yet assembled into the plate CSR matrices, and rib positions/sections, bridge attachment, and support constraints are not yet represented. No claim of a completed coupled soundboard model or acoustic validity is made. Windows Actions validation pending.
+
+
+## 2026-12-18 — Couple rib lines into global orthotropic plate CSR operators
+
+- Added an offline assembly API that inserts x- or y-directed Euler–Bernoulli rib contributions into the plate stiffness and consistent mass CSR matrices. Beam endpoints share plate C1 nodal displacement and directional slope: [w, wx] for x ribs and [w, wy] for y ribs.
+- Rib geometry and section are explicit: selected mesh node line, span, Young's modulus, second moment, area and density. The insertion is atomic; invalid line indices or invalid inputs leave the original matrix pair unchanged.
+- Added regressions for both rib orientations, global CSR symmetry, shared slope-DOF coupling and conservation of combined plate-plus-rib translational mass.
+- Piano-specific rib maps/sections, bridge attachment, rim/frame boundaries and production soundboard integration remain outstanding. Acoustic approval remains NOT APPROVED; Windows Actions validation pending.

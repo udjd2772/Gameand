@@ -70,6 +70,7 @@ private:
 
     friend struct StructuredOrthotropicPlateMesh;
     friend struct OrthotropicPlateEdgeFoundation;
+    friend struct OrthotropicPlateRibAssembly;
 };
 
 struct StructuredOrthotropicPlateMesh
