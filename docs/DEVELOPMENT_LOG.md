@@ -2151,3 +2151,12 @@ The same source change is now protected by a focused modal regression in `tests/
 - Run 50238128271: MSVC configuration and standalone/VST3 compilation succeeded; 16/18 CTest tests passed.
 - The rib assembly test's first failure was an invalid expectation that the global CSR nonzero count must grow. Existing plate stiffness/mass sparsity may already contain all beam-coupled coordinates, so correct assembly can change values without adding structural nonzeros. Corrected the regression to compare assembled operators directly against the pre-rib plate operator and independently verify a nonzero mass contribution.
 - The second failure is the retained 16-note processor performance gate: measured render time 1.21964 s for a 1 s interval (real-time factor 1.2164). This remains a real failure. It is recorded rather than hidden, waived, or "fixed" by reducing FP64 precision. Performance optimization is deferred until the physical engine model is complete, as requested; the 16-note gate remains active.
+
+
+### 최신 Windows Actions 대응 — 2026-12-18 (commit b0bb65f)
+
+- Run 50239459832 / Windows x64-MSVC: Configure 성공, Standalone/VST3 빌드 성공, CTest 17/18 통과. Artifact 단계는 CTest 실패로 skip.
+- 이전 실패였던 `gameand_orthotropic_plate_rib_assembly_tests`는 새 회귀 조건(행렬 nonzero 개수 증가 요구 대신 실제 global stiffness 계수 차이 및 mass contribution 검사)으로 변경된 뒤 통과했다. 따라서 해당 테스트 실패는 수정되었다.
+- 남은 유일한 실패는 실제 JUCE `processBlock` 16음성 RTF gate: 1067.84 ms / 1 s = 1.065. 6음성은 661.029 ms (RTF 0.661029), 12음성은 기능 진단만 수행. 별도 physics component profile은 서로 다른 격리 진단이므로 실제 processBlock 시간과 합산하거나 동일한 측정으로 해석하지 않는다.
+- 조치 결정: 성능 gate를 삭제하거나 완화하지 않는다. FP64, 모델 차수, 물리 적분 정확도를 낮추지 않는다. 사용자의 지시에 따라 엔진 물리 모델을 먼저 완성하고 성능 최적화는 후속 단계로 미룬다. 현재 Actions 실패는 숨기지 않고 기록하며, 다음 작업은 결합 2-D 향판의 실제 구조 모델(브리지/리브/림 지지 포함) 완성에 집중한다.
+- Documentation policy run 50239459847 성공. 청음 승인 및 악기 완성 판정은 여전히 NOT APPROVED.
