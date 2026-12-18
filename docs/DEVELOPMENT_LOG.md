@@ -2097,3 +2097,11 @@ The same source change is now protected by a focused modal regression in `tests/
 - Updated the 16-DOF C1 Hermite element stiffness integration to include both cross-coupling terms. Added full 3x3 constitutive positive-definiteness checks (leading principal minor and determinant), rather than checking only the unrotated 2x2 normal-bending block.
 - Added regressions for zero-angle identity, 90-degree longitudinal/transverse exchange, nonzero oblique D16/D26, isotropic rotational invariance, and a constant-curvature element patch-energy check with D16/D26 included.
 - This is a constitutive/element foundation step only. The mesh assembly API still needs an explicit material-angle field and per-element angle mapping; the production soundboard still does not consume coupled 2-D FEM eigenvectors. Do not describe the complete 2-D coupled model as integrated until sparse generalized eigenanalysis, physical boundary/support geometry, and production modal projection are implemented and validated. Windows Actions validation is pending. Acoustic/listening approval remains NOT APPROVED.
+
+
+## 2026-12-18 — Carry grain orientation into structured plate assembly
+
+- Extended `StructuredOrthotropicPlateMesh::assemble` with an optional element-major material-angle array. When supplied, each element rotates the full D11/D22/D12/D16/D26/D66 bending tensor before local stiffness integration; when omitted, the existing principal-axis behavior is preserved.
+- The element count must exactly match the orientation array length. Non-finite or physically inadmissible orientations are rejected, and failed matrix assembly does not publish a partial CSR pair.
+- Added a two-element mixed-grain regression. It independently assembles each rotated 16-DOF element into a dense reference and compares every global CSR stiffness and mass coefficient. The test also verifies that grain orientation changes stiffness but not the consistent translational mass matrix, and rejects wrong-length/NaN angle arrays.
+- This advances the 2-D FEM foundation but does not yet supply actual soundboard grain-angle maps, real geometry/support boundaries, a sparse generalized eigensolver, or production modal integration. These remain required before retiring the old production product-mode model. Windows Actions validation pending; no acoustic approval claimed.
