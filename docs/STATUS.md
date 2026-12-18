@@ -928,3 +928,10 @@ The diagnostic test's output newline literals were corrected in commit `f73dd0c0
 - The 16-voice component profile measured course time 1,243.71 ms and shared-board time 989.019 ms per 48,000 output samples. This confirms that both the per-course solver and shared board remain expensive; the earlier coefficient-precompute candidate did not meet the 16-note gate.
 - New source candidate: when hammer contact is absent, the modal equation is linear even while the damper is falling. Cache damper damping divided by modal mass during `prepare()`, then use a specialized FP64 free-string recurrence with the live damper-contact multiplier. This avoids the generic per-mode contact lambda and repeated force-to-acceleration conversion while retaining every modal stiffness, base damping, damper damping, bridge reaction, and internal substep.
 - This candidate has not yet passed Windows regression. The 16-note RTF < 1.0 gate remains mandatory; 12-note performance measurement remains excluded. Acoustic/listening approval remains NOT APPROVED.
+
+
+## 2026-12-18 — Orthotropic material-axis rotation foundation
+
+- Shifted the immediate development focus from performance optimization to physical engine development; 16-note performance remains a regression gate but is not the current design target.
+- Added a rotated full orthotropic Kirchhoff bending tensor with D16/D26 terms and included those terms in the C1 Hermite plate element stiffness. Added tensor admissibility and rotation/patch-energy regressions.
+- The next required model steps are to propagate per-element grain angle through mesh assembly, then implement sparse generalized eigenanalysis and connect its validated 2-D eigenvectors to the production soundboard. This commit is not a complete coupled FEM replacement. Windows validation pending; acoustic approval NOT APPROVED.
