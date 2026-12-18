@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <vector>
 using namespace gameand::physics;
 namespace {
@@ -87,6 +88,42 @@ int main() {
         totalMass+=massTimesOne[i];
     require(std::abs(totalMass-rhoA*lx*ly)<2.0e-12,
         "assembled consistent mass must conserve total areal mass");
+
+    // Each element may have its own grain/material-axis orientation.
+    const std::vector<double> grainAngles {0.0, 0.41};
+    SparsePlateMatrixCsr rotatedK,rotatedM;
+    require(StructuredOrthotropicPlateMesh::assemble(
+        nx,ny,lx,ly,rhoA,d,rotatedK,rotatedM,grainAngles),
+        "per-element grain orientations must assemble");
+    std::vector<double> expectedRotatedK(dimension*dimension,0.0);
+    std::vector<double> expectedRotatedM(dimension*dimension,0.0);
+    for (std::size_t ex=0;ex<nx;++ex) {
+        OrthotropicPlateBendingRigidity elementD {};
+        require(d.rotated(grainAngles[ex],elementD),
+            "reference element orientation must be admissible");
+        OrthotropicKirchhoffPlateElement::Matrix localK{},localM{};
+        require(OrthotropicKirchhoffPlateElement::calculate(
+            dx,dy,rhoA,elementD,localK,localM),
+            "reference rotated element must assemble");
+        const std::size_t nodes[4] {ex,ex+1,nodesX+ex,nodesX+ex+1};
+        std::size_t dofs[16]{};
+        for (std::size_t a=0;a<16;++a) dofs[a]=nodes[a/4]*4+a%4;
+        for (std::size_t a=0;a<16;++a) for (std::size_t b=0;b<16;++b) {
+            expectedRotatedK[dofs[a]*dimension+dofs[b]]+=localK[a*16+b];
+            expectedRotatedM[dofs[a]*dimension+dofs[b]]+=localM[a*16+b];
+        }
+    }
+    compareDense(rotatedK,expectedRotatedK,dimension,
+        "per-element oriented CSR stiffness must match independent dense assembly");
+    compareDense(rotatedM,expectedRotatedM,dimension,
+        "material orientation must not alter the consistent mass matrix");
+    require(!StructuredOrthotropicPlateMesh::assemble(
+        nx,ny,lx,ly,rhoA,d,invalidK,invalidM,std::vector<double>{0.0}),
+        "orientation array with wrong element count must be rejected");
+    require(!StructuredOrthotropicPlateMesh::assemble(
+        nx,ny,lx,ly,rhoA,d,invalidK,invalidM,
+        std::vector<double>{0.0,std::numeric_limits<double>::quiet_NaN()}),
+        "non-finite per-element grain angle must be rejected");
 
     SparsePlateMatrixCsr invalidK,invalidM;
     require(!StructuredOrthotropicPlateMesh::assemble(
