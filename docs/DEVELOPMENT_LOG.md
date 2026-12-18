@@ -2070,3 +2070,11 @@ The same source change is now protected by a focused modal regression in `tests/
 - Isolated soundboard profiling measured 305.002 ms/s with zero queried bridge ports, 358.896 ms/s with one, 518.383 ms/s with four, and 729.358 ms/s with eight, retaining all 1,083 modes. This shows spatial-projection cost but does not separate course and board costs in the actual 16-note processor path.
 - Added a 16-voice course/board split profile to PhysicsComponentProfileTests.cpp. It is diagnostic only and adds no timing pass/fail gate. The next Windows run can distinguish per-voice course cost from shared-board cost at the 16-voice workload.
 - No threshold was relaxed, no modes or FP64 calculations were removed, and no 12-note performance measurement was reintroduced. The 16-note RTF<1.0 gate remains. Acoustic/listening approval remains NOT APPROVED.
+
+
+## 2026-12-18 — Profile sixteen-voice bottleneck and precompute free-mode acceleration coefficients
+
+- Windows Push run `50216202083` checked out commit `a6a891f`, built Standalone/VST3 successfully, then failed CTest 14/15 solely on the restored 16-note RTF gate. Six-note RTF was 0.828874; 16-note RTF was 1.48044. The 12-note render remained functional-only.
+- The new 16-voice component profile measured 1,250.01 ms course time and 881.355 ms shared-board time over 48,000 output samples. Course integration is the largest individual measured cost, with the shared board also material.
+- In the sustained free-string branch (hammer contact absent and damper lifted), precompute `K/m` and `C/m` per mode during `prepare()`. Runtime acceleration is evaluated directly as `-(K/m)q-(C/m)v`; the bridge reaction uses the same modal coupling `-g*a`. This is an algebraic rearrangement of the existing FP64 equations, avoids repeated per-sample mass-inverse scaling, and does not change integration substeps, modal count, contact law, damping values, or the contact-aware branch.
+- The contact/hammer/damper path is untouched. The optimization is a candidate only: full Windows physics regressions, energy/work residuals, and 16-note RTF must be checked before accepting it. No threshold is relaxed; no 12-note timing is restored; acoustic/listening approval remains NOT APPROVED.
