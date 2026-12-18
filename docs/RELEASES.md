@@ -540,12 +540,32 @@ Stage 20 batches shared soundboard port-map calculations to remove redundant per
 The current policy excludes wall-clock timing and real-time-factor checks for six and sixteen simultaneous notes. Their actual render paths remain in the processor test, with numerical checks for finite output, no clipping, non-silence, fixed-point convergence, zero failed solve samples, and the existing course/board discrete port-work residual limit. The standalone component timing profiler remains buildable but is no longer automatically executed by CTest. No production-model equations, precision, mode counts, substeps or tolerances changed. Windows validation is pending.
 
 
-## Candidate build #970 / #971 — Stage 21 polyphony functional checks — PENDING
+## Candidate build #970 — Stage 21 Windows Push — PASS / ENGINEERING ARTIFACT
 
 - **Date:** 2026-12-19
 - **Source commit:** [49bf5bb81f2526b8f21f59f916d1f31481d9c00b](https://github.com/udjd2772/Gameand/commit/49bf5bb81f2526b8f21f59f916d1f31481d9c00b)
-- **Windows Push:** [#970 / run 50339160435](https://github.com/udjd2772/Gameand/actions/runs/50339160435)
-- **Windows PR:** [#971 / run 50339171082](https://github.com/udjd2772/Gameand/actions/runs/50339171082)
-- **Documentation policy:** Push #932 / run 50339160473 and PR #933 / run 50339171118 passed.
-- **Current state:** Windows x64/MSVC jobs are in progress. Compile, CTest, packaging, artifact SHA-256 and release results are pending.
-- **Change:** six-/sixteen-note timing acceptance removed; functional and numerical checks retained. NOT APPROVED FOR LISTENING OR MUSICAL USE.
+- **Actions:** [Windows Push #970 / run 50339160435](https://github.com/udjd2772/Gameand/actions/runs/50339160435)
+- **Result:** Windows 2022 / MSVC Configure and Standalone/VST3 build succeeded; CTest **19/19**; artifact collection/upload succeeded.
+- **Functional checks:** six-note JUCE render passed (mean/max solve iterations 4.95213/5, failure samples 0, max relative port-work residual 1.00041e-10); twelve-note functional render passed; sixteen-note finite/non-clipping/non-silent render and port-work checks passed (max absolute/relative residual 1.98523e-23 J / 2.55834e-14).
+- **Actions artifact:** [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/50339160435/artifacts/17245763997), ID `17245763997`, 72,499,254 bytes, SHA-256 `7ed3c44ebd720b8295d255219d9c80e06c4fcd25955ec1912a8f66354470a1a0`.
+- **Status:** CI/build/regressions passed; engineering artifact only; not approved for listening or musical use.
+
+## Candidate build #971 — Stage 21 superseded PR run — CANCELLED / NO ARTIFACT
+
+- **Date:** 2026-12-19
+- **Source commit at checkout:** PR merge candidate contained `49bf5bb81f2526b8f21f59f916d1f31481d9c00b`; run was superseded by the later documentation-only PR head `93707f0163d0a2f1d830398869162de6a3652f1e`.
+- **Actions:** [Windows PR #971 / run 50339171082](https://github.com/udjd2772/Gameand/actions/runs/50339171082)
+- **Result:** cancelled during Configure after the PR head advanced; no Standalone/VST3 build, CTest or artifact was produced.
+- **Replacement:** [Windows PR #972 / run 50339515611](https://github.com/udjd2772/Gameand/actions/runs/50339515611), which validated the final PR head.
+- **Status:** cancelled duplicate attempt, not a source failure; no listening approval.
+
+## Candidate build #972 — Stage 21 Windows PR — PASS / VERSIONED DIAGNOSTIC RELEASE
+
+- **Date:** 2026-12-19
+- **PR head:** [93707f0163d0a2f1d830398869162de6a3652f1e](https://github.com/udjd2772/Gameand/commit/93707f0163d0a2f1d830398869162de6a3652f1e); contains Stage 21 source change `49bf5bb81f2526b8f21f59f916d1f31481d9c00b`.
+- **Actions:** [Windows PR #972 / run 50339515611](https://github.com/udjd2772/Gameand/actions/runs/50339515611)
+- **Result:** Windows 2022 / MSVC Configure and Standalone/VST3 build succeeded; CTest **19/19**; artifact collection/upload and PR diagnostic Release publication succeeded.
+- **Actions artifact:** [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/50339515611/artifacts/17247460167), ID `17247460167`, 72,499,274 bytes, SHA-256 `b4c25f1867aa2570541594cc4612ad36662bb4bf18684d9cf3ef569b8a545aa9`.
+- **Versioned Release:** [candidate-build-972](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-972), asset [Gameand-972-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-972/Gameand-972-Windows-x64.zip), release-asset SHA-256 `ce9d843cc23c7a094bba21a8a89f3de4d66c0de68ac52ccac56bd231359ea805`.
+- **Functional checks:** six-note solver and work-closure, twelve-note functional render and sixteen-note render/port-work checks passed. No six-/sixteen-note timing or RTF acceptance criteria were used.
+- **Status:** CI/build/functional regressions passed. The Release is explicitly **NOT APPROVED FOR LISTENING OR MUSICAL USE**.

@@ -1038,3 +1038,15 @@ The diagnostic test's output newline literals were corrected in commit `f73dd0c0
 
 
 > **Stage 21 Actions 시작:** Source commit [49bf5bb81f2526b8f21f59f916d1f31481d9c00b](https://github.com/udjd2772/Gameand/commit/49bf5bb81f2526b8f21f59f916d1f31481d9c00b). Windows Push candidate #970 (run ID 50339160435), PR candidate #971 (run ID 50339171082). Documentation policy Push #932 (run ID 50339160473) 및 PR #933 (run ID 50339171118)은 통과했다. Windows compile/CTest는 실행 중이며 결과는 아직 확정되지 않았다.
+
+## 2026-12-19 — Stage 21 final Windows verification
+
+- Source implementation commit: [49bf5bb81f2526b8f21f59f916d1f31481d9c00b](https://github.com/udjd2772/Gameand/commit/49bf5bb81f2526b8f21f59f916d1f31481d9c00b); latest PR-head documentation commit: [93707f0163d0a2f1d830398869162de6a3652f1e](https://github.com/udjd2772/Gameand/commit/93707f0163d0a2f1d830398869162de6a3652f1e).
+- Windows Push #970 / run `50339160435`: Configure, Standalone/VST3 build, CTest **19/19**, artifact collection and upload all passed. [Windows ZIP artifact](https://github.com/udjd2772/Gameand/actions/runs/50339160435/artifacts/17245763997), SHA-256 `7ed3c44ebd720b8295d255219d9c80e06c4fcd25955ec1912a8f66354470a1a0`.
+- Windows PR #971 / run `50339171082` was cancelled during Configure after a documentation-only PR-head update. It did not reach compilation or CTest and produced no artifact. This is a cancelled superseded run, not a source failure.
+- Windows PR #972 / run `50339515611` checked the final PR head. Configure, Standalone/VST3 build, CTest **19/19**, artifact collection/upload and PR diagnostic Release publication all passed. [Actions ZIP artifact](https://github.com/udjd2772/Gameand/actions/runs/50339515611/artifacts/17247460167), SHA-256 `b4c25f1867aa2570541594cc4612ad36662bb4bf18684d9cf3ef569b8a545aa9`. Versioned [candidate-build-972 Release](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-972) contains `Gameand-972-Windows-x64.zip`; release-asset SHA-256 `ce9d843cc23c7a094bba21a8a89f3de4d66c0de68ac52ccac56bd231359ea805`.
+- Both completed validation runs used the same Stage 21 test policy: six-/sixteen-note elapsed time and real-time factor are not pass/fail criteria. Actual render tests and physical/numerical checks remain.
+- Six-note test: mean port-solve iterations `4.95213`, maximum `5`, solve-failure samples `0`, maximum relative course/board port-work residual `1.00041e-10`.
+- Sixteen-note test: finite, non-clipping and non-silent JUCE output; bridge-port solve converged; maximum absolute/relative discrete port-work residual `1.98523e-23 J` / `2.55834e-14`. Twelve-note functional rendering passed as well.
+- Documentation policy Push #932 / PR #933 and docs-only follow-up Push #934 / PR #935 passed.
+- These results establish Windows build/package completion and the named regressions only. They do not establish full global energy conservation, measured piano modal/acoustic calibration or listening quality. Physical/acoustic acceptance remains **NOT APPROVED FOR LISTENING OR MUSICAL USE**.
