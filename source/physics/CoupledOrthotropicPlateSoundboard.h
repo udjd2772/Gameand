@@ -206,7 +206,40 @@ public:
         double radiationVelocity = 0.0;
         std::fill(lastSampleDiscretePortVelocity.begin(),
             lastSampleDiscretePortVelocity.end(), 0.0);
-        const auto portCount = p.bridgePorts.size();
+
+        // Evaluate the force-conjugate port velocity from the same affine
+        // intercept and symmetric force-compliance map exposed to the
+        // synchronized string/board solve. This makes the value consumed by
+        // the discrete work ledger exactly consistent with that map, rather
+        // than maintaining a second algebraically equivalent accumulation
+        // path with a different floating-point summation order.
+        for (std::size_t port = 0; port < p.bridgePorts.size(); ++port)
+        {
+            double offset = 0.0;
+            for (std::size_t mode = 0; mode < qCurrent.size(); ++mode)
+            {
+                const auto& c = coefficients[mode];
+                const auto freeNext = c.recurrence * qCurrent[mode]
+                    - c.radiusSquared * qPrevious[mode];
+                const auto radius = std::sqrt(c.radiusSquared);
+                const auto cosine = c.recurrence / (2.0 * radius);
+                const auto sineSquared = 1.0 - cosine * cosine;
+                const auto energyScale = 0.5 * c.omega * c.omega / sineSquared;
+                const auto phaseTerm = c.recurrence * qCurrent[mode]
+                    - 2.0 * c.radiusSquared * qPrevious[mode];
+                const auto shape = bridgeShapes[port * qCurrent.size() + mode];
+                offset += p.sampleRate * energyScale * shape
+                    * c.forceScale * phaseTerm;
+                (void) freeNext;
+            }
+            lastSampleDiscretePortVelocity[port] = offset;
+            for (std::size_t sourcePort = 0;
+                 sourcePort < p.bridgePorts.size(); ++sourcePort)
+                lastSampleDiscretePortVelocity[port] +=
+                    bridgeVelocityCompliance[port * p.bridgePorts.size() + sourcePort]
+                    * pendingBridgeForces[sourcePort];
+        }
+
         for (std::size_t mode = 0; mode < qCurrent.size(); ++mode)
         {
             const auto& c = coefficients[mode];
@@ -216,23 +249,6 @@ public:
             qNext[mode] = next;
             radiationVelocity += radiationShapes[mode]
                 * (next - qCurrent[mode]) / samplePeriod;
-
-            const auto radius = std::sqrt(c.radiusSquared);
-            const auto cosine = c.recurrence / (2.0 * radius);
-            const auto sineSquared = 1.0 - cosine * cosine;
-            const auto energyScale = 0.5 * c.omega * c.omega / sineSquared;
-            const auto phaseTerm = c.recurrence * qCurrent[mode]
-                - 2.0 * c.radiusSquared * qPrevious[mode];
-            const auto totalInputDisplacement = c.forceScale * modalForces[mode];
-            for (std::size_t port = 0; port < portCount; ++port)
-            {
-                const auto shape = bridgeShapes[port * qCurrent.size() + mode];
-                const auto portInputDisplacement = c.forceScale
-                    * shape * pendingBridgeForces[port];
-                lastSampleDiscretePortVelocity[port] += p.sampleRate
-                    * energyScale * portInputDisplacement
-                    * (phaseTerm + totalInputDisplacement);
-            }
         }
         qPrevious.swap(qCurrent);
         qCurrent.swap(qNext);
