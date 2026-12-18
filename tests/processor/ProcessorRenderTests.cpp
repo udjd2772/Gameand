@@ -413,6 +413,61 @@ int main()
     // non-silent multi-note signal behavior.
     chordProcessor->releaseResources();
 
+    // Sixteen-note performance gate is intentionally retained as the
+    // representative multi-note real-time capacity check. The twelve-note
+    // workload above remains functional-only and is never timed.
+    chordProcessor->prepareToPlay(sampleRate, blockSize);
+    double sixteenPeak = 0.0, sixteenSquareSum = 0.0;
+    std::size_t sixteenSamples = 0;
+    const std::array<int, 16> sixteenNotes {{
+        36, 38, 40, 43, 45, 48, 50, 52,
+        55, 57, 60, 62, 64, 67, 69, 72
+    }};
+    const auto sixteenStart = std::chrono::steady_clock::now();
+    for (int block = 0; block < blockCount; ++block)
+    {
+        buffer.clear();
+        midi.clear();
+        if (block == 0)
+            for (std::size_t i = 0; i < sixteenNotes.size(); ++i)
+                midi.addEvent(juce::MidiMessage::noteOn(1, sixteenNotes[i],
+                    static_cast<juce::uint8>(88)), static_cast<int>(i * 4));
+        if (block == noteOffBlock)
+            for (const auto note : sixteenNotes)
+                midi.addEvent(juce::MidiMessage::noteOff(1, note), noteOffOffset);
+        chordProcessor->processBlock(buffer, midi);
+        require(midi.isEmpty(), "processor must consume sixteen-note MIDI events");
+        for (int sample = 0; sample < blockSize; ++sample)
+        {
+            const auto left = buffer.getSample(0, sample);
+            const auto right = buffer.getSample(1, sample);
+            require(std::isfinite(left) && std::isfinite(right),
+                "sixteen-note output must remain finite");
+            require(std::abs(left) < 1.0f && std::abs(right) < 1.0f,
+                "sixteen-note output must not clip");
+            sixteenPeak = std::max(sixteenPeak, std::abs(static_cast<double>(left)));
+            sixteenSquareSum += static_cast<double>(left) * static_cast<double>(left);
+            ++sixteenSamples;
+        }
+    }
+    const auto sixteenEnd = std::chrono::steady_clock::now();
+    const auto sixteenMilliseconds = std::chrono::duration<double, std::milli>(
+        sixteenEnd - sixteenStart).count();
+    const auto sixteenRms = std::sqrt(sixteenSquareSum
+        / static_cast<double>(sixteenSamples));
+    const auto renderedSeconds = static_cast<double>(sixteenSamples) / sampleRate;
+    const auto sixteenRealtimeFactor = sixteenMilliseconds
+        / (1000.0 * renderedSeconds);
+    std::cout << "SIXTEEN-NOTE JUCE processBlock performance gate: peak="
+              << sixteenPeak << ", RMS=" << sixteenRms
+              << ", render-time-ms=" << sixteenMilliseconds
+              << ", realtime-factor=" << sixteenRealtimeFactor << "\\n";
+    require(sixteenPeak > 20.0e-6 && sixteenRms > 0.0,
+        "sixteen-note output must be non-silent");
+    require(sixteenRealtimeFactor < 1.0,
+        "sixteen-note render must complete faster than real time");
+    chordProcessor->releaseResources();
+
     return 0;
 }
 
