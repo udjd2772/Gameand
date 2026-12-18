@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cmath>
+#include <cstddef>
 
 namespace gameand::physics
 {
@@ -71,7 +72,12 @@ struct OrthotropicPlateBendingRigidity
             + 2.0 * result.d66NewtonMetres;
         const auto scale = result.d11NewtonMetres * result.d22NewtonMetres;
         const auto det = result.d11NewtonMetres * result.d22NewtonMetres
-            - result.d12NewtonMetres * result.d12NewtonMetres;
+            * result.d66NewtonMetres
+            + 2.0 * result.d12NewtonMetres * result.d16NewtonMetres
+                * result.d26NewtonMetres
+            - result.d11NewtonMetres * result.d26NewtonMetres * result.d26NewtonMetres
+            - result.d22NewtonMetres * result.d16NewtonMetres * result.d16NewtonMetres
+            - result.d66NewtonMetres * result.d12NewtonMetres * result.d12NewtonMetres;
         if (!std::isfinite(result.d11NewtonMetres)
             || !std::isfinite(result.d22NewtonMetres)
             || !std::isfinite(result.d12NewtonMetres)
@@ -80,7 +86,8 @@ struct OrthotropicPlateBendingRigidity
             || !std::isfinite(result.d66NewtonMetres)
             || result.d11NewtonMetres <= 0.0 || result.d22NewtonMetres <= 0.0
             || result.d66NewtonMetres <= 0.0 || !std::isfinite(det)
-            || det <= 64.0 * 2.2204460492503131e-16 * scale)
+            || det <= 64.0 * 2.2204460492503131e-16
+                * scale * result.d66NewtonMetres)
         {
             result = {};
             return false;
