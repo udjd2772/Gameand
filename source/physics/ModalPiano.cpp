@@ -293,7 +293,10 @@ bool Soundboard::prepare(double newSampleRate) noexcept
             });
         }
         if (!candidate->prepare(parameters)
-            || candidate->activeModeCount() != modeCount)
+            || candidate->activeModeCount() == 0
+            || candidate->activeModeCount() > modeCount
+            || candidate->modalFrequency(candidate->activeModeCount() - 1)
+                >= newSampleRate * 0.45)
             return false;
 
         plate = std::move(candidate);
