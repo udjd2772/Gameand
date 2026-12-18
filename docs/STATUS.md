@@ -1022,3 +1022,11 @@ The diagnostic test's output newline literals were corrected in commit `f73dd0c0
 - CTest and artifact collection were skipped in both runs. **No Stage 18 test result, 6-note RTF, 16-note measurement, or binary artifact exists.** Documentation-policy Push #926 / PR #927 passed, but those are not binary validation.
 - Stage 19 renames only the private backing counter to `bridgePortSolveFailureSampleCountSincePrepare`; the public accessor and counter semantics remain unchanged. No solver, mechanics, precision, mode-count, substep or performance threshold changes are intended.
 - The state-only course restore regression, cumulative port-work checks, six-note real-time gate and 16-note gate still require a complete successful Windows build and CTest run. Listening approval remains **NOT APPROVED FOR LISTENING OR MUSICAL USE**.
+
+
+## 2026-12-19 — Stage 19 Windows result and Stage 20 map batching
+
+- Stage 19 Push #966 and PR #967 both compiled Standalone/VST3, then passed CTest 19/20. The only failure was the retained 16-note real-time gate.
+- PR #967 measured six-note RTF **1.69835** and 16-note RTF **3.43438**. Push #966 measured six-note RTF **2.03904** and 16-note RTF **4.09483**. Maximum six-note solve iterations **5**, failed samples **0**, and maximum relative work residual **1.00041e-10**. Dynamic-state continuation and 12-note functional tests passed.
+- No 16-note acceptance or artifact exists; collection was skipped after CTest failure.
+- Stage 20 batches the shared eight-zone soundboard affine outputs once per fixed-point iteration, eliminating duplicate row products per course. FP64 arithmetic, equations, mode/substep budgets and solver/work tolerances remain unchanged. Batch-versus-scalar equivalence regression added. Windows validation pending. Listening approval: **NOT APPROVED FOR LISTENING OR MUSICAL USE**.

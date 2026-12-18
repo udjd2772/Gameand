@@ -500,3 +500,16 @@ The safeguarded secant method did not meet realtime performance despite excellen
 **Artifacts:** none; build stopped before tests and artifact collection.
 
 The failure is a naming collision between the cumulative failure-counter storage member and its public getter. The follow-up candidate renames the private storage member only; this failed candidate remains in history and is **NOT APPROVED FOR LISTENING OR MUSICAL USE**.
+
+
+## Candidate build #966 / #967 — FAILED 16-NOTE REAL-TIME GATE / NO ARTIFACT
+
+**Date:** 2026-12-19  
+**Source commit:** [506c8b5f83b47381d5a47298c89c25750cf11f0d](https://github.com/udjd2772/Gameand/commit/506c8b5f83b47381d5a47298c89c25750cf11f0d)  
+**Windows Push:** [#966 / 50332795448](https://github.com/udjd2772/Gameand/actions/runs/50332795448) — compile passed, CTest 19/20; six-note RTF 2.03904; 16-note RTF **4.09483**.  
+**Windows PR:** [#967 / 50332807046](https://github.com/udjd2772/Gameand/actions/runs/50332807046) — compile passed, CTest 19/20; six-note RTF 1.69835; 16-note RTF **3.43438**.  
+**Six-note solve:** max iterations 5; failed samples 0; max relative work residual 1.00041e-10. Dynamic-state restore and 12-note functional checks passed.  
+**16-note gate:** failed (`realtime-factor < 1.0`).  
+**Artifacts:** none; skipped after CTest failure.
+
+Stage 20 batches shared soundboard port-map calculations to remove redundant per-note work. This candidate remains **NOT APPROVED FOR LISTENING OR MUSICAL USE**.

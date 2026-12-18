@@ -687,3 +687,10 @@ To reduce repeated complete course integrations without changing that fixed-poin
 A voice's course configuration and derived modal arrays (frequencies, masses, stiffness, damping, spatial force shapes, bridge coupling and integration coefficients) do not change during a fixed-point sample replay. Only the string/hammer/bridge state, felt memory, damper state, board-port state and last-sample diagnostic values change. The processor now copies the fully prepared course into its per-voice trial workspace once on note-on, then calls `copyDynamicStateFrom()` before each algebraic replay and again when committing the converged state. The state-copy routine refuses an unprepared or incompatible string/board/substep topology; a full-object fallback remains at both call sites.
 
 The regression continues two identical prepared courses from the restored state and checks next-sample output, stored energy and contact forces. This removes repeated coefficient-array copying but does not alter the physical equations, solver residual or power-conjugate port maps. Session-wide iteration and work metrics are accumulated from prepare through all host blocks, enabling genuine multi-block performance/work diagnostics. Windows evidence is pending.
+
+
+## Shared affine soundboard port response across active courses — Stage 20
+
+The eight midpoint-displacement and force-conjugate discrete-velocity outputs for one force-guess vector are shared by all active courses. Previously, each note recomputed its two interpolated 8-term compliance rows during every fixed-point iteration. Stage 20 evaluates all eight rows once per iteration, preserving the FP64 coefficients and source-zone summation order. Each note then interpolates its adjacent precomputed values.
+
+The fixed-point equation, port-work ledger, course integrator and board update remain unchanged. A deterministic regression compares batched and scalar outputs for seven signed force vectors and thirteen note positions. Windows validation is pending; no timing improvement is claimed before measurement.

@@ -2277,3 +2277,11 @@ The same source change is now protected by a focused modal regression in `tests/
 - This is a source naming collision in the Stage 18 cumulative diagnostic addition, not a physics or numerical failure. No coupled-course test, processor render test, 6-note RTF, 16-note result or artifact was produced by these runs.
 - Stage 19 renames the backing store to `bridgePortSolveFailureSampleCountSincePrepare` while retaining the public `bridgePortSolveFailureSamplesSincePrepare()` getter. The reset and increment sites use the renamed storage. No runtime algorithm, force tolerance, work tolerance, precision, modal budget, string mode count, substep count, or acceptance gate is altered.
 - The next Windows run must first prove Standalone/VST3 compilation, then the full CTest suite including dynamic-state continuation, full-render work closure and six-note real-time timing. The 16-note gate remains enabled and must be reached only after earlier gates pass. No listening approval is implied.
+
+
+## 2026-12-19 — Stage 20: shared affine port-map batching
+
+- Stage 19 Push #966 / PR #967 compiled successfully and passed 19/20 CTest. Both failed only the 16-note real-time gate. Push RTFs: six-note **2.03904**, 16-note **4.09483**. PR RTFs: six-note **1.69835**, 16-note **3.43438**.
+- Dynamic-state continuation passed; six-note solve max iterations **5**, failed samples **0**, max relative work residual **1.00041e-10**. Twelve-note functional output passed; no timing gate applies to it. No artifact was produced.
+- Source audit found redundant per-course calculations of the same two 8-term soundboard affine rows. Stage 20 evaluates all eight port displacement/velocity outputs once per force guess and interpolates adjacent values for each note. The original scalar API remains as an independent reference.
+- Added equivalence coverage for seven mixed-sign force vectors and thirteen positions, including endpoints and between-zone points. No physical equation, FP64 operation, coefficient, mode count, substep, solver tolerance, work limit or real-time gate was reduced. Windows x64/MSVC validation is pending.

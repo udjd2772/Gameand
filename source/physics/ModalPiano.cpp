@@ -381,6 +381,49 @@ void Soundboard::distributeBridgeForce(BridgeZoneForces& zoneForces,
         zoneForces[high] += bridgeForceNewtons * fraction;
 }
 
+Soundboard::NextSampleBridgePortStates Soundboard::nextSampleBridgePortStates(
+    const BridgeZoneForces& zoneForces) const noexcept
+{
+    NextSampleBridgePortStates result;
+    if (!prepared)
+        return result;
+    // One eight-zone affine response is shared by every active course.
+    // Preserve the original ascending source-zone summation order.
+    for (std::size_t row = 0; row < bridgeZoneCount; ++row)
+    {
+        auto displacement = nextSampleMidpointDisplacementOffset[row];
+        auto velocity = nextSampleDiscretePortVelocityOffset[row];
+        for (std::size_t column = 0; column < bridgeZoneCount; ++column)
+        {
+            displacement += midpointDisplacementCompliance[row][column]
+                * zoneForces[column];
+            velocity += discretePortVelocityCompliance[row][column]
+                * zoneForces[column];
+        }
+        result.midpointDisplacementMetres[row] = displacement;
+        result.discreteVelocityMetresPerSecond[row] = velocity;
+    }
+    return result;
+}
+
+Soundboard::InterpolatedNextSamplePortState Soundboard::nextSamplePortStateAt(
+    double normalizedKeyPosition,
+    const NextSampleBridgePortStates& portStates) const noexcept
+{
+    if (!prepared || !std::isfinite(normalizedKeyPosition))
+        return {};
+    const auto coordinate = zoneCoordinate(normalizedKeyPosition);
+    const auto low = static_cast<std::size_t>(std::floor(coordinate));
+    const auto high = std::min(low + 1, bridgeZoneCount - 1);
+    const auto fraction = coordinate - static_cast<double>(low);
+    return {
+        portStates.midpointDisplacementMetres[low] * (1.0 - fraction)
+            + portStates.midpointDisplacementMetres[high] * fraction,
+        portStates.discreteVelocityMetresPerSecond[low] * (1.0 - fraction)
+            + portStates.discreteVelocityMetresPerSecond[high] * fraction
+    };
+}
+
 double Soundboard::nextSampleMidpointDisplacementAt(
     double normalizedKeyPosition, const BridgeZoneForces& zoneForces) const noexcept
 {

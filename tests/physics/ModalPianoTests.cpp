@@ -503,6 +503,38 @@ int main()
     Soundboard multiPortBoard;
     require(multiPortBoard.prepare(sr),
         "multi-port coupled plate must prepare");
+
+    // Batched 8-port response must match the existing scalar port equations.
+    constexpr std::array<double, 13> probePositions {{
+        0.0, 0.025, 0.10, 0.19, 0.31, 0.42, 0.50,
+        0.61, 0.73, 0.82, 0.91, 0.975, 1.0
+    }};
+    for (int trial = 0; trial < 7; ++trial)
+    {
+        Soundboard::BridgeZoneForces probeForces {};
+        for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
+        {
+            const auto magnitude = 0.375
+                * static_cast<double>((trial + 2) * (static_cast<int>(zone) + 3));
+            probeForces[zone] = ((trial + static_cast<int>(zone)) % 2 == 0)
+                ? magnitude : -magnitude;
+        }
+        const auto batched = multiPortBoard.nextSampleBridgePortStates(probeForces);
+        for (const auto position : probePositions)
+        {
+            const auto actual = multiPortBoard.nextSamplePortStateAt(position, batched);
+            const auto referenceDisplacement =
+                multiPortBoard.nextSampleMidpointDisplacementAt(position, probeForces);
+            const auto referenceVelocity =
+                multiPortBoard.nextSampleDiscreteVelocityAt(position, probeForces);
+            require(std::abs(actual.midpointDisplacementMetres - referenceDisplacement)
+                    <= 2.0e-15 * std::max(1.0e-18, std::abs(referenceDisplacement)),
+                "batched midpoint port map must match scalar reference");
+            require(std::abs(actual.discreteVelocityMetresPerSecond - referenceVelocity)
+                    <= 2.0e-15 * std::max(1.0e-18, std::abs(referenceVelocity)),
+                "batched discrete-velocity map must match scalar reference");
+        }
+    }
     multiPortBoard.setDiscreteEnergyLedgerEnabled(true);
     std::array<double, Soundboard::bridgeZoneCount> forceVector {};
     for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)

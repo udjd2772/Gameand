@@ -100,9 +100,24 @@ public:
     double bridgeDisplacementAt(double normalizedKeyPosition) const noexcept;
     double bridgeVelocityAt(double normalizedKeyPosition) const noexcept;
     using BridgeZoneForces = std::array<double, bridgeZoneCount>;
+    struct NextSampleBridgePortStates
+    {
+        std::array<double, bridgeZoneCount> midpointDisplacementMetres {};
+        std::array<double, bridgeZoneCount> discreteVelocityMetresPerSecond {};
+    };
+    struct InterpolatedNextSamplePortState
+    {
+        double midpointDisplacementMetres = 0.0;
+        double discreteVelocityMetresPerSecond = 0.0;
+    };
     static void distributeBridgeForce(BridgeZoneForces& zoneForces,
                                       double bridgeForceNewtons,
                                       double normalizedKeyPosition) noexcept;
+    NextSampleBridgePortStates nextSampleBridgePortStates(
+        const BridgeZoneForces& zoneForces) const noexcept;
+    InterpolatedNextSamplePortState nextSamplePortStateAt(
+        double normalizedKeyPosition,
+        const NextSampleBridgePortStates& portStates) const noexcept;
     double nextSampleMidpointDisplacementAt(double normalizedKeyPosition,
         const BridgeZoneForces& zoneForces) const noexcept;
     double nextSampleDiscreteVelocityAt(double normalizedKeyPosition,

@@ -324,6 +324,9 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
          ++iteration)
     {
         const auto inputForces = forceGuess;
+        // All notes share this force vector and the same eight-zone affine
+        // board response. Evaluate the port rows once per solve iteration.
+        const auto portStates = soundboard.nextSampleBridgePortStates(inputForces);
         measuredForces.fill(0.0);
         for (std::size_t activeIndex = 0; activeIndex < activeVoiceCount; ++activeIndex)
         {
@@ -333,9 +336,10 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
             auto& trial = couplingTrialCourses[voiceIndex];
             if (!trial.copyDynamicStateFrom(voice.course))
                 trial = voice.course; // Safe fallback for an uninitialized workspace.
-            trial.setExternalBoardPortState(
-                soundboard.nextSampleMidpointDisplacementAt(keyPosition, inputForces),
-                soundboard.nextSampleDiscreteVelocityAt(keyPosition, inputForces));
+            const auto portState = soundboard.nextSamplePortStateAt(
+                keyPosition, portStates);
+            trial.setExternalBoardPortState(portState.midpointDisplacementMetres,
+                portState.discreteVelocityMetresPerSecond);
             (void) trial.renderOneSample();
             Soundboard::distributeBridgeForce(measuredForces,
                 trial.bridgeContactForceSampleAverageNewtons(), keyPosition);

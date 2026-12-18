@@ -189,10 +189,10 @@ The previous candidate `95e2e5c` compiled Standalone/VST3 but failed CTest 19/20
 - Status: **FAILED predecessor / NEW CANDIDATE PENDING / NOT APPROVED FOR LISTENING OR MUSICAL USE**.
 
 
-## Latest engineering candidate — Stage 19 compile correction pending
+## Latest engineering candidate — Stage 20 shared port-map batching pending
 
-Stage 18 source commit [579bc09e0cad6d8866075c19766883e6a55eba1f](https://github.com/udjd2772/Gameand/commit/579bc09e0cad6d8866075c19766883e6a55eba1f) attempted to add state-only dynamic course restore and cumulative solver/work diagnostics. Windows Push [#964](https://github.com/udjd2772/Gameand/actions/runs/50331768413) and PR [#965](https://github.com/udjd2772/Gameand/actions/runs/50331781550) both configured successfully but failed the Standalone/VST3 compile: a backing counter and its getter shared one C++ identifier (MSVC C2365). CTest was skipped; no 6-note or 16-note result and no artifact exists.
+Stage 19 commit [506c8b5f83b47381d5a47298c89c25750cf11f0d](https://github.com/udjd2772/Gameand/commit/506c8b5f83b47381d5a47298c89c25750cf11f0d) compiled Standalone/VST3 in both [Windows Push #966](https://github.com/udjd2772/Gameand/actions/runs/50332795448) and [PR #967](https://github.com/udjd2772/Gameand/actions/runs/50332807046). Both passed 19/20 CTest suites; the 16-note real-time gate failed. Six-note RTF was 2.03904 / 1.69835; 16-note RTF was 4.09483 / 3.43438. Dynamic-state restore passed, six-note solve failures were zero, max relative work residual was 1.00041e-10, and the 12-note functional check passed. No artifact was created.
 
-The Stage 19 correction renames only the backing counter to `bridgePortSolveFailureSampleCountSincePrepare`, leaving the public getter and physical solver behavior unchanged. Full Windows build and CTest validation is pending. The 16-note gate remains active and unchanged. No artifact or listening approval is claimed.
+Stage 20 evaluates the eight shared soundboard affine port responses once per fixed-point iteration and interpolates them for each active course. The same FP64 equations and summation order are retained, with a deterministic batch-versus-scalar equivalence regression. Windows validation is pending; no speedup or artifact is claimed.
 
-Previous Stage 17 diagnostic runs [#962](https://github.com/udjd2772/Gameand/actions/runs/50328838669) / [#963](https://github.com/udjd2772/Gameand/actions/runs/50328849385) failed the six-note real-time test (RTF 2.73719 / 2.80936), so their 16-note gate was not reached.
+The 16-note real-time gate remains mandatory. No physical-model precision or modal/substep budget was reduced. No listening approval is claimed.
