@@ -111,7 +111,8 @@ int main()
 
     CoupledOrthotropicPlateEigenmodes::Result rejected;
     auto invalid = p;
-    invalid.fixedDofIndices.clear();
+    // Keep the clamped perimeter: this mesh has exactly 36 free DOFs.
+    // Requesting 37 modes must therefore be rejected by the model builder.
     invalid.eigen.modeCount = 37;
     require(!CoupledOrthotropicPlateEigenmodes::solve(invalid, rejected),
         "model must reject an eigenpair request larger than the free dimension");
