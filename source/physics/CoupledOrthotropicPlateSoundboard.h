@@ -380,6 +380,88 @@ public:
         return bridgeVelocityCompliance[rowPort * count + columnPort];
     }
 
+    // Discrete storage associated with the damped recurrence. The
+    // generalized eigenvectors are mass-normalized, so each modal mass is 1.
+    // This quadratic form is the exact invariant of the unforced recurrence,
+    // rather than a continuous-time q/qdot approximation.
+    double modalDiscreteStorageEnergyJoules() const noexcept
+    {
+        if (!prepared)
+            return 0.0;
+        double energy = 0.0;
+        for (std::size_t mode = 0; mode < qCurrent.size(); ++mode)
+        {
+            const auto& c = coefficients[mode];
+            const auto radius = std::sqrt(c.radiusSquared);
+            if (!(radius > 0.0) || !std::isfinite(radius))
+                return 0.0;
+            const auto cosine = c.recurrence / (2.0 * radius);
+            const auto sineSquared = 1.0 - cosine * cosine;
+            if (!(sineSquared > 0.0) || !std::isfinite(sineSquared))
+                return 0.0;
+            const auto current = qCurrent[mode];
+            const auto previous = qPrevious[mode];
+            const auto invariant = current * current
+                + c.radiusSquared * previous * previous
+                - c.recurrence * current * previous;
+            const auto scale = 0.5 * c.omega * c.omega / sineSquared;
+            energy += scale * invariant;
+        }
+        return std::isfinite(energy) && energy >= 0.0 ? energy : 0.0;
+    }
+
+    // Work delivered to the plate by a complete simultaneous bridge-force
+    // vector over the next sample. This is computed from the force-conjugate
+    // discrete port velocities, so it is exactly conjugate to the recurrence.
+    double discreteInputWorkJoulesForNextSample(
+        const double* bridgeForcesNewtons, std::size_t forceCount) const noexcept
+    {
+        if (!prepared || bridgeForcesNewtons == nullptr
+            || forceCount != p.bridgePorts.size())
+            return 0.0;
+        double work = 0.0;
+        for (std::size_t port = 0; port < forceCount; ++port)
+        {
+            const auto force = bridgeForcesNewtons[port];
+            if (!std::isfinite(force))
+                return 0.0;
+            const auto velocity = predictDiscretePortVelocityAtBridgePort(
+                port, bridgeForcesNewtons, forceCount);
+            work += force * velocity * samplePeriod;
+        }
+        return std::isfinite(work) ? work : 0.0;
+    }
+
+    // Exact recurrence loss over the next unforced/forced update. For this
+    // linear damped recurrence the dissipation is (1-r^2) times its current
+    // discrete storage; the force contribution is accounted for separately
+    // by discreteInputWorkJoulesForNextSample().
+    double discreteDissipationJoulesForNextSample() const noexcept
+    {
+        if (!prepared)
+            return 0.0;
+        double dissipation = 0.0;
+        for (std::size_t mode = 0; mode < qCurrent.size(); ++mode)
+        {
+            const auto& c = coefficients[mode];
+            const auto radius = std::sqrt(c.radiusSquared);
+            const auto cosine = c.recurrence / (2.0 * radius);
+            const auto sineSquared = 1.0 - cosine * cosine;
+            if (!(radius > 0.0) || !(sineSquared > 0.0)
+                || !std::isfinite(sineSquared))
+                return 0.0;
+            const auto current = qCurrent[mode];
+            const auto previous = qPrevious[mode];
+            const auto invariant = current * current
+                + c.radiusSquared * previous * previous
+                - c.recurrence * current * previous;
+            const auto scale = 0.5 * c.omega * c.omega / sineSquared;
+            dissipation += scale * invariant * (1.0 - c.radiusSquared);
+        }
+        return std::isfinite(dissipation) && dissipation >= 0.0
+            ? dissipation : 0.0;
+    }
+
     double modalFrequency(std::size_t mode) const noexcept
     {
         return mode < modes.frequenciesHz.size() ? modes.frequenciesHz[mode] : 0.0;

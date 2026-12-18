@@ -74,6 +74,17 @@ int main()
             && std::isfinite(velocityOffset0),
         "force-conjugate bridge velocity map must expose finite affine coefficients");
     const double simultaneousForces[] { 12.0, -3.0 };
+    require(std::abs(velocityCompliance01
+                     - board.discretePortVelocityComplianceAtBridgePorts(1, 0))
+                < 1.0e-12 * std::max(1.0, std::abs(velocityCompliance01)),
+        "simultaneous bridge-port velocity compliance must be reciprocal");
+    const auto energyBeforeImpact = board.modalDiscreteStorageEnergyJoules();
+    const auto inputWork = board.discreteInputWorkJoulesForNextSample(
+        simultaneousForces, 2);
+    const auto expectedDissipation = board.discreteDissipationJoulesForNextSample();
+    require(energyBeforeImpact == 0.0 && inputWork > 0.0
+            && expectedDissipation == 0.0,
+        "initial coupled plate state must have zero storage/loss and positive predicted input work");
     const auto predictedDiscreteVelocity = board.predictDiscretePortVelocityAtBridgePort(
         0, simultaneousForces, 2);
     require(std::abs(predictedDiscreteVelocity
@@ -104,6 +115,11 @@ int main()
     require(std::isfinite(12.0 * board.discretePortVelocityAtBridgePort(0)
                           / p.sampleRate),
         "force-conjugate port work must remain finite");
+    const auto energyAfterImpact = board.modalDiscreteStorageEnergyJoules();
+    require(std::abs((energyAfterImpact - energyBeforeImpact)
+                     - (inputWork - expectedDissipation))
+                < std::max(1.0e-12, std::abs(inputWork) * 1.0e-9),
+        "coupled plate discrete storage change must equal port input work minus exact recurrence dissipation");
     require(std::isfinite(bridgeVelocity)
             && std::abs(bridgeVelocity - displacement * p.sampleRate) < 1.0e-10,
         "bridge velocity must match the current FP64 backward-difference displacement rate");
