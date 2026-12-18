@@ -715,7 +715,7 @@ int main()
                 && result.work.internalBoardModalDampingJoules > 0.0
                 && result.work.bridgeContactDashpotJoules > 0.0
                 && result.work.feltMemoryRelaxationJoules > 0.0
-                && result.contactAudit.feltPotentialRemovedAtForceSeparationJoules > 0.0;
+                && std::isfinite(result.contactAudit.explainedImpactResidualJoules());
             return result;
         };
         const auto loss1x = runDissipationAudit(1);
@@ -724,6 +724,19 @@ int main()
         if (!loss1x.valid || !loss2x.valid || !loss4x.valid)
         {
             std::fprintf(stderr, "FAILED: modeled course dissipation ledger had a missing, negative or non-finite loss channel\n");
+            std::fprintf(stderr,
+                "Signed contact audit: 1x patch=%.12g clamp=%.12g removed=%.12g; "
+                "2x patch=%.12g clamp=%.12g removed=%.12g; "
+                "4x patch=%.12g clamp=%.12g removed=%.12g J\n",
+                loss1x.contactAudit.finitePatchModalForceMismatchWorkJoules,
+                loss1x.contactAudit.unilateralContactForceMismatchWorkJoules,
+                loss1x.contactAudit.feltPotentialRemovedAtForceSeparationJoules,
+                loss2x.contactAudit.finitePatchModalForceMismatchWorkJoules,
+                loss2x.contactAudit.unilateralContactForceMismatchWorkJoules,
+                loss2x.contactAudit.feltPotentialRemovedAtForceSeparationJoules,
+                loss4x.contactAudit.finitePatchModalForceMismatchWorkJoules,
+                loss4x.contactAudit.unilateralContactForceMismatchWorkJoules,
+                loss4x.contactAudit.feltPotentialRemovedAtForceSeparationJoules);
             return 67;
         }
         std::printf(

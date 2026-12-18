@@ -1094,3 +1094,10 @@ The diagnostic test's output newline literals were corrected in commit `f73dd0c0
 - MSVC C3493/C2327/C2065: the trapezoidal audit lambda read `stepSeconds` without capturing the owning object. Capture is corrected to `[this]`.
 - CTest was skipped in both runs; no Windows artifacts or releases were produced by #980/#981. Documentation policy Push #946 / PR #947 passed, but those are not binary validation.
 - The correction changes only identifier/capture errors. No force law, state transition, stored-energy expression, audit formula, precision, mode count, substep policy or test acceptance threshold was changed. Corrected Windows validation pending.
+## 2026-12-19 — Stage 24 second Windows attempt: compile fixed, signed-potential assertion corrected
+
+- Follow-up source commit `700848166fb1ed8d330df13f30671d061b301f9a` fixed the two initial compiler errors. Windows Push #982 / run `50351649522` and PR #983 / run `50351663500` both passed Configure and Standalone/VST3 compilation.
+- CTest passed **18/19** in both runs; the sole failure was `gameand_coupled_piano_course_tests` reporting a missing/invalid course dissipation channel. The failure was caused by the new test requiring `feltPotentialRemovedAtForceSeparationJoules > 0.0`.
+- The term is explicitly signed `U_before - U_after`; negative is physically meaningful as an increase in the stored-energy expression on clearing the active-compression branch. Treating it as non-negative dissipation was incorrect.
+- Stage 24 test revision removes the positivity assertion, retains finite-value validation, and emits patch/clamp/potential audit values to stderr if any validity condition fails. No production source, physics, equation, or audit sign convention changed.
+- #982 / #983 had CTest failures so artifact collection was skipped; no ZIP artifacts/releases exist. Corrected CTest verification is pending. Listening approval remains **NOT APPROVED FOR LISTENING OR MUSICAL USE**.

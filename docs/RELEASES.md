@@ -657,3 +657,19 @@ The current policy excludes wall-clock timing and real-time-factor checks for si
 - **Result:** Configure succeeded; Standalone/VST3 failed with the same MSVC C2365 getter/backing-field collision and missing `[this]` capture.
 - **CTest:** skipped. **Artifacts:** none.
 - **Follow-up:** rename private snapshot field and restore `[this]` capture; corrected Windows validation pending.
+## Candidate build #982 — Stage 24 corrected-source Push — FAILED CTEST / NO ARTIFACT
+
+- **Source:** [700848166fb1ed8d330df13f30671d061b301f9a](https://github.com/udjd2772/Gameand/commit/700848166fb1ed8d330df13f30671d061b301f9a)
+- **Actions:** [Windows Push #982 / run 50351649522](https://github.com/udjd2772/Gameand/actions/runs/50351649522)
+- **Result:** Configure and Standalone/VST3 build succeeded; CTest **18/19**. The single failure was the Stage 24 course dissipation audit validity check.
+- **Cause:** the test required the signed `U_before - U_after` felt-potential branch-change term to be positive. It must remain signed and is not dissipated work.
+- **Artifacts:** none; CTest failure skipped artifact collection.
+- **Follow-up:** remove the positive-only assertion, retain finite-value checking and print signed audit terms on failure.
+
+## Candidate build #983 — Stage 24 corrected-source PR — FAILED CTEST / NO ARTIFACT
+
+- **Source:** [700848166fb1ed8d330df13f30671d061b301f9a](https://github.com/udjd2772/Gameand/commit/700848166fb1ed8d330df13f30671d061b301f9a)
+- **Actions:** [Windows PR #983 / run 50351663500](https://github.com/udjd2772/Gameand/actions/runs/50351663500)
+- **Result:** Configure and Standalone/VST3 build succeeded; CTest **18/19**. The single failure matched Push #982's signed-potential positivity assumption.
+- **Artifacts:** none; CTest failure skipped artifact collection.
+- **Follow-up:** remove the positive-only assertion, retain finite-value checking and print signed audit terms on failure.

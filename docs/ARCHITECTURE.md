@@ -712,3 +712,6 @@ The algebraic impact-residual expectation is the sum of the two signed mismatch 
 ## Stage 24 compile correction
 
 The initial Windows build exposed a getter/backing-field name collision for the contact audit snapshot and a missing `[this]` capture in the diagnostic trapezoidal integration lambda. The backing field is now `lastSampleHammerContactEnergyAuditSnapshot`; the getter remains `lastSampleHammerContactEnergyAudit()`. The lambda explicitly captures `this` to read the existing `stepSeconds`. These are compile corrections only; the audit math and production physics remain unchanged. Corrected Windows validation is pending.
+## Stage 24 signed-potential regression correction
+
+The potential branch-change term is `U_before - U_after` and is intentionally signed. Its sign indicates whether clearing the active compression branch removes stored energy or increases the stored-energy expression; it is not a non-negative dissipation channel. The regression therefore validates finiteness, not positivity, and prints all three signed mismatch terms if the audit fails. No model equation is changed.

@@ -2356,3 +2356,10 @@ The same source change is now protected by a focused modal regression in `tests/
 - The diagnostic integration lambda referenced member `stepSeconds` while having an empty capture list, producing MSVC C3493/C2327/C2065. Restore explicit `[this]` capture.
 - No CTest run or artifacts exist for #980/#981. Docs policy #946/#947 passed. These runs are source compile failures, not physics test results.
 - The follow-up commit applies only these two compiler fixes; Stage 24 diagnostic equations, production physics, FP64 arithmetic, coefficients, modal/substep budget and tolerances remain unchanged.
+## 2026-12-19 — Stage 24 second Windows failure: signed potential term was incorrectly constrained
+
+- After the identifier and lambda-capture correction, Windows Push #982 / run `50351649522` and PR #983 / run `50351663500` both compiled Standalone/VST3 successfully.
+- CTest passed **18/19** in both runs; `gameand_coupled_piano_course_tests` failed the Stage 24 ledger-validity branch. The only new sign-specific requirement was `feltPotentialRemovedAtForceSeparationJoules > 0.0`.
+- That requirement was wrong. The value is a signed state-energy branch change `U_before - U_after`; it may be negative and is not a dissipated-work channel. The audit's `explainedImpactResidual` keeps the signed subtraction `patch work + clamp mismatch work - potential removed`.
+- Correct the regression to require finiteness, not positivity, and print all signed contact audit terms when any ledger validity condition fails. This change affects tests only; no production source, model equation, state transition, FP64 operation or tolerance changed.
+- Both CTest failures skipped artifact collection; no artifacts were produced. A fresh Windows run is required to validate the corrected diagnostic.
