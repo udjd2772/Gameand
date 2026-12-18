@@ -176,8 +176,8 @@ if(BUILD_TESTING)
     target_compile_options(gameand_processor_render_tests PRIVATE /W4 /permissive-)
   endif()
   add_test(NAME gameand_processor_render_tests COMMAND gameand_processor_render_tests)
-  # Processor tests retain functional signal checks. Six-note timing remains
-  # a separate diagnostic gate; twelve-note RTF is intentionally not measured
+  # Processor tests retain functional signal checks. Six- and sixteen-note
+  # timing are performance gates; twelve-note RTF is intentionally not measured
   # or used for pass/fail. Keep this test serial to limit runner contention.
   set_tests_properties(gameand_processor_render_tests PROPERTIES RUN_SERIAL TRUE)
 
