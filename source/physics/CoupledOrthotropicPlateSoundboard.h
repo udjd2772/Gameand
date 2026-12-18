@@ -25,6 +25,7 @@ public:
 
     struct Parameters
     {
+        double sampleRate = 48000.0;
         CoupledOrthotropicPlateEigenmodes::Parameters plate;
         double modalLossFactor = 0.025;
         std::vector<BridgePort> bridgePorts;
@@ -44,7 +45,9 @@ public:
         qNext.clear();
         radiationShapes.clear();
 
-        if (!std::isfinite(parameters.modalLossFactor)
+        if (!std::isfinite(parameters.sampleRate)
+            || parameters.sampleRate < 22050.0 || parameters.sampleRate > 384000.0
+            || !std::isfinite(parameters.modalLossFactor)
             || parameters.modalLossFactor < 0.0
             || parameters.modalLossFactor >= 1.0
             || parameters.bridgePorts.empty()
@@ -105,7 +108,7 @@ public:
                 }
             }
 
-        samplePeriod = 1.0 / p.plate.eigen.sampleRate;
+        samplePeriod = 1.0 / p.sampleRate;
         for (std::size_t mode = 0; mode < count; ++mode)
         {
             const auto omega = 2.0 * 3.1415926535897932384626433832795
