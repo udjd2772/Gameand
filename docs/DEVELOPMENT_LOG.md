@@ -2160,3 +2160,11 @@ The same source change is now protected by a focused modal regression in `tests/
 - 남은 유일한 실패는 실제 JUCE `processBlock` 16음성 RTF gate: 1067.84 ms / 1 s = 1.065. 6음성은 661.029 ms (RTF 0.661029), 12음성은 기능 진단만 수행. 별도 physics component profile은 서로 다른 격리 진단이므로 실제 processBlock 시간과 합산하거나 동일한 측정으로 해석하지 않는다.
 - 조치 결정: 성능 gate를 삭제하거나 완화하지 않는다. FP64, 모델 차수, 물리 적분 정확도를 낮추지 않는다. 사용자의 지시에 따라 엔진 물리 모델을 먼저 완성하고 성능 최적화는 후속 단계로 미룬다. 현재 Actions 실패는 숨기지 않고 기록하며, 다음 작업은 결합 2-D 향판의 실제 구조 모델(브리지/리브/림 지지 포함) 완성에 집중한다.
 - Documentation policy run 50239459847 성공. 청음 승인 및 악기 완성 판정은 여전히 NOT APPROVED.
+
+
+## 2026-12-18 — Asymmetric piano-rim boundary foundation
+
+- Replaced the single uniform edge-foundation parameterization with four independently configurable boundaries (left/right/bottom/top), each carrying separate transverse and rotational support stiffness in FP64.
+- Kept the homogeneous overload as a compatibility wrapper; the new physical model can represent asymmetric rim/frame attachment without imposing equal support on all four sides.
+- Added regressions for a single compliant edge, a rotation-only edge that leaves rigid translation unpenalized, and rejection of invalid per-edge coefficients. Existing uniform-boundary energy and affine-tilt tests remain.
+- This is a boundary-condition building block, not a calibrated rim model: actual edge maps and frequency-dependent frame/rim impedance still require instrument geometry and measurements. Windows x64/MSVC validation pending; no acoustic approval claimed.

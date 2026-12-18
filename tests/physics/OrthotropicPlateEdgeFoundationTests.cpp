@@ -45,5 +45,26 @@ int main(){
  require(!SparsePlateMatrixOperations::add(malformed,edgeK,combinedK)&&combinedK.dimension==0,"malformed CSR rejected and output cleared");
  auto wrongDimension=zero;wrongDimension.dimension++;
  require(!SparsePlateMatrixOperations::add(plateK,wrongDimension,combinedK),"dimension mismatch rejected");
+ // Asymmetric rim support: only the left edge is compliant. A rigid
+ // translation must therefore see exactly the left-edge integrated stiffness.
+ OrthotropicPlateEdgeFoundation::BoundarySet asymmetric{};
+ asymmetric.left = {kw, kr};
+ require(OrthotropicPlateEdgeFoundation::assemble(nx,ny,lx,ly,asymmetric,edgeK),
+     "asymmetric edge support assembly");
+ std::fill(q.begin(),q.end(),0.0);
+ for(std::size_t n=0;n<dim/4;++n) q[n*4]=1.0;
+ require(std::abs(energy(edgeK,q)-kw*ly)<2e-12*kw*ly,
+     "only selected edge contributes transverse support energy");
+ // Rotational support is independently selectable and has no translation energy.
+ asymmetric.left = {0.0, kr};
+ require(OrthotropicPlateEdgeFoundation::assemble(nx,ny,lx,ly,asymmetric,edgeK),
+     "rotation-only edge support assembly");
+ std::fill(q.begin(),q.end(),0.0);
+ for(std::size_t n=0;n<dim/4;++n) q[n*4]=1.0;
+ require(std::abs(energy(edgeK,q))<1e-14,
+     "rotation-only support does not penalize rigid translation");
+ asymmetric.right.transverseNPerSquareMetre = -1.0;
+ require(!OrthotropicPlateEdgeFoundation::assemble(nx,ny,lx,ly,asymmetric,edgeK)
+     && edgeK.dimension==0, "negative individual edge support rejected");
  std::cout<<"Edge foundation and sparse K/M assembly: line energies, symmetric CSR merge, unchanged mass and malformed-input rejection passed.\n";
 }
