@@ -56,6 +56,26 @@ int main()
             && board.modalFrequency(1) > board.modalFrequency(0),
         "soundboard modal frequencies must come from the sorted plate eigenpairs");
 
+    auto rayleighParameters = p;
+    rayleighParameters.massProportionalDampingPerSecond = 0.4;
+    rayleighParameters.stiffnessProportionalDampingSeconds = 1.0e-9;
+    CoupledOrthotropicPlateSoundboard rayleighBoard;
+    require(rayleighBoard.prepare(rayleighParameters),
+        "Rayleigh-damped coupled plate must prepare with finite nonnegative coefficients");
+    require(rayleighBoard.modalDecayRatePerSecond(0) > 0.0
+            && rayleighBoard.modalDecayRatePerSecond(5)
+                > rayleighBoard.modalDecayRatePerSecond(0),
+        "stiffness-proportional damping must increase high-frequency modal decay");
+    require(rayleighBoard.modalT60Seconds(5) > 0.0
+            && rayleighBoard.modalT60Seconds(5)
+                < rayleighBoard.modalT60Seconds(0),
+        "frequency-dependent modal damping must produce shorter high-mode T60");
+    auto invalidDamping = rayleighParameters;
+    invalidDamping.stiffnessProportionalDampingSeconds = -1.0e-9;
+    CoupledOrthotropicPlateSoundboard invalidRayleighBoard;
+    require(!invalidRayleighBoard.prepare(invalidDamping),
+        "negative Rayleigh damping coefficients must be rejected");
+
     const auto midpointOffset0 =
         board.midpointDisplacementOffsetForNextSampleAtBridgePort(0);
     const auto velocityOffset0 =

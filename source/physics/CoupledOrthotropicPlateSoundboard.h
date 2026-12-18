@@ -27,7 +27,12 @@ public:
     {
         double sampleRate = 48000.0;
         CoupledOrthotropicPlateEigenmodes::Parameters plate;
+        // Structural loss factor plus Rayleigh damping C = alpha*M + beta*K.
+        // The Rayleigh coefficients let low- and high-frequency plate modes
+        // dissipate at physically distinct rates without changing FP64 state.
         double modalLossFactor = 0.025;
+        double massProportionalDampingPerSecond = 0.0;
+        double stiffnessProportionalDampingSeconds = 0.0;
         std::vector<BridgePort> bridgePorts;
         std::size_t radiationQuadratureX = 8;
         std::size_t radiationQuadratureY = 8;
@@ -52,6 +57,10 @@ public:
             || !std::isfinite(parameters.modalLossFactor)
             || parameters.modalLossFactor < 0.0
             || parameters.modalLossFactor >= 1.0
+            || !std::isfinite(parameters.massProportionalDampingPerSecond)
+            || parameters.massProportionalDampingPerSecond < 0.0
+            || !std::isfinite(parameters.stiffnessProportionalDampingSeconds)
+            || parameters.stiffnessProportionalDampingSeconds < 0.0
             || parameters.bridgePorts.empty()
             || parameters.radiationQuadratureX == 0
             || parameters.radiationQuadratureY == 0)
@@ -117,7 +126,13 @@ public:
         {
             const auto omega = 2.0 * 3.1415926535897932384626433832795
                 * modes.frequenciesHz[mode];
-            const auto sigma = 0.5 * p.modalLossFactor * omega;
+            const auto sigma = 0.5 * (p.modalLossFactor * omega
+                + p.massProportionalDampingPerSecond
+                + p.stiffnessProportionalDampingSeconds * omega * omega);
+            // This recurrence uses the underdamped trigonometric form. Reject
+            // non-physical/unsupported overdamped parameter combinations.
+            if (!std::isfinite(sigma) || sigma >= omega)
+                return false;
             const auto dampedSquared = std::max(0.0, omega * omega - sigma * sigma);
             const auto damped = std::sqrt(dampedSquared);
             const auto decay = std::exp(-sigma * samplePeriod);
@@ -127,6 +142,7 @@ public:
                 ? std::sin(angle) / damped : samplePeriod;
             auto& c = coefficients[mode];
             c.omega = omega;
+            c.sigma = sigma;
             c.radiusSquared = decay * decay;
             c.recurrence = 2.0 * decay * cosine;
             c.forceScale = (1.0 - decay
@@ -462,6 +478,17 @@ public:
             ? dissipation : 0.0;
     }
 
+    double modalDecayRatePerSecond(std::size_t mode) const noexcept
+    {
+        return mode < coefficients.size() ? coefficients[mode].sigma : 0.0;
+    }
+
+    double modalT60Seconds(std::size_t mode) const noexcept
+    {
+        const auto sigma = modalDecayRatePerSecond(mode);
+        return sigma > 0.0 ? std::log(1000.0) / sigma : 0.0;
+    }
+
     double modalFrequency(std::size_t mode) const noexcept
     {
         return mode < modes.frequenciesHz.size() ? modes.frequenciesHz[mode] : 0.0;
@@ -481,6 +508,7 @@ private:
     struct Recurrence
     {
         double omega = 0.0;
+        double sigma = 0.0;
         double recurrence = 0.0;
         double radiusSquared = 0.0;
         double forceScale = 0.0;
