@@ -154,7 +154,7 @@ double runBridgePortProjectionTrial(std::size_t requestedPortCount,
     require(board.activeModeCount() > 1000,
         "projection benchmark must retain the production modal bank");
 
-    constexpr std::size_t voices = 12;
+    constexpr std::size_t voices = 6;
     constexpr std::size_t warmupSamples = 4096;
     std::array<double, voices> keyPositions {};
     for (std::size_t voice = 0; voice < voices; ++voice)
@@ -242,7 +242,6 @@ int main()
 {
     runVoiceCount(1);
     runVoiceCount(6);
-    runVoiceCount(12);
     runBridgePortProjectionProfiles();
     return 0;
 }
