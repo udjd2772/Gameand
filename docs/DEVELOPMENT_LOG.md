@@ -2168,3 +2168,10 @@ The same source change is now protected by a focused modal regression in `tests/
 - Kept the homogeneous overload as a compatibility wrapper; the new physical model can represent asymmetric rim/frame attachment without imposing equal support on all four sides.
 - Added regressions for a single compliant edge, a rotation-only edge that leaves rigid translation unpenalized, and rejection of invalid per-edge coefficients. Existing uniform-boundary energy and affine-tilt tests remain.
 - This is a boundary-condition building block, not a calibrated rim model: actual edge maps and frequency-dependent frame/rim impedance still require instrument geometry and measurements. Windows x64/MSVC validation pending; no acoustic approval claimed.
+
+
+## 2026-12-18 — FP64 orthotropic plate geometric stiffness from membrane prestress
+
+- Added a four-node C1 Hermite element operator for the initial-stress contribution \(K_G=\int(N_{xx}w_{,x}v_{,x}+N_{yy}w_{,y}v_{,y}+N_{xy}(w_{,x}v_{,y}+w_{,y}v_{,x}))dA\). The three in-plane membrane resultants are supplied independently in SI units and may vary by element in the later global assembly.
+- The operator is separate from bending rigidity and mass; it preserves FP64 and does not invent a crown or infer downbearing forces. Tensile and compressive signs are retained, allowing tangent-stiffness and buckling studies.
+- Regressions check symmetry, exact constant-slope energy in both axes, the in-plane shear cross term, exact zero-stress behavior and rejection of non-finite stress. This element operator is not yet assembled into global K or derived from a solved piano equilibrium; those remain subsequent milestones. Windows validation pending; no acoustic approval claimed.

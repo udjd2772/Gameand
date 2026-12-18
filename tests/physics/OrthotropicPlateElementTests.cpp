@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 using namespace gameand::physics;
 namespace {
 constexpr std::size_t n = OrthotropicKirchhoffPlateElement::dofCount;
@@ -85,6 +86,39 @@ int main() {
     require(std::abs(quadratic(rotatedK,patch)-rotatedExpected)
         <2.0e-11*std::max(1.0,std::abs(rotatedExpected)),
         "rotated constant-curvature patch must include D16/D26 coupling");
+
+
+    Matrix geometric {};
+    constexpr double nxx=1800.0, nyy=900.0, nxy=125.0;
+    require(OrthotropicKirchhoffPlateElement::calculateGeometricStiffness(
+        lx,ly,nxx,nyy,nxy,geometric),
+        "finite in-plane prestress must assemble geometric stiffness");
+    require(asymmetry(geometric)<1.0e-12,
+        "geometric stiffness must be symmetric");
+    require(std::abs(quadratic(geometric,tiltX)-nxx*lx*ly)
+        <2.0e-12*nxx*lx*ly,
+        "uniform x slope must recover x membrane-resultant energy");
+    require(std::abs(quadratic(geometric,tiltY)-nyy*lx*ly)
+        <2.0e-12*nyy*lx*ly,
+        "uniform y slope must recover y membrane-resultant energy");
+    Vector biaxialSlope {};
+    for (std::size_t node=0;node<4;++node) {
+        biaxialSlope[node*4]=xy[node][0]+xy[node][1];
+        biaxialSlope[node*4+1]=1.0;
+        biaxialSlope[node*4+2]=1.0;
+    }
+    const auto expectedPrestress=lx*ly*(nxx+nyy+2.0*nxy);
+    require(std::abs(quadratic(geometric,biaxialSlope)-expectedPrestress)
+        <2.0e-12*expectedPrestress,
+        "in-plane shear prestress must contribute reciprocal cross-gradient energy");
+    require(OrthotropicKirchhoffPlateElement::calculateGeometricStiffness(
+        lx,ly,0.0,0.0,0.0,geometric)
+        && std::all_of(geometric.begin(),geometric.end(),
+            [](double value){return value==0.0;}),
+        "zero membrane stress must produce exactly zero geometric stiffness");
+    require(!OrthotropicKirchhoffPlateElement::calculateGeometricStiffness(
+        lx,ly,std::numeric_limits<double>::infinity(),0.0,0.0,geometric),
+        "non-finite membrane stress must be rejected");
 
     auto bad=d; bad.d66NewtonMetres=0.0;
     Matrix unusedK {},unusedM {};

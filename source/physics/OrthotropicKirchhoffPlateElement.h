@@ -84,6 +84,65 @@ struct OrthotropicKirchhoffPlateElement
         return true;
     }
 
+
+    // Initial-stress (geometric) stiffness for a plate carrying in-plane
+    // membrane resultants Nxx, Nyy and Nxy [N/m]. Positive normal resultants
+    // are tensile; compressive prestress may reduce tangent stiffness and
+    // trigger buckling. This is assembled separately from bending rigidity.
+    static bool calculateGeometricStiffness(double lx, double ly,
+        double nxxNewtonPerMetre, double nyyNewtonPerMetre,
+        double nxyNewtonPerMetre, Matrix& geometric) noexcept
+    {
+        geometric = {};
+        if (!std::isfinite(lx) || !std::isfinite(ly)
+            || !std::isfinite(nxxNewtonPerMetre)
+            || !std::isfinite(nyyNewtonPerMetre)
+            || !std::isfinite(nxyNewtonPerMetre)
+            || lx <= 0.0 || ly <= 0.0)
+            return false;
+        constexpr std::array<double, 4> p {
+            0.06943184420297371, 0.33000947820757187,
+            0.6699905217924281, 0.9305681557970262
+        };
+        constexpr std::array<double, 4> w {
+            0.1739274225687269, 0.3260725774312731,
+            0.3260725774312731, 0.1739274225687269
+        };
+        const auto jacobian = lx * ly;
+        for (std::size_t gy = 0; gy < 4; ++gy)
+        {
+            const auto by = basis(p[gy], ly);
+            for (std::size_t gx = 0; gx < 4; ++gx)
+            {
+                const auto bx = basis(p[gx], lx);
+                std::array<double, dofCount> nx {}, ny {};
+                for (std::size_t iy = 0; iy < 4; ++iy)
+                    for (std::size_t ix = 0; ix < 4; ++ix)
+                    {
+                        const auto node = (ix / 2) + 2 * (iy / 2);
+                        const bool sx = (ix % 2) != 0;
+                        const bool sy = (iy % 2) != 0;
+                        const auto component = sx ? (sy ? 3u : 1u)
+                                                   : (sy ? 2u : 0u);
+                        const auto q = node * 4 + component;
+                        nx[q] = bx.d1[ix] * by.v[iy];
+                        ny[q] = bx.v[ix] * by.d1[iy];
+                    }
+                const auto weight = w[gx] * w[gy] * jacobian;
+                for (std::size_t i = 0; i < dofCount; ++i)
+                    for (std::size_t j = 0; j < dofCount; ++j)
+                        geometric[i * dofCount + j] += weight
+                            * (nxxNewtonPerMetre * nx[i] * nx[j]
+                                + nyyNewtonPerMetre * ny[i] * ny[j]
+                                + nxyNewtonPerMetre
+                                    * (nx[i] * ny[j] + ny[i] * nx[j]));
+            }
+        }
+        for (const auto value : geometric)
+            if (!std::isfinite(value)) { geometric = {}; return false; }
+        return true;
+    }
+
 private:
     struct Basis
     {
