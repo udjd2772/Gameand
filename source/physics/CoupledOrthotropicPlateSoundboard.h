@@ -347,6 +347,29 @@ public:
         return offset;
     }
 
+    // Predict the next sample's force-conjugate velocity at one port for
+    // a complete simultaneous vector of bridge-port forces. This is the
+    // direct affine interface for a synchronized multi-port string/board
+    // solve: v_i = offset_i + sum_j C_ij F_j. No state is advanced.
+    double predictDiscretePortVelocityAtBridgePort(
+        std::size_t rowPort, const double* bridgeForcesNewtons,
+        std::size_t forceCount) const noexcept
+    {
+        if (!prepared || rowPort >= p.bridgePorts.size()
+            || bridgeForcesNewtons == nullptr
+            || forceCount != p.bridgePorts.size())
+            return 0.0;
+        double velocity = discretePortVelocityOffsetForNextSampleAtBridgePort(rowPort);
+        for (std::size_t columnPort = 0; columnPort < forceCount; ++columnPort)
+        {
+            if (!std::isfinite(bridgeForcesNewtons[columnPort]))
+                return 0.0;
+            velocity += discretePortVelocityComplianceAtBridgePorts(
+                rowPort, columnPort) * bridgeForcesNewtons[columnPort];
+        }
+        return velocity;
+    }
+
     double discretePortVelocityComplianceAtBridgePorts(
         std::size_t rowPort, std::size_t columnPort) const noexcept
     {

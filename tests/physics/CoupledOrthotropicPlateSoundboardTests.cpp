@@ -73,6 +73,15 @@ int main()
     require(velocityCompliance00 > 0.0 && std::isfinite(velocityCompliance01)
             && std::isfinite(velocityOffset0),
         "force-conjugate bridge velocity map must expose finite affine coefficients");
+    const double simultaneousForces[] { 12.0, -3.0 };
+    const auto predictedDiscreteVelocity = board.predictDiscretePortVelocityAtBridgePort(
+        0, simultaneousForces, 2);
+    require(std::abs(predictedDiscreteVelocity
+                     - (velocityOffset0 + velocityCompliance00 * 12.0
+                        + velocityCompliance01 * -3.0)) < 1.0e-12,
+        "simultaneous bridge-force predictor must evaluate the complete affine port map");
+    require(board.predictDiscretePortVelocityAtBridgePort(0, simultaneousForces, 1) == 0.0,
+        "multi-port predictor must reject an incomplete force vector");
     require(board.addBridgeForce(0, 12.0),
         "first bridge port must accept a finite point force");
     require(board.addBridgeForce(1, -3.0),
