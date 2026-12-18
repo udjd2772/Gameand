@@ -7,7 +7,7 @@
 using namespace gameand::physics;
 namespace {
 void require(bool ok, const char* message) {
-    if (!ok) { std::cerr << "FAILED: " << message << '\\n'; std::exit(1); }
+    if (!ok) { std::cerr << "FAILED: " << message << '\n'; std::exit(1); }
 }
 double quadratic(const OrthotropicPlateRibElement::Matrix& a,
                  const std::array<double,4>& q) {
@@ -48,5 +48,5 @@ int main() {
     require(!OrthotropicPlateRibElement::calculate(length,young,0.0,
         area,density,badK,badM),"zero section second moment must be rejected");
     std::cout << "Orthotropic soundboard rib element: Euler-Bernoulli stiffness, "
-        << "consistent mass, rigid modes and mass conservation passed.\\n";
+        << "consistent mass, rigid modes and mass conservation passed.\n";
 }
