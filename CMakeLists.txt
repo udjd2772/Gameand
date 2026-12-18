@@ -226,6 +226,16 @@ if(BUILD_TESTING)
   endif()
   add_test(NAME gameand_orthotropic_plate_mesh_tests COMMAND gameand_orthotropic_plate_mesh_tests)
 
+  add_executable(gameand_sparse_plate_matrix_operations_tests
+    tests/physics/SparsePlateMatrixOperationsTests.cpp
+  )
+  target_include_directories(gameand_sparse_plate_matrix_operations_tests PRIVATE source/physics)
+  target_compile_features(gameand_sparse_plate_matrix_operations_tests PRIVATE cxx_std_20)
+  if(MSVC)
+    target_compile_options(gameand_sparse_plate_matrix_operations_tests PRIVATE /W4 /permissive-)
+  endif()
+  add_test(NAME gameand_sparse_plate_matrix_operations_tests COMMAND gameand_sparse_plate_matrix_operations_tests)
+
   add_executable(gameand_orthotropic_plate_edge_foundation_tests
     tests/physics/OrthotropicPlateEdgeFoundationTests.cpp
   )

@@ -1985,3 +1985,12 @@ The same source change is now protected by a focused modal regression in `tests/
 - Offline boundary contribution only; physical rim/frame/ribs, bridge attachment, sparse generalized eigensolver and measured modal calibration remain outstanding.
 - Latest Windows run #769 (50165599777, source cf39a5e916491aaa2a5a1b958310209ea3464c8b) reported 14/14 CTest cases passed. Twelve-note processBlock RTF was 0.993032 (six-note 0.88968); margin remains fragile. This run predates the edge-foundation source.
 - Acoustic/listening approval: NOT APPROVED.
+
+
+## 2026-12-18 — Sparse stiffness composition for plate/support model
+
+- Added validated CSR matrix addition for equal-dimension sparse plate operators. It performs a sorted row-wise merge, coalesces matching coordinates, omits exact cancellations, rejects malformed CSR, non-finite values and dimension mismatch, and clears output on failure.
+- Extended edge-foundation regression to assemble a small orthotropic plate K/M pair, form K_total = K_plate + K_edge, and prove coefficient-wise equality against the two source matrices. The mass matrix is separately merged with a dimensioned zero operator and checked exactly unchanged.
+- This is a tested algebraic composition step toward a generalized eigenproblem, not yet an eigenanalysis or calibrated piano support model. It does not impose boundary values, select rim coefficients, or modify production audio.
+- The PR Windows run for source 00f01ca406cd9421a588027ef112d4893bb7b1b9 compiled Standalone/VST3 and passed 15/15 CTest cases, including the edge-foundation quadrature test. The paired push run compiled but failed the wall-clock 12-note processBlock threshold at RTF 1.10387; PR-run RTF was 0.903198. This variance is recorded without changing the threshold.
+- New sparse-composition test has not yet been built on Windows. Acoustic/listening approval: NOT APPROVED.

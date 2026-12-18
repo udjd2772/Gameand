@@ -864,3 +864,8 @@ The diagnostic test's output newline literals were corrected in commit `f73dd0c0
 > **2026-12-18 runner diagnostic — run #769:** Windows Standalone/VST3 build and 14/14 CTest cases were reported passed. Twelve-note RTF was 0.993032; no robust performance headroom is claimed. This validates the corrected mesh/constraint fixture, not the new edge-foundation source.
 >
 > **New unvalidated source — 2026-12-18:** A separate sparse FP64 edge-foundation stiffness operator with dimensioned transverse and normal-slope coefficients is added. It is not yet connected to global K/M or production audio; new quadrature/energy tests require Windows validation. No piano rim coefficients are assumed. Acoustic/listening approval: NOT APPROVED.
+
+
+> **2026-12-18 Windows verification of edge foundation — source 00f01ca406cd9421a588027ef112d4893bb7b1b9:** PR run 50170062344 passed all 15/15 CTest cases and built Standalone/VST3; edge-foundation test passed. Paired push run 50170050855 compiled but 12-note RTF was 1.10387 (failure); PR-run RTF was 0.903198. Keep the <1.0 gate; runner variance remains unresolved.
+>
+> **New unvalidated sparse composition — 2026-12-18:** Added CSR K+S merge and tests for plate K plus edge K, exact unchanged M, symmetry and malformed input. Awaiting Windows validation. No rim coefficients or production audio integration.
