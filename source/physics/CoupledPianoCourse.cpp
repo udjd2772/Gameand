@@ -42,6 +42,7 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
     for (auto& row : damping) row.fill(0.0);
     for (auto& row : damperDecayRates) row.fill(0.0);
     for (auto& row : damperDampingCoefficient) row.fill(0.0);
+    for (auto& row : damperDampingPerMass) row.fill(0.0);
     for (auto& row : modalMass) row.fill(0.0);
     for (auto& row : coupling) row.fill(0.0);
     for (auto& row : inverseModalMass) row.fill(0.0);
@@ -124,6 +125,7 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
                     * impedanceMatch * impedanceMatch;
             }
             damperDampingCoefficient[s][i] = 2.0 * m * damperDecayRates[s][i];
+            damperDampingPerMass[s][i] = damperDampingCoefficient[s][i] * inverseModalMass[s][i];
             coupling[s][i] = mass * ((n % 2 == 1) ? 1.0 : -1.0)
                 / (static_cast<double>(n) * pi);
             inverseModalMass[s][i] = 1.0 / m;
@@ -378,7 +380,7 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
             return -couplingPerMass[s][n] * net;
         };
 
-        if (!hasHammerContact && !hasDamperContact)
+        if (!hasHammerContact)
         {
             // Common sustained-note path: with the hammer clear and the
             // damper lifted, every string mode is a linear free-vibration
@@ -393,13 +395,13 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
             for (; n + 3 < modeCounts[s]; n += 4)
             {
                 const auto acceleration0 = -stiffnessPerMass[s][n] * q[s][n]
-                    - dampingPerMass[s][n] * qv[s][n];
+                    - (dampingPerMass[s][n] + damperDampingPerMass[s][n] * damperContact) * qv[s][n];
                 const auto acceleration1 = -stiffnessPerMass[s][n + 1] * q[s][n + 1]
-                    - dampingPerMass[s][n + 1] * qv[s][n + 1];
+                    - (dampingPerMass[s][n + 1] + damperDampingPerMass[s][n + 1] * damperContact) * qv[s][n + 1];
                 const auto acceleration2 = -stiffnessPerMass[s][n + 2] * q[s][n + 2]
-                    - dampingPerMass[s][n + 2] * qv[s][n + 2];
+                    - (dampingPerMass[s][n + 2] + damperDampingPerMass[s][n + 2] * damperContact) * qv[s][n + 2];
                 const auto acceleration3 = -stiffnessPerMass[s][n + 3] * q[s][n + 3]
-                    - dampingPerMass[s][n + 3] * qv[s][n + 3];
+                    - (dampingPerMass[s][n + 3] + damperDampingPerMass[s][n + 3] * damperContact) * qv[s][n + 3];
                 qAcceleration[s][n] = acceleration0;
                 qAcceleration[s][n + 1] = acceleration1;
                 qAcceleration[s][n + 2] = acceleration2;
@@ -412,7 +414,7 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
             for (; n < modeCounts[s]; ++n)
             {
                 const auto acceleration = -stiffnessPerMass[s][n] * q[s][n]
-                    - dampingPerMass[s][n] * qv[s][n];
+                    - (dampingPerMass[s][n] + damperDampingPerMass[s][n] * damperContact) * qv[s][n];
                 qAcceleration[s][n] = acceleration;
                 switch (n & 3U)
                 {
