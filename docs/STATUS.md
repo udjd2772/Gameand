@@ -945,3 +945,11 @@ The diagnostic test's output newline literals were corrected in commit `f73dd0c0
 
 - Structured plate assembly now accepts a material-axis angle per element and rotates the complete bending tensor before assembling local stiffness. Mixed-orientation dense-reference tests were added; consistent mass is verified unchanged.
 - This is a FEM foundation step, not yet a complete soundboard eigenmode engine. Sparse generalized eigenanalysis and production modal-bank integration remain outstanding. Windows validation pending; listening approval NOT APPROVED.
+
+
+## 2026-12-18 — Add FP64 Euler–Bernoulli soundboard rib element
+
+- Added a two-node rib bending element with the standard Euler–Bernoulli 4×4 stiffness matrix and consistent 4×4 mass matrix. Inputs are explicit SI material/section values: span, Young's modulus, second moment, cross-sectional area and density.
+- The local coordinates are [w1, dw/ds1, w2, dw/ds2]. A later plate assembly maps an x-oriented rib to [w, wx] and a y-oriented rib to [w, wy], preserving the plate's C1 Hermite nodal kinematics.
+- Added checks for symmetric stiffness/mass, zero energy in rigid translation/rotation, positive energy for relative transverse displacement, and exact total rib-mass conservation.
+- This commit adds the physical beam element only. It is not yet assembled into the plate CSR matrices, and rib positions/sections, bridge attachment, and support constraints are not yet represented. No claim of a completed coupled soundboard model or acoustic validity is made. Windows Actions validation pending.
