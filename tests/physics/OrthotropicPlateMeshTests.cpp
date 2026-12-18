@@ -117,6 +117,7 @@ int main() {
         "per-element oriented CSR stiffness must match independent dense assembly");
     compareDense(rotatedM,expectedRotatedM,dimension,
         "material orientation must not alter the consistent mass matrix");
+    SparsePlateMatrixCsr invalidK,invalidM;
     require(!StructuredOrthotropicPlateMesh::assemble(
         nx,ny,lx,ly,rhoA,d,invalidK,invalidM,std::vector<double>{0.0}),
         "orientation array with wrong element count must be rejected");
@@ -125,7 +126,6 @@ int main() {
         std::vector<double>{0.0,std::numeric_limits<double>::quiet_NaN()}),
         "non-finite per-element grain angle must be rejected");
 
-    SparsePlateMatrixCsr invalidK,invalidM;
     require(!StructuredOrthotropicPlateMesh::assemble(
         0,ny,lx,ly,rhoA,d,invalidK,invalidM),
         "zero element count must be rejected");
