@@ -130,6 +130,21 @@ public:
             if (!std::isfinite(c.forceScale) || c.forceScale <= 0.0)
                 return false;
         }
+        // Precompute the exact force-to-midpoint-displacement map for the
+        // next recurrence step. This is the discrete bridge compliance used
+        // by a synchronized implicit string/board solve.
+        bridgeMidpointCompliance.assign(portCount * portCount, 0.0);
+        for (std::size_t row = 0; row < portCount; ++row)
+            for (std::size_t column = 0; column < portCount; ++column)
+            {
+                double compliance = 0.0;
+                const auto* rowShape = bridgeShapes.data() + row * count;
+                const auto* columnShape = bridgeShapes.data() + column * count;
+                for (std::size_t mode = 0; mode < count; ++mode)
+                    compliance += 0.5 * rowShape[mode]
+                        * coefficients[mode].forceScale * columnShape[mode];
+                bridgeMidpointCompliance[row * portCount + column] = compliance;
+            }
         prepared = true;
         return true;
     }
@@ -206,6 +221,36 @@ public:
         return velocity;
     }
 
+    // Exact affine midpoint displacement for the next sample:
+    // q_mid(port) = offset(port) + sum_j C(port,j) * F_j.
+    // The compliance is precomputed from the same FP64 recurrence used by
+    // render(), so it is suitable for an implicit multi-port coupling solve.
+    double midpointDisplacementOffsetForNextSampleAtBridgePort(
+        std::size_t port) const noexcept
+    {
+        if (!prepared || port >= p.bridgePorts.size())
+            return 0.0;
+        double offset = 0.0;
+        for (std::size_t mode = 0; mode < qCurrent.size(); ++mode)
+        {
+            const auto freeNext = coefficients[mode].recurrence * qCurrent[mode]
+                - coefficients[mode].radiusSquared * qPrevious[mode];
+            offset += bridgeShapes[port * qCurrent.size() + mode]
+                * 0.5 * (qCurrent[mode] + freeNext);
+        }
+        return offset;
+    }
+
+    double midpointDisplacementComplianceAtBridgePorts(
+        std::size_t rowPort, std::size_t columnPort) const noexcept
+    {
+        if (!prepared || rowPort >= p.bridgePorts.size()
+            || columnPort >= p.bridgePorts.size())
+            return 0.0;
+        const auto count = p.bridgePorts.size();
+        return bridgeMidpointCompliance[rowPort * count + columnPort];
+    }
+
     double modalFrequency(std::size_t mode) const noexcept
     {
         return mode < modes.frequenciesHz.size() ? modes.frequenciesHz[mode] : 0.0;
@@ -239,6 +284,7 @@ private:
     Parameters p;
     CoupledOrthotropicPlateEigenmodes::Result modes;
     std::vector<double> bridgeShapes;
+    std::vector<double> bridgeMidpointCompliance;
     std::vector<double> modalForces;
     std::vector<double> qPrevious, qCurrent, qNext;
     std::vector<double> radiationShapes;

@@ -56,6 +56,14 @@ int main()
             && board.modalFrequency(1) > board.modalFrequency(0),
         "soundboard modal frequencies must come from the sorted plate eigenpairs");
 
+    const auto midpointOffset0 =
+        board.midpointDisplacementOffsetForNextSampleAtBridgePort(0);
+    const auto midpointCompliance00 =
+        board.midpointDisplacementComplianceAtBridgePorts(0, 0);
+    const auto midpointCompliance01 =
+        board.midpointDisplacementComplianceAtBridgePorts(0, 1);
+    require(midpointCompliance00 > 0.0 && std::isfinite(midpointCompliance01),
+        "coupled bridge ports must expose a finite positive midpoint compliance");
     require(board.addBridgeForce(0, 12.0),
         "first bridge port must accept a finite point force");
     require(board.addBridgeForce(1, -3.0),
@@ -65,6 +73,10 @@ int main()
         "coupled soundboard render must produce finite radiating velocity");
     const auto displacement = board.displacementAtBridgePort(0);
     const auto bridgeVelocity = board.velocityAtBridgePort(0);
+    const auto predictedMidpoint = midpointOffset0
+        + midpointCompliance00 * 12.0 + midpointCompliance01 * -3.0;
+    require(std::abs(predictedMidpoint - 0.5 * displacement) < 1.0e-11,
+        "affine midpoint bridge map must reproduce the rendered force response");
     require(std::isfinite(bridgeVelocity)
             && std::abs(bridgeVelocity - displacement * p.sampleRate) < 1.0e-10,
         "bridge velocity must match the current FP64 backward-difference displacement rate");
