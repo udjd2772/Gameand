@@ -2223,3 +2223,11 @@ The same source change is now protected by a focused modal regression in `tests/
 - Mandatory CI history: intermediate Windows candidate runs #929 (50312232648), #930 (50312238216), #931 (50312247182), #932 (50312258316), #933 (50312273616), and #934 (50312282022) were superseded/cancelled as the branch advanced; no build/test/artifact result is inferred from those cancelled jobs. Final-source Windows Push candidate #935 (50312400721) and PR candidate #936 (50312412199) were queued/in progress at the time of this entry. Documentation-policy runs are tracked separately from binary validation.
 - No piano material constants, bridge stiffness/damping, felt model, force gain, polyphony policy, 2-D orthotropic plate formulation, FP64 state, or integration accuracy was reduced. No acoustic parameter has been calibrated by this change. The existing 16-note real-time performance gate remains active.
 - Outcome: Stage 15 is an engineering candidate pending final-source Windows build and CTest. Even if CI passes, that will not establish realistic piano timbre or substitute for listening and physical calibration. Listening approval remains **NOT APPROVED**.
+
+
+### Stage 15 CI status correction — 2026-12-18
+
+- After the Stage 15 entry was written, PR Windows candidate #936 (run ID 50312412199) completed as **cancelled** when the PR branch advanced with documentation-only commits. It did not reach a valid build/test conclusion and is not evidence for or against the source.
+- The source commit under test remains `af54dc9ea15fbc1abdd4ce6e5fd3a02983a904ce`. Its Push Windows candidate #935 (run ID 50312400721) remains **in progress** at the latest check: Configure passed; Standalone/VST3 build is running; CTest and artifact collection have not started.
+- Documentation-policy runs #884 (50312400680) and #885 (50312412180) passed. These do not validate the C++ source.
+- No Windows CTest outcome, downloadable artifact, or acoustic acceptance is claimed until the push run reports its completed result.
