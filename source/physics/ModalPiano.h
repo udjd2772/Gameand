@@ -28,6 +28,7 @@ public:
         double feltDampingNsPerM15 = 12.0;
         double sigma0PerSecond = 0.45;
         double sigma1Seconds = 1.2e-7;
+        double damperLossPerSecond = 2.0;
     };
 
     bool prepare(const Parameters& parameters) noexcept;
@@ -40,11 +41,16 @@ public:
     std::size_t hammerContactSamples() const noexcept { return contactSamples; }
     double maximumHammerCompressionMetres() const noexcept { return maximumCompression; }
     double lastGeometricTensionIncrementNewtons() const noexcept { return geometricTensionIncrement; }
+    bool setDamperPedalPosition(double normalizedPosition) noexcept;
+    double damperPedalPosition() const noexcept { return damperPedal; }
 
 private:
     struct Mode
     {
         double frequency = 0.0;
+        double omega = 0.0;
+        double internalSigma = 0.0;
+        double damperSigma = 0.0;
         double recurrence = 0.0;
         double radiusSquared = 0.0;
         double previous = 0.0;
@@ -62,7 +68,9 @@ private:
     double geometricTensionIncrement = 0.0;
     std::size_t contactSamples = 0;
     bool hammerActive = false;
+    double damperPedal = 0.0;
     bool prepared = false;
+    void updateModeDamping() noexcept;
 };
 
 class Soundboard

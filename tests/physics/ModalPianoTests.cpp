@@ -109,6 +109,35 @@ int main()
             && stretchingResponseDifference > 1.0e-8,
         "transverse string motion must generate amplitude-dependent tension and cross-modal response");
 
+    // The damper pedal removes the external damper loss while retaining
+    // internal string losses. Compare matched strikes with and without pedal.
+    auto pedalParameters = p;
+    pedalParameters.damperLossPerSecond = 4.0;
+    ModalString dampedString;
+    ModalString sustainedString;
+    require(dampedString.prepare(pedalParameters)
+            && sustainedString.prepare(pedalParameters),
+        "damper response strings must prepare");
+    require(sustainedString.setDamperPedalPosition(1.0)
+            && !sustainedString.setDamperPedalPosition(1.1),
+        "damper pedal position must accept only the normalized physical range");
+    dampedString.strike(2.2);
+    sustainedString.strike(2.2);
+    double dampedTailEnergy = 0.0;
+    double sustainedTailEnergy = 0.0;
+    for (int i = 0; i < 24000; ++i)
+    {
+        const auto dampedForce = dampedString.renderBridgeForce();
+        const auto sustainedForce = sustainedString.renderBridgeForce();
+        if (i >= 12000)
+        {
+            dampedTailEnergy += dampedForce * dampedForce;
+            sustainedTailEnergy += sustainedForce * sustainedForce;
+        }
+    }
+    require(sustainedTailEnergy > dampedTailEnergy * 1.2,
+        "released dampers must retain more string vibration than engaged dampers");
+
     // Faster hammer motion should compress the nonlinear felt further.
     ModalString harderStrike;
     require(harderStrike.prepare(p), "second hammer test string must prepare");

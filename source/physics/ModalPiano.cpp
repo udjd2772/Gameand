@@ -114,7 +114,8 @@ bool ModalString::prepare(const Parameters& parameters) noexcept
         || !finite(parameters.feltStiffnessNPerM15) || parameters.feltStiffnessNPerM15 <= 0.0
         || !finite(parameters.feltDampingNsPerM15) || parameters.feltDampingNsPerM15 < 0.0
         || !finite(parameters.sigma0PerSecond) || parameters.sigma0PerSecond < 0.0
-        || !finite(parameters.sigma1Seconds) || parameters.sigma1Seconds < 0.0)
+        || !finite(parameters.sigma1Seconds) || parameters.sigma1Seconds < 0.0
+        || !finite(parameters.damperLossPerSecond) || parameters.damperLossPerSecond < 0.0)
         return false;
 
     p = parameters;
@@ -132,11 +133,9 @@ bool ModalString::prepare(const Parameters& parameters) noexcept
                          * std::sqrt((1.0 + p.inharmonicity * n2)
                                     / (1.0 + p.inharmonicity));
         mode.frequency = omega / twoPi;
-        const auto sigma = p.sigma0PerSecond + p.sigma1Seconds * omega * omega;
-        const auto dampedOmega = std::sqrt(std::max(0.0, omega * omega - sigma * sigma));
-        const auto radius = std::exp(-sigma / p.sampleRate);
-        mode.recurrence = 2.0 * radius * std::cos(dampedOmega / p.sampleRate);
-        mode.radiusSquared = radius * radius;
+        mode.omega = omega;
+        mode.internalSigma = p.sigma0PerSecond + p.sigma1Seconds * omega * omega;
+        mode.damperSigma = p.damperLossPerSecond;
         mode.previous = mode.current = 0.0;
         mode.modalMass = modalMass;
 
@@ -160,8 +159,37 @@ bool ModalString::prepare(const Parameters& parameters) noexcept
         }
     }
 
+    damperPedal = 0.0;
+    updateModeDamping();
     reset();
     prepared = true;
+    return true;
+}
+
+void ModalString::updateModeDamping() noexcept
+{
+    for (auto& mode : modes)
+    {
+        const auto sigma = mode.internalSigma
+            + mode.damperSigma * (1.0 - damperPedal);
+        const auto dampedOmega = std::sqrt(std::max(0.0,
+            mode.omega * mode.omega - sigma * sigma));
+        const auto radius = std::exp(-sigma / p.sampleRate);
+        mode.recurrence = 2.0 * radius * std::cos(dampedOmega / p.sampleRate);
+        mode.radiusSquared = radius * radius;
+    }
+}
+
+bool ModalString::setDamperPedalPosition(double normalizedPosition) noexcept
+{
+    if (!prepared || !std::isfinite(normalizedPosition)
+        || normalizedPosition < 0.0 || normalizedPosition > 1.0)
+        return false;
+    if (normalizedPosition != damperPedal)
+    {
+        damperPedal = normalizedPosition;
+        updateModeDamping();
+    }
     return true;
 }
 
@@ -174,6 +202,8 @@ void ModalString::reset() noexcept
     maximumCompression = 0.0;
     geometricTensionIncrement = 0.0;
     contactSamples = 0;
+    damperPedal = 0.0;
+    updateModeDamping();
     hammerActive = false;
 }
 
