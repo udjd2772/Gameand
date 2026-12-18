@@ -488,6 +488,21 @@ double CoupledPianoCourse::renderOneSample() noexcept
             }
         return power;
     };
+    // Return the exact board-port velocity supplied to evaluate(). Reconstructing
+    // it as v_course - (v_course - v_board) loses significant digits when the
+    // board velocity is small relative to the moving bridge. The port velocity
+    // is already available from the external state or the internal modal bank.
+    const auto boardPortVelocityAtCurrentState = [&]() noexcept
+    {
+        if (p.boardModeCount > 0)
+        {
+            double value = 0.0;
+            for (std::size_t i = 0; i < p.boardModeCount; ++i)
+                value += boardShape[i] * boardVelocity[i];
+            return value;
+        }
+        return externalBoardPortActive ? externalBoardVelocity : 0.0;
+    };
     double bridgeContactForceTimeIntegral = 0.0;
     double bridgeContactCourseWorkIntegral = 0.0;
     double bridgeContactBoardWorkIntegral = 0.0;
@@ -500,6 +515,7 @@ double CoupledPianoCourse::renderOneSample() noexcept
             + (damperContact - damperContactTarget) * damperDecay;
         const auto feltInput0 = feltPowerAtCurrentState();
         const auto bridgeVelocity0 = bridgeVelocity;
+        const auto boardVelocity0 = boardPortVelocityAtCurrentState();
         evaluate(position, velocity, feltInput0,
             bridgePosition, bridgeVelocity, boardPosition, boardVelocity,
             feltMemory, a0, h0, b0, boardA0, f0, contact0,
@@ -539,10 +555,9 @@ double CoupledPianoCourse::renderOneSample() noexcept
         // Integrate the power-conjugate interface variables at the same
         // internal substep endpoints used by the mechanics integrator. The
         // signs follow evaluate(): -F acts on the course bridge and +F acts
-        // on the soundboard. Derive board velocity from v_course-v_relative
-        // so the ledger observes the exact port state consumed by evaluate().
-        const auto boardVelocity0 = bridgeVelocity0 - contactRelativeVelocity0;
-        const auto boardVelocity1 = bridgeVelocity - contactRelativeVelocity1;
+        // on the soundboard. Read the exact board state used by evaluate()
+        // directly instead of subtracting two nearly equal bridge velocities.
+        const auto boardVelocity1 = boardPortVelocityAtCurrentState();
         bridgeContactCourseWorkIntegral -= 0.5
             * (contact0 * bridgeVelocity0 + contact1 * bridgeVelocity) * stepSeconds;
         bridgeContactBoardWorkIntegral += 0.5
