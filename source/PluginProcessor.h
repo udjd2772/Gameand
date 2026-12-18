@@ -61,7 +61,7 @@ public:
     }
     std::uint64_t bridgePortSolveFailureSamplesSincePrepare() const noexcept
     {
-        return bridgePortSolveFailureSamplesSincePrepare;
+        return bridgePortSolveFailureSampleCountSincePrepare;
     }
     double bridgePortWorkRelativeResidualSincePrepare() const noexcept
     {
@@ -148,7 +148,7 @@ private:
     std::uint64_t totalBridgePortSolveIterationsSincePrepare = 0;
     std::uint64_t bridgePortSolveSampleCountSincePrepare = 0;
     int maximumBridgePortSolveIterationsSincePrepare = 0;
-    std::uint64_t bridgePortSolveFailureSamplesSincePrepare = 0;
+    std::uint64_t bridgePortSolveFailureSampleCountSincePrepare = 0;
     double maximumBridgePortWorkResidualJoulesSincePrepare = 0.0;
     double maximumBridgePortWorkRelativeResidualSincePrepare = 0.0;
     bool courseBridgeVelocityCaptureEnabled = false;

@@ -189,6 +189,10 @@ The previous candidate `95e2e5c` compiled Standalone/VST3 but failed CTest 19/20
 - Status: **FAILED predecessor / NEW CANDIDATE PENDING / NOT APPROVED FOR LISTENING OR MUSICAL USE**.
 
 
-## Latest engineering candidate — Stage 18 Windows validation pending
+## Latest engineering candidate — Stage 19 compile correction pending
 
-Stage 17 candidate [#962](https://github.com/udjd2772/Gameand/actions/runs/50328838669) / [#963](https://github.com/udjd2772/Gameand/actions/runs/50328849385) compiled Standalone/VST3 but failed CTest 19/20 because six-note RTF was 2.73719 / 2.80936. The single-note work-relative residual was 1.48246e-15 and six-note residual 8.13467e-14; the 16-note gate was not reached. The new candidate initializes each per-voice trial workspace once and restores only dynamic course state during fixed-point replays, avoiding repeated copies of immutable modal coefficients. It also adds full-render iteration and work counters. Windows validation is pending; no artifact or listening approval is claimed.
+Stage 18 source commit [579bc09e0cad6d8866075c19766883e6a55eba1f](https://github.com/udjd2772/Gameand/commit/579bc09e0cad6d8866075c19766883e6a55eba1f) attempted to add state-only dynamic course restore and cumulative solver/work diagnostics. Windows Push [#964](https://github.com/udjd2772/Gameand/actions/runs/50331768413) and PR [#965](https://github.com/udjd2772/Gameand/actions/runs/50331781550) both configured successfully but failed the Standalone/VST3 compile: a backing counter and its getter shared one C++ identifier (MSVC C2365). CTest was skipped; no 6-note or 16-note result and no artifact exists.
+
+The Stage 19 correction renames only the backing counter to `bridgePortSolveFailureSampleCountSincePrepare`, leaving the public getter and physical solver behavior unchanged. Full Windows build and CTest validation is pending. The 16-note gate remains active and unchanged. No artifact or listening approval is claimed.
+
+Previous Stage 17 diagnostic runs [#962](https://github.com/udjd2772/Gameand/actions/runs/50328838669) / [#963](https://github.com/udjd2772/Gameand/actions/runs/50328849385) failed the six-note real-time test (RTF 2.73719 / 2.80936), so their 16-note gate was not reached.

@@ -178,7 +178,7 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
     totalBridgePortSolveIterationsSincePrepare = 0;
     bridgePortSolveSampleCountSincePrepare = 0;
     maximumBridgePortSolveIterationsSincePrepare = 0;
-    bridgePortSolveFailureSamplesSincePrepare = 0;
+    bridgePortSolveFailureSampleCountSincePrepare = 0;
     maximumBridgePortWorkResidualJoulesSincePrepare = 0.0;
     maximumBridgePortWorkRelativeResidualSincePrepare = 0.0;
     courseBridgeVelocityCaptureCount = 0;
@@ -421,7 +421,7 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
     if (!bridgePortSolveConverged)
     {
         ++blockBridgePortSolveFailureSamples;
-        ++bridgePortSolveFailureSamplesSincePrepare;
+        ++bridgePortSolveFailureSampleCountSincePrepare;
     }
 
     // Commit the last replayed course states exactly once. Their reactions

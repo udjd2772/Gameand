@@ -485,3 +485,18 @@ The Stage 16 direct-velocity correction and small-velocity regression did not by
 **Artifacts:** none; collection/upload skipped.
 
 The safeguarded secant method did not meet realtime performance despite excellent discrete work closure. The next candidate avoids copying immutable modal coefficients on every trial replay and strengthens full-render metrics. This candidate is a failed diagnostic build, not a release and **NOT APPROVED FOR LISTENING OR MUSICAL USE**.
+
+
+## Candidate build #964 / #965 — FAILED COMPILATION / NO TESTS / NO ARTIFACT
+
+**Date:** 2026-12-19  
+**Source commit:** [579bc09e0cad6d8866075c19766883e6a55eba1f](https://github.com/udjd2772/Gameand/commit/579bc09e0cad6d8866075c19766883e6a55eba1f)  
+**Branch:** `physics/soundboard-modal-redesign`  
+**Windows Push:** [#964 / 50331768413](https://github.com/udjd2772/Gameand/actions/runs/50331768413) — CMake configure passed; Standalone/VST3 compilation failed (MSVC C2365 and follow-on identifier/member-function errors).  
+**Windows PR:** [#965 / 50331781550](https://github.com/udjd2772/Gameand/actions/runs/50331781550) — same compile failure.  
+**Documentation policy:** Push [#926](https://github.com/udjd2772/Gameand/actions/runs/50331768397) and PR [#927](https://github.com/udjd2772/Gameand/actions/runs/50331781587) passed.  
+**CTest:** skipped; build did not complete.  
+**16-note gate:** not reached.  
+**Artifacts:** none; build stopped before tests and artifact collection.
+
+The failure is a naming collision between the cumulative failure-counter storage member and its public getter. The follow-up candidate renames the private storage member only; this failed candidate remains in history and is **NOT APPROVED FOR LISTENING OR MUSICAL USE**.
