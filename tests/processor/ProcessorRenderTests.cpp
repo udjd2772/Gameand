@@ -216,6 +216,10 @@ int main()
     require(processor->lastBlockBridgePortSolveFailureSamples() == 0
             && processor->lastBlockMaximumBridgePortSolveIterations() <= 32,
             "single-note bridge-port solve must converge throughout the audio block sequence");
+    std::cout << "SINGLE-NOTE DISCRETE PORT-WORK DIAGNOSTIC: max-absolute-residual="
+              << processor->lastBlockBridgePortWorkResidualJoules()
+              << " J, max-relative-residual="
+              << processor->lastBlockBridgePortWorkRelativeResidual() << "\\n";
     require(processor->lastBlockBridgePortWorkRelativeResidual() < 1.0e-8,
             "single-note course/board discrete port work must close within tolerance");
 
@@ -523,6 +527,10 @@ int main()
     require(chordProcessor->lastBlockBridgePortSolveFailureSamples() == 0
             && chordProcessor->lastBlockMaximumBridgePortSolveIterations() <= 32,
         "sixteen-note bridge-port solve must converge throughout the audio block sequence");
+    std::cout << "SIXTEEN-NOTE DISCRETE PORT-WORK DIAGNOSTIC: max-absolute-residual="
+              << chordProcessor->lastBlockBridgePortWorkResidualJoules()
+              << " J, max-relative-residual="
+              << chordProcessor->lastBlockBridgePortWorkRelativeResidual() << "\\n";
     require(chordProcessor->lastBlockBridgePortWorkRelativeResidual() < 1.0e-8,
         "sixteen-note course/board discrete port work must close within tolerance");
     chordProcessor->releaseResources();
