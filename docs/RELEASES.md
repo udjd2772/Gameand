@@ -430,3 +430,17 @@ This is a runner/engineering diagnostic only. The processor diagnostic still pri
 - Artifact [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/50007221911/artifacts/17094636739), **71,581,027 bytes**, SHA-256 `215ee2eaef78feb2ddf1aa820c1ba0855659f80a17f98f8cf55f1dc0692dbfb0`; expires 2026-12-31.
 
 **Classification: WINDOWS CI PASS / NOT APPROVED FOR LISTENING OR MUSICAL USE.**
+
+
+## Candidate build #935 — PENDING / NOT APPROVED
+
+**Date:** 2026-12-18  
+**Source commit:** [af54dc9ea15fbc1abdd4ce6e5fd3a02983a904ce](https://github.com/udjd2772/Gameand/commit/af54dc9ea15fbc1abdd4ce6e5fd3a02983a904ce)  
+**Branch:** `physics/soundboard-modal-redesign`  
+**Windows push run:** [#935 / 50312400721](https://github.com/udjd2772/Gameand/actions/runs/50312400721) — running when recorded.  
+**PR counterpart:** [#936 / 50312412199](https://github.com/udjd2772/Gameand/actions/runs/50312412199) — cancelled after the PR branch advanced with documentation-only commits; not a validation result.  
+**Documentation policy:** runs [#884](https://github.com/udjd2772/Gameand/actions/runs/50312400680) and [#885](https://github.com/udjd2772/Gameand/actions/runs/50312412180) passed.
+
+This candidate contains the Stage 15 sample-rate-specific orthotropic mode cutoff and additional absolute/relative course-to-board discrete port-work diagnostics. No Windows build/test conclusion or artifact is claimed while run #935 is active. Even if it passes, it remains **NOT APPROVED FOR LISTENING OR MUSICAL USE** pending complete physical/acoustic and user listening acceptance.
+
+Earlier superseded Windows candidates #929–#934 were cancelled while the source commits were being assembled; they did not complete configure/build/test and produced no artifact. Their exact run IDs are listed in the Stage 15 entry in `DEVELOPMENT_LOG.md`.
