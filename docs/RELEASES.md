@@ -577,3 +577,14 @@ The current policy excludes wall-clock timing and real-time-factor checks for si
 - **Change:** adds opt-in, per-output-sample FP64 trapezoidal estimates of five already-modeled dissipation channels. No physical equations, coefficients, state updates, precision or integration policy were changed.
 - **Regression intent:** lossless zero-loss check; positive finite channel checks for a damped trajectory; 1x/2x/4x residual diagnostics without an invented conservation threshold.
 - **Status:** Windows x64/MSVC build and CTest pending. Not approved for listening or musical use.
+
+
+## Candidate builds #974 / #975 — Stage 22 course dissipation ledger — PENDING
+
+- **Date:** 2026-12-19
+- **Source:** [commit 8bea9e9f64ecccb0db367e009d5b39a97758f4f9](https://github.com/udjd2772/Gameand/commit/8bea9e9f64ecccb0db367e009d5b39a97758f4f9)
+- **Windows Push:** [#974 / run 50343431642](https://github.com/udjd2772/Gameand/actions/runs/50343431642)
+- **Windows PR:** [#975 / run 50343442232](https://github.com/udjd2772/Gameand/actions/runs/50343442232)
+- **Documentation policy:** Push #938 / run 50343431632 and PR #939 / run 50343442335 are queued.
+- **Change:** optional per-output-sample loss estimates for five existing course mechanisms; force/state equations unchanged; lossless/damped/1x-2x-4x numerical regressions added.
+- **Status:** Windows x64/MSVC build, CTest and artifact outcomes pending. NOT APPROVED FOR LISTENING OR MUSICAL USE.
