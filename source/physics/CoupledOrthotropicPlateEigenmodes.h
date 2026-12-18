@@ -172,6 +172,107 @@ struct CoupledOrthotropicPlateEigenmodes
         return true;
     }
 
+    struct PointEvaluation
+    {
+        double displacementMetres = 0.0;
+        double slopeX = 0.0;
+        double slopeY = 0.0;
+    };
+
+    // Evaluate displacement and physical-coordinate slopes from the same
+    // C1 tensor-product Hermite field. The slopes are needed to construct
+    // bridge-line coupling and to integrate plate surface velocity without
+    // reverting to a separable beam basis.
+    static bool evaluateTransversePoint(
+        const Parameters& p, const Result& result, std::size_t mode,
+        double normalizedX, double normalizedY, PointEvaluation& point)
+    {
+        point = {};
+        if (p.elementsX == 0 || p.elementsY == 0
+            || !std::isfinite(normalizedX) || !std::isfinite(normalizedY)
+            || normalizedX < 0.0 || normalizedX > 1.0
+            || normalizedY < 0.0 || normalizedY > 1.0
+            || mode >= p.eigen.modeCount
+            || result.fullDimension != (p.elementsX + 1) * (p.elementsY + 1) * 4
+            || result.frequenciesHz.size() != p.eigen.modeCount
+            || result.fullEigenvectors.size()
+                != result.fullDimension * p.eigen.modeCount)
+            return false;
+
+        const auto nodesX = p.elementsX + 1;
+        const auto scaledX = normalizedX * static_cast<double>(p.elementsX);
+        const auto scaledY = normalizedY * static_cast<double>(p.elementsY);
+        const auto elementX = std::min(p.elementsX - 1,
+            static_cast<std::size_t>(scaledX));
+        const auto elementY = std::min(p.elementsY - 1,
+            static_cast<std::size_t>(scaledY));
+        const auto xi = scaledX - static_cast<double>(elementX);
+        const auto eta = scaledY - static_cast<double>(elementY);
+        const auto dx = p.lengthXMetres / static_cast<double>(p.elementsX);
+        const auto dy = p.lengthYMetres / static_cast<double>(p.elementsY);
+
+        const auto valueBasis = [](double t, std::size_t endpoint)
+        {
+            const auto t2 = t * t;
+            const auto t3 = t2 * t;
+            return endpoint == 0 ? 1.0 - 3.0 * t2 + 2.0 * t3
+                                 : 3.0 * t2 - 2.0 * t3;
+        };
+        const auto valueBasisDerivative = [](double t, std::size_t endpoint)
+        {
+            const auto t2 = t * t;
+            return endpoint == 0 ? -6.0 * t + 6.0 * t2
+                                 : 6.0 * t - 6.0 * t2;
+        };
+        const auto slopeBasis = [](double t, std::size_t endpoint)
+        {
+            const auto t2 = t * t;
+            const auto t3 = t2 * t;
+            return endpoint == 0 ? t - 2.0 * t2 + t3
+                                 : -t2 + t3;
+        };
+        const auto slopeBasisDerivative = [](double t, std::size_t endpoint)
+        {
+            const auto t2 = t * t;
+            return endpoint == 0 ? 1.0 - 4.0 * t + 3.0 * t2
+                                 : -2.0 * t + 3.0 * t2;
+        };
+
+        for (std::size_t cornerY = 0; cornerY < 2; ++cornerY)
+            for (std::size_t cornerX = 0; cornerX < 2; ++cornerX)
+            {
+                const auto base = (elementX + cornerX
+                    + nodesX * (elementY + cornerY)) * 4;
+                const auto hx = valueBasis(xi, cornerX);
+                const auto hy = valueBasis(eta, cornerY);
+                const auto gx = slopeBasis(xi, cornerX);
+                const auto gy = slopeBasis(eta, cornerY);
+                const auto dhx = valueBasisDerivative(xi, cornerX) / dx;
+                const auto dhy = valueBasisDerivative(eta, cornerY) / dy;
+                const auto dgx = slopeBasisDerivative(xi, cornerX);
+                const auto dgy = slopeBasisDerivative(eta, cornerY);
+                const auto at = [&](std::size_t dof)
+                {
+                    return result.fullEigenvectors[
+                        (base + dof) * p.eigen.modeCount + mode];
+                };
+                const auto w = at(0);
+                const auto wx = at(1);
+                const auto wy = at(2);
+                const auto wxy = at(3);
+                point.displacementMetres += w * hx * hy
+                    + wx * dx * gx * hy + wy * hx * dy * gy
+                    + wxy * dx * gx * dy * gy;
+                point.slopeX += w * dhx * hy + wx * dgx * hy
+                    + wy * dhx * dy * gy + wxy * dgx * dy * gy;
+                point.slopeY += w * hx * dhy + wx * dx * gx * dhy
+                    + wy * hx * dgy + wxy * dx * gx * dgy;
+            }
+
+        return std::isfinite(point.displacementMetres)
+            && std::isfinite(point.slopeX) && std::isfinite(point.slopeY);
+    }
+
     static bool solve(const Parameters& p, Result& result)
     {
         result = {};

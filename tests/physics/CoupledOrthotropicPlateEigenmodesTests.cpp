@@ -118,6 +118,39 @@ int main()
                 p, result, 0, -0.01, 0.5, clampedEdgeDisplacement),
         "Hermite interpolation must reject coordinates outside the physical plate");
 
+    CoupledOrthotropicPlateEigenmodes::PointEvaluation centrePoint;
+    require(CoupledOrthotropicPlateEigenmodes::evaluateTransversePoint(
+                p, result, 0, 0.5, 0.5, centrePoint),
+        "coupled plate point evaluation must return displacement and slopes");
+    require(std::abs(centrePoint.displacementMetres - interpolatedCentre) < 1.0e-12,
+        "point evaluation and displacement-only interpolation must agree");
+    const auto centreSlopeXIndex = ((2U + 5U * 2U) * 4U + 1U) * p.eigen.modeCount;
+    const auto centreSlopeYIndex = ((2U + 5U * 2U) * 4U + 2U) * p.eigen.modeCount;
+    require(std::abs(centrePoint.slopeX - result.fullEigenvectors[centreSlopeXIndex]) < 1.0e-10
+            && std::abs(centrePoint.slopeY - result.fullEigenvectors[centreSlopeYIndex]) < 1.0e-10,
+        "point slopes at a mesh node must reproduce the nodal Hermite slope DOFs");
+
+    constexpr double gradientStep = 1.0e-5;
+    double left = 0.0, right = 0.0, lower = 0.0, upper = 0.0;
+    require(CoupledOrthotropicPlateEigenmodes::evaluateTransverseDisplacement(
+                p, result, 0, 0.5 - gradientStep, 0.5, left)
+            && CoupledOrthotropicPlateEigenmodes::evaluateTransverseDisplacement(
+                p, result, 0, 0.5 + gradientStep, 0.5, right)
+            && CoupledOrthotropicPlateEigenmodes::evaluateTransverseDisplacement(
+                p, result, 0, 0.5, 0.5 - gradientStep, lower)
+            && CoupledOrthotropicPlateEigenmodes::evaluateTransverseDisplacement(
+                p, result, 0, 0.5, 0.5 + gradientStep, upper),
+        "finite-difference points for the Hermite gradient must be valid");
+    const auto finiteDifferenceX = (right - left)
+        / (2.0 * gradientStep * p.lengthXMetres);
+    const auto finiteDifferenceY = (upper - lower)
+        / (2.0 * gradientStep * p.lengthYMetres);
+    require(std::abs(centrePoint.slopeX - finiteDifferenceX)
+                < 2.0e-5 * std::max(1.0, std::abs(finiteDifferenceX))
+            && std::abs(centrePoint.slopeY - finiteDifferenceY)
+                < 2.0e-5 * std::max(1.0, std::abs(finiteDifferenceY)),
+        "analytic physical-coordinate slopes must agree with finite differences");
+
     double largestInteriorAmplitude = 0.0;
     for (const auto dof : result.freeDofIndices)
         for (std::size_t mode = 0; mode < p.eigen.modeCount; ++mode)
