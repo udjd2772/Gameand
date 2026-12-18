@@ -68,6 +68,44 @@ int main()
     require(std::abs(iso.kirchhoffMixedCouplingRatio - 1.0) < 2.0e-14,
         "isotropic mixed bending ratio must equal one");
 
+    // Material-axis rotation must preserve the complete tensor and expose
+    // non-zero extension/bending cross-coupling at a generic grain angle.
+    OrthotropicPlateBendingRigidity aligned {}, quarterTurn {}, diagonal {};
+    require(d.rotated(0.0, aligned), "zero-angle tensor rotation must succeed");
+    require(std::abs(aligned.d11NewtonMetres - d.d11NewtonMetres)
+        < 2.0e-14 * d.d11NewtonMetres
+        && std::abs(aligned.d22NewtonMetres - d.d22NewtonMetres)
+        < 2.0e-14 * d.d22NewtonMetres
+        && std::abs(aligned.d16NewtonMetres) < 1.0e-14
+        && std::abs(aligned.d26NewtonMetres) < 1.0e-14,
+        "zero-angle rotation must reproduce principal-axis rigidity");
+    require(d.rotated(1.57079632679489661923, quarterTurn),
+        "quarter-turn tensor rotation must succeed");
+    require(std::abs(quarterTurn.d11NewtonMetres - d.d22NewtonMetres)
+        < 2.0e-13 * d.d22NewtonMetres
+        && std::abs(quarterTurn.d22NewtonMetres - d.d11NewtonMetres)
+        < 2.0e-13 * d.d11NewtonMetres,
+        "quarter-turn must exchange longitudinal and transverse bending axes");
+    require(d.rotated(0.52359877559829887308, diagonal),
+        "oblique material-axis rotation must succeed");
+    require(std::abs(diagonal.d16NewtonMetres) > 0.0
+        && std::abs(diagonal.d26NewtonMetres) > 0.0,
+        "oblique grain orientation must generate D16/D26 coupling");
+    OrthotropicPlateBendingRigidity isoRotated {};
+    require(iso.rotated(0.37, isoRotated),
+        "isotropic tensor rotation must succeed");
+    require(std::abs(isoRotated.d11NewtonMetres - iso.d11NewtonMetres)
+        < 2.0e-13 * iso.d11NewtonMetres
+        && std::abs(isoRotated.d22NewtonMetres - iso.d22NewtonMetres)
+        < 2.0e-13 * iso.d22NewtonMetres
+        && std::abs(isoRotated.d12NewtonMetres - iso.d12NewtonMetres)
+        < 2.0e-13 * iso.d12NewtonMetres
+        && std::abs(isoRotated.d66NewtonMetres - iso.d66NewtonMetres)
+        < 2.0e-13 * iso.d66NewtonMetres
+        && std::abs(isoRotated.d16NewtonMetres) < 2.0e-13 * iso.d11NewtonMetres
+        && std::abs(isoRotated.d26NewtonMetres) < 2.0e-13 * iso.d11NewtonMetres,
+        "isotropic bending tensor must be invariant under rotation");
+
     auto invalid = spruce;
     invalid.thicknessMetres = 0.0;
     require(!invalid.calculateBendingRigidity(d),
