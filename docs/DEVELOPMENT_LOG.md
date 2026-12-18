@@ -2118,3 +2118,12 @@ The same source change is now protected by a focused modal regression in `tests/
 - Added a Windows CTest target with a deterministic diagonal generalized problem whose exact eigenvalues are 1, 4 and 9, plus an M-orthonormality check.
 - The solver is not yet connected to mesh assembly, physical support constraints, ribs/bridge/rim, or production soundboard state. It has not yet passed Windows Actions; do not claim FEM integration or acoustic validity.
 - Previous run 50235569190 passed Windows Standalone/VST3, CTest and artifact upload for source 4a275381. That result does not validate this new solver. The final source head 3bb72254 has Actions queued. Acoustic/listening approval remains NOT APPROVED.
+
+
+## 2026-12-18 — Extend sparse eigen regression to coupled mass matrices
+
+- Expanded the sparse generalized eigen test with a symmetric, non-diagonal positive-definite mass matrix and a coupled stiffness matrix.
+- The sparse eigenvalues are compared against the existing small dense generalized solver as an independent numerical reference. Each returned sparse eigenvector is also checked directly against (Kx-\\lambda Mx=0).
+- The diagonal three-mode case continues to verify exact eigenvalues and M-orthonormality. The non-diagonal case exercises the iterative mass-matrix solve rather than only the diagonal special case.
+- Added the dense reference implementation to this test target only; the new sparse solver itself continues to operate on CSR matrices and does not densify the full FEM problem.
+- Source commit: `c20a5bd4`. Windows Actions are pending; no successful build/test result is claimed for this commit. Acoustic/listening approval remains NOT APPROVED.
