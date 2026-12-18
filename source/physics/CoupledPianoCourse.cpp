@@ -588,7 +588,16 @@ double CoupledPianoCourse::renderOneSample() noexcept
     lastBridgeContactForceSampleAverage = outputSampleSeconds > 0.0
         ? bridgeContactForceTimeIntegral / outputSampleSeconds : 0.0;
     lastBridgeContactCoursePortWork = bridgeContactCourseWorkIntegral;
-    lastBridgeContactBoardPortWork = bridgeContactBoardWorkIntegral;
+    // In the production external-board path, the port velocity is held
+    // constant over this output sample. Use the already-integrated contact
+    // force impulse multiplied once by that exact port velocity. This is
+    // algebraically identical to the substep quadrature, but avoids a second
+    // sequence of tiny force*velocity additions whose rounding differs from
+    // the shared board's sample-average-force work calculation.
+    lastBridgeContactBoardPortWork =
+        p.boardModeCount == 0 && externalBoardPortActive
+            ? bridgeContactForceTimeIntegral * externalBoardVelocity
+            : bridgeContactBoardWorkIntegral;
     lastBridgeContactRelativePortWork = bridgeContactRelativeWorkIntegral;
     return std::isfinite(bridgeVelocity) ? bridgeVelocity : 0.0;
 }
