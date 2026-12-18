@@ -176,9 +176,9 @@ if(BUILD_TESTING)
     target_compile_options(gameand_processor_render_tests PRIVATE /W4 /permissive-)
   endif()
   add_test(NAME gameand_processor_render_tests COMMAND gameand_processor_render_tests)
-  # The real-time threshold is a wall-clock benchmark. Keep it isolated from
-  # the modal recurrence and component-profile tests even when CTest runs
-  # with bounded parallelism, otherwise runner contention creates false fails.
+  # Processor tests retain functional signal checks. Six-note timing remains
+  # a separate diagnostic gate; twelve-note RTF is intentionally not measured
+  # or used for pass/fail. Keep this test serial to limit runner contention.
   set_tests_properties(gameand_processor_render_tests PROPERTIES RUN_SERIAL TRUE)
 
   # Isolate per-course and shared soundboard costs without adding timers to

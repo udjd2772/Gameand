@@ -2020,3 +2020,11 @@ The same source change is now protected by a focused modal regression in `tests/
 - Component profile at 12 synthetic voices measured course 942.928 ms and board 691.487 ms over 48,000 samples. The eight-zone isolated board profile measured 618.448 ms (12.8843 us/output sample); the profile uses eight queried bridge ports and 1,083 modes.
 - Based on that measured hot path, the modal input accumulation is being changed from mode-major gathers across zone-major rows to contiguous per-zone SAXPY passes into preallocated FP64 scratch. The per-mode force sum retains ascending zone order; modal count, recurrence, sample timing and precision are unchanged. This source change is pending Windows revalidation.
 - Acoustic/listening approval remains NOT APPROVED. The existing diagnostic labels explicitly state that coupled-course and processor render results are pending physical calibration/final acceptance.
+
+
+## 2026-12-18 — Remove twelve-note real-time performance gate
+
+- User direction: twelve-note performance testing is excluded from all future pass/fail decisions.
+- Updated `tests/processor/ProcessorRenderTests.cpp`: removed the twelve-note wall-clock timer, render-time output and RTF < 1.0 assertion. The twelve-note render remains only as a functional integration check for finite, non-clipping, non-silent output; it no longer measures or gates speed.
+- Updated the CMake test comment to make the policy explicit. The six-note diagnostic is unchanged. All physical-model, FP64, modal, numerical, and remaining processor assertions remain enabled; no tests or precision checks were removed.
+- Historical 12-note RTF failures remain in the log as historical observations only and must not be used to mark a future build failed. New builds must be judged by compilation and the remaining functional/numerical tests.
