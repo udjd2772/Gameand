@@ -45,6 +45,8 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
     for (auto& row : modalMass) row.fill(0.0);
     for (auto& row : coupling) row.fill(0.0);
     for (auto& row : inverseModalMass) row.fill(0.0);
+    for (auto& row : stiffnessPerMass) row.fill(0.0);
+    for (auto& row : dampingPerMass) row.fill(0.0);
     for (auto& row : couplingPerMass) row.fill(0.0);
     for (auto& row : strikeShape) row.fill(0.0);
     for (auto& row : frequencies) row.fill(0.0);
@@ -125,6 +127,8 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
             coupling[s][i] = mass * ((n % 2 == 1) ? 1.0 : -1.0)
                 / (static_cast<double>(n) * pi);
             inverseModalMass[s][i] = 1.0 / m;
+            stiffnessPerMass[s][i] = stiffness[s][i] * inverseModalMass[s][i];
+            dampingPerMass[s][i] = damping[s][i] * inverseModalMass[s][i];
             couplingPerMass[s][i] = coupling[s][i] * inverseModalMass[s][i];
             strikeShape[s][i] = std::sin(static_cast<double>(n) * pi * sp.strikePosition);
             highestFrequency = std::max(highestFrequency, frequency);
@@ -388,34 +392,34 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
             std::size_t n = 0;
             for (; n + 3 < modeCounts[s]; n += 4)
             {
-                const auto net0 = -stiffness[s][n] * q[s][n]
-                    - damping[s][n] * qv[s][n];
-                const auto net1 = -stiffness[s][n + 1] * q[s][n + 1]
-                    - damping[s][n + 1] * qv[s][n + 1];
-                const auto net2 = -stiffness[s][n + 2] * q[s][n + 2]
-                    - damping[s][n + 2] * qv[s][n + 2];
-                const auto net3 = -stiffness[s][n + 3] * q[s][n + 3]
-                    - damping[s][n + 3] * qv[s][n + 3];
-                qAcceleration[s][n] = net0 * inverseModalMass[s][n];
-                qAcceleration[s][n + 1] = net1 * inverseModalMass[s][n + 1];
-                qAcceleration[s][n + 2] = net2 * inverseModalMass[s][n + 2];
-                qAcceleration[s][n + 3] = net3 * inverseModalMass[s][n + 3];
-                bridgeLoad0 += -couplingPerMass[s][n] * net0;
-                bridgeLoad1 += -couplingPerMass[s][n + 1] * net1;
-                bridgeLoad2 += -couplingPerMass[s][n + 2] * net2;
-                bridgeLoad3 += -couplingPerMass[s][n + 3] * net3;
+                const auto acceleration0 = -stiffnessPerMass[s][n] * q[s][n]
+                    - dampingPerMass[s][n] * qv[s][n];
+                const auto acceleration1 = -stiffnessPerMass[s][n + 1] * q[s][n + 1]
+                    - dampingPerMass[s][n + 1] * qv[s][n + 1];
+                const auto acceleration2 = -stiffnessPerMass[s][n + 2] * q[s][n + 2]
+                    - dampingPerMass[s][n + 2] * qv[s][n + 2];
+                const auto acceleration3 = -stiffnessPerMass[s][n + 3] * q[s][n + 3]
+                    - dampingPerMass[s][n + 3] * qv[s][n + 3];
+                qAcceleration[s][n] = acceleration0;
+                qAcceleration[s][n + 1] = acceleration1;
+                qAcceleration[s][n + 2] = acceleration2;
+                qAcceleration[s][n + 3] = acceleration3;
+                bridgeLoad0 += -coupling[s][n] * acceleration0;
+                bridgeLoad1 += -coupling[s][n + 1] * acceleration1;
+                bridgeLoad2 += -coupling[s][n + 2] * acceleration2;
+                bridgeLoad3 += -coupling[s][n + 3] * acceleration3;
             }
             for (; n < modeCounts[s]; ++n)
             {
-                const auto net = -stiffness[s][n] * q[s][n]
-                    - damping[s][n] * qv[s][n];
-                qAcceleration[s][n] = net * inverseModalMass[s][n];
+                const auto acceleration = -stiffnessPerMass[s][n] * q[s][n]
+                    - dampingPerMass[s][n] * qv[s][n];
+                qAcceleration[s][n] = acceleration;
                 switch (n & 3U)
                 {
-                    case 0: bridgeLoad0 += -couplingPerMass[s][n] * net; break;
-                    case 1: bridgeLoad1 += -couplingPerMass[s][n] * net; break;
-                    case 2: bridgeLoad2 += -couplingPerMass[s][n] * net; break;
-                    default: bridgeLoad3 += -couplingPerMass[s][n] * net; break;
+                    case 0: bridgeLoad0 += -coupling[s][n] * acceleration; break;
+                    case 1: bridgeLoad1 += -coupling[s][n] * acceleration; break;
+                    case 2: bridgeLoad2 += -coupling[s][n] * acceleration; break;
+                    default: bridgeLoad3 += -coupling[s][n] * acceleration; break;
                 }
             }
             stringBridgeDriveForce += (bridgeLoad0 + bridgeLoad1)
