@@ -126,6 +126,56 @@ int main() {
         std::vector<double>{0.0,std::numeric_limits<double>::quiet_NaN()}),
         "non-finite per-element grain angle must be rejected");
 
+    // Element-wise membrane resultants must contribute to the assembled
+    // tangent stiffness while leaving the consistent mass operator unchanged.
+    const std::vector<std::array<double, 3>> membrane {
+        {1.20e5, 0.80e5, 0.25e5},
+        {-0.40e5, 0.30e5, -0.15e5}
+    };
+    SparsePlateMatrixCsr prestressedK, prestressedM;
+    require(StructuredOrthotropicPlateMesh::assemble(
+        nx,ny,lx,ly,rhoA,d,prestressedK,prestressedM,{},membrane),
+        "element-wise membrane prestress must assemble into global tangent stiffness");
+    std::vector<double> expectedPrestressedK(dimension*dimension,0.0);
+    for (std::size_t ex=0;ex<nx;++ex) {
+        OrthotropicKirchhoffPlateElement::Matrix localK{},localM{},localG{};
+        require(OrthotropicKirchhoffPlateElement::calculate(
+            dx,dy,rhoA,d,localK,localM),
+            "reference unprestressed element must assemble");
+        require(OrthotropicKirchhoffPlateElement::calculateGeometricStiffness(
+            dx,dy,membrane[ex][0],membrane[ex][1],membrane[ex][2],localG),
+            "reference geometric stiffness must assemble");
+        const std::size_t nodes[4] {ex,ex+1,nodesX+ex,nodesX+ex+1};
+        std::size_t dofs[16]{};
+        for (std::size_t a=0;a<16;++a) dofs[a]=nodes[a/4]*4+a%4;
+        for (std::size_t a=0;a<16;++a) for (std::size_t b=0;b<16;++b)
+            expectedPrestressedK[dofs[a]*dimension+dofs[b]]+=
+                localK[a*16+b]+localG[a*16+b];
+    }
+    compareDense(prestressedK,expectedPrestressedK,dimension,
+        "global prestressed stiffness must match independent element-by-element dense assembly");
+    compareDense(prestressedM,denseM,dimension,
+        "membrane prestress must not alter the consistent mass matrix");
+    bool prestressChangedStiffness=false;
+    for (std::size_t i=0;i<dimension;++i)
+        for (std::size_t j=0;j<dimension;++j) {
+            require(std::abs(prestressedK.coefficient(i,j)
+                -prestressedK.coefficient(j,i))<2.0e-9,
+                "assembled prestressed tangent stiffness must remain symmetric");
+            if (std::abs(prestressedK.coefficient(i,j)-k.coefficient(i,j))>1.0e-8)
+                prestressChangedStiffness=true;
+        }
+    require(prestressChangedStiffness,
+        "nonzero membrane resultants must change the global tangent stiffness");
+    require(!StructuredOrthotropicPlateMesh::assemble(
+        nx,ny,lx,ly,rhoA,d,invalidK,invalidM,{},std::vector<std::array<double,3>>{{1,2,3}}),
+        "membrane-resultant array with wrong element count must be rejected");
+    require(!StructuredOrthotropicPlateMesh::assemble(
+        nx,ny,lx,ly,rhoA,d,invalidK,invalidM,{},
+        std::vector<std::array<double,3>>{{1,2,3},
+            {1,std::numeric_limits<double>::quiet_NaN(),0}}),
+        "non-finite membrane resultant must be rejected");
+
     require(!StructuredOrthotropicPlateMesh::assemble(
         0,ny,lx,ly,rhoA,d,invalidK,invalidM),
         "zero element count must be rejected");

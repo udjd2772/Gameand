@@ -2,6 +2,7 @@
 
 #include "OrthotropicKirchhoffPlateElement.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <limits>
@@ -81,7 +82,8 @@ struct StructuredOrthotropicPlateMesh
         double lengthXMetres, double lengthYMetres, double arealDensity,
         const OrthotropicPlateBendingRigidity& rigidity,
         SparsePlateMatrixCsr& stiffness, SparsePlateMatrixCsr& mass,
-        const std::vector<double>& elementMaterialAnglesRadians = {})
+        const std::vector<double>& elementMaterialAnglesRadians = {},
+        const std::vector<std::array<double, 3>>& elementMembraneResultants = {})
     {
         stiffness = {};
         mass = {};
@@ -103,6 +105,8 @@ struct StructuredOrthotropicPlateMesh
         const auto elementCount = elementsX * elementsY;
         if ((!elementMaterialAnglesRadians.empty()
                 && elementMaterialAnglesRadians.size() != elementCount)
+            || (!elementMembraneResultants.empty()
+                && elementMembraneResultants.size() != elementCount)
             || elementCount > maxSize / (16 * 16))
             return false;
 
@@ -130,6 +134,20 @@ struct StructuredOrthotropicPlateMesh
                 if (!OrthotropicKirchhoffPlateElement::calculate(
                     dx, dy, arealDensity, elementRigidity, localK, localM))
                     return false;
+                if (!elementMembraneResultants.empty())
+                {
+                    const auto& stress = elementMembraneResultants[elementIndex];
+                    OrthotropicKirchhoffPlateElement::Matrix geometricK {};
+                    if (!OrthotropicKirchhoffPlateElement::calculateGeometricStiffness(
+                        dx, dy, stress[0], stress[1], stress[2], geometricK))
+                        return false;
+                    for (std::size_t i = 0; i < localK.size(); ++i)
+                    {
+                        localK[i] += geometricK[i];
+                        if (!std::isfinite(localK[i]))
+                            return false;
+                    }
+                }
 
                 const std::size_t nodes[4] {
                     ex + nodesX * ey,
