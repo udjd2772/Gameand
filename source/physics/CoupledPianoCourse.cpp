@@ -125,10 +125,10 @@ bool CoupledPianoCourse::prepare(const Parameters& parameters) noexcept
                     * impedanceMatch * impedanceMatch;
             }
             damperDampingCoefficient[s][i] = 2.0 * m * damperDecayRates[s][i];
-            damperDampingPerMass[s][i] = damperDampingCoefficient[s][i] * inverseModalMass[s][i];
             coupling[s][i] = mass * ((n % 2 == 1) ? 1.0 : -1.0)
                 / (static_cast<double>(n) * pi);
             inverseModalMass[s][i] = 1.0 / m;
+            damperDampingPerMass[s][i] = damperDampingCoefficient[s][i] * inverseModalMass[s][i];
             stiffnessPerMass[s][i] = stiffness[s][i] * inverseModalMass[s][i];
             dampingPerMass[s][i] = damping[s][i] * inverseModalMass[s][i];
             couplingPerMass[s][i] = coupling[s][i] * inverseModalMass[s][i];
