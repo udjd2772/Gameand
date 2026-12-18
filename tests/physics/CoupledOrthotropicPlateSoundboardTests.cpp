@@ -34,7 +34,7 @@ int main()
     p.plate.arealDensityKgPerSquareMetre = 7.0;
     p.plate.bendingRigidity = bending;
     p.plate.elementMaterialAnglesRadians.assign(16, 0.23);
-    p.plate.eigen.sampleRate = 48000.0;
+    p.sampleRate = 48000.0;
     p.plate.eigen.modeCount = 6;
     p.plate.eigen.maximumIterations = 36;
     p.plate.eigen.maximumMassSolveIterations = 600;
