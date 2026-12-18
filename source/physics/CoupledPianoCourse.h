@@ -7,11 +7,12 @@ namespace gameand::physics
 {
 // One physical piano course: a single hammer contacts one, two, or three
 // independent stiff strings; all string terminations share one moving bridge
-// coordinate. The production processor uses this course model as its per-note
-// mechanical source and connects its bridge coordinate to the shared
-// soundboard through a sample-held external port. That reduced coupling is
-// reciprocal in force routing but is not yet a measured, simultaneous bridge/
-// soundboard mobility model.
+// coordinate. The production processor solves the eight shared soundboard
+// bridge-zone reactions with a sample-level fixed-point solve using the
+// board's next-sample discrete port maps. Each course trial is replayed from
+// its pre-sample dynamic state, and the shared board advances once after the
+// converged forces are committed. This is not a common internal-substep-grid
+// monolithic course/board solve, and global energy closure remains unproven.
 class CoupledPianoCourse
 {
 public:
@@ -44,6 +45,25 @@ public:
         double dampingRatio = 0.0;
         double modalMassKg = 0.05;
         double bridgeShape = 1.0;
+    };
+
+    // Trapezoidal endpoint-power integral over the course's existing
+    // velocity-Verlet substeps. These are modeled loss estimates, not an
+    // exact discrete-time global energy-balance identity.
+    struct DissipationWorkBreakdown
+    {
+        double stringModalDampingJoules = 0.0;
+        double bridgeDampingJoules = 0.0;
+        double internalBoardModalDampingJoules = 0.0;
+        double bridgeContactDashpotJoules = 0.0;
+        double feltMemoryRelaxationJoules = 0.0;
+
+        double totalJoules() const noexcept
+        {
+            return stringModalDampingJoules + bridgeDampingJoules
+                + internalBoardModalDampingJoules
+                + bridgeContactDashpotJoules + feltMemoryRelaxationJoules;
+        }
     };
 
     struct Parameters
@@ -82,6 +102,13 @@ public:
     void strike(double hammerVelocityMetresPerSecond) noexcept;
     void release() noexcept;
     void setDamperContactTarget(double contact) noexcept;
+    // Opt-in, allocation-free per-output-sample accounting of modeled course losses.
+    // It observes the existing integration; it does not alter the mechanics.
+    void setDissipationLedgerEnabled(bool enabled) noexcept;
+    DissipationWorkBreakdown lastSampleDissipationWorkJoules() const noexcept
+    {
+        return lastSampleDissipation;
+    }
     // Restore time-varying state into a workspace prepared with matching immutable course parameters.
     bool copyDynamicStateFrom(const CoupledPianoCourse& source) noexcept;
     double renderOneSample() noexcept;
@@ -179,6 +206,8 @@ private:
     double lastBridgeContactRelativePortWork = 0.0;
     double lastBridgeContactRelativeVelocity = 0.0;
     double lastBridgeDriveForce = 0.0;
+    DissipationWorkBreakdown lastSampleDissipation {};
+    bool dissipationLedgerEnabled = false;
     bool released = false;
     double stepSeconds = 1.0 / 48000.0;
     double feltMemoryDecay = 0.0, feltMemoryOneMinusDecay = 0.0, feltMemoryRamp = 0.0;

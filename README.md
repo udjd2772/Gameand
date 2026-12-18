@@ -193,16 +193,10 @@ The previous candidate `95e2e5c` compiled Standalone/VST3 but failed CTest 19/20
 - Status: **FAILED predecessor / NEW CANDIDATE PENDING / NOT APPROVED FOR LISTENING OR MUSICAL USE**.
 
 
-## Latest engineering candidate — Stage 21 polyphony functional verification passed
+## Latest engineering candidate — Stage 22 course dissipation ledger pending Windows validation
 
-**Windows x64/MSVC build and CTest: PASS · Physical/acoustic acceptance: NOT APPROVED.**
+Stage 22 adds opt-in, allocation-free per-output-sample diagnostics for five existing course loss mechanisms: string modal/distributed-damper viscous loss, bridge viscous loss, private board modal viscous loss, bridge-contact dashpot loss and hereditary felt-memory relaxation loss. Existing force and state equations remain unchanged. Endpoint powers are trapezoidally integrated over the existing velocity-Verlet substeps. The feature is disabled by default.
 
-Stage 21 commit [49bf5bb81f2526b8f21f59f916d1f31481d9c00b](https://github.com/udjd2772/Gameand/commit/49bf5bb81f2526b8f21f59f916d1f31481d9c00b) removed only six-/sixteen-note wall-clock performance criteria. It retained actual six-note, twelve-note and sixteen-note JUCE renders, finite/non-clipping/non-silent assertions, bridge-port solver convergence/failure checks and the existing relative port-work residual bound. The separate timing-profile executable remains buildable for manual diagnostics but is no longer registered with CTest.
+Regression coverage includes an exactly lossless zero-loss case, finite/nonnegative and positive accumulated channel checks in a damped case, and 1x/2x/4x diagnostics of energy change, dissipation and residual. The reported residual is observational only; it is not treated as exact global energy closure. The shared board's exact recurrence ledger remains separate.
 
-- Push validation [#970](https://github.com/udjd2772/Gameand/actions/runs/50339160435): Windows Standalone/VST3 build passed; CTest **19/19**; [ZIP artifact](https://github.com/udjd2772/Gameand/actions/runs/50339160435/artifacts/17245763997), SHA-256 `7ed3c44ebd720b8295d255219d9c80e06c4fcd25955ec1912a8f66354470a1a0`.
-- PR validation [#972](https://github.com/udjd2772/Gameand/actions/runs/50339515611): Windows Standalone/VST3 build passed; CTest **19/19**; [candidate-build-972 Release](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-972) and [ZIP artifact](https://github.com/udjd2772/Gameand/actions/runs/50339515611/artifacts/17247460167), Actions artifact SHA-256 `b4c25f1867aa2570541594cc4612ad36662bb4bf18684d9cf3ef569b8a545aa9`.
-- Six-note functional render: mean port-solve iterations 4.95213, max 5, failed samples 0, maximum relative port-work residual 1.00041e-10.
-- Sixteen-note functional render: non-silent, finite and non-clipping output; maximum absolute / relative port-work residual 1.98523e-23 J / 2.55834e-14. Twelve-note functional rendering also passed.
-- PR run #971 was cancelled during Configure after the PR head advanced for documentation synchronization; it performed no build/tests and produced no artifact. Run #972 validated the final PR head.
-
-No production physics equation, FP64 state, plate/string mode count, integration substep, physical coefficient or solver/work tolerance was changed. The successful CI checks do not establish measured piano calibration, global course/board energy closure, realistic listening output or user acceptance. **NOT APPROVED FOR LISTENING OR MUSICAL USE.**
+The production eight-zone fixed-point coupling is still sample-level, not a common internal-substep-grid monolithic solve. Windows x64/MSVC validation is pending. **NOT APPROVED FOR LISTENING OR MUSICAL USE.**

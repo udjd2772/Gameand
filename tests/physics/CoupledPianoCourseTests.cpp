@@ -177,6 +177,8 @@ int main()
         CoupledPianoCourse source, workspace;
         if (!source.prepare(p) || !workspace.prepare(p))
             return 46;
+        source.setDissipationLedgerEnabled(true);
+        workspace.setDissipationLedgerEnabled(true);
         source.strike(2.35);
         source.setExternalBoardPortState(1.7e-5, -0.013);
         (void) source.renderOneSample();
@@ -200,7 +202,9 @@ int main()
             || source.bridgeContactForceNewtons()
                 != workspace.bridgeContactForceNewtons()
             || source.hammerContactForceNewtons()
-                != workspace.hammerContactForceNewtons())
+                != workspace.hammerContactForceNewtons()
+            || source.lastSampleDissipationWorkJoules().totalJoules()
+                != workspace.lastSampleDissipationWorkJoules().totalJoules())
         {
             std::fprintf(stderr, "FAILED: dynamic course restore changed the physical continuation\n");
             return 48;
@@ -306,7 +310,7 @@ int main()
             > 5.0e-12 * std::max(1.0e-30, std::abs(smallVelocityExpectedWork)))
     {
         std::fprintf(stderr,
-            "FAILED: small external board velocity lost in port-work ledger; expected=%.12g J measured=%.12g J\\n",
+            "FAILED: small external board velocity lost in port-work ledger; expected=%.12g J measured=%.12g J\n",
             smallVelocityExpectedWork, smallVelocityMeasuredWork);
         return 44;
     }
@@ -543,6 +547,139 @@ int main()
         maxResidualRatio2x, maxResidualRatio4x,
         accumulatedResidualRatio2x, accumulatedResidualRatio4x);
 
+    // Opt-in course loss ledger. It integrates the existing damping powers
+    // at the beginning/end of each velocity-Verlet substep; it does not
+    // change the force law or claim whole-system energy closure.
+    {
+        auto lossless = p;
+        lossless.bridgeLossPerSecond = 0.0;
+        lossless.feltHysteresisRatio = 0.0;
+        lossless.boardModeCount = 0;
+        lossless.bridgeContactStiffnessNPerM = 0.0;
+        lossless.bridgeContactDampingNsPerM = 0.0;
+        for (auto& string : lossless.strings)
+        {
+            string.sigma0PerSecond = 0.0;
+            string.sigma1MetresSquaredPerSecond = 0.0;
+            string.damperStrength = 0.0;
+        }
+        CoupledPianoCourse losslessModel;
+        if (!losslessModel.prepare(lossless))
+            return 65;
+        losslessModel.setDissipationLedgerEnabled(true);
+        losslessModel.strike(2.0);
+        for (int sample = 0; sample < 128; ++sample)
+            (void) losslessModel.renderOneSample();
+        if (losslessModel.lastSampleDissipationWorkJoules().totalJoules() != 0.0)
+        {
+            std::fprintf(stderr, "FAILED: lossless course reported dissipated work\n");
+            return 66;
+        }
+
+        struct DissipationRun
+        {
+            bool valid = false;
+            double initialEnergy = 0.0;
+            double finalEnergy = 0.0;
+            CoupledPianoCourse::DissipationWorkBreakdown work {};
+            double balanceResidual = 0.0;
+        };
+        const auto runDissipationAudit = [&](int oversampling)
+        {
+            auto parameters = p;
+            parameters.integrationOversampling = oversampling;
+            parameters.bridgeLossPerSecond = 0.35;
+            parameters.feltRelaxationSeconds = 0.00025;
+            parameters.feltHysteresisRatio = 0.2;
+            parameters.boardModeCount = 2;
+            parameters.boardModes[0] = { 92.0, 0.02, 0.35, 0.8 };
+            parameters.boardModes[1] = { 237.0, 0.015, 0.18, -0.35 };
+            parameters.bridgeContactStiffnessNPerM = 4.8e5;
+            parameters.bridgeContactDampingNsPerM = 2.5;
+            for (auto& string : parameters.strings)
+            {
+                string.sigma0PerSecond = 0.15;
+                string.sigma1MetresSquaredPerSecond = 1.2e-7;
+                string.damperStrength = 0.1;
+            }
+            CoupledPianoCourse model;
+            DissipationRun result;
+            if (!model.prepare(parameters))
+                return result;
+            model.setDissipationLedgerEnabled(true);
+            model.strike(2.0);
+            model.release();
+            result.initialEnergy = model.storedEnergyJoules();
+            for (int sample = 0; sample < 12000; ++sample)
+            {
+                (void) model.renderOneSample();
+                const auto step = model.lastSampleDissipationWorkJoules();
+                const auto total = step.totalJoules();
+                if (!std::isfinite(total) || total < 0.0
+                    || !std::isfinite(step.stringModalDampingJoules)
+                    || !std::isfinite(step.bridgeDampingJoules)
+                    || !std::isfinite(step.internalBoardModalDampingJoules)
+                    || !std::isfinite(step.bridgeContactDashpotJoules)
+                    || !std::isfinite(step.feltMemoryRelaxationJoules)
+                    || step.stringModalDampingJoules < 0.0
+                    || step.bridgeDampingJoules < 0.0
+                    || step.internalBoardModalDampingJoules < 0.0
+                    || step.bridgeContactDashpotJoules < 0.0
+                    || step.feltMemoryRelaxationJoules < 0.0)
+                    return result;
+                result.work.stringModalDampingJoules += step.stringModalDampingJoules;
+                result.work.bridgeDampingJoules += step.bridgeDampingJoules;
+                result.work.internalBoardModalDampingJoules +=
+                    step.internalBoardModalDampingJoules;
+                result.work.bridgeContactDashpotJoules +=
+                    step.bridgeContactDashpotJoules;
+                result.work.feltMemoryRelaxationJoules +=
+                    step.feltMemoryRelaxationJoules;
+            }
+            result.finalEnergy = model.storedEnergyJoules();
+            result.balanceResidual = result.finalEnergy - result.initialEnergy
+                + result.work.totalJoules();
+            result.valid = std::isfinite(result.initialEnergy)
+                && std::isfinite(result.finalEnergy)
+                && std::isfinite(result.balanceResidual)
+                && result.initialEnergy > 0.0
+                && result.work.stringModalDampingJoules > 0.0
+                && result.work.bridgeDampingJoules > 0.0
+                && result.work.internalBoardModalDampingJoules > 0.0
+                && result.work.bridgeContactDashpotJoules > 0.0
+                && result.work.feltMemoryRelaxationJoules > 0.0;
+            return result;
+        };
+        const auto loss1x = runDissipationAudit(1);
+        const auto loss2x = runDissipationAudit(2);
+        const auto loss4x = runDissipationAudit(4);
+        if (!loss1x.valid || !loss2x.valid || !loss4x.valid)
+        {
+            std::fprintf(stderr, "FAILED: modeled course dissipation ledger had a missing, negative or non-finite loss channel\n");
+            return 67;
+        }
+        std::printf(
+            "Course modeled dissipation ledger (1x/2x/4x): "
+            "string=%.9g/%.9g/%.9g J bridge=%.9g/%.9g/%.9g J "
+            "board=%.9g/%.9g/%.9g J contact=%.9g/%.9g/%.9g J "
+            "felt=%.9g/%.9g/%.9g J energy-balance-residual=%.9g/%.9g/%.9g J\n",
+            loss1x.work.stringModalDampingJoules,
+            loss2x.work.stringModalDampingJoules,
+            loss4x.work.stringModalDampingJoules,
+            loss1x.work.bridgeDampingJoules,
+            loss2x.work.bridgeDampingJoules,
+            loss4x.work.bridgeDampingJoules,
+            loss1x.work.internalBoardModalDampingJoules,
+            loss2x.work.internalBoardModalDampingJoules,
+            loss4x.work.internalBoardModalDampingJoules,
+            loss1x.work.bridgeContactDashpotJoules,
+            loss2x.work.bridgeContactDashpotJoules,
+            loss4x.work.bridgeContactDashpotJoules,
+            loss1x.work.feltMemoryRelaxationJoules,
+            loss2x.work.feltMemoryRelaxationJoules,
+            loss4x.work.feltMemoryRelaxationJoules,
+            loss1x.balanceResidual, loss2x.balanceResidual, loss4x.balanceResidual);
+    }
     // Distributed damper validation: compare the analytic finite-pad
     // dashpot projection against an independent calculation for the first mode.
     auto damperParameters = p;

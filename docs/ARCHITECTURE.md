@@ -694,3 +694,12 @@ The regression continues two identical prepared courses from the restored state 
 The eight midpoint-displacement and force-conjugate discrete-velocity outputs for one force-guess vector are shared by all active courses. Previously, each note recomputed its two interpolated 8-term compliance rows during every fixed-point iteration. Stage 20 evaluates all eight rows once per iteration, preserving the FP64 coefficients and source-zone summation order. Each note then interpolates its adjacent precomputed values.
 
 The fixed-point equation, port-work ledger, course integrator and board update remain unchanged. A deterministic regression compares batched and scalar outputs for seven signed force vectors and thirteen note positions. Windows validation is pending; no timing improvement is claimed before measurement.
+
+
+## Course-subsystem dissipative-work snapshots — Stage 22
+
+The course model now exposes an opt-in, allocation-free per-output-sample breakdown of five modeled loss channels: string modal and distributed-damper viscous loss, bridge viscous loss, optional internal modal-board viscous loss, bridge/board contact-dashpot loss, and hereditary felt-memory relaxation loss. The terms are calculated from endpoint powers and trapezoidally integrated over the existing velocity-Verlet substeps. The felt-memory term follows the derivative of the existing hereditary felt storage function; no new felt force or state equation is introduced.
+
+The ledger is disabled by default and only reports the most recent output sample when explicitly enabled. It does not change the production audio path, integration scheme, force law, parameters, mode counts or FP64 state. Dynamic-state workspace restores preserve the last diagnostic snapshot.
+
+These per-course trapezoidal integrals are diagnostic dissipation estimates, not an exact discrete energy identity. The coupled orthotropic soundboard retains its separate exact-recurrence storage/input-work/dissipation ledger. Neither subsystem ledger alone establishes complete global course/board energy conservation; the sample-level eight-zone force fixed point is not a common internal-substep-grid monolithic solve. Windows validation is pending.

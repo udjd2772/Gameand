@@ -104,3 +104,12 @@ The literature supports treating the current sample-held interface as a numerica
 - Keep the synchronized reference as a correctness oracle even if a later optimized production method uses a passive discrete-time scattering/interconnection representation.
 
 These sources motivate the numerical design, but do not validate Gameand's physical parameters or acoustic output.
+
+
+## 2026-12-19 correction — current production coupling and Stage 22 course loss ledger
+
+The original execution-order description in Sections 1–2 is a source-baseline record for the stated 2026-12-17 commit, not a description of the current branch head. Later production changes introduced a sample-level, eight-zone force fixed-point solve using the shared soundboard's next-sample midpoint-displacement and force-conjugate discrete-velocity affine maps. Each course is trial-replayed from the same pre-sample dynamic state; only the converged course states and shared force vector are committed, after which the soundboard advances once for the output sample. This still is not a common internal-substep-grid monolithic course/board solve and must not be described as proof of global energy closure.
+
+Stage 22 adds an opt-in per-output-sample course dissipation breakdown, trapezoidally integrating existing endpoint powers over the unchanged velocity-Verlet substeps. Its channels are string modal/damper viscous loss, bridge viscous loss, optional private board modal viscous loss, bridge-contact dashpot loss, and hereditary felt-memory relaxation loss. The felt term is derived from the existing stored felt-energy function and its current relaxation law. The board's exact recurrence ledger remains separate.
+
+This Stage 22 course snapshot is a diagnostic quadrature, not an exact discrete-time energy residual and not yet a combined course/board ledger. Windows validation is pending; no global conservation, calibration, acoustic realism or listening approval is claimed.

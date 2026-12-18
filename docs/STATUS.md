@@ -1050,3 +1050,12 @@ The diagnostic test's output newline literals were corrected in commit `f73dd0c0
 - Sixteen-note test: finite, non-clipping and non-silent JUCE output; bridge-port solve converged; maximum absolute/relative discrete port-work residual `1.98523e-23 J` / `2.55834e-14`. Twelve-note functional rendering passed as well.
 - Documentation policy Push #932 / PR #933 and docs-only follow-up Push #934 / PR #935 passed.
 - These results establish Windows build/package completion and the named regressions only. They do not establish full global energy conservation, measured piano modal/acoustic calibration or listening quality. Physical/acoustic acceptance remains **NOT APPROVED FOR LISTENING OR MUSICAL USE**.
+
+## 2026-12-19 — Stage 22: optional per-sample course dissipation ledger (Windows validation pending)
+
+- Added an opt-in, allocation-free course dissipation snapshot for each output sample. It reports string modal/distributed damper viscous loss, bridge viscous loss, internal modal-board viscous loss, bridge-contact dashpot loss and hereditary felt-memory relaxation loss.
+- Each loss channel is integrated from start/end power over the existing velocity-Verlet substeps with trapezoidal quadrature. The felt term is derived from the current stored hereditary felt-energy function and memory relaxation ODE.
+- Added regressions for an explicitly lossless course (all reported losses exactly zero), all five positive finite loss channels in a damped course, and 1x/2x/4x oversampling diagnostics of initial/final energy, cumulative dissipation and residual. The residual is reported but not given an invented acceptance tolerance.
+- Dynamic-state workspace restore now copies the most recent dissipation snapshot. The diagnostic remains disabled by default.
+- No physical equation, force coefficient, FP64 arithmetic, string/board mode count, substep policy, solver tolerance, port-work limit or six-/sixteen-note timing policy changed.
+- Important limitation: this is a per-course trapezoidal dissipated-work estimate. It is not an exact discrete energy identity, and it is not yet combined with the shared orthotropic board's separate exact recurrence loss ledger or the production multi-note port-work sum. Global course/board energy closure remains open. Windows validation is pending; listening approval remains **NOT APPROVED FOR LISTENING OR MUSICAL USE**.

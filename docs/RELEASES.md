@@ -569,3 +569,11 @@ The current policy excludes wall-clock timing and real-time-factor checks for si
 - **Versioned Release:** [candidate-build-972](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-972), asset [Gameand-972-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-972/Gameand-972-Windows-x64.zip), release-asset SHA-256 `ce9d843cc23c7a094bba21a8a89f3de4d66c0de68ac52ccac56bd231359ea805`.
 - **Functional checks:** six-note solver and work-closure, twelve-note functional render and sixteen-note render/port-work checks passed. No six-/sixteen-note timing or RTF acceptance criteria were used.
 - **Status:** CI/build/functional regressions passed. The Release is explicitly **NOT APPROVED FOR LISTENING OR MUSICAL USE**.
+
+
+## Stage 22 — optional course dissipation ledger — PENDING WINDOWS VALIDATION
+
+- **Source:** source/physics/CoupledPianoCourse.h/.cpp, tests/physics/CoupledPianoCourseTests.cpp.
+- **Change:** adds opt-in, per-output-sample FP64 trapezoidal estimates of five already-modeled dissipation channels. No physical equations, coefficients, state updates, precision or integration policy were changed.
+- **Regression intent:** lossless zero-loss check; positive finite channel checks for a damped trajectory; 1x/2x/4x residual diagnostics without an invented conservation threshold.
+- **Status:** Windows x64/MSVC build and CTest pending. Not approved for listening or musical use.

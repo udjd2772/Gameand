@@ -2307,3 +2307,13 @@ The same source change is now protected by a focused modal regression in `tests/
 - Both completed CTest runs passed six-note, twelve-note and sixteen-note actual JUCE functional renders. Six-note solver mean/max iterations were `4.95213/5`, failed samples `0`, max relative port-work residual `1.00041e-10`. Sixteen-note max absolute/relative port-work residual were `1.98523e-23 J` / `2.55834e-14`. No six-/sixteen-note timing or RTF criteria were used.
 - Documentation policy Push #932 / PR #933 and follow-up Push #934 / PR #935 all passed. No production physics equations, FP64 precision, modes, substeps or physical/work tolerances changed.
 - Outcome: Stage 21 Windows engineering build and functional regression candidate passed. Whole-system energy closure, measured acoustic/modal calibration, and listening acceptance remain open; this is not an approved finished piano instrument.
+
+## 2026-12-19 — Stage 22: add course-subsystem dissipative-work accounting
+
+- Source changes: source/physics/CoupledPianoCourse.h/.cpp and tests/physics/CoupledPianoCourseTests.cpp.
+- Add optional per-output-sample FP64 dissipation snapshots for string modal/distributed damper viscous loss, bridge viscous loss, private board modal viscous loss, bridge-contact dashpot loss and hereditary felt-memory relaxation.
+- Damping powers are integrated at the existing velocity-Verlet substep endpoints with trapezoidal quadrature. The felt-memory power follows the derivative of the current stored hereditary felt-energy expression and the existing relaxation ODE. This adds observability only: no force, state update, integration order, coefficient or production enable flag changes; the diagnostic is off by default.
+- The regression checks exact zero output for a lossless case, finite/nonnegative and individually positive accumulated channels for a damped case, and reports initial/final course energy, accumulated losses and residual for 1x/2x/4x integration refinement. It does not impose an unmeasured global energy-closure tolerance.
+- The workspace dynamic-state copy preserves the last diagnostic snapshot.
+- The course ledger is not an exact discrete energy identity. The board exact-recurrence ledger remains separate; no combined global course/board closure is claimed. Current production coupling uses the sample-level eight-zone fixed-point port solve, not a common internal-substep-grid monolithic solve.
+- Windows x64/MSVC build and CTest are pending. All acoustic/physical acceptance remains **NOT APPROVED FOR LISTENING OR MUSICAL USE**.

@@ -236,6 +236,7 @@ void CoupledPianoCourse::reset() noexcept
     lastBridgeContactRelativePortWork = 0.0;
     lastBridgeContactRelativeVelocity = 0.0;
     lastBridgeDriveForce = 0.0;
+    lastSampleDissipation = {};
     released = false;
 }
 
@@ -503,6 +504,34 @@ double CoupledPianoCourse::renderOneSample() noexcept
         }
         return externalBoardPortActive ? externalBoardVelocity : 0.0;
     };
+    const auto feltMemoryRelaxationPowerAtCurrentState = [&](
+        const std::array<double, maximumStrings>& feltPower) noexcept
+    {
+        if (!(p.feltHysteresisRatio > 0.0))
+            return 0.0;
+        const auto inverseExponent = 1.0 / p.feltExponent;
+        const auto scale = p.feltForceScaleNewtons
+            * p.feltCompressionScaleMetres * p.feltHysteresisRatio
+            / p.feltRelaxationSeconds;
+        double power = 0.0;
+        for (std::size_t s = 0; s < p.stringCount; ++s)
+        {
+            const auto input = std::max(0.0, feltPower[s]); // u^p
+            const auto memory = std::max(0.0, feltMemory[s]); // z
+            const auto compression = input > 0.0
+                ? std::pow(input, inverseExponent) : 0.0;
+            const auto memoryCompression = memory > 0.0
+                ? std::pow(memory, inverseExponent) : 0.0;
+            // From the stored hereditary felt free energy,
+            // -dE/dz * z_dot = F0*deltaScale*epsilon/tau
+            //   * (u-z^(1/p)) * (u^p-z), which is non-negative.
+            const auto relaxationProduct = (compression - memoryCompression)
+                * (input - memory);
+            power += scale * std::max(0.0, relaxationProduct);
+        }
+        return power;
+    };
+    DissipationWorkBreakdown dissipationWork {};
     double bridgeContactForceTimeIntegral = 0.0;
     double bridgeContactCourseWorkIntegral = 0.0;
     double bridgeContactBoardWorkIntegral = 0.0;
@@ -521,6 +550,17 @@ double CoupledPianoCourse::renderOneSample() noexcept
             feltMemory, a0, h0, b0, boardA0, f0, contact0,
             contactRelativeVelocity0, drive0);
         const auto half = 0.5 * stepSeconds;
+        double stringDampingPower0 = 0.0;
+        double bridgeDampingPower0 = 0.0;
+        double internalBoardDampingPower0 = 0.0;
+        const auto contactDashpotPower0 = dissipationLedgerEnabled
+            ? p.bridgeContactDampingNsPerM * contactRelativeVelocity0
+                * contactRelativeVelocity0 : 0.0;
+        const auto feltMemoryRelaxationPower0 = dissipationLedgerEnabled
+            ? feltMemoryRelaxationPowerAtCurrentState(feltInput0) : 0.0;
+        if (dissipationLedgerEnabled)
+            bridgeDampingPower0 = bridgeDamping
+                * bridgeVelocity0 * bridgeVelocity0;
         hammerVelocity += half * h0;
         hammerPosition += stepSeconds * hammerVelocity;
         bridgeVelocity += half * b0;
@@ -528,11 +568,21 @@ double CoupledPianoCourse::renderOneSample() noexcept
         for (std::size_t s = 0; s < p.stringCount; ++s)
             for (std::size_t n = 0; n < modeCounts[s]; ++n)
             {
+                if (dissipationLedgerEnabled)
+                {
+                    const auto dampingCoefficient = damping[s][n]
+                        + damperDampingCoefficient[s][n] * damperContact;
+                    stringDampingPower0 += dampingCoefficient
+                        * velocity[s][n] * velocity[s][n];
+                }
                 velocity[s][n] += half * a0[s][n];
                 position[s][n] += stepSeconds * velocity[s][n];
             }
         for (std::size_t i = 0; i < p.boardModeCount; ++i)
         {
+            if (dissipationLedgerEnabled)
+                internalBoardDampingPower0 += boardMass[i] * boardDamping[i]
+                    * boardVelocity[i] * boardVelocity[i];
             boardVelocity[i] += half * boardA0[i];
             boardPosition[i] += stepSeconds * boardVelocity[i];
         }
@@ -567,11 +617,56 @@ double CoupledPianoCourse::renderOneSample() noexcept
                 + contact1 * contactRelativeVelocity1) * stepSeconds;
         hammerVelocity += half * h1;
         bridgeVelocity += half * b1;
+        double stringDampingPower1 = 0.0;
+        double internalBoardDampingPower1 = 0.0;
         for (std::size_t s = 0; s < p.stringCount; ++s)
             for (std::size_t n = 0; n < modeCounts[s]; ++n)
+            {
                 velocity[s][n] += half * a1[s][n];
+                if (dissipationLedgerEnabled)
+                {
+                    const auto dampingCoefficient = damping[s][n]
+                        + damperDampingCoefficient[s][n] * damperContact;
+                    stringDampingPower1 += dampingCoefficient
+                        * velocity[s][n] * velocity[s][n];
+                }
+            }
         for (std::size_t i = 0; i < p.boardModeCount; ++i)
+        {
             boardVelocity[i] += half * boardA1[i];
+            if (dissipationLedgerEnabled)
+                internalBoardDampingPower1 += boardMass[i] * boardDamping[i]
+                    * boardVelocity[i] * boardVelocity[i];
+        }
+        if (dissipationLedgerEnabled)
+        {
+            const auto bridgeDampingPower1 =
+                bridgeDamping * bridgeVelocity * bridgeVelocity;
+            const auto relativeVelocityEnd =
+                bridgeVelocity - boardPortVelocityAtCurrentState();
+            const auto contactDashpotPower1 =
+                p.bridgeContactDampingNsPerM
+                * relativeVelocityEnd * relativeVelocityEnd;
+            const auto feltMemoryRelaxationPower1 =
+                feltMemoryRelaxationPowerAtCurrentState(feltPower1);
+            const auto integratePower = [this](double power0,
+                                                double power1) noexcept
+            {
+                return 0.5 * (power0 + power1) * stepSeconds;
+            };
+            dissipationWork.stringModalDampingJoules +=
+                integratePower(stringDampingPower0, stringDampingPower1);
+            dissipationWork.bridgeDampingJoules +=
+                integratePower(bridgeDampingPower0, bridgeDampingPower1);
+            dissipationWork.internalBoardModalDampingJoules +=
+                integratePower(internalBoardDampingPower0,
+                               internalBoardDampingPower1);
+            dissipationWork.bridgeContactDashpotJoules +=
+                integratePower(contactDashpotPower0, contactDashpotPower1);
+            dissipationWork.feltMemoryRelaxationJoules +=
+                integratePower(feltMemoryRelaxationPower0,
+                               feltMemoryRelaxationPower1);
+        }
         const auto previousHammerForce = lastTotalHammerForce;
         lastTotalHammerForce = f1;
         lastBridgeContactForce = contact1;
@@ -599,7 +694,15 @@ double CoupledPianoCourse::renderOneSample() noexcept
             ? bridgeContactForceTimeIntegral * externalBoardVelocity
             : bridgeContactBoardWorkIntegral;
     lastBridgeContactRelativePortWork = bridgeContactRelativeWorkIntegral;
+    lastSampleDissipation = dissipationWork;
     return std::isfinite(bridgeVelocity) ? bridgeVelocity : 0.0;
+}
+
+void CoupledPianoCourse::setDissipationLedgerEnabled(bool enabled) noexcept
+{
+    dissipationLedgerEnabled = enabled;
+    if (!enabled)
+        lastSampleDissipation = {};
 }
 
 double CoupledPianoCourse::storedEnergyJoules() const noexcept
@@ -687,6 +790,7 @@ bool CoupledPianoCourse::copyDynamicStateFrom(
     lastBridgeContactRelativePortWork = source.lastBridgeContactRelativePortWork;
     lastBridgeContactRelativeVelocity = source.lastBridgeContactRelativeVelocity;
     lastBridgeDriveForce = source.lastBridgeDriveForce;
+    lastSampleDissipation = source.lastSampleDissipation;
     released = source.released;
     damperContact = source.damperContact;
     damperContactTarget = source.damperContactTarget;
