@@ -245,6 +245,35 @@ int main()
         return 40;
     }
 
+    // A tiny soundboard-port velocity beside the much larger course bridge
+    // velocity used to be lost by reconstructing v_board as
+    // v_course - (v_course - v_board). The work ledger must retain the exact
+    // externally supplied velocity even under this scale separation.
+    CoupledPianoCourse smallPortVelocityCourse;
+    if (!smallPortVelocityCourse.prepare(externalPortParameters))
+        return 43;
+    smallPortVelocityCourse.strike(2.0);
+    constexpr double smallBoardVelocity = 1.0e-8;
+    smallPortVelocityCourse.setExternalBoardPortState(
+        -1.0e-4, smallBoardVelocity);
+    (void) smallPortVelocityCourse.renderOneSample();
+    const auto smallVelocityAverageForce =
+        smallPortVelocityCourse.bridgeContactForceSampleAverageNewtons();
+    const auto smallVelocityMeasuredWork =
+        smallPortVelocityCourse.bridgeContactBoardPortWorkJoules();
+    const auto smallVelocityExpectedWork =
+        smallVelocityAverageForce * smallBoardVelocity / externalPortParameters.sampleRate;
+    if (!std::isfinite(smallVelocityMeasuredWork)
+        || !std::isfinite(smallVelocityExpectedWork)
+        || std::abs(smallVelocityMeasuredWork - smallVelocityExpectedWork)
+            > 5.0e-12 * std::max(1.0e-30, std::abs(smallVelocityExpectedWork)))
+    {
+        std::fprintf(stderr,
+            "FAILED: small external board velocity lost in port-work ledger; expected=%.12g J measured=%.12g J\\n",
+            smallVelocityExpectedWork, smallVelocityMeasuredWork);
+        return 44;
+    }
+
     course.strike(2.0);
     const auto initial = course.storedEnergyJoules();
     double minEnergy = initial, maxEnergy = initial, peakForce = 0.0, peakBridge = 0.0;
