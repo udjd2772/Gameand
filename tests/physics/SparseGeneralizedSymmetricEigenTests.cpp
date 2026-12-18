@@ -1,9 +1,29 @@
 #include "SparseGeneralizedSymmetricEigen.h"
+#include "GeneralizedSymmetricEigen.h"
 #include <cmath>
 #include <iostream>
 #include <vector>
 
 using namespace gameand::physics;
+
+static SparsePlateMatrixCsr denseToCsr(const std::vector<double>& values, std::size_t n)
+{
+    SparsePlateMatrixCsr a;
+    a.dimension = n;
+    a.rowOffsets.resize(n + 1);
+    for (std::size_t row = 0; row < n; ++row)
+    {
+        a.rowOffsets[row] = a.values.size();
+        for (std::size_t col = 0; col < n; ++col)
+            if (values[row * n + col] != 0.0)
+            {
+                a.columnIndices.push_back(col);
+                a.values.push_back(values[row * n + col]);
+            }
+    }
+    a.rowOffsets[n] = a.values.size();
+    return a;
+}
 
 static SparsePlateMatrixCsr diagonal(const std::vector<double>& values)
 {

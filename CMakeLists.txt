@@ -248,6 +248,7 @@ if(BUILD_TESTING)
 
 
   add_executable(gameand_sparse_generalized_eigen_tests
+    source/physics/GeneralizedSymmetricEigen.cpp
     tests/physics/SparseGeneralizedSymmetricEigenTests.cpp
   )
   target_include_directories(gameand_sparse_generalized_eigen_tests PRIVATE source/physics)
