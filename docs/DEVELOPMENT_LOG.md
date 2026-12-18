@@ -2036,3 +2036,17 @@ The same source change is now protected by a focused modal regression in `tests/
 - Removed the 12-voice course profile invocation and changed the projection benchmark drive count to six. One- and six-voice component profiles remain available for diagnosis; the six-note processor timing diagnostic remains unchanged.
 - This change affects only the profiling test workload. Production source and all physical-model equations remain untouched. Functional 12-note rendering remains non-timing and retains its signal-integrity checks.
 - Required next gate: Windows Standalone/VST3 build and full CTest against this source. Acoustic/listening approval remains NOT APPROVED.
+
+
+### 생산 향판 모델 폐기 결정 및 FEM 전환 감사 — 2026-12-18
+
+사용자가 기존 분리형 향판 모델을 즉시 교체하고 폐기하라고 명시했다. 이에 따라 다음을 확정한다.
+
+- `Soundboard::prepare()`의 현재 product-mode 생성은 최종 생산 아키텍처에서 폐기 대상이다. X와 Y의 clamped-beam 형상을 곱해 모드형상을 구성하고, 모드 간 비대각 강성 결합을 무시하는 방식을 새 FEM의 폴백으로 유지하지 않는다.
+- 소스 감사에서 기존 FEM 기반의 실체를 확인했다: `OrthotropicKirchhoffPlateElement`는 노드당 [w, wx, wy, wxy] 4자유도를 갖는 C1 cubic-Hermite 16-DOF 사각 요소이며, (D_{11},D_{12},D_{22},D_{66}) 항을 포함한 요소 강성 및 일관 질량 행렬을 적분한다. `StructuredOrthotropicPlateMesh`는 요소 행렬을 전역 sparse CSR K/M으로 조립한다. `OrthotropicPlateEdgeFoundation`와 `SparsePlateConstraintReduction`은 지지/구속 연산의 기초를 제공한다.
+- 이 요소·조립기는 2-D 장의 서로 다른 자유도 사이 결합을 포함하는 FEM 기초다. 그러나 현재는 직사각형 균일 메쉬, 재료 주축 정렬, Kirchhoff 가정에 한정되며 실제 리브/브리지/림 형상과 이방성 축 회전, 측정된 물성은 생산 모델에 통합되지 않았다.
+- `GeneralizedSymmetricEigen`은 dense solver이고 dimension 512 제한이 있다. 따라서 현재 1,083-mode production bank를 풀 수 있는 sparse generalized eigensolver가 아니다. 작은 메쉬에서 FEM K/M과 eigenpair residual·M-orthogonality를 교차검증하는 참조 solver로만 취급한다.
+- 이 감사 시점에 기존 모델을 즉시 삭제하고 비어 있는 FEM 경로로 바꾸면 향판 응답이 무음이 된다. 이를 '교체'라고 속이지 않는다. 반대로 기존 모델을 정상 생산 경로처럼 계속 확장하지도 않는다. 다음 소스 단계에서 sparse generalized eigensolver 및 실제 FEM eigenvector 기반 modal bank를 구현·연결하고, 그 경로가 검증될 때 product-mode 구현을 제거한다. 검증 전에는 교체 완료로 표시하지 않는다.
+- 1,083 모드 목표와 FP64 유지. 고유치 해석은 prepare/offline 단계에서만 수행하고 audio callback에는 allocation/eigensolve를 넣지 않는다. 12음 성능 계측은 사용자 지시에 따라 테스트/합격 게이트에서 완전히 제외한다.
+- Windows Actions run `50213201317` (commit `93150cd838c215c1859052fc371362e203c1fe56`)의 모든 필수 단계는 runner 기준 success로 종료했다. 이는 현재 분리형 모델 코드의 빌드/테스트 상태일 뿐, 결합 FEM 생산 경로 또는 음질의 승인 근거가 아니다.
+
