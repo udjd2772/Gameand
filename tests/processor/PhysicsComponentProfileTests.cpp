@@ -106,8 +106,8 @@ void runVoiceCount(std::size_t voiceCount)
 
     gameand::physics::Soundboard board;
     require(board.prepare(sampleRate), "soundboard benchmark setup must prepare");
-    require(board.activeModeCount() > 1000,
-        "benchmark must retain the production soundboard modal bank");
+    require(board.activeModeCount() == gameand::physics::Soundboard::modeCount,
+        "benchmark must retain the complete configured coupled-plate mode set");
     const auto boardStart = Clock::now();
     double pressureAccumulator = 0.0;
     for (std::size_t sample = 0; sample < sampleCount; ++sample)
@@ -151,8 +151,8 @@ double runBridgePortProjectionTrial(std::size_t requestedPortCount,
 {
     gameand::physics::Soundboard board;
     require(board.prepare(sampleRate), "soundboard projection benchmark setup must prepare");
-    require(board.activeModeCount() > 1000,
-        "projection benchmark must retain the production modal bank");
+    require(board.activeModeCount() == gameand::physics::Soundboard::modeCount,
+        "projection benchmark must retain the complete configured coupled-plate mode set");
 
     constexpr std::size_t voices = 6;
     constexpr std::size_t warmupSamples = 4096;

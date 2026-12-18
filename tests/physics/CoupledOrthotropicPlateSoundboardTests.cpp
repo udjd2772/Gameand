@@ -130,26 +130,24 @@ int main()
                      - expectedVolumeVelocity)
                 < std::max(1.0e-15, std::abs(expectedVolumeVelocity) * 1.0e-12),
         "radiating-area velocity integral must equal plate area times mean normal velocity");
-    board.render();
-    require(std::isfinite(board.lastRadiatedPressurePascals())
-            && std::abs(board.lastRadiatedPressurePascals()) > 0.0,
-        "delayed far-field monopole pressure must respond after the acoustic propagation delay");
+
+    // Capture every first-step quantity before advancing the delayed acoustic
+    // history. A second unforced render changes the port velocity and storage.
     const auto displacement = board.displacementAtBridgePort(0);
     const auto bridgeVelocity = board.velocityAtBridgePort(0);
+    const auto discretePortVelocity = board.discretePortVelocityAtBridgePort(0);
+    const auto energyAfterImpact = board.modalDiscreteStorageEnergyJoules();
     const auto predictedMidpoint = midpointOffset0
         + midpointCompliance00 * 12.0 + midpointCompliance01 * -3.0;
     require(std::abs(predictedMidpoint - 0.5 * displacement) < 1.0e-11,
-        "affine midpoint bridge map must reproduce the rendered force response");
+        "affine midpoint bridge map must reproduce the first rendered force response");
     const auto predictedPortVelocity = velocityOffset0
         + velocityCompliance00 * 12.0 + velocityCompliance01 * -3.0;
-    require(std::abs(board.discretePortVelocityAtBridgePort(0)
-                     - predictedPortVelocity)
+    require(std::abs(discretePortVelocity - predictedPortVelocity)
                 < std::max(1.0e-12, std::abs(predictedPortVelocity) * 1.0e-10),
         "force-conjugate discrete port velocity must match the exact affine recurrence map");
-    require(std::isfinite(12.0 * board.discretePortVelocityAtBridgePort(0)
-                          / p.sampleRate),
+    require(std::isfinite(12.0 * discretePortVelocity / p.sampleRate),
         "force-conjugate port work must remain finite");
-    const auto energyAfterImpact = board.modalDiscreteStorageEnergyJoules();
     require(std::abs((energyAfterImpact - energyBeforeImpact)
                      - (inputWork - expectedDissipation))
                 < std::max(1.0e-12, std::abs(inputWork) * 1.0e-9),
@@ -159,6 +157,11 @@ int main()
         "bridge velocity must match the current FP64 backward-difference displacement rate");
     require(std::isfinite(displacement) && std::abs(displacement) > 0.0,
         "bridge point force must excite the coupled plate modal state");
+
+    (void) board.render();
+    require(std::isfinite(board.lastRadiatedPressurePascals())
+            && std::abs(board.lastRadiatedPressurePascals()) > 0.0,
+        "delayed far-field monopole pressure must respond after the acoustic propagation delay");
     require(!board.addBridgeForce(2, 1.0),
         "out-of-range bridge port must be rejected");
 

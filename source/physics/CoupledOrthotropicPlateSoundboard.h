@@ -13,8 +13,7 @@ namespace gameand::physics
 // Time-domain modal realization of the full coupled 2-D orthotropic plate.
 // The eigenvectors come directly from the generalized K*phi=lambda*M*phi
 // problem; the mass-normalized modal coordinates are advanced in FP64.
-// This is an independent replacement soundboard core, not the legacy
-// separable beam-product approximation.
+// This is the production time-domain realization of the full coupled plate.
 class CoupledOrthotropicPlateSoundboard
 {
 public:
@@ -218,7 +217,7 @@ public:
             lastSampleDiscretePortVelocity.end(), 0.0);
         lastRadiationVelocity = 0.0;
         lastRadiationVolumeVelocity = 0.0;
-        lastRadiatedPressurePascals = 0.0;
+        lastRadiatedPressureValuePascals = 0.0;
         std::fill(radiationVolumeVelocityHistory.begin(),
             radiationVolumeVelocityHistory.end(), 0.0);
         radiationHistoryWriteIndex = 0;
@@ -308,7 +307,7 @@ public:
             // Far-field baffled-plate monopole: p = rho/(2*pi*r) * dQ/dt.
             // This is the emission-time pressure; propagation delay r/c is
             // applied by sampling the stored volume-velocity history above.
-            lastRadiatedPressurePascals = p.airDensityKgPerCubicMetre
+            lastRadiatedPressureValuePascals = p.airDensityKgPerCubicMetre
                 / (2.0 * 3.1415926535897932384626433832795
                     * p.radiationObservationDistanceMetres)
                 * (delayedVolumeVelocity - previousDelayedVolumeVelocity)
@@ -609,12 +608,6 @@ public:
         return { scale * std::sin(phase), scale * std::cos(phase) };
     }
 
-    double modalT60Seconds(std::size_t mode) const noexcept
-    {
-        const auto sigma = modalDecayRatePerSecond(mode);
-        return sigma > 0.0 ? std::log(1000.0) / sigma : 0.0;
-    }
-
     double modalFrequency(std::size_t mode) const noexcept
     {
         return mode < modes.frequenciesHz.size() ? modes.frequenciesHz[mode] : 0.0;
@@ -637,7 +630,7 @@ public:
 
     double lastRadiatedPressurePascals() const noexcept
     {
-        return lastRadiatedPressurePascals;
+        return lastRadiatedPressureValuePascals;
     }
 
 private:
@@ -685,7 +678,7 @@ private:
     double samplePeriod = 1.0 / 48000.0;
     double lastRadiationVelocity = 0.0;
     double lastRadiationVolumeVelocity = 0.0;
-    double lastRadiatedPressurePascals = 0.0;
+    double lastRadiatedPressureValuePascals = 0.0;
     double radiationDelaySamples = 0.0;
     std::vector<double> radiationVolumeVelocityHistory;
     std::size_t radiationHistoryWriteIndex = 0;

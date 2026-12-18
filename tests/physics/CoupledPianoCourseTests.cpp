@@ -945,7 +945,15 @@ int main()
         board.setDiscreteEnergyLedgerEnabled(true);
         course.strike(1.25);
         constexpr double keyPosition = 0.5;
-        constexpr std::size_t bridgeZone = 4;
+        constexpr auto bridgeZoneCount = gameand::physics::Soundboard::bridgeZoneCount;
+        const auto bridgeZoneCoordinate = keyPosition
+            * static_cast<double>(bridgeZoneCount) - 0.5;
+        const auto bridgeZoneLow = static_cast<std::size_t>(
+            std::floor(bridgeZoneCoordinate));
+        const auto bridgeZoneHigh = std::min(
+            bridgeZoneLow + 1, bridgeZoneCount - 1);
+        const auto bridgeZoneFraction = bridgeZoneCoordinate
+            - static_cast<double>(bridgeZoneLow);
         double courseBoardWork = 0.0;
         double predictedVelocityMismatchWork = 0.0;
         double projectedVelocitySquared = 0.0;
@@ -965,23 +973,28 @@ int main()
             board.addBridgeForce(sampleAverageForce, keyPosition);
             (void) board.render();
             const auto forceConjugateVelocity =
-                board.modalDiscretePortVelocityAtBridgeZoneMetresPerSecond(bridgeZone);
+                (1.0 - bridgeZoneFraction)
+                    * board.modalDiscretePortVelocityAtBridgeZoneMetresPerSecond(
+                        bridgeZoneLow)
+                + bridgeZoneFraction
+                    * board.modalDiscretePortVelocityAtBridgeZoneMetresPerSecond(
+                        bridgeZoneHigh);
             predictedVelocityMismatchWork += sampleAverageForce
                 * (forceConjugateVelocity - heldBoardVelocity)
                 / parameters.sampleRate;
 
-            // Compare the physical modal velocity projection consumed by the
-            // next course step with the discrete-gradient velocity conjugate
-            // to this sample's exact recurrence work. They are different
-            // discrete quantities; this is a measurement, not an identity.
-            const auto force = board.modalBridgeForceLastSampleAtBridgeZoneNewtons(
-                bridgeZone);
+            // Compare the interpolated physical modal velocity projection
+            // consumed by the next course step with the correspondingly
+            // interpolated discrete-gradient velocity for this sample.
+            const auto forceLow =
+                board.modalBridgeForceLastSampleAtBridgeZoneNewtons(bridgeZoneLow);
+            const auto forceHigh =
+                board.modalBridgeForceLastSampleAtBridgeZoneNewtons(bridgeZoneHigh);
+            const auto force = forceLow + forceHigh;
             if (force != 0.0)
             {
                 const auto projectedVelocity = board.bridgeVelocityAt(keyPosition);
-                const auto discreteVelocity =
-                    board.modalDiscretePortVelocityAtBridgeZoneMetresPerSecond(
-                        bridgeZone);
+                const auto discreteVelocity = forceConjugateVelocity;
                 const auto difference = discreteVelocity - projectedVelocity;
                 if (!std::isfinite(projectedVelocity)
                     || !std::isfinite(discreteVelocity)
@@ -1075,8 +1088,13 @@ int main()
             return 54;
         board.setDiscreteEnergyLedgerEnabled(true);
         course.strike(1.25);
-        constexpr double keyPosition = 0.5;
         constexpr std::size_t bridgeZone = 4;
+        // A single-zone affine solve must use that zone's centre. Key
+        // position 0.5 lies halfway between zones 3 and 4 and therefore
+        // distributes the reaction over two independent board ports.
+        constexpr double keyPosition =
+            (static_cast<double>(bridgeZone) + 0.5)
+            / static_cast<double>(Soundboard::bridgeZoneCount);
         double forceGuess = 0.0;
         double maximumFixedPointResidual = 0.0;
         double maximumPortWorkResidual = 0.0;
