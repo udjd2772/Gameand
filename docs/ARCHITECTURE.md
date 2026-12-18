@@ -715,3 +715,6 @@ The initial Windows build exposed a getter/backing-field name collision for the 
 ## Stage 24 signed-potential regression correction
 
 The potential branch-change term is `U_before - U_after` and is intentionally signed. Its sign indicates whether clearing the active compression branch removes stored energy or increases the stored-energy expression; it is not a non-negative dissipation channel. The regression therefore validates finiteness, not positivity, and prints all three signed mismatch terms if the audit fails. No model equation is changed.
+## Stage 24 Windows result — hammer-contact residual explanation
+
+Windows validation of the signed hammer-contact audit passed in Push #984 and PR #985. The impact residual at 1x/2x/4x was `1.83372346e-4 / 1.83365278e-4 / 1.83356135e-4 J`. Finite-patch work was `9.96082741e-7 / 9.96195422e-7 / 9.96223630e-7 J`; unilateral/clamp mismatch work was `3.63927055e-8 / 1.80177297e-8 / 8.98518482e-9 J`; signed potential removed was `-1.82376233e-4 / -1.82355605e-4 / -1.82349787e-4 J`. The explained residual was `1.83408709e-4 / 1.83369818e-4 / 1.83354996e-4 J`, leaving `-3.63630553e-8 / -4.54023073e-9 / 1.13884658e-9 J` unexplained. This confirms the Stage 24 ledger accounts for nearly all of the impact/contact residual in this fixture; it does not certify global course/board energy conservation or acoustic validity.

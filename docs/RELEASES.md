@@ -673,3 +673,21 @@ The current policy excludes wall-clock timing and real-time-factor checks for si
 - **Result:** Configure and Standalone/VST3 build succeeded; CTest **18/19**. The single failure matched Push #982's signed-potential positivity assumption.
 - **Artifacts:** none; CTest failure skipped artifact collection.
 - **Follow-up:** remove the positive-only assertion, retain finite-value checking and print signed audit terms on failure.
+## Candidate build #984 — Stage 24 Windows Push — PASS / ENGINEERING ARTIFACT
+
+- **Source/test head:** [a9e42f54ff0943c2c4671e6a924494ca5e64d5d8](https://github.com/udjd2772/Gameand/commit/a9e42f54ff0943c2c4671e6a924494ca5e64d5d8)
+- **Actions:** [Windows Push #984 / run 50353305936](https://github.com/udjd2772/Gameand/actions/runs/50353305936)
+- **Result:** Windows x64/MSVC Configure and Standalone/VST3 build passed; CTest **19/19**; artifact collection/upload passed.
+- **Artifact:** [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/50353305936/artifacts/17253350031), ID `17253350031`, size `72,514,665` bytes, SHA-256 `2200eea4cbcf1a28dc40d59d911b2ed1a1364e90e521fcec9d13acd3e07ab02b`.
+- **Contact audit:** impact residual `1.83372346e-4 / 1.83365278e-4 / 1.83356135e-4 J`; unexplained remainder `-3.63630553e-8 / -4.54023073e-9 / 1.13884658e-9 J` (1x/2x/4x).
+- **Status:** build/regressions passed; engineering artifact only; not approved for listening or musical use.
+
+## Candidate build #985 — Stage 24 Windows PR — PASS / VERSIONED DIAGNOSTIC RELEASE
+
+- **PR head:** `a9e42f54ff0943c2c4671e6a924494ca5e64d5d8`.
+- **Actions:** [Windows PR #985 / run 50353314985](https://github.com/udjd2772/Gameand/actions/runs/50353314985)
+- **Result:** Windows x64/MSVC Configure, Standalone/VST3, CTest **19/19**, artifact upload and diagnostic Release publication passed.
+- **Actions artifact:** [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/50353314985/artifacts/17251848381), ID `17251848381`, size `72,514,712` bytes, SHA-256 `e6190ef000dc046822efc3b6135e8053617342712132e4fc6eddf47e666bd455`.
+- **Versioned Release:** [candidate-build-985](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-985), asset [Gameand-985-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-985/Gameand-985-Windows-x64.zip), asset SHA-256 `57d260a1ab03e21d08dd358c91574fe6ec131777793c15defa5227e61226d04a`.
+- **Contact audit:** same signed 1x/2x/4x audit values as Push #984; unexplained impact residual decreases to `1.13884658e-9 J` at 4x.
+- **Status:** CI/build/regressions passed; this is an engineering diagnostic release, not approved for listening or musical use.

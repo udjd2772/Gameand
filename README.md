@@ -22,6 +22,8 @@
 > | Candidate build `#981` | 2026-12-19 | **FAILED Standalone/VST3 compile — same two Stage 24 source errors; no CTest/artifact** | [PR run #981](https://github.com/udjd2772/Gameand/actions/runs/50350771327) · [source commit](https://github.com/udjd2772/Gameand/commit/301cb76b00aee2e1dbfa768af3266af3b9bced64) |
 > | Candidate build `#982` | 2026-12-19 | **Windows compile PASS; CTest 18/19 — signed potential diagnostic incorrectly constrained positive; no artifact** | [Push run #982](https://github.com/udjd2772/Gameand/actions/runs/50351649522) · [source commit](https://github.com/udjd2772/Gameand/commit/700848166fb1ed8d330df13f30671d061b301f9a) |
 > | Candidate build `#983` | 2026-12-19 | **Windows compile PASS; CTest 18/19 — same signed potential diagnostic assertion; no artifact** | [PR run #983](https://github.com/udjd2772/Gameand/actions/runs/50351663500) · [source commit](https://github.com/udjd2772/Gameand/commit/700848166fb1ed8d330df13f30671d061b301f9a) |
+> | Candidate build `#984` | 2026-12-19 | **WINDOWS CI PASS — corrected Stage 24 contact audit, Standalone/VST3, CTest 19/19, ZIP uploaded; NOT APPROVED FOR LISTENING** | [Push run #984](https://github.com/udjd2772/Gameand/actions/runs/50353305936) · [ZIP artifact](https://github.com/udjd2772/Gameand/actions/runs/50353305936/artifacts/17253350031) · [source commit](https://github.com/udjd2772/Gameand/commit/a9e42f54ff0943c2c4671e6a924494ca5e64d5d8) |
+> | Candidate build `#985` | 2026-12-19 | **WINDOWS CI PASS — Stage 24 contact audit, Standalone/VST3, CTest 19/19, ZIP + diagnostic Release; NOT APPROVED FOR LISTENING** | [PR run #985](https://github.com/udjd2772/Gameand/actions/runs/50353314985) · [candidate Release](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-985) · [ZIP artifact](https://github.com/udjd2772/Gameand/actions/runs/50353314985/artifacts/17251848381) |
 > | `v0.1.0-alpha.1` | 2026-12-15 | **WITHDRAWN** — produced loud electronic noise, not a recognizable piano tone; do not use | [Release history](RELEASES.md) · [original build run](https://github.com/udjd2772/Gameand/actions/runs/49528779208) |
 > | Windows CI build `#48` | 2026-12-15 | **FAILED — runner completed build/tests, but no acceptable piano sound was established; engineering artifact has no user value** | [Actions run and artifact](https://github.com/udjd2772/Gameand/actions/runs/49534549086) |
 > | Windows CI build `#49543144055` | 2026-12-15 | **WITHDRAWN — user listening test reports electronic noise again; do not use as a piano instrument** | [Actions run and historical artifact record](https://github.com/udjd2772/Gameand/actions/runs/49543144055) |
@@ -202,10 +204,20 @@ The previous candidate `95e2e5c` compiled Standalone/VST3 but failed CTest 19/20
 - Status: **FAILED predecessor / NEW CANDIDATE PENDING / NOT APPROVED FOR LISTENING OR MUSICAL USE**.
 
 
-## Latest engineering candidate — Stage 24 signed-contact audit test correction pending Windows validation
+## Latest engineering candidate — Stage 24 hammer-contact energy audit validated on Windows
 
-Stage 24's first Windows attempt (#980/#981) failed compilation due a getter/backing-field name collision and a missing lambda capture; both were fixed in commit `7008481`. The corrected code compiled on both Push #982 and PR #983, but CTest was 18/19 because the new regression incorrectly required the signed felt-potential branch-change term to be positive.
+**Windows x64/MSVC build and CTest: PASS · Global piano/acoustic acceptance: NOT APPROVED.**
 
-`feltPotentialRemovedAtForceSeparationJoules` is defined as `U_before - U_after`; it is a signed energy jump and must not be constrained to be positive. The test now checks that it is finite, keeps the audit equation's signed convention, and prints all patch/clamp/potential terms on failure so the measured sign and magnitude remain visible.
+Push #984 and PR #985 both built Standalone/VST3, passed CTest **19/19**, and uploaded Windows ZIPs. PR #985 also published [candidate-build-985](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-985).
 
-The next validation uses this corrected assertion-only test revision. No physical force law, energy function, FP64 state, integration, mode/substep count or solver threshold changed. **NOT APPROVED FOR LISTENING OR MUSICAL USE.**
+Both runs reproduced the same 1x/2x/4x contact energy audit:
+
+- Impact residual: `1.83372346e-4 / 1.83365278e-4 / 1.83356135e-4 J`.
+- Finite-patch modal mismatch work: `9.96082741e-7 / 9.96195422e-7 / 9.96223630e-7 J`.
+- Unilateral/clamped-force mismatch work: `3.63927055e-8 / 1.80177297e-8 / 8.98518482e-9 J`.
+- Felt potential removed at separation: `-1.82376233e-4 / -1.82355605e-4 / -1.82349787e-4 J` (signed; negative means the active-branch reset increases the stored-energy expression).
+- Explained impact residual: `1.83408709e-4 / 1.83369818e-4 / 1.83354996e-4 J`.
+- Unexplained impact residual: `-3.63630553e-8 / -4.54023073e-9 / 1.13884658e-9 J`.
+- Free-flight residual remains `-2.42715051e-7 / -8.51713003e-8 / -3.35389991e-8 J`.
+
+The new signed terms explain almost all of the previously unexplained hammer-contact residual; the remainder decreases under substep refinement. The full course/board global balance and physical/acoustic calibration still require more work. No force law, state equation, energy function, FP64 precision, modal budget, substep policy, or six-/sixteen-note timing criterion was changed in this audit stage. **NOT APPROVED FOR LISTENING OR MUSICAL USE.**

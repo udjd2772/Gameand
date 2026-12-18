@@ -138,3 +138,16 @@ Initial Stage 24 Windows Push #980 / run `50350760600` and PR #981 / run `503507
 ## Stage 24 test correction — preserve the sign of the potential jump
 
 Push #982 / run `50351649522` and PR #983 / run `50351663500` both compiled Standalone/VST3 but each CTest run passed 18/19. The only failing case was the Stage 24 course energy audit validity check. The test required the signed branch-change `U_before - U_after` to be strictly positive. That was an unjustified assumption: the value is an algebraic state-energy jump, not a dissipative work term, and its sign must remain unconstrained. The test now requires it to be finite and preserves its sign in the residual decomposition; detailed signed values are emitted when the audit validity check fails. No production source or physical model equation changed.
+## Stage 24 Windows measurements — signed hammer-contact audit
+
+Push #984 / run `50353305936` and PR #985 / run `50353314985` both passed Windows x64/MSVC Standalone/VST3 and CTest **19/19**, reproducing identical 1x/2x/4x values:
+
+- Impact residual: `1.83372346e-4 / 1.83365278e-4 / 1.83356135e-4 J`.
+- Finite-patch modal mismatch work: `9.96082741e-7 / 9.96195422e-7 / 9.96223630e-7 J`.
+- Unilateral/clamped-force mismatch work: `3.63927055e-8 / 1.80177297e-8 / 8.98518482e-9 J`.
+- Felt potential `U_before - U_after` removed at separation: `-1.82376233e-4 / -1.82355605e-4 / -1.82349787e-4 J`.
+- Explained impact residual `W_patch + W_clamp - U_removed`: `1.83408709e-4 / 1.83369818e-4 / 1.83354996e-4 J`.
+- Unexplained impact residual: `-3.63630553e-8 / -4.54023073e-9 / 1.13884658e-9 J`.
+- Free-flight residual: `-2.42715051e-7 / -8.51713003e-8 / -3.35389991e-8 J`.
+
+The signed potential term is negative in this fixture, meaning clearing the active compression branch increases the stored-energy expression. This sign is preserved and must not be relabelled as non-negative dissipation. The three audit terms account for almost all of the impact residual, with the unexplained impact remainder falling toward zero under refinement. This remains a local course-contact fixture; it is not a proof of global shared-board conservation or measured piano calibration.
