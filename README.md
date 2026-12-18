@@ -187,3 +187,8 @@ The previous candidate `95e2e5c` compiled Standalone/VST3 but failed CTest 19/20
 - Previous diagnostic runs: [#960](https://github.com/udjd2772/Gameand/actions/runs/50325993452) and [#961](https://github.com/udjd2772/Gameand/actions/runs/50326005623).
 - Source branch: `physics/soundboard-modal-redesign`.
 - Status: **FAILED predecessor / NEW CANDIDATE PENDING / NOT APPROVED FOR LISTENING OR MUSICAL USE**.
+
+
+## Latest engineering candidate — Stage 18 Windows validation pending
+
+Stage 17 candidate [#962](https://github.com/udjd2772/Gameand/actions/runs/50328838669) / [#963](https://github.com/udjd2772/Gameand/actions/runs/50328849385) compiled Standalone/VST3 but failed CTest 19/20 because six-note RTF was 2.73719 / 2.80936. The single-note work-relative residual was 1.48246e-15 and six-note residual 8.13467e-14; the 16-note gate was not reached. The new candidate initializes each per-voice trial workspace once and restores only dynamic course state during fixed-point replays, avoiding repeated copies of immutable modal coefficients. It also adds full-render iteration and work counters. Windows validation is pending; no artifact or listening approval is claimed.

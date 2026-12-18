@@ -48,6 +48,29 @@ public:
     {
         return blockMaximumBridgePortWorkRelativeResidual;
     }
+    double bridgePortSolveMeanIterationsSincePrepare() const noexcept
+    {
+        return bridgePortSolveSampleCountSincePrepare > 0
+            ? static_cast<double>(totalBridgePortSolveIterationsSincePrepare)
+                / static_cast<double>(bridgePortSolveSampleCountSincePrepare)
+            : 0.0;
+    }
+    int bridgePortSolveMaximumIterationsSincePrepare() const noexcept
+    {
+        return maximumBridgePortSolveIterationsSincePrepare;
+    }
+    std::uint64_t bridgePortSolveFailureSamplesSincePrepare() const noexcept
+    {
+        return bridgePortSolveFailureSamplesSincePrepare;
+    }
+    double bridgePortWorkRelativeResidualSincePrepare() const noexcept
+    {
+        return maximumBridgePortWorkRelativeResidualSincePrepare;
+    }
+    double bridgePortWorkResidualJoulesSincePrepare() const noexcept
+    {
+        return maximumBridgePortWorkResidualJoulesSincePrepare;
+    }
     static constexpr std::size_t courseBridgeVelocityCaptureCapacity = 65536;
     // Configure before prepareToPlay(); disabled by default in normal operation.
     void setCourseBridgeVelocityCaptureEnabled(bool enabled) noexcept
@@ -122,6 +145,12 @@ private:
     int blockMaximumBridgePortSolveIterations = 0;
     double blockMaximumBridgePortWorkResidualJoules = 0.0;
     double blockMaximumBridgePortWorkRelativeResidual = 0.0;
+    std::uint64_t totalBridgePortSolveIterationsSincePrepare = 0;
+    std::uint64_t bridgePortSolveSampleCountSincePrepare = 0;
+    int maximumBridgePortSolveIterationsSincePrepare = 0;
+    std::uint64_t bridgePortSolveFailureSamplesSincePrepare = 0;
+    double maximumBridgePortWorkResidualJoulesSincePrepare = 0.0;
+    double maximumBridgePortWorkRelativeResidualSincePrepare = 0.0;
     bool courseBridgeVelocityCaptureEnabled = false;
     std::array<double, courseBridgeVelocityCaptureCapacity> courseBridgeVelocityCapture {};
     std::size_t courseBridgeVelocityCaptureCount = 0;

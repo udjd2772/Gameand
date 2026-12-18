@@ -82,6 +82,8 @@ public:
     void strike(double hammerVelocityMetresPerSecond) noexcept;
     void release() noexcept;
     void setDamperContactTarget(double contact) noexcept;
+    // Restore time-varying state into a workspace prepared with matching immutable course parameters.
+    bool copyDynamicStateFrom(const CoupledPianoCourse& source) noexcept;
     double renderOneSample() noexcept;
     void setExternalBoardPortState(double displacementMetres,
                                    double velocityMetresPerSecond) noexcept;

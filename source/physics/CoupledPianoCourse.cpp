@@ -661,6 +661,42 @@ double CoupledPianoCourse::storedEnergyJoules() const noexcept
     return std::isfinite(e) ? e : 0.0;
 }
 
+bool CoupledPianoCourse::copyDynamicStateFrom(
+    const CoupledPianoCourse& source) noexcept
+{
+    if (!prepared || !source.prepared
+        || p.stringCount != source.p.stringCount
+        || p.boardModeCount != source.p.boardModeCount
+        || substeps != source.substeps)
+        return false;
+
+    position = source.position;
+    velocity = source.velocity;
+    feltMemory = source.feltMemory;
+    boardPosition = source.boardPosition;
+    boardVelocity = source.boardVelocity;
+    hammerPosition = source.hammerPosition;
+    hammerVelocity = source.hammerVelocity;
+    bridgePosition = source.bridgePosition;
+    bridgeVelocity = source.bridgeVelocity;
+    lastTotalHammerForce = source.lastTotalHammerForce;
+    lastBridgeContactForce = source.lastBridgeContactForce;
+    lastBridgeContactForceSampleAverage = source.lastBridgeContactForceSampleAverage;
+    lastBridgeContactCoursePortWork = source.lastBridgeContactCoursePortWork;
+    lastBridgeContactBoardPortWork = source.lastBridgeContactBoardPortWork;
+    lastBridgeContactRelativePortWork = source.lastBridgeContactRelativePortWork;
+    lastBridgeContactRelativeVelocity = source.lastBridgeContactRelativeVelocity;
+    lastBridgeDriveForce = source.lastBridgeDriveForce;
+    released = source.released;
+    damperContact = source.damperContact;
+    damperContactTarget = source.damperContactTarget;
+    externalBoardPortActive = source.externalBoardPortActive;
+    externalBoardDisplacement = source.externalBoardDisplacement;
+    externalBoardVelocity = source.externalBoardVelocity;
+    hammerActive = source.hammerActive;
+    return true;
+}
+
 void CoupledPianoCourse::setExternalBoardPortState(double displacementMetres,
                                                     double velocityMetresPerSecond) noexcept
 {

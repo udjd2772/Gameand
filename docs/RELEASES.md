@@ -470,3 +470,18 @@ Candidate #951 contains the Stage 16 correction that reads exact external/intern
 **Artifact:** none; artifact collection/upload were skipped after CTest failure.
 
 The Stage 16 direct-velocity correction and small-velocity regression did not by themselves resolve the production port-work failure. The Stage 16 follow-up tightening to 1e-13 did close the single-note work gate, but at excessive multi-note CPU cost. This candidate is a failed diagnostic build, not a product release and **NOT APPROVED FOR LISTENING OR MUSICAL USE**. Superseded runs #958/#959 (50325833514/50325842779) were cancelled and are not counted as validation.
+
+
+## Candidate build #962 — FAILED / NO ARTIFACT / NOT APPROVED
+
+**Date:** 2026-12-19  
+**Source commit:** [56eb338e7716a4cc3899acc5464acff88acd4085](https://github.com/udjd2772/Gameand/commit/56eb338e7716a4cc3899acc5464acff88acd4085)  
+**Branch:** `physics/soundboard-modal-redesign`  
+**Windows Push:** [#962 / 50328838669](https://github.com/udjd2772/Gameand/actions/runs/50328838669) — Standalone/VST3 build passed; CTest 19/20; six-note RTF 2.73719, maximum iterations 5, maximum work-relative residual 8.13467e-14.  
+**Windows PR:** [#963 / 50328849385](https://github.com/udjd2772/Gameand/actions/runs/50328849385) — Standalone/VST3 build passed; CTest 19/20; six-note RTF 2.80936, maximum iterations 5, maximum work-relative residual 8.13467e-14.  
+**Single-note work residual:** 1.48246e-15 relative; max absolute 1.00974e-28 J.  
+**Profiler:** six-voice isolated course 523.077/535.420 ms; board 333.407/333.476 ms; actual processBlock 2,737.19/2,809.36 ms.  
+**16-note gate:** not reached due to six-note failure.  
+**Artifacts:** none; collection/upload skipped.
+
+The safeguarded secant method did not meet realtime performance despite excellent discrete work closure. The next candidate avoids copying immutable modal coefficients on every trial replay and strengthens full-render metrics. This candidate is a failed diagnostic build, not a release and **NOT APPROVED FOR LISTENING OR MUSICAL USE**.

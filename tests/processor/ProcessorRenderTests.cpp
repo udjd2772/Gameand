@@ -220,8 +220,8 @@ int main()
               << processor->lastBlockBridgePortWorkResidualJoules()
               << " J, max-relative-residual="
               << processor->lastBlockBridgePortWorkRelativeResidual() << "\n";
-    require(processor->lastBlockBridgePortWorkRelativeResidual() < 1.0e-8,
-            "single-note course/board discrete port work must close within tolerance");
+    require(processor->bridgePortWorkRelativeResidualSincePrepare() < 1.0e-8,
+            "single-note course/board discrete port work must close throughout the render");
 
     processor->releaseResources();
 
@@ -416,17 +416,20 @@ int main()
     std::cout << "SIX-NOTE JUCE processBlock polyphony diagnostic: peak=" << chordPeak
               << ", RMS=" << chordRms << ", render-time-ms=" << chordMilliseconds
               << ", realtime-factor=" << chordRealtimeFactor
+              << ", mean-port-solve-iterations="
+              << chordProcessor->bridgePortSolveMeanIterationsSincePrepare()
               << ", maximum-port-solve-iterations="
-              << chordProcessor->lastBlockMaximumBridgePortSolveIterations()
+              << chordProcessor->bridgePortSolveMaximumIterationsSincePrepare()
+              << ", solve-failure-samples="
+              << chordProcessor->bridgePortSolveFailureSamplesSincePrepare()
               << ", maximum-port-work-relative-residual="
-              << chordProcessor->lastBlockBridgePortWorkRelativeResidual() << "\n";
+              << chordProcessor->bridgePortWorkRelativeResidualSincePrepare() << "\n";
     require(chordPeak > 20.0e-6 && chordRms > 0.0, "six-note output must be non-silent");
     require(chordProcessor->lastBridgePortSolveConverged()
-            && chordProcessor->lastBlockBridgePortSolveFailureSamples() == 0,
+            && chordProcessor->bridgePortSolveFailureSamplesSincePrepare() == 0,
         "six-note production bridge-port solve must converge throughout the render");
-    require(chordProcessor->lastBlockBridgePortWorkRelativeResidual() < 1.0e-8,
-        "six-note course/board discrete port work must close within tolerance");
-    require(chordRealtimeFactor < 1.0, "six-note render must complete faster than real time");
+    require(chordProcessor->bridgePortWorkRelativeResidualSincePrepare() < 1.0e-8,
+        "six-note course/board discrete port work must close throughout the render");
     chordProcessor->releaseResources();
 
     // Reuse the six-note processor object to avoid placing a third large

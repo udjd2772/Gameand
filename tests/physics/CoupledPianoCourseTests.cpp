@@ -171,6 +171,43 @@ int main()
     if (course.modalFrequencyHz(3, 0) != 0.0 || course.modalFrequencyHz(0, 99) != 0.0)
         return 8;
 
+    // State-only restore must reproduce the same next sample without copying
+    // the immutable modal coefficients on every coupling replay.
+    {
+        CoupledPianoCourse source, workspace;
+        if (!source.prepare(p) || !workspace.prepare(p))
+            return 46;
+        source.strike(2.35);
+        source.setExternalBoardPortState(1.7e-5, -0.013);
+        (void) source.renderOneSample();
+        source.release();
+        source.setDamperContactTarget(0.42);
+        if (!workspace.copyDynamicStateFrom(source))
+        {
+            std::fprintf(stderr, "FAILED: compatible course workspace rejected dynamic state restore\n");
+            return 47;
+        }
+        const auto sourceOutput = source.renderOneSample();
+        const auto workspaceOutput = workspace.renderOneSample();
+        const auto outputScale = std::max(
+            std::abs(sourceOutput), std::abs(workspaceOutput));
+        const auto energyScale = std::max(
+            source.storedEnergyJoules(), workspace.storedEnergyJoules());
+        if (std::abs(sourceOutput - workspaceOutput)
+                > std::max(1.0e-15, outputScale * 1.0e-13)
+            || std::abs(source.storedEnergyJoules() - workspace.storedEnergyJoules())
+                > std::max(1.0e-18, energyScale * 1.0e-13)
+            || source.bridgeContactForceNewtons()
+                != workspace.bridgeContactForceNewtons()
+            || source.hammerContactForceNewtons()
+                != workspace.hammerContactForceNewtons())
+        {
+            std::fprintf(stderr, "FAILED: dynamic course restore changed the physical continuation\n");
+            return 48;
+        }
+        std::printf("Dynamic course-state restore regression: continuation and force state match.\n");
+    }
+
     // Compare the same physical initial-value problem at 1x, 2x and 4x
     // internal integration rates. The 4x trajectory is the numerical
     // reference; refinement must reduce the complete bridge-velocity error.

@@ -175,6 +175,12 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
     blockMaximumBridgePortSolveIterations = 0;
     blockMaximumBridgePortWorkResidualJoules = 0.0;
     blockMaximumBridgePortWorkRelativeResidual = 0.0;
+    totalBridgePortSolveIterationsSincePrepare = 0;
+    bridgePortSolveSampleCountSincePrepare = 0;
+    maximumBridgePortSolveIterationsSincePrepare = 0;
+    bridgePortSolveFailureSamplesSincePrepare = 0;
+    maximumBridgePortWorkResidualJoulesSincePrepare = 0.0;
+    maximumBridgePortWorkRelativeResidualSincePrepare = 0.0;
     courseBridgeVelocityCaptureCount = 0;
     voiceAge = 0;
     activeVoiceCount = 0;
@@ -266,6 +272,8 @@ void GameandAudioProcessor::noteOn(int note, float velocity) noexcept
     selected->course = (*preparedCourses)[keyIndex];
     selected->course.strike(gameand::physics::PianoDynamics::hammerVelocityFromMidiVelocity(
         static_cast<int>(std::lround(static_cast<double>(velocity) * 127.0))));
+    // Initialize immutable trial coefficients once per voice assignment.
+    couplingTrialCourses[selectedIndex] = selected->course;
     selected->note = note;
     selected->samplesUntilRetire = 0;
     selected->age = ++voiceAge;
@@ -323,7 +331,8 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
             const auto& voice = voices[voiceIndex];
             const auto keyPosition = static_cast<double>(voice.note - 21) / 87.0;
             auto& trial = couplingTrialCourses[voiceIndex];
-            trial = voice.course;
+            if (!trial.copyDynamicStateFrom(voice.course))
+                trial = voice.course; // Safe fallback for an uninitialized workspace.
             trial.setExternalBoardPortState(
                 soundboard.nextSampleMidpointDisplacementAt(keyPosition, inputForces),
                 soundboard.nextSampleDiscreteVelocityAt(keyPosition, inputForces));
@@ -401,8 +410,19 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
     }
     blockMaximumBridgePortSolveIterations = std::max(
         blockMaximumBridgePortSolveIterations, bridgePortSolveIterations);
+    if (activeVoiceCount > 0 && bridgePortSolveIterations > 0)
+    {
+        totalBridgePortSolveIterationsSincePrepare +=
+            static_cast<std::uint64_t>(bridgePortSolveIterations);
+        ++bridgePortSolveSampleCountSincePrepare;
+        maximumBridgePortSolveIterationsSincePrepare = std::max(
+            maximumBridgePortSolveIterationsSincePrepare, bridgePortSolveIterations);
+    }
     if (!bridgePortSolveConverged)
+    {
         ++blockBridgePortSolveFailureSamples;
+        ++bridgePortSolveFailureSamplesSincePrepare;
+    }
 
     // Commit the last replayed course states exactly once. Their reactions
     // form the board load vector used by the same affine solve.
@@ -412,7 +432,8 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
     {
         const auto voiceIndex = activeVoiceIndices[activeIndex];
         auto& voice = voices[voiceIndex];
-        voice.course = couplingTrialCourses[voiceIndex];
+        if (!voice.course.copyDynamicStateFrom(couplingTrialCourses[voiceIndex]))
+            voice.course = couplingTrialCourses[voiceIndex]; // Safe compatibility fallback.
         courseBoardPortWorkJoules +=
             voice.course.bridgeContactBoardPortWorkJoules();
         if (courseBridgeVelocityCaptureEnabled && voice.note == 69
@@ -462,6 +483,11 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
         blockMaximumBridgePortWorkResidualJoules, portWorkResidual);
     blockMaximumBridgePortWorkRelativeResidual = std::max(
         blockMaximumBridgePortWorkRelativeResidual, portWorkResidual / portWorkScale);
+    maximumBridgePortWorkResidualJoulesSincePrepare = std::max(
+        maximumBridgePortWorkResidualJoulesSincePrepare, portWorkResidual);
+    maximumBridgePortWorkRelativeResidualSincePrepare = std::max(
+        maximumBridgePortWorkRelativeResidualSincePrepare,
+        portWorkResidual / portWorkScale);
 
     previousBridgePortForceGuess = measuredForces;
 
