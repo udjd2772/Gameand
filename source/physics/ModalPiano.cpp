@@ -711,20 +711,27 @@ double Soundboard::render() noexcept
         for (std::size_t zone = 0; zone < bridgeZoneCount; ++zone)
             lastSampleBridgeForceByZoneNewtons[zone] = pendingZoneForces[zone];
 
+    // Accumulate the modal input by contiguous zone rows before the
+    // recurrence pass. The previous mode-major gather walked several distant
+    // zone arrays for every mode and inhibited MSVC's vectorizer. This is the
+    // same FP64 sum in the same ascending zone order, but each force row is now
+    // a contiguous SAXPY over all retained modes. Scratch lives in Storage,
+    // so the audio callback performs no allocation and retains all 1,083 modes.
+    auto* const modalForces = storage->modalForceByMode.data();
+    std::fill_n(modalForces, activeModes, 0.0);
+    for (std::size_t forceZone = 0; forceZone < activeForceZoneCount; ++forceZone)
+    {
+        const auto zone = activeForceZones[forceZone];
+        const auto force = pendingZoneForces[zone];
+        const auto* const shape = storage->bridgeZoneShapesByZone[zone].data();
+        for (std::size_t i = 0; i < activeModes; ++i)
+            modalForces[i] += force * shape[i];
+    }
+
     double pressurePascals = 0.0;
     for (std::size_t i = 0; i < activeModes; ++i)
     {
-        // Only zones that received a course load participate. The mask is
-        // built once per output sample, so the modal loop does not spend most
-        // of its multiplies on structurally zero bridge-force rows. Every
-        // loaded zone and every one of the 1,083 modes remains represented.
-        double modalForce = 0.0;
-        for (std::size_t forceZone = 0; forceZone < activeForceZoneCount; ++forceZone)
-        {
-            const auto zone = activeForceZones[forceZone];
-            modalForce += pendingZoneForces[zone]
-                * storage->bridgeZoneShapesByZone[zone][i];
-        }
+        const auto modalForce = modalForces[i];
         const auto current = storage->current[i];
         const auto previous = storage->previous[i];
         const auto radiusSquared = storage->radiusSquared[i];

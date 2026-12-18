@@ -216,6 +216,10 @@ private:
         // Zone-major contiguous transfer rows make each requested bridge-port
         // projection a vectorizable reduction over modes.
         std::array<std::array<double, modeCount>, bridgeZoneCount> bridgeZoneShapesByZone {};
+        // Per-sample modal input is assembled with contiguous zone-row SAXPY
+        // passes, then consumed by the modal recurrence as one contiguous vector.
+        // Scratch is allocated with Storage in prepare(), never on the audio thread.
+        std::array<double, modeCount> modalForceByMode {};
     };
     // The modal bank is large; keep it off the audio/plugin object's stack.
     // Allocate only during prepare(), never from the render callback.
