@@ -190,6 +190,22 @@ public:
         return displacement;
     }
 
+    // Backward-difference bridge velocity at the current sample boundary.
+    // This kinematic observation is not the discrete force-conjugate velocity
+    // required by a passive implicit string/board coupling.
+    double velocityAtBridgePort(std::size_t port) const noexcept
+    {
+        if (!prepared || port >= p.bridgePorts.size())
+            return 0.0;
+        double velocity = 0.0;
+        const auto count = qCurrent.size();
+        const auto* shape = bridgeShapes.data() + port * count;
+        for (std::size_t mode = 0; mode < count; ++mode)
+            velocity += shape[mode] * (qCurrent[mode] - qPrevious[mode])
+                / samplePeriod;
+        return velocity;
+    }
+
     double modalFrequency(std::size_t mode) const noexcept
     {
         return mode < modes.frequenciesHz.size() ? modes.frequenciesHz[mode] : 0.0;

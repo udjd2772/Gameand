@@ -64,6 +64,10 @@ int main()
     require(std::isfinite(radiation),
         "coupled soundboard render must produce finite radiating velocity");
     const auto displacement = board.displacementAtBridgePort(0);
+    const auto bridgeVelocity = board.velocityAtBridgePort(0);
+    require(std::isfinite(bridgeVelocity)
+            && std::abs(bridgeVelocity - displacement * p.sampleRate) < 1.0e-10,
+        "bridge velocity must match the current FP64 backward-difference displacement rate");
     require(std::isfinite(displacement) && std::abs(displacement) > 0.0,
         "bridge point force must excite the coupled plate modal state");
     require(!board.addBridgeForce(2, 1.0),
