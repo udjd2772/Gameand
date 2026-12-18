@@ -101,6 +101,23 @@ int main()
                 require(result.fullEigenvectors[dof * p.eigen.modeCount + mode] == 0.0,
                     "constrained perimeter DOFs must remain exactly zero");
 
+    double interpolatedCentre = 0.0;
+    require(CoupledOrthotropicPlateEigenmodes::evaluateTransverseDisplacement(
+                p, result, 0, 0.5, 0.5, interpolatedCentre)
+            && std::isfinite(interpolatedCentre),
+        "Hermite interpolation must evaluate the coupled mode at an interior point");
+    const auto centreWIndex = ((2U + 5U * 2U) * 4U) * p.eigen.modeCount;
+    require(std::abs(interpolatedCentre - result.fullEigenvectors[centreWIndex]) < 1.0e-12,
+        "Hermite interpolation at a mesh node must reproduce its transverse DOF");
+    double clampedEdgeDisplacement = 1.0;
+    require(CoupledOrthotropicPlateEigenmodes::evaluateTransverseDisplacement(
+                p, result, 0, 0.0, 0.5, clampedEdgeDisplacement)
+            && clampedEdgeDisplacement == 0.0,
+        "clamped-edge interpolation must preserve zero transverse displacement");
+    require(!CoupledOrthotropicPlateEigenmodes::evaluateTransverseDisplacement(
+                p, result, 0, -0.01, 0.5, clampedEdgeDisplacement),
+        "Hermite interpolation must reject coordinates outside the physical plate");
+
     double largestInteriorAmplitude = 0.0;
     for (const auto dof : result.freeDofIndices)
         for (std::size_t mode = 0; mode < p.eigen.modeCount; ++mode)

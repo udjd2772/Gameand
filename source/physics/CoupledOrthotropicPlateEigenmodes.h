@@ -96,6 +96,82 @@ struct CoupledOrthotropicPlateEigenmodes
         return !fixed.empty() && fixed.back() < dimension;
     }
 
+    // Evaluate the transverse displacement component of one full-mesh
+    // eigenvector using the element's tensor-product cubic Hermite basis.
+    // This is the spatial bridge from the offline 2-D eigenproblem to the
+    // soundboard's point-force, mobility and acoustic-radiation operators.
+    // Coordinates are normalized to the plate rectangle; out-of-domain
+    // requests are rejected rather than silently clamped.
+    static bool evaluateTransverseDisplacement(
+        const Parameters& p, const Result& result, std::size_t mode,
+        double normalizedX, double normalizedY, double& displacementMetres)
+    {
+        displacementMetres = 0.0;
+        if (p.elementsX == 0 || p.elementsY == 0
+            || !std::isfinite(normalizedX) || !std::isfinite(normalizedY)
+            || normalizedX < 0.0 || normalizedX > 1.0
+            || normalizedY < 0.0 || normalizedY > 1.0
+            || mode >= p.eigen.modeCount
+            || result.fullDimension != (p.elementsX + 1) * (p.elementsY + 1) * 4
+            || result.frequenciesHz.size() != p.eigen.modeCount
+            || result.fullEigenvectors.size()
+                != result.fullDimension * p.eigen.modeCount)
+            return false;
+
+        const auto nodesX = p.elementsX + 1;
+        const auto scaledX = normalizedX * static_cast<double>(p.elementsX);
+        const auto scaledY = normalizedY * static_cast<double>(p.elementsY);
+        const auto elementX = std::min(p.elementsX - 1,
+            static_cast<std::size_t>(scaledX));
+        const auto elementY = std::min(p.elementsY - 1,
+            static_cast<std::size_t>(scaledY));
+        const auto xi = scaledX - static_cast<double>(elementX);
+        const auto eta = scaledY - static_cast<double>(elementY);
+        const auto dx = p.lengthXMetres / static_cast<double>(p.elementsX);
+        const auto dy = p.lengthYMetres / static_cast<double>(p.elementsY);
+
+        const auto valueBasis = [](double t, std::size_t endpoint)
+        {
+            const auto t2 = t * t;
+            const auto t3 = t2 * t;
+            return endpoint == 0 ? 1.0 - 3.0 * t2 + 2.0 * t3
+                                 : 3.0 * t2 - 2.0 * t3;
+        };
+        const auto derivativeBasis = [](double t, std::size_t endpoint)
+        {
+            const auto t2 = t * t;
+            const auto t3 = t2 * t;
+            return endpoint == 0 ? t - 2.0 * t2 + t3
+                                 : -t2 + t3;
+        };
+
+        double value = 0.0;
+        for (std::size_t cornerY = 0; cornerY < 2; ++cornerY)
+            for (std::size_t cornerX = 0; cornerX < 2; ++cornerX)
+            {
+                const auto nodeX = elementX + cornerX;
+                const auto nodeY = elementY + cornerY;
+                const auto baseDof = (nodeX + nodesX * nodeY) * 4;
+                const auto hx = valueBasis(xi, cornerX);
+                const auto hy = valueBasis(eta, cornerY);
+                const auto hdx = dx * derivativeBasis(xi, cornerX);
+                const auto hdy = dy * derivativeBasis(eta, cornerY);
+                const auto at = [&](std::size_t dof)
+                {
+                    return result.fullEigenvectors[
+                        (baseDof + dof) * p.eigen.modeCount + mode];
+                };
+                value += at(0) * hx * hy
+                    + at(1) * hdx * hy
+                    + at(2) * hx * hdy
+                    + at(3) * hdx * hdy;
+            }
+        if (!std::isfinite(value))
+            return false;
+        displacementMetres = value;
+        return true;
+    }
+
     static bool solve(const Parameters& p, Result& result)
     {
         result = {};
