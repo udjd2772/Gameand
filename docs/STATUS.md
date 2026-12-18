@@ -935,3 +935,9 @@ The diagnostic test's output newline literals were corrected in commit `f73dd0c0
 - Shifted the immediate development focus from performance optimization to physical engine development; 16-note performance remains a regression gate but is not the current design target.
 - Added a rotated full orthotropic Kirchhoff bending tensor with D16/D26 terms and included those terms in the C1 Hermite plate element stiffness. Added tensor admissibility and rotation/patch-energy regressions.
 - The next required model steps are to propagate per-element grain angle through mesh assembly, then implement sparse generalized eigenanalysis and connect its validated 2-D eigenvectors to the production soundboard. This commit is not a complete coupled FEM replacement. Windows validation pending; acoustic approval NOT APPROVED.
+
+
+## 2026-12-18 — Per-element orthotropic grain orientation in FEM mesh
+
+- Structured plate assembly now accepts a material-axis angle per element and rotates the complete bending tensor before assembling local stiffness. Mixed-orientation dense-reference tests were added; consistent mass is verified unchanged.
+- This is a FEM foundation step, not yet a complete soundboard eigenmode engine. Sparse generalized eigenanalysis and production modal-bank integration remain outstanding. Windows validation pending; listening approval NOT APPROVED.
