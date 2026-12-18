@@ -71,6 +71,8 @@ struct OrthotropicPlateBendingRigidity
         result.kirchhoffMixedNewtonMetres = result.d12NewtonMetres
             + 2.0 * result.d66NewtonMetres;
         const auto scale = result.d11NewtonMetres * result.d22NewtonMetres;
+        const auto leadingMinor = result.d11NewtonMetres * result.d22NewtonMetres
+            - result.d12NewtonMetres * result.d12NewtonMetres;
         const auto det = result.d11NewtonMetres * result.d22NewtonMetres
             * result.d66NewtonMetres
             + 2.0 * result.d12NewtonMetres * result.d16NewtonMetres
@@ -85,7 +87,8 @@ struct OrthotropicPlateBendingRigidity
             || !std::isfinite(result.d26NewtonMetres)
             || !std::isfinite(result.d66NewtonMetres)
             || result.d11NewtonMetres <= 0.0 || result.d22NewtonMetres <= 0.0
-            || result.d66NewtonMetres <= 0.0 || !std::isfinite(det)
+            || result.d66NewtonMetres <= 0.0 || !std::isfinite(leadingMinor)
+            || leadingMinor <= 0.0 || !std::isfinite(det)
             || det <= 64.0 * 2.2204460492503131e-16
                 * scale * result.d66NewtonMetres)
         {
