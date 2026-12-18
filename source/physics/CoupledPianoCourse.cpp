@@ -382,13 +382,12 @@ void CoupledPianoCourse::evaluate(const ModeArray& q, const ModeArray& qv,
 
         if (!hasHammerContact)
         {
-            // Common sustained-note path: with the hammer clear and the
-            // damper lifted, every string mode is a linear free-vibration
-            // oscillator. Keep this branch outside the modal loop so MSVC can
-            // optimize the FP64 recurrence without contact tests, felt-shape
-            // evaluation, or damper coefficient selection per partial.
-            // No mode, damping term, bridge coupling, or integration step is
-            // removed; only the inactive contact calculations are bypassed.
+            // Common sustained-note path: with the hammer clear, each mode is
+            // a linear oscillator even while the damper is falling. Precompute
+            // the damper coefficient per unit modal mass, then evaluate its
+            // time-varying contact multiplier without the generic contact
+            // lambda, force-space conversion, or per-mode contact branch.
+            // Every damping, bridge-coupling, and integration term is retained.
             double bridgeLoad0 = 0.0, bridgeLoad1 = 0.0;
             double bridgeLoad2 = 0.0, bridgeLoad3 = 0.0;
             std::size_t n = 0;
