@@ -237,7 +237,7 @@ void CoupledPianoCourse::reset() noexcept
     lastBridgeContactRelativeVelocity = 0.0;
     lastBridgeDriveForce = 0.0;
     lastSampleDissipation = {};
-    lastSampleHammerContactEnergyAudit = {};
+    lastSampleHammerContactEnergyAuditSnapshot = {};
     released = false;
 }
 
@@ -700,7 +700,7 @@ double CoupledPianoCourse::renderOneSample() noexcept
             hammerContactEnergyAudit.unilateralContactForceMismatchWorkJoules +=
                 0.5 * (hammerContactMismatchPower0[1]
                     + hammerContactMismatchPower1[1]) * stepSeconds;
-            const auto integratePower = [](double power0,
+            const auto integratePower = [this](double power0,
                                              double power1) noexcept
             {
                 return 0.5 * (power0 + power1) * stepSeconds;
@@ -772,7 +772,7 @@ double CoupledPianoCourse::renderOneSample() noexcept
             : bridgeContactBoardWorkIntegral;
     lastBridgeContactRelativePortWork = bridgeContactRelativeWorkIntegral;
     lastSampleDissipation = dissipationWork;
-    lastSampleHammerContactEnergyAudit = hammerContactEnergyAudit;
+    lastSampleHammerContactEnergyAuditSnapshot = hammerContactEnergyAudit;
     return std::isfinite(bridgeVelocity) ? bridgeVelocity : 0.0;
 }
 
@@ -782,7 +782,7 @@ void CoupledPianoCourse::setDissipationLedgerEnabled(bool enabled) noexcept
     if (!enabled)
     {
         lastSampleDissipation = {};
-        lastSampleHammerContactEnergyAudit = {};
+        lastSampleHammerContactEnergyAuditSnapshot = {};
     }
 }
 
@@ -872,7 +872,7 @@ bool CoupledPianoCourse::copyDynamicStateFrom(
     lastBridgeContactRelativeVelocity = source.lastBridgeContactRelativeVelocity;
     lastBridgeDriveForce = source.lastBridgeDriveForce;
     lastSampleDissipation = source.lastSampleDissipation;
-    lastSampleHammerContactEnergyAudit = source.lastSampleHammerContactEnergyAudit;
+    lastSampleHammerContactEnergyAuditSnapshot = source.lastSampleHammerContactEnergyAuditSnapshot;
     released = source.released;
     damperContact = source.damperContact;
     damperContactTarget = source.damperContactTarget;

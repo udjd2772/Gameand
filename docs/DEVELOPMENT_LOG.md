@@ -2349,3 +2349,10 @@ The same source change is now protected by a focused modal regression in `tests/
 - These quantities are signed energy-balance mismatch terms, not physical dissipation. The diagnostic expectation is `impact residual ≈ patch mismatch work + unilateral force mismatch work - felt potential removed`, leaving the measured numerical residual explicit.
 - Added dynamic-state restore coverage for the new per-sample contact audit snapshot; existing 1x/2x/4x impact/free-flight output is retained. No unmeasured conservation tolerance is added.
 - No production force law, state transition, stored-energy equation, FP64 precision, modal budget, substep policy, solver threshold or polyphony timing policy changed. Windows x64/MSVC build/CTest pending.
+## 2026-12-19 — Stage 24 initial MSVC compile failure and correction
+
+- Windows Push #980 / run `50350760600` and PR #981 / run `50350771327` configured successfully but both failed in Standalone/VST3 compilation before CTest.
+- The primary error was C2365: the public `lastSampleHammerContactEnergyAudit()` getter and private backing member had the same name. Rename only the private storage to `lastSampleHammerContactEnergyAuditSnapshot`; keep the getter as the public accessor.
+- The diagnostic integration lambda referenced member `stepSeconds` while having an empty capture list, producing MSVC C3493/C2327/C2065. Restore explicit `[this]` capture.
+- No CTest run or artifacts exist for #980/#981. Docs policy #946/#947 passed. These runs are source compile failures, not physics test results.
+- The follow-up commit applies only these two compiler fixes; Stage 24 diagnostic equations, production physics, FP64 arithmetic, coefficients, modal/substep budget and tolerances remain unchanged.

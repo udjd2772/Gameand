@@ -1087,3 +1087,10 @@ The diagnostic test's output newline literals were corrected in commit `f73dd0c0
 - Dominant residual is in impact/contact, not the post-separation damping interval. This identifies the next subsystem to inspect but does not yet prove which contact energy term is missing.
 - Stage 24 adds signed diagnostics for finite-patch modal force mismatch, unilateral/clamped-force mismatch, and active felt-compression potential removed at contact separation. The terms remain separate from physical dissipation and are used to compare with impact residual.
 - Stage 24 does not change the force law, stored-energy function, state transition, FP64 arithmetic, modes, substeps, or solver/work thresholds. Windows validation pending; global energy closure and acoustic approval remain open.
+## 2026-12-19 — Stage 24 initial MSVC compile failure and source correction
+
+- Windows Push #980 / run `50350760600` and PR #981 / run `50350771327` both configured successfully but failed at Standalone/VST3 compilation.
+- MSVC C2365: the new public getter `lastSampleHammerContactEnergyAudit()` reused the same identifier as its private backing field. The private field is renamed `lastSampleHammerContactEnergyAuditSnapshot`; the getter name and API stay unchanged.
+- MSVC C3493/C2327/C2065: the trapezoidal audit lambda read `stepSeconds` without capturing the owning object. Capture is corrected to `[this]`.
+- CTest was skipped in both runs; no Windows artifacts or releases were produced by #980/#981. Documentation policy Push #946 / PR #947 passed, but those are not binary validation.
+- The correction changes only identifier/capture errors. No force law, state transition, stored-energy expression, audit formula, precision, mode count, substep policy or test acceptance threshold was changed. Corrected Windows validation pending.

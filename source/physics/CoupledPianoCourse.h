@@ -127,7 +127,7 @@ public:
     }
     HammerContactEnergyAudit lastSampleHammerContactEnergyAudit() const noexcept
     {
-        return lastSampleHammerContactEnergyAudit;
+        return lastSampleHammerContactEnergyAuditSnapshot;
     }
     // Restore time-varying state into a workspace prepared with matching immutable course parameters.
     bool copyDynamicStateFrom(const CoupledPianoCourse& source) noexcept;
@@ -227,7 +227,7 @@ private:
     double lastBridgeContactRelativeVelocity = 0.0;
     double lastBridgeDriveForce = 0.0;
     DissipationWorkBreakdown lastSampleDissipation {};
-    HammerContactEnergyAudit lastSampleHammerContactEnergyAudit {};
+    HammerContactEnergyAudit lastSampleHammerContactEnergyAuditSnapshot {};
     bool dissipationLedgerEnabled = false;
     bool released = false;
     double stepSeconds = 1.0 / 48000.0;

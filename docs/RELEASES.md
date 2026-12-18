@@ -642,3 +642,18 @@ The current policy excludes wall-clock timing and real-time-factor checks for si
 - **Regression:** reports explained and unexplained impact residual at 1x/2x/4x, keeps the Stage 23 free-flight residual output, and checks dynamic-state restore for the new audit snapshot.
 - **Production mechanics:** unchanged. No equation, parameter, precision, mode/substep budget or acceptance threshold changed.
 - **Status:** Windows x64/MSVC build and CTest pending; not approved for listening or musical use.
+## Candidate build #980 — Stage 24 initial Windows Push — FAILED COMPILE / NO ARTIFACT
+
+- **Source:** [301cb76b00aee2e1dbfa768af3266af3b9bced64](https://github.com/udjd2772/Gameand/commit/301cb76b00aee2e1dbfa768af3266af3b9bced64)
+- **Actions:** [Windows Push #980 / run 50350760600](https://github.com/udjd2772/Gameand/actions/runs/50350760600)
+- **Result:** Configure succeeded; Standalone/VST3 failed with MSVC C2365 getter/backing-field collision and C3493/C2065 missing `this` capture for `stepSeconds`.
+- **CTest:** skipped. **Artifacts:** none.
+- **Follow-up:** rename private snapshot field and restore `[this]` capture; corrected Windows validation pending.
+
+## Candidate build #981 — Stage 24 initial Windows PR — FAILED COMPILE / NO ARTIFACT
+
+- **Source:** [301cb76b00aee2e1dbfa768af3266af3b9bced64](https://github.com/udjd2772/Gameand/commit/301cb76b00aee2e1dbfa768af3266af3b9bced64)
+- **Actions:** [Windows PR #981 / run 50350771327](https://github.com/udjd2772/Gameand/actions/runs/50350771327)
+- **Result:** Configure succeeded; Standalone/VST3 failed with the same MSVC C2365 getter/backing-field collision and missing `[this]` capture.
+- **CTest:** skipped. **Artifacts:** none.
+- **Follow-up:** rename private snapshot field and restore `[this]` capture; corrected Windows validation pending.
