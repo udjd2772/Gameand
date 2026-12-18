@@ -32,6 +32,39 @@ public:
     {
         return bridgePortSolveResidualNewtons;
     }
+    int lastBlockBridgePortSolveFailureSamples() const noexcept
+    {
+        return blockBridgePortSolveFailureSamples;
+    }
+    int lastBlockMaximumBridgePortSolveIterations() const noexcept
+    {
+        return blockMaximumBridgePortSolveIterations;
+    }
+    double lastBlockBridgePortWorkResidualJoules() const noexcept
+    {
+        return blockMaximumBridgePortWorkResidualJoules;
+    }
+    double lastBlockBridgePortWorkRelativeResidual() const noexcept
+    {
+        return blockMaximumBridgePortWorkRelativeResidual;
+    }
+    static constexpr std::size_t courseBridgeVelocityCaptureCapacity = 65536;
+    // Configure before prepareToPlay(); disabled by default in normal operation.
+    void setCourseBridgeVelocityCaptureEnabled(bool enabled) noexcept
+    {
+        courseBridgeVelocityCaptureEnabled = enabled;
+        if (!enabled)
+            courseBridgeVelocityCaptureCount = 0;
+    }
+    std::size_t courseBridgeVelocityCaptureSampleCount() const noexcept
+    {
+        return courseBridgeVelocityCaptureCount;
+    }
+    double courseBridgeVelocityCaptureSample(std::size_t index) const noexcept
+    {
+        return index < courseBridgeVelocityCaptureCount
+            ? courseBridgeVelocityCapture[index] : 0.0;
+    }
 
     GameandAudioProcessor();
     ~GameandAudioProcessor() override = default;
@@ -85,6 +118,13 @@ private:
     bool bridgePortSolveConverged = true;
     int bridgePortSolveIterations = 0;
     double bridgePortSolveResidualNewtons = 0.0;
+    int blockBridgePortSolveFailureSamples = 0;
+    int blockMaximumBridgePortSolveIterations = 0;
+    double blockMaximumBridgePortWorkResidualJoules = 0.0;
+    double blockMaximumBridgePortWorkRelativeResidual = 0.0;
+    bool courseBridgeVelocityCaptureEnabled = false;
+    std::array<double, courseBridgeVelocityCaptureCapacity> courseBridgeVelocityCapture {};
+    std::size_t courseBridgeVelocityCaptureCount = 0;
     // Keep the sample loop proportional to active voices, not configured capacity.
     std::array<std::size_t, voiceCount> activeVoiceIndices {};
     std::size_t activeVoiceCount = 0;

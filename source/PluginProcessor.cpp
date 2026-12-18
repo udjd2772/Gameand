@@ -171,6 +171,11 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
     bridgePortSolveConverged = true;
     bridgePortSolveIterations = 0;
     bridgePortSolveResidualNewtons = 0.0;
+    blockBridgePortSolveFailureSamples = 0;
+    blockMaximumBridgePortSolveIterations = 0;
+    blockMaximumBridgePortWorkResidualJoules = 0.0;
+    blockMaximumBridgePortWorkRelativeResidual = 0.0;
+    courseBridgeVelocityCaptureCount = 0;
     voiceAge = 0;
     activeVoiceCount = 0;
     sustainPedalAmount = 0.0;
@@ -193,6 +198,11 @@ void GameandAudioProcessor::releaseResources()
     bridgePortSolveConverged = true;
     bridgePortSolveIterations = 0;
     bridgePortSolveResidualNewtons = 0.0;
+    blockBridgePortSolveFailureSamples = 0;
+    blockMaximumBridgePortSolveIterations = 0;
+    blockMaximumBridgePortWorkResidualJoules = 0.0;
+    blockMaximumBridgePortWorkRelativeResidual = 0.0;
+    courseBridgeVelocityCaptureCount = 0;
     for (auto& voice : voices)
     {
         voice.active = false;
@@ -333,15 +343,28 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
             break;
         }
     }
+    blockMaximumBridgePortSolveIterations = std::max(
+        blockMaximumBridgePortSolveIterations, bridgePortSolveIterations);
+    if (!bridgePortSolveConverged)
+        ++blockBridgePortSolveFailureSamples;
 
     // Commit the last replayed course states exactly once. Their reactions
     // form the board load vector used by the same affine solve.
+    double courseBoardPortWorkJoules = 0.0;
     std::size_t activeIndex = 0;
     while (activeIndex < activeVoiceCount)
     {
         const auto voiceIndex = activeVoiceIndices[activeIndex];
         auto& voice = voices[voiceIndex];
         voice.course = couplingTrialCourses[voiceIndex];
+        courseBoardPortWorkJoules +=
+            voice.course.bridgeContactBoardPortWorkJoules();
+        if (courseBridgeVelocityCaptureEnabled && voice.note == 69
+            && courseBridgeVelocityCaptureCount < courseBridgeVelocityCaptureCapacity)
+        {
+            courseBridgeVelocityCapture[courseBridgeVelocityCaptureCount++] =
+                voice.course.bridgeVelocityMetresPerSecond();
+        }
 
         if (voice.samplesUntilRetire > 0)
         {
@@ -364,6 +387,26 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
             / static_cast<double>(Soundboard::bridgeZoneCount);
         soundboard.addBridgeForce(measuredForces[zone], keyPosition);
     }
+    double boardDiscretePortWorkJoules = 0.0;
+    for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
+    {
+        const auto keyPosition = (static_cast<double>(zone) + 0.5)
+            / static_cast<double>(Soundboard::bridgeZoneCount);
+        const auto discreteVelocity =
+            soundboard.nextSampleDiscreteVelocityAt(keyPosition, measuredForces);
+        boardDiscretePortWorkJoules += measuredForces[zone]
+            * discreteVelocity / currentSampleRate;
+    }
+    const auto portWorkResidual = std::abs(
+        courseBoardPortWorkJoules - boardDiscretePortWorkJoules);
+    const auto portWorkScale = std::max(
+        std::max(std::abs(courseBoardPortWorkJoules),
+                 std::abs(boardDiscretePortWorkJoules)), 1.0e-18);
+    blockMaximumBridgePortWorkResidualJoules = std::max(
+        blockMaximumBridgePortWorkResidualJoules, portWorkResidual);
+    blockMaximumBridgePortWorkRelativeResidual = std::max(
+        blockMaximumBridgePortWorkRelativeResidual, portWorkResidual / portWorkScale);
+
     previousBridgePortForceGuess = measuredForces;
 
     // One soundboard recurrence follows the simultaneous course solve.
@@ -382,6 +425,11 @@ void GameandAudioProcessor::processBlockImpl(juce::AudioBuffer<Sample>& buffer, 
         midi.clear();
         return;
     }
+
+    blockBridgePortSolveFailureSamples = 0;
+    blockMaximumBridgePortSolveIterations = 0;
+    blockMaximumBridgePortWorkResidualJoules = 0.0;
+    blockMaximumBridgePortWorkRelativeResidual = 0.0;
 
     std::array<Sample*, 2> output {};
     for (int channel = 0; channel < std::min(numChannels, 2); ++channel)

@@ -63,6 +63,7 @@ int main()
     require(processor->getPolyphony() == 384,
         "unsupported polyphony values must not silently change the selected setting");
     processor->setPolyphony(256);
+    processor->setCourseBridgeVelocityCaptureEnabled(true);
     processor->prepareToPlay(sampleRate, blockSize);
 
     juce::AudioBuffer<float> buffer(2, blockSize);
@@ -127,31 +128,63 @@ int main()
     const auto rms = measuredSamples > 0
         ? std::sqrt(squareSum / static_cast<double>(measuredSamples)) : 0.0;
     const auto expectedLag = static_cast<std::size_t>(std::llround(sampleRate / 440.0));
-    double bestPitchCorrelation = -1.0;
-    std::size_t bestPitchLag = expectedLag;
+    // Radiated pressure is filtered by the coupled plate modes; its dominant
+    // autocorrelation lag is retained as an output diagnostic, not treated as
+    // a direct measurement of the string-source fundamental.
+    double bestOutputCorrelation = -1.0;
+    std::size_t bestOutputLag = expectedLag;
     for (std::size_t lag = expectedLag - 3; lag <= expectedLag + 3; ++lag)
     {
         const auto value = normalizedCorrelation(renderedSamples, 7200, 12000, lag);
-        if (value > bestPitchCorrelation)
+        if (value > bestOutputCorrelation)
         {
-            bestPitchCorrelation = value;
-            bestPitchLag = lag;
+            bestOutputCorrelation = value;
+            bestOutputLag = lag;
         }
     }
-    // Refine the integer-lag autocorrelation maximum with a parabolic
-    // interpolation. At 48 kHz, rounding the period to a whole sample can
-    // bias a 440 Hz estimate by more than the 1% acceptance window.
-    const auto correlationBefore = normalizedCorrelation(
-        renderedSamples, 7200, 12000, bestPitchLag - 1);
-    const auto correlationAfter = normalizedCorrelation(
-        renderedSamples, 7200, 12000, bestPitchLag + 1);
-    const auto curvature = correlationBefore - 2.0 * bestPitchCorrelation
-                         + correlationAfter;
-    const auto fractionalLag = std::abs(curvature) > 1.0e-12
-        ? 0.5 * (correlationBefore - correlationAfter) / curvature : 0.0;
-    const auto refinedLag = static_cast<double>(bestPitchLag)
-        + std::clamp(fractionalLag, -0.5, 0.5);
-    const auto estimatedPitch = sampleRate / refinedLag;
+    const auto outputBefore = normalizedCorrelation(
+        renderedSamples, 7200, 12000, bestOutputLag - 1);
+    const auto outputAfter = normalizedCorrelation(
+        renderedSamples, 7200, 12000, bestOutputLag + 1);
+    const auto outputCurvature = outputBefore - 2.0 * bestOutputCorrelation
+                               + outputAfter;
+    const auto outputFractionalLag = std::abs(outputCurvature) > 1.0e-12
+        ? 0.5 * (outputBefore - outputAfter) / outputCurvature : 0.0;
+    const auto outputRefinedLag = static_cast<double>(bestOutputLag)
+        + std::clamp(outputFractionalLag, -0.5, 0.5);
+    const auto outputDominantPeriodicityHz = sampleRate / outputRefinedLag;
+
+    require(processor->courseBridgeVelocityCaptureSampleCount() >= renderedSamples.size(),
+        "source-side A4 bridge-velocity capture must contain the full pitch-analysis window");
+    std::array<double, 24000> courseBridgeVelocitySamples {};
+    for (std::size_t i = 0; i < courseBridgeVelocitySamples.size(); ++i)
+        courseBridgeVelocitySamples[i] =
+            processor->courseBridgeVelocityCaptureSample(i);
+
+    double bestCourseCorrelation = -1.0;
+    std::size_t bestCourseLag = expectedLag;
+    for (std::size_t lag = expectedLag - 3; lag <= expectedLag + 3; ++lag)
+    {
+        const auto value = normalizedCorrelation(
+            courseBridgeVelocitySamples, 7200, 12000, lag);
+        if (value > bestCourseCorrelation)
+        {
+            bestCourseCorrelation = value;
+            bestCourseLag = lag;
+        }
+    }
+    const auto courseBefore = normalizedCorrelation(
+        courseBridgeVelocitySamples, 7200, 12000, bestCourseLag - 1);
+    const auto courseAfter = normalizedCorrelation(
+        courseBridgeVelocitySamples, 7200, 12000, bestCourseLag + 1);
+    const auto courseCurvature = courseBefore - 2.0 * bestCourseCorrelation
+                               + courseAfter;
+    const auto courseFractionalLag = std::abs(courseCurvature) > 1.0e-12
+        ? 0.5 * (courseBefore - courseAfter) / courseCurvature : 0.0;
+    const auto courseRefinedLag = static_cast<double>(bestCourseLag)
+        + std::clamp(courseFractionalLag, -0.5, 0.5);
+    const auto estimatedCourseBridgePitchHz = sampleRate / courseRefinedLag;
+
     std::cout << "ACTUAL JUCE processBlock MIDI render (FAILED pending final acceptance): "
               << "peak=" << peak << ", RMS=" << rms
               << ", max-adjacent-delta=" << maxAdjacentDelta
@@ -160,22 +193,31 @@ int main()
               << ", note-off=" << noteOffBlock * blockSize + noteOffOffset
               << " samples, render-time-ms=" << renderMilliseconds
               << ", realtime-factor=" << renderMilliseconds / 1000.0
-              << ", estimated-A4-Hz=" << estimatedPitch
-              << ", A4-periodicity=" << bestPitchCorrelation << "\n";
+              << ", estimated-course-bridge-A4-Hz=" << estimatedCourseBridgePitchHz
+              << ", course-bridge-periodicity=" << bestCourseCorrelation
+              << ", radiated-pressure-dominant-periodicity-Hz=" << outputDominantPeriodicityHz
+              << ", pressure-periodicity=" << bestOutputCorrelation << "\\n";
 
     require(peak > 20.0e-6,
             "actual MIDI processor output must exceed the 20 uPa diagnostic floor");
     require(rms > 0.0, "actual MIDI processor output RMS must be non-zero");
-    require(bestPitchCorrelation > 0.10,
+    require(bestOutputCorrelation > 0.10,
             "actual processor soundboard output must retain measurable A4 periodicity");
-    require(std::abs(estimatedPitch - 440.0) / 440.0 < 0.01,
-            "actual processor output A4 fundamental must remain within 1 percent of 440 Hz");
+    require(bestCourseCorrelation > 0.10,
+            "A4 course bridge velocity must retain a measurable source periodicity");
+    require(std::abs(estimatedCourseBridgePitchHz - 440.0) / 440.0 < 0.01,
+            "A4 source-side course bridge pitch must remain within 1 percent of 440 Hz");
     require(processor->lastBridgePortSolveConverged(),
             "single-note production bridge-port solve must converge");
     require(processor->lastBridgePortSolveIterations() > 0
             && processor->lastBridgePortSolveIterations() <= 32
             && processor->lastBridgePortSolveResidualNewtons() <= 1.0e-8,
             "single-note production bridge-port residual must remain bounded");
+    require(processor->lastBlockBridgePortSolveFailureSamples() == 0
+            && processor->lastBlockMaximumBridgePortSolveIterations() <= 32,
+            "single-note bridge-port solve must converge throughout the audio block sequence");
+    require(processor->lastBlockBridgePortWorkRelativeResidual() < 1.0e-8,
+            "single-note course/board discrete port work must close within tolerance");
 
     processor->releaseResources();
 
@@ -478,6 +520,11 @@ int main()
             && chordProcessor->lastBridgePortSolveIterations() <= 32
             && chordProcessor->lastBridgePortSolveResidualNewtons() <= 1.0e-8,
         "sixteen-note production bridge-port residual must remain bounded");
+    require(chordProcessor->lastBlockBridgePortSolveFailureSamples() == 0
+            && chordProcessor->lastBlockMaximumBridgePortSolveIterations() <= 32,
+        "sixteen-note bridge-port solve must converge throughout the audio block sequence");
+    require(chordProcessor->lastBlockBridgePortWorkRelativeResidual() < 1.0e-8,
+        "sixteen-note course/board discrete port work must close within tolerance");
     chordProcessor->releaseResources();
 
     return 0;

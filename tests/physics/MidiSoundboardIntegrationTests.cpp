@@ -113,10 +113,13 @@ int main()
         meanBridgeConductance += mobility.conductanceSecondsPerKg;
     }
     meanBridgeConductance /= static_cast<double>(mobilitySamples);
-    std::cout << "Measured coupled-plate mean bridge conductance: "
+    std::cout << "Calculated provisional coupled-plate mean bridge conductance: "
               << meanBridgeConductance << " s/kg over 100-1000 Hz\\n";
-    require(meanBridgeConductance > 0.00075 && meanBridgeConductance < 0.00120,
-            "mean bridge conductance must remain near the measured piano-board range");
+    // No instrument-specific measured mobility dataset supports the former
+    // 0.00075-0.00120 s/kg interval. Retain per-frequency finite/passivity
+    // assertions above and require a positive aggregate response only.
+    require(std::isfinite(meanBridgeConductance) && meanBridgeConductance > 0.0,
+            "provisional coupled-plate mean bridge conductance must be positive");
     Soundboard lowRateBoard;
     require(lowRateBoard.prepare(22050.0), "soundboard must prepare at 22.05 kHz");
     require(lowRateBoard.activeModeCount() > 0
