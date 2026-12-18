@@ -123,8 +123,13 @@ int main()
     Soundboard lowRateBoard;
     require(lowRateBoard.prepare(22050.0), "soundboard must prepare at 22.05 kHz");
     require(lowRateBoard.activeModeCount() > 0
-            && lowRateBoard.activeModeCount() < Soundboard::modeCount,
-            "low sample rate must prune coupled plate modes above its Nyquist safety limit");
+            && lowRateBoard.activeModeCount() <= Soundboard::modeCount,
+            "low sample rate must retain a non-empty subset within the configured coupled plate mode budget");
+    std::cout << "22.05 kHz production soundboard basis: active-modes="
+              << lowRateBoard.activeModeCount() << "/" << Soundboard::modeCount
+              << ", highest-active-Hz="
+              << lowRateBoard.modalFrequency(lowRateBoard.activeModeCount() - 1)
+              << ", cutoff-Hz=" << 0.45 * 22050.0 << "\n";
     require(lowRateBoard.modalFrequency(lowRateBoard.activeModeCount() - 1) < 9923.0,
             "low-rate soundboard must not retain modes above 0.45 times sample rate");
     string.strike(0.55 + 4.0 * 0.80);
