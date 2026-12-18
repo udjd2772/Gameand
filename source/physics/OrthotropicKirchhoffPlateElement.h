@@ -119,8 +119,16 @@ private:
             || d.d66NewtonMetres <= 0.0)
             return false;
         const auto determinant = d.d11NewtonMetres * d.d22NewtonMetres
-            - d.d12NewtonMetres * d.d12NewtonMetres;
-        return std::isfinite(determinant) && determinant > 0.0;
+            * d.d66NewtonMetres
+            + 2.0 * d.d12NewtonMetres * d.d16NewtonMetres
+                * d.d26NewtonMetres
+            - d.d11NewtonMetres * d.d26NewtonMetres * d.d26NewtonMetres
+            - d.d22NewtonMetres * d.d16NewtonMetres * d.d16NewtonMetres
+            - d.d66NewtonMetres * d.d12NewtonMetres * d.d12NewtonMetres;
+        const auto scale = d.d11NewtonMetres * d.d22NewtonMetres
+            * d.d66NewtonMetres;
+        return std::isfinite(determinant) && std::isfinite(scale)
+            && determinant > 64.0 * 2.2204460492503131e-16 * scale;
     }
 };
 } // namespace gameand::physics
