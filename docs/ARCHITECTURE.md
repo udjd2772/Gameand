@@ -639,3 +639,10 @@ This is a numerical solver foundation, not a complete soundboard. It is not yet 
 
 
 The sparse eigen solver's regression now covers both a diagonal analytical case and a non-diagonal coupled mass case. The latter compares eigenvalues to the existing small dense reference and verifies the generalized residual directly. The dense solver is test-only for this comparison; the plate-scale path remains CSR/Lanczos. This still does not establish production integration or physical calibration.
+
+
+## Production discrete power-port coupling — candidate implementation (2026-12-18)
+
+The active JUCE processor now solves the eight spatial bridge-zone reactions simultaneously before advancing either the live course states or the shared coupled orthotropic plate. At each output sample, the board exposes two affine maps from the candidate zone-force vector to a next-sample midpoint displacement and a force-conjugate discrete velocity. Every active course is copied to a fixed workspace, assigned the interpolated values at its key's bridge position, and replayed from the same pre-sample state. Its sample-averaged contact reaction is distributed to the same zone vector. The fixed-point iteration is bounded to 32 iterations; only the last replayed states are committed, after which the force vector advances the plate once.
+
+This is a production-path synchronization improvement over the former sample-held instantaneous position/velocity interface. It uses FP64 and fixed-size memory and adds no audio-thread allocation or lock. The repeated course solves create a polyphony-dependent CPU cost; the existing 16-note real-time gate remains mandatory. The convergence flag/residual are diagnostics, not proof of global energy conservation. A complete ledger for the contact spring, board storage, course storage, and all modeled damping losses remains a separate acceptance requirement. All plate, bridge, felt and radiation parameters remain provisional and uncalibrated; this source is not approved for listening.

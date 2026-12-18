@@ -362,28 +362,74 @@ double Soundboard::zoneCoordinate(double normalizedKeyPosition) noexcept
         0.0, static_cast<double>(bridgeZoneCount - 1));
 }
 
-void Soundboard::addBridgeForce(double bridgeForceNewtons,
-                                double normalizedKeyPosition) noexcept
+void Soundboard::distributeBridgeForce(BridgeZoneForces& zoneForces,
+                                       double bridgeForceNewtons,
+                                       double normalizedKeyPosition) noexcept
 {
-    if (!prepared || !std::isfinite(bridgeForceNewtons)
+    if (!std::isfinite(bridgeForceNewtons)
         || !std::isfinite(normalizedKeyPosition))
         return;
     const auto coordinate = zoneCoordinate(normalizedKeyPosition);
     const auto low = static_cast<std::size_t>(std::floor(coordinate));
     const auto high = std::min(low + 1, bridgeZoneCount - 1);
     const auto fraction = coordinate - static_cast<double>(low);
-    const auto lowForce = bridgeForceNewtons * (1.0 - fraction);
-    const auto highForce = bridgeForceNewtons * fraction;
-    if (lowForce != 0.0)
+    zoneForces[low] += bridgeForceNewtons * (1.0 - fraction);
+    if (high != low)
+        zoneForces[high] += bridgeForceNewtons * fraction;
+}
+
+double Soundboard::nextSampleMidpointDisplacementAt(
+    double normalizedKeyPosition, const BridgeZoneForces& zoneForces) const noexcept
+{
+    if (!prepared || !std::isfinite(normalizedKeyPosition))
+        return 0.0;
+    const auto valueAtZone = [&](std::size_t row) noexcept
     {
-        (void) plate->addBridgeForce(low, lowForce);
-        pendingZoneForces[low] += lowForce;
-    }
-    if (high != low && highForce != 0.0)
+        double value = nextSampleMidpointDisplacementOffset[row];
+        for (std::size_t column = 0; column < bridgeZoneCount; ++column)
+            value += midpointDisplacementCompliance[row][column] * zoneForces[column];
+        return value;
+    };
+    const auto coordinate = zoneCoordinate(normalizedKeyPosition);
+    const auto low = static_cast<std::size_t>(std::floor(coordinate));
+    const auto high = std::min(low + 1, bridgeZoneCount - 1);
+    const auto fraction = coordinate - static_cast<double>(low);
+    return valueAtZone(low) * (1.0 - fraction) + valueAtZone(high) * fraction;
+}
+
+double Soundboard::nextSampleDiscreteVelocityAt(
+    double normalizedKeyPosition, const BridgeZoneForces& zoneForces) const noexcept
+{
+    if (!prepared || !std::isfinite(normalizedKeyPosition))
+        return 0.0;
+    const auto valueAtZone = [&](std::size_t row) noexcept
     {
-        (void) plate->addBridgeForce(high, highForce);
-        pendingZoneForces[high] += highForce;
-    }
+        double value = nextSampleDiscretePortVelocityOffset[row];
+        for (std::size_t column = 0; column < bridgeZoneCount; ++column)
+            value += discretePortVelocityCompliance[row][column] * zoneForces[column];
+        return value;
+    };
+    const auto coordinate = zoneCoordinate(normalizedKeyPosition);
+    const auto low = static_cast<std::size_t>(std::floor(coordinate));
+    const auto high = std::min(low + 1, bridgeZoneCount - 1);
+    const auto fraction = coordinate - static_cast<double>(low);
+    return valueAtZone(low) * (1.0 - fraction) + valueAtZone(high) * fraction;
+}
+
+void Soundboard::addBridgeForce(double bridgeForceNewtons,
+                                double normalizedKeyPosition) noexcept
+{
+    if (!prepared || !std::isfinite(bridgeForceNewtons)
+        || !std::isfinite(normalizedKeyPosition))
+        return;
+    BridgeZoneForces distributed {};
+    distributeBridgeForce(distributed, bridgeForceNewtons, normalizedKeyPosition);
+    for (std::size_t zone = 0; zone < bridgeZoneCount; ++zone)
+        if (distributed[zone] != 0.0)
+        {
+            (void) plate->addBridgeForce(zone, distributed[zone]);
+            pendingZoneForces[zone] += distributed[zone];
+        }
 }
 
 double Soundboard::bridgeDisplacementAt(double normalizedKeyPosition) const noexcept

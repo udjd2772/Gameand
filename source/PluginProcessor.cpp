@@ -167,6 +167,10 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
     }
     soundboard.prepare(sampleRate);
     soundboard.reset();
+    previousBridgePortForceGuess.fill(0.0);
+    bridgePortSolveConverged = true;
+    bridgePortSolveIterations = 0;
+    bridgePortSolveResidualNewtons = 0.0;
     voiceAge = 0;
     activeVoiceCount = 0;
     sustainPedalAmount = 0.0;
@@ -185,6 +189,10 @@ void GameandAudioProcessor::releaseResources()
 {
     soundboard.reset();
     activeVoiceCount = 0;
+    previousBridgePortForceGuess.fill(0.0);
+    bridgePortSolveConverged = true;
+    bridgePortSolveIterations = 0;
+    bridgePortSolveResidualNewtons = 0.0;
     for (auto& voice : voices)
     {
         voice.active = false;
@@ -275,20 +283,65 @@ void GameandAudioProcessor::noteOff(int note) noexcept
 
 double GameandAudioProcessor::renderVoiceMix() noexcept
 {
+    using Soundboard = gameand::physics::Soundboard;
+    constexpr int maximumPortSolveIterations = 32;
+    constexpr double portSolveRelativeTolerance = 1.0e-10;
+
+    auto forceGuess = previousBridgePortForceGuess;
+    Soundboard::BridgeZoneForces measuredForces {};
+    bridgePortSolveConverged = activeVoiceCount == 0;
+    bridgePortSolveIterations = 0;
+    bridgePortSolveResidualNewtons = 0.0;
+
+    // Solve the exact affine board port before advancing either subsystem.
+    // Every trial starts from the same pre-sample course state: fixed-point
+    // iterations are algebraic replays and do not advance physical time.
+    for (int iteration = 0;
+         iteration < maximumPortSolveIterations && activeVoiceCount > 0;
+         ++iteration)
+    {
+        measuredForces.fill(0.0);
+        for (std::size_t activeIndex = 0; activeIndex < activeVoiceCount; ++activeIndex)
+        {
+            const auto voiceIndex = activeVoiceIndices[activeIndex];
+            const auto& voice = voices[voiceIndex];
+            const auto keyPosition = static_cast<double>(voice.note - 21) / 87.0;
+            auto& trial = couplingTrialCourses[voiceIndex];
+            trial = voice.course;
+            trial.setExternalBoardPortState(
+                soundboard.nextSampleMidpointDisplacementAt(keyPosition, forceGuess),
+                soundboard.nextSampleDiscreteVelocityAt(keyPosition, forceGuess));
+            (void) trial.renderOneSample();
+            Soundboard::distributeBridgeForce(measuredForces,
+                trial.bridgeContactForceSampleAverageNewtons(), keyPosition);
+        }
+
+        double residual = 0.0;
+        double forceScale = 1.0;
+        for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
+        {
+            residual = std::max(residual,
+                std::abs(measuredForces[zone] - forceGuess[zone]));
+            forceScale = std::max(forceScale, std::abs(measuredForces[zone]));
+        }
+        bridgePortSolveIterations = iteration + 1;
+        bridgePortSolveResidualNewtons = residual;
+        forceGuess = measuredForces;
+        if (residual <= portSolveRelativeTolerance * forceScale)
+        {
+            bridgePortSolveConverged = true;
+            break;
+        }
+    }
+
+    // Commit the last replayed course states exactly once. Their reactions
+    // form the board load vector used by the same affine solve.
     std::size_t activeIndex = 0;
     while (activeIndex < activeVoiceCount)
     {
         const auto voiceIndex = activeVoiceIndices[activeIndex];
         auto& voice = voices[voiceIndex];
-
-        const auto keyPosition = static_cast<double>(voice.note - 21) / 87.0;
-        voice.course.setExternalBoardPortState(
-            soundboard.bridgeDisplacementAt(keyPosition),
-            soundboard.bridgeVelocityAt(keyPosition));
-        (void) voice.course.renderOneSample();
-        // Reciprocal bridge port: course reaction drives the shared board;
-        // the reduced board state is fed back into every active course next sample.
-        soundboard.addBridgeForce(voice.course.bridgeContactForceSampleAverageNewtons(), keyPosition);
+        voice.course = couplingTrialCourses[voiceIndex];
 
         if (voice.samplesUntilRetire > 0)
         {
@@ -305,7 +358,15 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
         ++activeIndex;
     }
 
-    // Shared soundboard receives all active course bridge loads for this sample.
+    for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
+    {
+        const auto keyPosition = (static_cast<double>(zone) + 0.5)
+            / static_cast<double>(Soundboard::bridgeZoneCount);
+        soundboard.addBridgeForce(measuredForces[zone], keyPosition);
+    }
+    previousBridgePortForceGuess = measuredForces;
+
+    // One soundboard recurrence follows the simultaneous course solve.
     return soundboard.render();
 }
 

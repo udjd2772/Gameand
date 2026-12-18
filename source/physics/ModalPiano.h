@@ -99,6 +99,14 @@ public:
     void addBridgeForce(double bridgeForceNewtons, double normalizedKeyPosition) noexcept;
     double bridgeDisplacementAt(double normalizedKeyPosition) const noexcept;
     double bridgeVelocityAt(double normalizedKeyPosition) const noexcept;
+    using BridgeZoneForces = std::array<double, bridgeZoneCount>;
+    static void distributeBridgeForce(BridgeZoneForces& zoneForces,
+                                      double bridgeForceNewtons,
+                                      double normalizedKeyPosition) noexcept;
+    double nextSampleMidpointDisplacementAt(double normalizedKeyPosition,
+        const BridgeZoneForces& zoneForces) const noexcept;
+    double nextSampleDiscreteVelocityAt(double normalizedKeyPosition,
+        const BridgeZoneForces& zoneForces) const noexcept;
     double render() noexcept;
     double modalEnergyDiagnosticJoules() const noexcept;
     double modalDiscreteStorageDiagnosticJoules() const noexcept;

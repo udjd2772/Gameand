@@ -170,6 +170,12 @@ int main()
             "actual processor soundboard output must retain measurable A4 periodicity");
     require(std::abs(estimatedPitch - 440.0) / 440.0 < 0.01,
             "actual processor output A4 fundamental must remain within 1 percent of 440 Hz");
+    require(processor->lastBridgePortSolveConverged(),
+            "single-note production bridge-port solve must converge");
+    require(processor->lastBridgePortSolveIterations() > 0
+            && processor->lastBridgePortSolveIterations() <= 32
+            && processor->lastBridgePortSolveResidualNewtons() <= 1.0e-8,
+            "single-note production bridge-port residual must remain bounded");
 
     processor->releaseResources();
 
@@ -466,6 +472,12 @@ int main()
         "sixteen-note output must be non-silent");
     require(sixteenRealtimeFactor < 1.0,
         "sixteen-note render must complete faster than real time");
+    require(chordProcessor->lastBridgePortSolveConverged(),
+        "sixteen-note production bridge-port solve must converge");
+    require(chordProcessor->lastBridgePortSolveIterations() > 0
+            && chordProcessor->lastBridgePortSolveIterations() <= 32
+            && chordProcessor->lastBridgePortSolveResidualNewtons() <= 1.0e-8,
+        "sixteen-note production bridge-port residual must remain bounded");
     chordProcessor->releaseResources();
 
     return 0;

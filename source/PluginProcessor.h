@@ -20,6 +20,18 @@ public:
     {
         return configuredPolyphony.load(std::memory_order_relaxed);
     }
+    bool lastBridgePortSolveConverged() const noexcept
+    {
+        return bridgePortSolveConverged;
+    }
+    int lastBridgePortSolveIterations() const noexcept
+    {
+        return bridgePortSolveIterations;
+    }
+    double lastBridgePortSolveResidualNewtons() const noexcept
+    {
+        return bridgePortSolveResidualNewtons;
+    }
 
     GameandAudioProcessor();
     ~GameandAudioProcessor() override = default;
@@ -66,6 +78,13 @@ private:
 
     std::atomic<std::size_t> configuredPolyphony { 128 };
     std::array<Voice, voiceCount> voices {};
+    // Fixed workspace for replaying active courses during the simultaneous
+    // eight-port force solve. No allocation or locking occurs in processBlock.
+    std::array<gameand::physics::CoupledPianoCourse, voiceCount> couplingTrialCourses {};
+    gameand::physics::Soundboard::BridgeZoneForces previousBridgePortForceGuess {};
+    bool bridgePortSolveConverged = true;
+    int bridgePortSolveIterations = 0;
+    double bridgePortSolveResidualNewtons = 0.0;
     // Keep the sample loop proportional to active voices, not configured capacity.
     std::array<std::size_t, voiceCount> activeVoiceIndices {};
     std::size_t activeVoiceCount = 0;
