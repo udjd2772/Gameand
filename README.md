@@ -178,3 +178,12 @@ Physical validation is still incomplete: coupled discrete energy conservation, m
 Actual JUCE 12-note render RTF was 0.763513 (repeat 0.762220); six-note RTF 0.5464. The 1,083-mode FP64 soundboard remains intact. The corrected repeated projection benchmark passed in [#462](https://github.com/udjd2772/Gameand/actions/runs/49906577111), reporting 8-zone median 9.69051 µs/sample; #467 reported 8.90733 µs/sample. These are separate hosted-runner runs, not a controlled serial-versus-four-lane A/B; no fixed speedup is claimed.
 
 The production course/soundboard interface is still staggered and sample-held; global discrete-time energy conservation, measured acoustic calibration and listening approval remain open. The pressure diagnostic is not calibrated SPL. Keep FP64 and every active mode; no candidate is approved for listening or musical use.
+
+
+## Latest engineering candidate — Stage 17 Windows validation pending
+
+The previous candidate `95e2e5c` compiled Standalone/VST3 but failed CTest 19/20: the single-note discrete port-work gate passed (relative residual 6.07265e-11), while the six-note JUCE real-time test measured RTF 2.07302 / 2.12505 on the Push / PR runs. The six-note failure stopped execution before the 16-note gate, which remains active and unchanged. The new branch-head candidate applies safeguarded secant acceleration to the same eight-port fixed-point system without relaxing its 1e-13 solver tolerance or 1e-8 work-closure limit. Windows Actions validation is pending; no artifact or listening approval is claimed.
+
+- Previous diagnostic runs: [#960](https://github.com/udjd2772/Gameand/actions/runs/50325993452) and [#961](https://github.com/udjd2772/Gameand/actions/runs/50326005623).
+- Source branch: `physics/soundboard-modal-redesign`.
+- Status: **FAILED predecessor / NEW CANDIDATE PENDING / NOT APPROVED FOR LISTENING OR MUSICAL USE**.

@@ -996,3 +996,12 @@ The diagnostic test's output newline literals were corrected in commit `f73dd0c0
 - Added a four-node C1 Hermite element operator for the initial-stress contribution \(K_G=\int(N_{xx}w_{,x}v_{,x}+N_{yy}w_{,y}v_{,y}+N_{xy}(w_{,x}v_{,y}+w_{,y}v_{,x}))dA\). The three in-plane membrane resultants are supplied independently in SI units and may vary by element in the later global assembly.
 - The operator is separate from bending rigidity and mass; it preserves FP64 and does not invent a crown or infer downbearing forces. Tensile and compressive signs are retained, allowing tangent-stiffness and buckling studies.
 - Regressions check symmetry, exact constant-slope energy in both axes, the in-plane shear cross term, exact zero-stress behavior and rejection of non-finite stress. This element operator is not yet assembled into global K or derived from a solved piano equilibrium; those remain subsequent milestones. Windows validation pending; no acoustic approval claimed.
+
+
+## 2026-12-19 — Stage 17: safeguarded secant acceleration for production bridge-port solve
+
+- Source baseline `95e2e5c0d497d98502ea6a1e566cf351f82239f0`: Windows Push #960 (`50325993452`) and PR #961 (`50326005623`) both built Standalone/VST3 successfully but failed CTest 19/20. The only failing CTest was the processor render.
+- The production single-note discrete work check now passed at maximum relative residual **6.07265e-11** and maximum absolute residual **1.44002e-25 J**. This confirms the stricter force solve addresses the earlier single-note port-work failure.
+- Six-note real JUCE rendering failed real time: RTF **2.07302** (Push) and **2.12505** (PR). The failing six-note gate prevented both runs from reaching the 16-note performance/work gates. There is no 16-note measurement and no Windows artifact for this candidate.
+- Stage 17 replaces plain Picard-only force updates with safeguarded depth-one Anderson/secant acceleration over the eight bridge zones. It solves the same fixed-point equation and keeps the (10^{-13}) residual target. Unsafe/non-finite extrapolations revert to the plain Picard step. The six-note test gains iteration/work diagnostics and requires multi-note port-work closure.
+- This candidate is awaiting Windows x64/MSVC build and complete CTest. FP64 state, plate eigenmodes, string modes, substep limits and all physical coefficients remain unchanged. The 16-note performance gate is preserved. Listening approval: **NOT APPROVED FOR LISTENING OR MUSICAL USE**.

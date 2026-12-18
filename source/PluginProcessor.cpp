@@ -304,12 +304,18 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
     bridgePortSolveResidualNewtons = 0.0;
 
     // Solve the exact affine board port before advancing either subsystem.
-    // Every trial starts from the same pre-sample course state: fixed-point
-    // iterations are algebraic replays and do not advance physical time.
+    // Every trial starts from the same pre-sample course state: iterations are
+    // algebraic replays and do not advance physical time. A depth-one Anderson
+    // secant step accelerates the eight-zone fixed point without changing its
+    // solution; a bounded safeguard falls back to the ordinary Picard update.
+    std::array<double, Soundboard::bridgeZoneCount> previousForceInput {};
+    std::array<double, Soundboard::bridgeZoneCount> previousResidual {};
+    bool havePreviousResidual = false;
     for (int iteration = 0;
          iteration < maximumPortSolveIterations && activeVoiceCount > 0;
          ++iteration)
     {
+        const auto inputForces = forceGuess;
         measuredForces.fill(0.0);
         for (std::size_t activeIndex = 0; activeIndex < activeVoiceCount; ++activeIndex)
         {
@@ -319,29 +325,79 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
             auto& trial = couplingTrialCourses[voiceIndex];
             trial = voice.course;
             trial.setExternalBoardPortState(
-                soundboard.nextSampleMidpointDisplacementAt(keyPosition, forceGuess),
-                soundboard.nextSampleDiscreteVelocityAt(keyPosition, forceGuess));
+                soundboard.nextSampleMidpointDisplacementAt(keyPosition, inputForces),
+                soundboard.nextSampleDiscreteVelocityAt(keyPosition, inputForces));
             (void) trial.renderOneSample();
             Soundboard::distributeBridgeForce(measuredForces,
                 trial.bridgeContactForceSampleAverageNewtons(), keyPosition);
         }
 
+        std::array<double, Soundboard::bridgeZoneCount> residualVector {};
         double residual = 0.0;
         double forceScale = 1.0;
         for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
         {
-            residual = std::max(residual,
-                std::abs(measuredForces[zone] - forceGuess[zone]));
+            residualVector[zone] = measuredForces[zone] - inputForces[zone];
+            residual = std::max(residual, std::abs(residualVector[zone]));
             forceScale = std::max(forceScale, std::abs(measuredForces[zone]));
         }
         bridgePortSolveIterations = iteration + 1;
         bridgePortSolveResidualNewtons = residual;
-        forceGuess = measuredForces;
         if (residual <= portSolveRelativeTolerance * forceScale)
         {
             bridgePortSolveConverged = true;
             break;
         }
+
+        auto nextForceGuess = measuredForces;
+        if (havePreviousResidual)
+        {
+            double residualDotDifference = 0.0;
+            double residualDifferenceSquared = 0.0;
+            for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
+            {
+                const auto residualDifference =
+                    residualVector[zone] - previousResidual[zone];
+                residualDotDifference += residualVector[zone] * residualDifference;
+                residualDifferenceSquared += residualDifference * residualDifference;
+            }
+
+            if (residualDifferenceSquared > 1.0e-30)
+            {
+                const auto gamma = residualDotDifference / residualDifferenceSquared;
+                if (std::isfinite(gamma) && std::abs(gamma) <= 2.0)
+                {
+                    auto candidate = measuredForces;
+                    double maximumCorrection = 0.0;
+                    bool finiteCandidate = true;
+                    for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
+                    {
+                        const auto inputDifference =
+                            inputForces[zone] - previousForceInput[zone];
+                        const auto residualDifference =
+                            residualVector[zone] - previousResidual[zone];
+                        const auto correction = gamma
+                            * (inputDifference + residualDifference);
+                        candidate[zone] -= correction;
+                        maximumCorrection = std::max(maximumCorrection,
+                            std::abs(correction));
+                        finiteCandidate = finiteCandidate
+                            && std::isfinite(candidate[zone]);
+                    }
+
+                    // Reject extrapolations that leave a conservative local
+                    // trust region; the unaccelerated fixed-point update is
+                    // always retained as the deterministic fallback.
+                    if (finiteCandidate && maximumCorrection <= 2.0 * residual)
+                        nextForceGuess = candidate;
+                }
+            }
+        }
+
+        previousForceInput = inputForces;
+        previousResidual = residualVector;
+        havePreviousResidual = true;
+        forceGuess = nextForceGuess;
     }
     blockMaximumBridgePortSolveIterations = std::max(
         blockMaximumBridgePortSolveIterations, bridgePortSolveIterations);

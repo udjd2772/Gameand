@@ -673,3 +673,10 @@ A focused regression imposes an external board velocity of (10^{-8},mathrm{m/s})
 ## Modal cutoff verification — Stage 16
 
 The production soundboard requests 48 lowest coupled eigenmodes. At 22.05 kHz, all 48 modes returned by the current production geometry are already below the (0.45f_s=9,922.5) Hz cutoff; retaining all 48 is correct and the test must not require a lower count merely because the sample rate is lower. The production invariant is that every retained mode lies strictly below (0.45f_s). A separate short-geometry plate test creates a candidate spectrum that straddles this cutoff, so the generic modal filter and DOF-major eigenvector column compaction are tested for actual removal of above-cutoff modes. This isolates the filtering behavior without changing the production board's 48-mode budget.
+
+
+## Production eight-port fixed-point solver — Stage 17
+
+The real-time processor solves an eight-zone fixed-point system: trial course reactions define the shared-board force vector, while the board's discrete-gradient affine maps provide the midpoint displacement and power-conjugate velocity consumed by each course. Every trial restores the pre-sample course state, so iterations are algebraic and only the final course state is committed. The convergence target is (10^{-13}) times the maximum of 1 N and the largest measured zone force; the production discrete port-work acceptance limit remains (10^{-8}) relative.
+
+To reduce repeated complete course integrations without changing that fixed-point equation, the solver uses depth-one Anderson/secant acceleration over the eight zone residuals. Its scalar least-squares extrapolation is accepted only when finite, bounded, and within a local correction trust region; otherwise the solver uses the ordinary Picard update. The final measured reaction vector still drives the board, and the existing force residual, work residual, and convergence failure diagnostics remain authoritative. This is an acceleration of the nonlinear solve, not a looser tolerance or a change in the physical model. Windows test evidence is pending.

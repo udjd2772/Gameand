@@ -455,3 +455,18 @@ Earlier superseded Windows candidates #929–#934 were cancelled while the sourc
 **Documentation policy:** Push #908 and PR #909 passed; these checks do not establish a Windows build or physics-test result.
 
 Candidate #951 contains the Stage 16 correction that reads exact external/internal board-port velocity in the course work ledger, a small-velocity regression, a corrected low-rate test invariant, and an independent short-plate mode-pruning regression. No Windows build or CTest outcome is claimed while run #951 is active. No artifact is available or claimed. Any eventual runner pass remains an engineering diagnostic only; the candidate is **NOT APPROVED FOR LISTENING OR MUSICAL USE** pending physical/acoustic validation and user listening acceptance.
+
+
+## Candidate build #960 — FAILED / NO ARTIFACT / NOT APPROVED
+
+**Date:** 2026-12-19  
+**Source commit:** [95e2e5c0d497d98502ea6a1e566cf351f82239f0](https://github.com/udjd2772/Gameand/commit/95e2e5c0d497d98502ea6a1e566cf351f82239f0)  
+**Branch:** `physics/soundboard-modal-redesign`  
+**Windows Push:** [#960 / 50325993452](https://github.com/udjd2772/Gameand/actions/runs/50325993452) — Standalone/VST3 build passed; CTest 19/20, failed six-note real-time gate (RTF 2.07302).  
+**Windows PR:** [#961 / 50326005623](https://github.com/udjd2772/Gameand/actions/runs/50326005623) — Standalone/VST3 build passed; CTest 19/20, failed six-note real-time gate (RTF 2.12505).  
+**Documentation policy:** Push [#922](https://github.com/udjd2772/Gameand/actions/runs/50325993449) and PR [#923](https://github.com/udjd2772/Gameand/actions/runs/50326005601) passed.  
+**Port-work diagnostic:** single-note max relative residual 6.07265e-11; max absolute residual 1.44002e-25 J.  
+**16-note gate:** not reached because the six-note test failed.  
+**Artifact:** none; artifact collection/upload were skipped after CTest failure.
+
+The Stage 16 direct-velocity correction and small-velocity regression did not by themselves resolve the production port-work failure. The Stage 16 follow-up tightening to 1e-13 did close the single-note work gate, but at excessive multi-note CPU cost. This candidate is a failed diagnostic build, not a product release and **NOT APPROVED FOR LISTENING OR MUSICAL USE**. Superseded runs #958/#959 (50325833514/50325842779) were cancelled and are not counted as validation.

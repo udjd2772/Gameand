@@ -415,8 +415,17 @@ int main()
     const auto chordRealtimeFactor = chordMilliseconds / 1000.0;
     std::cout << "SIX-NOTE JUCE processBlock polyphony diagnostic: peak=" << chordPeak
               << ", RMS=" << chordRms << ", render-time-ms=" << chordMilliseconds
-              << ", realtime-factor=" << chordRealtimeFactor << "\n";
+              << ", realtime-factor=" << chordRealtimeFactor
+              << ", maximum-port-solve-iterations="
+              << chordProcessor->lastBlockMaximumBridgePortSolveIterations()
+              << ", maximum-port-work-relative-residual="
+              << chordProcessor->lastBlockBridgePortWorkRelativeResidual() << "\n";
     require(chordPeak > 20.0e-6 && chordRms > 0.0, "six-note output must be non-silent");
+    require(chordProcessor->lastBridgePortSolveConverged()
+            && chordProcessor->lastBlockBridgePortSolveFailureSamples() == 0,
+        "six-note production bridge-port solve must converge throughout the render");
+    require(chordProcessor->lastBlockBridgePortWorkRelativeResidual() < 1.0e-8,
+        "six-note course/board discrete port work must close within tolerance");
     require(chordRealtimeFactor < 1.0, "six-note render must complete faster than real time");
     chordProcessor->releaseResources();
 
