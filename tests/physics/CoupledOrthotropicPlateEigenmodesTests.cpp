@@ -101,6 +101,74 @@ int main()
                 require(result.fullEigenvectors[dof * p.eigen.modeCount + mode] == 0.0,
                     "constrained perimeter DOFs must remain exactly zero");
 
+    // Validate the returned generalized eigenvectors against the same
+    // assembled, rib-coupled K and M operators used by the physical model.
+    SparsePlateMatrixCsr fullK, fullM;
+    require(StructuredOrthotropicPlateMesh::assemble(
+                p.elementsX, p.elementsY, p.lengthXMetres, p.lengthYMetres,
+                p.arealDensityKgPerSquareMetre, p.bendingRigidity,
+                fullK, fullM, p.elementMaterialAnglesRadians,
+                p.elementMembraneResultants),
+        "physical plate K/M operators must assemble for eigenpair validation");
+    for (const auto& rib : p.ribs)
+        require(OrthotropicPlateRibAssembly::addRibLine(
+                    p.elementsX, p.elementsY, p.lengthXMetres, p.lengthYMetres,
+                    rib.axis, rib.line, rib.youngsModulusPa,
+                    rib.secondMomentMetres4, rib.crossSectionAreaMetres2,
+                    rib.densityKgPerCubicMetre, fullK, fullM),
+            "rib stiffness and mass must enter eigenpair validation");
+    SparsePlateConstraintReduction reduction;
+    SparsePlateMatrixCsr reducedK, reducedM;
+    require(reduction.apply(fullK, fullM, p.fixedDofIndices, reducedK, reducedM),
+        "eigenpair validation must use the exact constrained K/M system");
+
+    std::vector<std::vector<double>> reducedModes(
+        p.eigen.modeCount, std::vector<double>(result.freeDimension, 0.0));
+    std::vector<double> massProduct, stiffnessProduct;
+    for (std::size_t mode = 0; mode < p.eigen.modeCount; ++mode)
+        for (std::size_t row = 0; row < result.freeDimension; ++row)
+            reducedModes[mode][row] = result.fullEigenvectors[
+                result.freeDofIndices[row] * p.eigen.modeCount + mode];
+
+    for (std::size_t rowMode = 0; rowMode < p.eigen.modeCount; ++rowMode)
+    {
+        require(reducedM.multiply(reducedModes[rowMode], massProduct),
+            "mass operator must accept each returned eigenvector");
+        double massNorm = 0.0;
+        for (std::size_t row = 0; row < result.freeDimension; ++row)
+            massNorm += reducedModes[rowMode][row] * massProduct[row];
+        require(std::abs(massNorm - 1.0) < 2.0e-7,
+            "each coupled eigenvector must have unit generalized mass norm");
+
+        for (std::size_t columnMode = 0; columnMode < p.eigen.modeCount; ++columnMode)
+        {
+            double product = 0.0;
+            for (std::size_t row = 0; row < result.freeDimension; ++row)
+                product += reducedModes[columnMode][row] * massProduct[row];
+            if (rowMode != columnMode)
+                require(std::abs(product) < 2.0e-7,
+                    "distinct coupled eigenvectors must be mass-orthogonal");
+        }
+
+        require(reducedK.multiply(reducedModes[rowMode], stiffnessProduct)
+                && reducedM.multiply(reducedModes[rowMode], massProduct),
+            "stiffness and mass operators must evaluate modal residuals");
+        double residualSquared = 0.0, stiffnessNormSquared = 0.0;
+        double massNormSquared = 0.0;
+        const auto lambda = result.eigenvaluesPerSecondSquared[rowMode];
+        for (std::size_t row = 0; row < result.freeDimension; ++row)
+        {
+            const auto residual = stiffnessProduct[row] - lambda * massProduct[row];
+            residualSquared += residual * residual;
+            stiffnessNormSquared += stiffnessProduct[row] * stiffnessProduct[row];
+            massNormSquared += (lambda * massProduct[row]) * (lambda * massProduct[row]);
+        }
+        const auto relativeResidual = std::sqrt(residualSquared)
+            / std::max(1.0, std::sqrt(stiffnessNormSquared + massNormSquared));
+        require(relativeResidual < 2.0e-6,
+            "returned coupled eigenpair must satisfy the assembled K*phi=lambda*M*phi equation");
+    }
+
     double interpolatedCentre = 0.0;
     require(CoupledOrthotropicPlateEigenmodes::evaluateTransverseDisplacement(
                 p, result, 0, 0.5, 0.5, interpolatedCentre)
