@@ -8,7 +8,7 @@
 >
 > | Version / build | Date | Status | Download / record |
 > |---|---:|---|---|
-> | Candidate build `#935` | 2026-12-18 | **PENDING — Push Windows x64/MSVC validation running; PR run #936 cancelled; NOT APPROVED FOR LISTENING OR MUSICAL USE** | [Push run #935](https://github.com/udjd2772/Gameand/actions/runs/50312400721) · [cancelled PR run #936](https://github.com/udjd2772/Gameand/actions/runs/50312412199) · [source commit](https://github.com/udjd2772/Gameand/commit/af54dc9ea15fbc1abdd4ce6e5fd3a02983a904ce) |
+> | Candidate build `#951` | 2026-12-18 | **PENDING — Windows x64/MSVC Configure running; C++ build/tests not yet started; NOT APPROVED FOR LISTENING OR MUSICAL USE** | [Push run #951](https://github.com/udjd2772/Gameand/actions/runs/50315637012) · [source commit](https://github.com/udjd2772/Gameand/commit/cf924add0268616fa8620216db4a37ccf8fe99e7) |
 > | `v0.1.0-alpha.1` | 2026-12-15 | **WITHDRAWN** — produced loud electronic noise, not a recognizable piano tone; do not use | [Release history](RELEASES.md) · [original build run](https://github.com/udjd2772/Gameand/actions/runs/49528779208) |
 > | Windows CI build `#48` | 2026-12-15 | **FAILED — runner completed build/tests, but no acceptable piano sound was established; engineering artifact has no user value** | [Actions run and artifact](https://github.com/udjd2772/Gameand/actions/runs/49534549086) |
 > | Windows CI build `#49543144055` | 2026-12-15 | **WITHDRAWN — user listening test reports electronic noise again; do not use as a piano instrument** | [Actions run and historical artifact record](https://github.com/udjd2772/Gameand/actions/runs/49543144055) |
