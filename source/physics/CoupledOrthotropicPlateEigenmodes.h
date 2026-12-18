@@ -7,6 +7,7 @@
 #include "SparsePlateMatrixOperations.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <limits>
@@ -80,7 +81,8 @@ struct CoupledOrthotropicPlateEigenmodes
             || nodesX * nodesY > std::numeric_limits<std::size_t>::max() / 4)
             return false;
         const auto dimension = nodesX * nodesY * 4;
-        fixed.reserve((2 * nodesX + 2 * nodesY - 4) * 4);
+        // Avoid a perimeter-size arithmetic overflow in reserve(); the
+        // vector grows safely while the already-validated node indices are added.
         for (std::size_t y = 0; y < nodesY; ++y)
             for (std::size_t x = 0; x < nodesX; ++x)
                 if (x == 0 || y == 0 || x == elementsX || y == elementsY)
