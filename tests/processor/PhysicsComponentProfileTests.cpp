@@ -242,6 +242,7 @@ int main()
 {
     runVoiceCount(1);
     runVoiceCount(6);
+    runVoiceCount(16);
     runBridgePortProjectionProfiles();
     return 0;
 }
