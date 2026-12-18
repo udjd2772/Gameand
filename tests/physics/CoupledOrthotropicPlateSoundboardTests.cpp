@@ -57,6 +57,24 @@ int main()
             && board.modalFrequency(1) > board.modalFrequency(0),
         "soundboard modal frequencies must come from the sorted plate eigenpairs");
 
+    // Use a geometrically smaller plate so the six requested candidate modes
+    // straddle the 0.45*fs cutoff. This verifies actual spectral pruning and
+    // the DOF-major eigenvector-column compaction, independently of the
+    // production board whose first 48 modes all happen to lie below 9.9225 kHz.
+    auto cutoffParameters = p;
+    cutoffParameters.sampleRate = 22050.0;
+    cutoffParameters.plate.lengthXMetres = 0.085;
+    cutoffParameters.plate.lengthYMetres = 0.065;
+    CoupledOrthotropicPlateSoundboard cutoffBoard;
+    require(cutoffBoard.prepare(cutoffParameters),
+        "low-rate board with candidate modes above cutoff must prepare");
+    require(cutoffBoard.activeModeCount() > 0
+            && cutoffBoard.activeModeCount() < cutoffParameters.plate.eigen.modeCount,
+        "low-rate modal recurrence must remove candidate eigenmodes above 0.45*fs");
+    require(cutoffBoard.modalFrequency(cutoffBoard.activeModeCount() - 1)
+                < 0.45 * cutoffParameters.sampleRate,
+        "every retained low-rate eigenmode must be strictly below the anti-alias cutoff");
+
     auto rayleighParameters = p;
     rayleighParameters.massProportionalDampingPerSecond = 0.4;
     rayleighParameters.stiffnessProportionalDampingSeconds = 1.0e-9;
