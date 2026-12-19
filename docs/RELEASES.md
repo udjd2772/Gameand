@@ -1,6 +1,16 @@
 # Windows candidate releases
 
-## Current candidate — none for Stage 40
+## Current candidate — candidate-build-1029 (Stage 40 numerically verified)
+
+- Source branch: `physics/soundboard-modal-redesign`; PR #4 remains open against `main`.
+- Windows Push #1026: [run 50533605146](https://github.com/udjd2772/Gameand/actions/runs/50533605146) — configure, Standalone/VST3 build, CTest 19/19, ZIP collection and upload passed.
+- Windows PR #1029: [run 50533734170](https://github.com/udjd2772/Gameand/actions/runs/50533734170) — configure, Standalone/VST3 build, CTest 19/19, ZIP collection/upload and candidate Release publication passed.
+- Refined 16×12 plate: 48 modes / 884 full / 660 free DOFs; max relative generalized residual 1.427860015052e-7; max mass norm error 3.952393967666e-14; max mass orthogonality error 2.633780400251e-8; max relative refined/coarse eigenvalue increase -1.020589246823e-3.
+- Production 8×6 plate: 48 modes / 252 full / 140 free DOFs; max relative residual 3.42941e-10; mass norm error 3.64153e-14; mass orthogonality 3.02964e-15.
+- Push artifact SHA-256: `2bc7d5ee20b2813cfe79acca243885c7c1d97a446125ae799fbf79faf89cf6db`; PR artifact SHA-256: `e91cabaa9eefe2f555bdd63deb207a344b93080652af8cd546c0c5a19f220261`.
+- Candidate Release: [candidate-build-1029](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1029); [Windows ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1029/Gameand-1029-Windows-x64.zip).
+- Stage 41 adds an independent non-diagonal SPD analytic regression; Windows verification is pending. The Stage 40 binary remains the latest verified candidate.
+- Listening remains **NOT APPROVED**.
 
 - Stage 39 source commit: `6f3f1ed48a2c7608ffd8d374e71ce2aba5395108`.
 - Windows Push #1023: [run 50523150771](https://github.com/udjd2772/Gameand/actions/runs/50523150771) — Windows x64/MSVC configure and Standalone/VST3 build passed; CTest 18/19 failed on the 660-free-DOF sparse plate eigensolve.
