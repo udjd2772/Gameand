@@ -1,14 +1,14 @@
 # Windows candidate releases
 
-## Current candidate — candidate-build-1039 (Stage 44 verified; Stage 45 pending)
+## Current candidate — candidate-build-1041 (Stage 45 verified)
 
-- Source commit: `30a49e01b911834f4475cd053acea294eb17b005` on `physics/soundboard-modal-redesign`; PR #4 remains open against `main`.
-- Windows Push #1038: [run 50539189563](https://github.com/udjd2772/Gameand/actions/runs/50539189563) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19 and artifact upload passed.
-- Windows PR #1039: [run 50539194890](https://github.com/udjd2772/Gameand/actions/runs/50539194890) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19, artifact upload and candidate Release passed.
-- Stage 44 verifies full tensor grain-axis covariance, quarter-turn axis exchange including D16/D26 and isotropic 2-D assembled-mesh invariance.
-- Push artifact SHA-256: `ef533f28ac6e78b0be5c5dfe31fc9a52477477c39b1f01cae68be2b4f7a2b8ed`; PR artifact SHA-256: `522a96c4bbed57c53c9bf176855cd8d7e7c01f553608e319a4c9c8ee2b8869b4`.
-- Candidate Release: [candidate-build-1039](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1039); [Windows ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1039/Gameand-1039-Windows-x64.zip), release asset SHA-256 `3c54095ad3d4a473f2b29488f46c82f803d46486a6ba283ddeff77629053b85a`.
-- Stage 45 connects caller-supplied material-axis maps and rib/support geometry to the Soundboard preparation API; Windows verification is pending.
+- Source commit: `2f789097d50daefbc1aa3c53c4835d9d4579486f` on `physics/soundboard-modal-redesign`; PR #4 remains open against `main`.
+- Windows Push #1040: [run 50546091524](https://github.com/udjd2772/Gameand/actions/runs/50546091524) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19 and artifact upload passed.
+- Windows PR #1041: [run 50546092489](https://github.com/udjd2772/Gameand/actions/runs/50546092489) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19, artifact upload and candidate Release passed.
+- Stage 45 verifies that a caller-supplied material-axis field and conforming rib alter the coupled plate's solved spectrum, and rejects invalid eight-port/modal-budget input.
+- Push artifact SHA-256: `023cf9c8f5958037f9d8ff55a5e56280c04f9f5da3fdf4f9ce1027f6fb3aa287`; PR artifact SHA-256: `ea1f092c6e74298ef1971c400027454faefe7f588c15c5ce8f98ac6f0d3bc484`.
+- Candidate Release: [candidate-build-1041](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1041); [Windows ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1041/Gameand-1041-Windows-x64.zip), release asset SHA-256 `03fe1f8c6426e8a2c1dacf555fd729c296a7c61ed37c718c9222c8d97a1b1154`.
+- The active default renderer still uses a generic model; no measured named-piano calibration is claimed.
 - CI success does not establish measured-piano calibration, acoustic realism or listening approval. Listening remains **NOT APPROVED**.
 
 

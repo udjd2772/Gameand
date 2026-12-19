@@ -1,4 +1,4 @@
-> **2026-12-20 — Stage 45: caller-supplied instrument structure connected to Soundboard (Windows verification pending):** Added a public Soundboard preparation overload that accepts the complete coupled plate parameter set. Callers can now supply per-element material-axis fields, membrane resultants, independent edge supports, exact fixed DOFs, conforming rib definitions, eight bridge-port locations, modal damping and radiation settings. The legacy one-argument initializer keeps its current generic defaults. Integration tests check that a nonuniform material-axis field and an added rib change the solved modal spectrum, and that invalid bridge-port/modal budgets are rejected. This is not a measured-piano calibration. Windows verification is pending; listening remains **NOT APPROVED**.
+> **2026-12-20 — Stage 45: caller-supplied instrument structure connected to Soundboard (Windows verified):** Windows Push #1040 ([run 50546091524](https://github.com/udjd2772/Gameand/actions/runs/50546091524)) and PR #1041 ([run 50546092489](https://github.com/udjd2772/Gameand/actions/runs/50546092489)) both passed Windows x64/MSVC Standalone/VST3 builds and CTest 19/19. The new Soundboard overload accepts the complete coupled-plate parameter set. The integration regression successfully prepares a caller-supplied 4×4 plate, confirms that a nonuniform 16-element material-axis field changes its solved modal spectrum, confirms that adding a conforming rib changes the spectrum, and rejects mismatched bridge-port and over-budget modal configurations. Push artifact SHA-256: `023cf9c8f5958037f9d8ff55a5e56280c04f9f5da3fdf4f9ce1027f6fb3aa287`; PR artifact SHA-256: `ea1f092c6e74298ef1971c400027454faefe7f588c15c5ce8f98ac6f0d3bc484`. Candidate [candidate-build-1041](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1041) includes [Gameand-1041-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1041/Gameand-1041-Windows-x64.zip), release asset SHA-256 `03fe1f8c6426e8a2c1dacf555fd729c296a7c61ed37c718c9222c8d97a1b1154`. These are synthetic integration and Windows build results, not a measured-piano calibration. Listening remains **NOT APPROVED**.
 
 > **2026-12-20 — Stage 44: orthotropic material-axis covariance and isotropic mesh invariance (Windows verified):** Windows Push #1038 ([run 50539189563](https://github.com/udjd2772/Gameand/actions/runs/50539189563)) and PR #1039 ([run 50539194890](https://github.com/udjd2772/Gameand/actions/runs/50539194890)) both passed Windows x64/MSVC Standalone/VST3 builds and CTest 19/19. The new regression verifies pi-periodicity of all rotated orthotropic bending terms, quarter-turn covariance under swapped principal axes including D16/D26, and invariance of the fully assembled isotropic stiffness and consistent-mass matrices under independent element-axis rotations. Push artifact SHA-256: `ef533f28ac6e78b0be5c5dfe31fc9a52477477c39b1f01cae68be2b4f7a2b8ed`; PR artifact SHA-256: `522a96c4bbed57c53c9bf176855cd8d7e7c01f553608e319a4c9c8ee2b8869b4`. PR candidate [candidate-build-1039](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1039) includes [Gameand-1039-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1039/Gameand-1039-Windows-x64.zip), release asset SHA-256 `3c54095ad3d4a473f2b29488f46c82f803d46486a6ba283ddeff77629053b85a`. These checks establish numerical and build validity only, not measured-piano calibration or listening approval. Listening remains **NOT APPROVED**.
 
@@ -23,29 +23,29 @@
 
 **Status date:** 2026-12-20  
 **Branch:** `physics/soundboard-modal-redesign`  
-**Physical engine commit:** `94e7146daf44722abb35db7279904aa2dde10017`  
-**Documentation-alignment base:** `cec0c55ab9c0bd6f8a2b1357861052f1b0ded205`  
+**Latest source commit:** `2f789097d50daefbc1aa3c53c4835d9d4579486f`  
+**Stage 45 implementation:** caller-supplied structural model overload  
 **PR:** [#4](https://github.com/udjd2772/Gameand/pull/4), open against `main`.
 
 ## Latest Windows verification
 
-| Check | Push #1013 | PR #1014 | PR #1015 |
-|---|---:|---:|---:|
-| Windows x64 / MSVC configure | Pass | Pass | Pass |
-| Standalone and VST3 build | Pass | Pass | Pass |
-| CTest | 19/19 | 19/19 | 19/19 |
-| Windows artifact upload | Pass | Pass | Pass |
-| Candidate Release | — | Published | Published |
+| Check | Push #1040 | PR #1041 |
+|---|---:|---:|
+| Windows x64 / MSVC configure | Pass | Pass |
+| Standalone and VST3 build | Pass | Pass |
+| CTest | 19/19 | 19/19 |
+| Windows artifact upload | Pass | Pass |
+| Candidate Release | — | Published |
 
-Runs: [Push #1013](https://github.com/udjd2772/Gameand/actions/runs/50512673960) · [PR #1014](https://github.com/udjd2772/Gameand/actions/runs/50512677732) · [PR #1015](https://github.com/udjd2772/Gameand/actions/runs/50514053027).
+Runs: [Push #1040](https://github.com/udjd2772/Gameand/actions/runs/50546091524) · [PR #1041](https://github.com/udjd2772/Gameand/actions/runs/50546092489).
 
-Latest candidate: [candidate-build-1015](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1015), with [Windows x64 ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1015/Gameand-1015-Windows-x64.zip). It is an engineering candidate, not a listening-approved instrument.
+Latest candidate: [candidate-build-1041](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1041), with [Windows x64 ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1041/Gameand-1041-Windows-x64.zip). It is an engineering candidate, not a listening-approved instrument.
 
 ## Active soundboard model
 
 The production board is a two-dimensional orthotropic Kirchhoff–Love plate. The current generic setup uses an 8×6 structured mesh, four C1 Hermite degrees of freedom per node, explicit clamped-perimeter constraints, and a 48-mode mass-normalized generalized eigenbasis. At 48 kHz, the production basis has 252 full degrees of freedom and 140 free degrees of freedom.
 
-The current parameter set is generic: 1.70 m × 1.30 m plate, 7.0 kg/m² areal density, spruce elastic inputs and a uniform material-axis angle. Eight spatial bridge ports connect the course bank to the board. The board does not yet represent a measured named piano's rim, rib network, bridge geometry or modal residues.
+The active default parameter set remains generic: 1.70 m × 1.30 m plate, 7.0 kg/m² areal density, spruce elastic inputs and a uniform material-axis angle. Stage 45 now exposes an API for supplying a full instrument-specific model, including per-element material-axis fields, membrane resultants, independent edge supports, fixed DOFs, ribs, bridge ports, damping and radiation. The current default renderer still uses the generic profile; no named piano's measured rim, rib network, bridge geometry or modal residues have yet been fitted.
 
 ## Simultaneous port solve and ZOH dynamics
 
