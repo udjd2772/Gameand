@@ -10,9 +10,10 @@
 
 namespace gameand::physics
 {
-// Matrix-free generalized Lanczos solver for the lowest eigenpairs of
-// K*x=lambda*M*x. K and M are symmetric positive-definite CSR matrices.
-// All assembly and iteration is offline; never call this from the audio thread.
+// Shift-invert generalized eigensolver for the lowest eigenpairs of
+// K*x=lambda*M*x. It builds a K-orthonormal Krylov basis for K^{-1}M using
+// an FP64 banded Cholesky factorization of K and a full Q^T M Q projection.
+// Assembly, factorization and iteration are offline; never call from audio.
 // Eigenvectors are returned row-major with one mode per column and are
 // M-orthonormal. ResidualBounds are true Euclidean norms of K*x-lambda*M*x.
 struct SparseGeneralizedEigenResult
@@ -54,6 +55,15 @@ public:
             || options.massSolveTolerance >= 1.0)
             return false;
 
+        // For K*x=lambda*M*x, the largest eigenvalues of K^{-1}M are
+        // reciprocals of the smallest requested generalized eigenvalues.
+        // Factor K once; the factor and all Krylov work remain off the
+        // real-time audio thread.
+        std::vector<double> stiffnessFactor;
+        std::size_t halfBandwidth = 0;
+        if (!factorSpdBanded(stiffness, stiffnessFactor, halfBandwidth))
+            return false;
+
         const auto extraIterations = options.modeCount
             > std::numeric_limits<std::size_t>::max() - 8
             ? std::numeric_limits<std::size_t>::max() : options.modeCount + 8;
@@ -63,73 +73,64 @@ public:
             || maximumBasis > std::numeric_limits<std::size_t>::max() / maximumBasis)
             return false;
 
-        std::vector<double> q(n, 0.0), mq, kq, z, r, mr;
+        std::vector<double> q(n, 0.0), kq, mq, z, r, kr;
         // A deterministic, non-symmetric seed avoids privileging a mesh axis.
         for (std::size_t i = 0; i < n; ++i)
             q[i] = 1.0 + 0.37 * std::sin(0.731 * static_cast<double>(i + 1))
                 + 0.19 * std::cos(0.317 * static_cast<double>(i + 1));
-        if (!mass.multiply(q, mq))
+        if (!stiffness.multiply(q, kq))
             return false;
-        const auto initialNormSquared = dot(q, mq);
+        const auto initialNormSquared = dot(q, kq);
         if (!std::isfinite(initialNormSquared) || initialNormSquared <= 0.0)
             return false;
         scale(q, 1.0 / std::sqrt(initialNormSquared));
-        scale(mq, 1.0 / std::sqrt(initialNormSquared));
+        scale(kq, 1.0 / std::sqrt(initialNormSquared));
 
-        // Build an M-orthonormal Krylov subspace. The inner M^{-1}K products
-        // are computed by iterative PCG, so their finite-precision errors can
-        // create non-neighbour terms in the projected operator. Keep the full
-        // symmetric Rayleigh-Ritz matrix Q^T K Q instead of assuming an exact
-        // three-term Lanczos recurrence and discarding those terms.
-        std::vector<std::vector<double>> basis, massBasis, stiffnessBasis;
+        // K^{-1}M is self-adjoint in the K inner product. Build a fully
+        // reorthogonalized K-orthonormal Krylov basis. Since K*z=M*q is solved
+        // by the banded Cholesky factors, each stored pair (q,K*q) is updated
+        // consistently without an inexact inner PCG iteration.
+        std::vector<std::vector<double>> basis, stiffnessBasis, massBasis;
         basis.reserve(maximumBasis);
-        massBasis.reserve(maximumBasis);
         stiffnessBasis.reserve(maximumBasis);
-        const auto massSolveLimit = options.maximumMassSolveIterations == 0
-            ? (n > std::numeric_limits<std::size_t>::max() / 4
-                ? std::numeric_limits<std::size_t>::max() : 4 * n)
-            : options.maximumMassSolveIterations;
+        massBasis.reserve(maximumBasis);
 
         for (std::size_t step = 0; step < maximumBasis; ++step)
         {
             basis.push_back(q);
-            massBasis.push_back(mq);
-            if (!stiffness.multiply(q, kq)
-                || !solveSpd(mass, kq, massSolveLimit,
-                    options.massSolveTolerance, z))
-                return false;
             stiffnessBasis.push_back(kq);
-
-            r = z;
-            if (!mass.multiply(r, mr))
+            if (!mass.multiply(q, mq))
+                return false;
+            massBasis.push_back(mq);
+            if (!solveBanded(stiffnessFactor, n, halfBandwidth, mq, z))
                 return false;
 
-            // Full two-pass M-inner-product Arnoldi reorthogonalization.
-            // Update M*r alongside r so each pass needs only one sparse
-            // matrix-vector product, while cached M*q keeps projections cheap.
+            // K*z=M*q, so kr is the exact sparse-operator image K*r before
+            // reorthogonalization. Update r and K*r together in two passes.
+            r = z;
+            kr = mq;
             for (int pass = 0; pass < 2; ++pass)
                 for (std::size_t column = 0; column < basis.size(); ++column)
                 {
-                    const auto projection = dot(basis[column], mr);
+                    const auto projection = dot(basis[column], kr);
                     if (!std::isfinite(projection))
                         return false;
                     axpy(r, -projection, basis[column]);
-                    axpy(mr, -projection, massBasis[column]);
+                    axpy(kr, -projection, stiffnessBasis[column]);
                 }
 
-            const auto normSquared = dot(r, mr);
+            const auto normSquared = dot(r, kr);
             if (!std::isfinite(normSquared) || normSquared < -1.0e-13)
                 return false;
             const auto nextNorm = std::sqrt(std::max(0.0, normSquared));
-            const auto operatorScale = std::max(1.0, std::abs(dot(q, kq)));
             if (step + 1 == maximumBasis
-                || nextNorm <= options.eigenTolerance * operatorScale)
+                || nextNorm <= options.eigenTolerance)
                 break;
 
             scale(r, 1.0 / nextNorm);
-            scale(mr, 1.0 / nextNorm);
+            scale(kr, 1.0 / nextNorm);
             q = std::move(r);
-            mq = std::move(mr);
+            kq = std::move(kr);
         }
 
         const auto subspaceDimension = basis.size();
@@ -138,20 +139,27 @@ public:
                 / subspaceDimension)
             return false;
 
-        // Exact Rayleigh-Ritz projection of the assembled sparse stiffness
-        // onto the M-orthonormal basis. Explicitly symmetrize round-off only;
-        // no non-tridiagonal projected coefficient is discarded.
+        // Exact symmetric Rayleigh-Ritz projection for K^{-1}M in the
+        // K-orthonormal basis: H=Q^T M Q. Scale H before Jacobi rotations so
+        // its convergence test is relative even when reciprocal eigenvalues
+        // are much smaller than one.
         std::vector<double> projected(
             subspaceDimension * subspaceDimension, 0.0), rotations;
+        double projectionScale = 0.0;
         for (std::size_t column = 0; column < subspaceDimension; ++column)
             for (std::size_t row = 0; row <= column; ++row)
             {
-                const auto value = dot(basis[row], stiffnessBasis[column]);
+                const auto value = dot(basis[row], massBasis[column]);
                 if (!std::isfinite(value))
                     return false;
                 projected[row * subspaceDimension + column] = value;
                 projected[column * subspaceDimension + row] = value;
+                projectionScale = std::max(projectionScale, std::abs(value));
             }
+        if (!std::isfinite(projectionScale) || projectionScale <= 0.0)
+            return false;
+        for (auto& value : projected)
+            value /= projectionScale;
         if (!diagonalize(projected, subspaceDimension, rotations,
                 options.eigenTolerance))
             return false;
@@ -162,7 +170,7 @@ public:
             [&](std::size_t a, std::size_t b)
             {
                 return projected[a * subspaceDimension + a]
-                    < projected[b * subspaceDimension + b];
+                    > projected[b * subspaceDimension + b];
             });
 
         result.dimension = n;
@@ -174,22 +182,33 @@ public:
         for (std::size_t mode = 0; mode < options.modeCount; ++mode)
         {
             const auto column = order[mode];
-            const auto eigenvalue =
-                projected[column * subspaceDimension + column];
+            const auto reciprocalEigenvalue =
+                projected[column * subspaceDimension + column]
+                    * projectionScale;
+            if (!std::isfinite(reciprocalEigenvalue)
+                || reciprocalEigenvalue <= 0.0)
+            {
+                result = {};
+                return false;
+            }
+            const auto eigenvalue = 1.0 / reciprocalEigenvalue;
             if (!std::isfinite(eigenvalue) || eigenvalue <= 0.0)
             {
                 result = {};
                 return false;
             }
             result.eigenvalues[mode] = eigenvalue;
+
+            // For a unit Ritz vector y, y^T(Q^T M Q)y=mu. Divide Q*y by
+            // sqrt(mu) to return generalized eigenvectors with unit M norm.
+            const auto normalization = 1.0 / std::sqrt(reciprocalEigenvalue);
             for (std::size_t row = 0; row < n; ++row)
                 for (std::size_t j = 0; j < subspaceDimension; ++j)
                     result.eigenvectors[row * options.modeCount + mode]
                         += basis[j][row]
-                            * rotations[j * subspaceDimension + column];
+                            * rotations[j * subspaceDimension + column]
+                            * normalization;
 
-            // Report the true Euclidean generalized residual from the
-            // original sparse K and M operators, not a tridiagonal estimate.
             std::vector<double> modeVector(n, 0.0);
             for (std::size_t row = 0; row < n; ++row)
                 modeVector[row] = result.eigenvectors[
@@ -278,59 +297,118 @@ private:
         }
         return true;
     }
-    static bool solveSpd(const SparsePlateMatrixCsr& a,
-        const std::vector<double>& b, std::size_t maxIterations,
-        double tolerance, std::vector<double>& x)
+    // Compute a natural-order banded Cholesky factor of the symmetric
+    // positive-definite CSR matrix. The bandwidth is measured from the actual
+    // sparsity pattern; no mesh-specific bandwidth is assumed.
+    static bool factorSpdBanded(const SparsePlateMatrixCsr& matrix,
+        std::vector<double>& lower, std::size_t& halfBandwidth)
     {
-        const auto n = a.dimension;
-        x.assign(n, 0.0);
-        std::vector<double> residual = b, z(n), direction(n), product;
-        double rhsNormSquared = dot(b, b);
-        if (!std::isfinite(rhsNormSquared))
-            return false;
-        if (rhsNormSquared == 0.0)
-            return true;
-        for (std::size_t i = 0; i < n; ++i)
-        {
-            double diagonal = 0.0;
-            for (std::size_t p = a.rowOffsets[i]; p < a.rowOffsets[i + 1]; ++p)
-                if (a.columnIndices[p] == i) diagonal = a.values[p];
-            if (!std::isfinite(diagonal) || diagonal <= 0.0)
-                return false;
-            z[i] = residual[i] / diagonal;
-        }
-        direction = z;
-        auto rz = dot(residual, z);
-        const auto target = tolerance * tolerance * rhsNormSquared;
-        for (std::size_t iteration = 0; iteration < maxIterations; ++iteration)
-        {
-            if (!a.multiply(direction, product))
-                return false;
-            const auto denominator = dot(direction, product);
-            if (!std::isfinite(denominator) || denominator <= 0.0
-                || !std::isfinite(rz) || rz <= 0.0)
-                return false;
-            const auto step = rz / denominator;
-            axpy(x, step, direction);
-            axpy(residual, -step, product);
-            if (dot(residual, residual) <= target)
-                return finite(x);
-            for (std::size_t i = 0; i < n; ++i)
+        const auto n = matrix.dimension;
+        halfBandwidth = 0;
+        double diagonalScale = 0.0;
+        for (std::size_t row = 0; row < n; ++row)
+            for (std::size_t p = matrix.rowOffsets[row];
+                 p < matrix.rowOffsets[row + 1]; ++p)
             {
-                double diagonal = 0.0;
-                for (std::size_t p = a.rowOffsets[i]; p < a.rowOffsets[i + 1]; ++p)
-                    if (a.columnIndices[p] == i) diagonal = a.values[p];
-                z[i] = residual[i] / diagonal;
+                const auto column = matrix.columnIndices[p];
+                if (column <= row)
+                    halfBandwidth = std::max(halfBandwidth, row - column);
+                if (column == row)
+                    diagonalScale = std::max(diagonalScale,
+                        std::abs(matrix.values[p]));
             }
-            const auto nextRz = dot(residual, z);
-            if (!std::isfinite(nextRz) || nextRz <= 0.0)
-                return false;
-            const auto ratio = nextRz / rz;
-            for (std::size_t i = 0; i < n; ++i)
-                direction[i] = z[i] + ratio * direction[i];
-            rz = nextRz;
+
+        const auto stride = halfBandwidth + 1;
+        if (stride == 0
+            || n > std::numeric_limits<std::size_t>::max() / stride
+            || !std::isfinite(diagonalScale) || diagonalScale <= 0.0)
+            return false;
+        lower.assign(n * stride, 0.0);
+        for (std::size_t row = 0; row < n; ++row)
+            for (std::size_t p = matrix.rowOffsets[row];
+                 p < matrix.rowOffsets[row + 1]; ++p)
+            {
+                const auto column = matrix.columnIndices[p];
+                if (column <= row)
+                    lower[row * stride + (row - column)] = matrix.values[p];
+            }
+
+        const auto minimumPivot = 64.0
+            * std::numeric_limits<double>::epsilon() * diagonalScale;
+        for (std::size_t row = 0; row < n; ++row)
+        {
+            const auto first = row > halfBandwidth ? row - halfBandwidth : 0;
+            for (std::size_t column = first; column <= row; ++column)
+            {
+                auto value = lower[row * stride + (row - column)];
+                for (std::size_t k = first; k < column; ++k)
+                    value -= lower[row * stride + (row - k)]
+                        * lower[column * stride + (column - k)];
+                if (!std::isfinite(value))
+                    return false;
+                if (row == column)
+                {
+                    if (value <= minimumPivot)
+                        return false;
+                    lower[row * stride] = std::sqrt(value);
+                }
+                else
+                {
+                    const auto pivot = lower[column * stride];
+                    if (!std::isfinite(pivot) || pivot <= 0.0)
+                        return false;
+                    lower[row * stride + (row - column)] = value / pivot;
+                }
+            }
         }
-        return false;
+        return finite(lower);
+    }
+
+    static bool solveBanded(const std::vector<double>& lower,
+        std::size_t n, std::size_t halfBandwidth,
+        const std::vector<double>& rightHandSide, std::vector<double>& solution)
+    {
+        const auto stride = halfBandwidth + 1;
+        if (n == 0 || stride == 0
+            || n > std::numeric_limits<std::size_t>::max() / stride
+            || lower.size() != n * stride || rightHandSide.size() != n)
+            return false;
+        solution.assign(rightHandSide.begin(), rightHandSide.end());
+
+        // Forward substitution: L*y=b.
+        for (std::size_t row = 0; row < n; ++row)
+        {
+            const auto first = row > halfBandwidth ? row - halfBandwidth : 0;
+            auto value = solution[row];
+            for (std::size_t column = first; column < row; ++column)
+                value -= lower[row * stride + (row - column)]
+                    * solution[column];
+            const auto diagonal = lower[row * stride];
+            if (!std::isfinite(value) || !std::isfinite(diagonal)
+                || diagonal <= 0.0)
+                return false;
+            solution[row] = value / diagonal;
+        }
+
+        // Back substitution: L^T*x=y.
+        for (std::size_t reverse = 0; reverse < n; ++reverse)
+        {
+            const auto row = n - 1 - reverse;
+            const auto last = halfBandwidth > n - 1 - row
+                ? n - 1 : row + halfBandwidth;
+            auto value = solution[row];
+            for (std::size_t column = row + 1; column <= last; ++column)
+                value -= lower[column * stride + (column - row)]
+                    * solution[column];
+            const auto diagonal = lower[row * stride];
+            if (!std::isfinite(value) || !std::isfinite(diagonal)
+                || diagonal <= 0.0)
+                return false;
+            solution[row] = value / diagonal;
+            if (!std::isfinite(solution[row]))
+                return false;
+        }
+        return finite(solution);
     }
     static bool diagonalize(std::vector<double>& a, std::size_t n,
         std::vector<double>& v, double tolerance)
