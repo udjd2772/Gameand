@@ -14,7 +14,7 @@ Gameand is a Windows x64 / MSVC piano-synthesis project. Its current source bran
 - Windows ZIP: [Gameand-1020-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1020/Gameand-1020-Windows-x64.zip).
 - Actions artifact digest: `sha256:2605567ab223593e5b93bac7c94d39b2d597ff72d7cc8c1b442cae8e91dc4166`.
 
-**Current eigenvalue-verification work — Stage 39:** Windows Push #1021 and PR #1022 compiled but both exposed a sparse generalized eigen residual failure on a nested 16×12 element / 660-free-DOF plate regression. The solver projection has been corrected to retain the full QᵀKQ matrix and independently recompute true K/M residuals. New Windows verification is pending; no candidate release was generated from the failed runs.
+**Current eigenvalue-verification work — Stage 40:** Stage 39's full QᵀKQ projection built successfully but still failed the 660-free-DOF sparse eigen regression on Windows Push #1023 and PR #1024 (CTest 18/19). The refined-grid maximum relative generalized residual was 0.9610675 despite mass-normalization and orthogonality errors below 4e-13; refined/coarse eigenvalue increase reached 190.808. No artifact was produced. Stage 40 is switching the sparse solver to K⁻¹M shift-invert with an FP64 banded Cholesky factor of K and an independently checked QᵀMQ projection. The 2e-6 residual threshold is unchanged; Windows verification is pending.
 
 CI success proves only the named build and numerical regressions. It does not constitute listening approval.
 
