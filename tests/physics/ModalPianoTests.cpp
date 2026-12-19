@@ -553,7 +553,6 @@ int main()
                 });
         return points;
     }();
-    const std::array<std::size_t, 5> sourceModes { 0, 4, 9, 17, 28 };
     const std::array<std::size_t, 5> shuffledModes { 17, 4, 28, 0, 9 };
     std::vector<SoundboardModalCalibration::MeasuredMode> measuredModes;
     for (std::size_t measuredIndex = 0;
