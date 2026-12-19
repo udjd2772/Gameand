@@ -555,3 +555,32 @@ The 2026-12-17 optimization moves sparse requested-zone bit decoding outside the
 **Code/test surface:** `source/physics/ModalPiano.cpp`, `source/physics/ModalPiano.h`, `tests/physics/ModalPianoTests.cpp`, `tests/processor/PhysicsComponentProfileTests.cpp`, and future rim sensitivity, low-mode shape, complex mobility, waveguide dispersion/crossover and radiation tests.
 
 **Status:** research-backed design gate only. No physical source behavior changed by the literature audit. The modal test now prints Suzuki and Corradi datasets separately and labels them as context, not one-to-one calibration targets. Detailed specification: [SOUNDBOARD_REGIME_REDESIGN_2026-12-17.md](SOUNDBOARD_REGIME_REDESIGN_2026-12-17.md).
+
+
+## A14. Complete stiff-string PDE, inharmonic spectrum and production code map — 2026-12-19
+
+**Primary sources**
+- X. Gràcia and T. Sanz-Perela, “The wave equation for stiff strings and piano tuning,” Reports@SCM 3(1), 1–16 (2017), [institutional handle](https://hdl.handle.net/2117/101752), Eqs. (3), (8), (14)–(16).
+- J. A. Kemp, “On inharmonicity in bass guitar strings with application to tapered and lumped constructions,” SN Applied Sciences 2, 636 (2020), [DOI 10.1007/s42452-020-2391-2](https://doi.org/10.1007/s42452-020-2391-2), Eq. (7).
+- C. Karp, “The Inharmonicity of Strung Keyboard Instruments,” Acustica 60 (1986), [paper](https://loopholes.blog/wp-content/publications/Karp-Inharmonicity-1986.pdf).
+
+**Governing equations**
+\[
+\mu y_{tt}=Ty_{xx}-EI_Ay_{xxxx}-2\mu\sigma_0y_t+2\mu\sigma_1y_{xxt}+p_{\rm ext}(x,t).
+\]
+For ideal pinned ends, \(y(0)=y(L)=y_{xx}(0)=y_{xx}(L)=0\), \(k_n=n\pi/L\), and
+\[
+\omega_n^2=(T/\mu)k_n^2+(EI_A/\mu)k_n^4,\quad B=\pi^2EI_A/(TL^2).
+\]
+The full spectrum is \(f_n=n f_\circ\sqrt{1+Bn^2}\), with \(f_\circ=(2L)^{-1}\sqrt{T/\mu}\). Since \(f_1=f_\circ\sqrt{1+B}\), the same spectrum relative to actual fundamental is \(f_n=nf_1\sqrt{(1+Bn^2)/(1+B)}\).
+
+**Boundary and code mapping**
+- Pinned closed form is not the clamped-end solution. The active production course adds bridge coordinate \(y=(x/L)x_b+\sum q_n\sin(n\pi x/L)\); full coupled poles can differ from isolated string basis frequencies.
+- CoupledPianoCourse::prepare: direct physical modal frequency calculation, production \(\sigma_0+\sigma_1k_n^2\) damping, finite-pad modal damper and bridge coupling.
+- CoupledPianoCourse::stringAtStrike: bridge-shape coordinate plus modal displacement.
+- PianoScale::tensionForFundamental: inverse of the first-partial stiff-string relation.
+- ModalString::prepare: actual-fundamental-normalized B spectrum and conversion \(EI_A=BTL^2/\pi^2\).
+- ModalString::renderBridgeForce: geometric tension term \(\Delta T=EA\sum k_n^2q_n^2/4\), absent from active CoupledPianoCourse rendering path.
+- Production PDE \(\sigma_1\) has units m²/s; ModalString's coefficient multiplying \(\omega_n^2\) has units s and is a distinct loss prior.
+
+**Limits:** uniform string, constant \(T,\mu,EI_A\), Euler-Bernoulli bending, pinned ends and small transverse motion. Wound-string mass distribution, compliant supports and full course/bridge/board poles need separate modelling and calibration. No acoustic acceptance follows from the derivation.

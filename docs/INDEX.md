@@ -6,6 +6,7 @@
 - [Architecture](ARCHITECTURE.md) — engine architecture and signal path.
 - [Research](RESEARCH.md) — source literature.
 - [Research traceability](RESEARCH_TRACEABILITY.md) — links from research claims to code and tests.
+- [Complete stiff-string PDE and inharmonic eigenfrequencies](STRING_PDE_AND_INHARMONIC_EIGENFREQUENCIES.md) — full damped PDE, pinned/moving-bridge boundary conditions, closed-form spectrum, geometric stretching and code mapping.
 - [Listening test policy](LISTENING_TEST.md) — acoustic acceptance criteria.
 - [Release history](RELEASES.md) — versioned releases and withdrawn candidates.
 

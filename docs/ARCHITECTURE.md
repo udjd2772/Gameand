@@ -28,6 +28,7 @@ The double arrows are essential: energy must flow in both directions across the 
 - Governing model: damped stiff-string transverse equation with tension, bending stiffness, and frequency-dependent losses.
 - Derive modal frequencies from physical parameters; do not set a MIDI-frequency oscillator and call it a physical string.
 - Check dispersion/inharmonicity, decay envelope, boundary conditions, spatial pickup, and numerical energy.
+- Full governing equations, exact pinned-string spectrum, endpoint conditions and source-to-code mapping: [STRING_PDE_AND_INHARMONIC_EIGENFREQUENCIES.md](STRING_PDE_AND_INHARMONIC_EIGENFREQUENCIES.md).
 - Begin with one speaking string before adding unison courses.
 
 ### 2. Hammer and felt
@@ -718,3 +719,21 @@ The potential branch-change term is `U_before - U_after` and is intentionally si
 ## Stage 24 Windows result — hammer-contact residual explanation
 
 Windows validation of the signed hammer-contact audit passed in Push #984 and PR #985. The impact residual at 1x/2x/4x was `1.83372346e-4 / 1.83365278e-4 / 1.83356135e-4 J`. Finite-patch work was `9.96082741e-7 / 9.96195422e-7 / 9.96223630e-7 J`; unilateral/clamp mismatch work was `3.63927055e-8 / 1.80177297e-8 / 8.98518482e-9 J`; signed potential removed was `-1.82376233e-4 / -1.82355605e-4 / -1.82349787e-4 J`. The explained residual was `1.83408709e-4 / 1.83369818e-4 / 1.83354996e-4 J`, leaving `-3.63630553e-8 / -4.54023073e-9 / 1.13884658e-9 J` unexplained. This confirms the Stage 24 ledger accounts for nearly all of the impact/contact residual in this fixture; it does not certify global course/board energy conservation or acoustic validity.
+
+## Current string PDE and modal-basis definition — 2026-12-19
+
+The full equation, units, boundary conditions and closed-form pinned-string frequency derivation are maintained in [STRING_PDE_AND_INHARMONIC_EIGENFREQUENCIES.md](STRING_PDE_AND_INHARMONIC_EIGENFREQUENCIES.md). The active production course basis is the damped Euler-Bernoulli stiff string:
+
+\[
+\mu y_{tt}=Ty_{xx}-EI_Ay_{xxxx}-2\mu\sigma_0y_t+2\mu\sigma_1y_{xxt}+p_{\rm ext}(x,t),
+\]
+
+with ideal pinned sine modes \(k_n=n\pi/L\), plus a moving bridge generalized coordinate. Its uncoupled basis frequencies are computed directly as
+
+\[
+\omega_n^2=\frac{T}{\mu}k_n^2+\frac{EI_A}{\mu}k_n^4.
+\]
+
+The production basis uses spatial-loss rate \(\sigma_0+\sigma_1k_n^2\) and the finite-pad modal damper coefficient. A separate ModalString class uses B-normalized frequencies and has an additional amplitude-dependent geometric tension term \(\Delta T=EA\sum_n k_n^2q_n^2/4\); this is not the equation currently rendered by the processor's CoupledPianoCourse path.
+
+The pinned closed-form formula is not the clamped-end solution and is not the eigenfrequency spectrum of the fully assembled moving-bridge / soundboard system. Real termination compliance, winding construction and measured per-string properties remain calibration gates.
