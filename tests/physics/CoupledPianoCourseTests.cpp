@@ -339,7 +339,8 @@ int main()
         {
             bool valid = false;
             int maximumIterations = 0;
-            double maximumForceResidual = 0.0;
+            double maximumIterationForceResidual = 0.0;
+            double maximumConvergedForceResidual = 0.0;
             double maximumGlobalResidualJoules = 0.0;
             double accumulatedAbsoluteGlobalResidualJoules = 0.0;
             double accumulatedSignedGlobalResidualJoules = 0.0;
@@ -458,10 +459,12 @@ int main()
                     }
                     result.maximumIterations = std::max(result.maximumIterations,
                         iteration + 1);
-                    result.maximumForceResidual = std::max(
-                        result.maximumForceResidual, forceResidual);
+                    result.maximumIterationForceResidual = std::max(
+                        result.maximumIterationForceResidual, forceResidual);
                     if (forceResidual <= portSolveRelativeTolerance * forceScale)
                     {
+                        result.maximumConvergedForceResidual = std::max(
+                            result.maximumConvergedForceResidual, forceResidual);
                         converged = true;
                         break;
                     }
@@ -608,7 +611,9 @@ int main()
             "  max-board/course-work-mismatch=%.9g/%.9g/%.9g J, "
             "accumulated-work-mismatch-abs=%.9g/%.9g/%.9g J\n"
             "  course-loss=%.9g/%.9g/%.9g J, board-loss=%.9g/%.9g/%.9g J, "
-            "max-fixed-point-iterations=%d/%d/%d, max-force-residual=%.9g/%.9g/%.9g N\n",
+            "max-fixed-point-iterations=%d/%d/%d, "
+            "max-iteration-force-residual=%.9g/%.9g/%.9g N, "
+            "max-converged-force-residual=%.9g/%.9g/%.9g N\n",
             audit1x.maximumGlobalResidualJoules,
             audit2x.maximumGlobalResidualJoules,
             audit4x.maximumGlobalResidualJoules,
@@ -641,8 +646,12 @@ int main()
             audit4x.totalBoardDissipationJoules,
             audit1x.maximumIterations, audit2x.maximumIterations,
             audit4x.maximumIterations,
-            audit1x.maximumForceResidual, audit2x.maximumForceResidual,
-            audit4x.maximumForceResidual);
+            audit1x.maximumIterationForceResidual,
+            audit2x.maximumIterationForceResidual,
+            audit4x.maximumIterationForceResidual,
+            audit1x.maximumConvergedForceResidual,
+            audit2x.maximumConvergedForceResidual,
+            audit4x.maximumConvergedForceResidual);
     }
 
     course.strike(2.0);

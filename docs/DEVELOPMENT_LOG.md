@@ -1,3 +1,7 @@
+## Stage 37 — separate iteration and converged fixed-point residual reporting
+
+The first Stage 36 log reported the largest force residual seen across all fixed-point trials. That value included the initial zero-force guess (about 1.83 N) and therefore was not the final converged residual. The diagnostic now reports both the maximum intermediate iteration residual and the maximum residual at the converged trial, so the solver's actual sample-port tolerance can be reviewed directly. The mechanics and convergence tolerance are unchanged. Windows validation is pending.
+
 ## Stage 36 — actual production course/48-mode soundboard energy diagnostic
 
 Added a 1,024-sample, per-output-sample energy diagnostic using the actual three-string course model and production 48-mode, eight-port orthotropic soundboard. It repeats with 1×/2×/4× course integration refinement while keeping the same 48 kHz production plate transition and modal basis.
@@ -6,7 +10,7 @@ The test reproduces the processor's common-force fixed-point solve: each course 
 
 The combined energy calculation replaces the course's held-midpoint interface spring potential with the actual board boundary displacement at each sample boundary. It records separately course stored-energy change, plate ZOH stored-energy change, course dissipation, plate dissipation, board/course port-work mismatch, signed hammer-contact audit terms, and raw/adjusted global residuals. Results are printed at all three refinement factors. No arbitrary global energy tolerance has been introduced; this first pass measures the full production residual and its components before defining a physically justified acceptance limit.
 
-Windows verification is pending. Listening approval remains **NOT APPROVED**.
+Windows evidence: Push #1017 and PR #1018 both passed the Windows x64/MSVC Standalone/VST3 build and CTest 19/19. Maximum raw global residuals were 1.16894535e-6 / 1.17975885e-6 / 1.18248441e-6 J at 1×/2×/4×. Maximum adjusted residuals after subtracting the signed hammer-contact audit were 2.79780063e-8 / 8.89521598e-9 / 6.28974150e-9 J; accumulated absolute adjusted residual decreased from 6.26622276e-6 J to 2.24535025e-6 J. Maximum board/course port-work mismatch was 2.21922632e-19 J. No global energy tolerance was invented. Listening approval remains **NOT APPROVED**.
 
 # Gameand development log
 
