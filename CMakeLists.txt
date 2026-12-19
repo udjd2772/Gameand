@@ -40,6 +40,7 @@ target_sources(Gameand PRIVATE
   source/physics/PianoHammerFeltCalibration.cpp
   source/physics/PianoUnisonTuning.cpp
   source/physics/PianoScale.h
+  source/physics/GeneralizedSymmetricEigen.cpp
   source/physics/ModalPiano.cpp
   source/physics/ModalPiano.h
   source/physics/OrthotropicPlateMaterial.h
@@ -96,6 +97,7 @@ if(BUILD_TESTING)
 
   add_executable(gameand_modal_piano_tests
     source/physics/ModalPiano.cpp
+    source/physics/GeneralizedSymmetricEigen.cpp
     tests/physics/ModalPianoTests.cpp
   )
   target_include_directories(gameand_modal_piano_tests PRIVATE source/physics)
@@ -125,6 +127,7 @@ if(BUILD_TESTING)
   add_executable(gameand_coupled_piano_course_tests
     source/physics/CoupledPianoCourse.cpp
     source/physics/ModalPiano.cpp
+    source/physics/GeneralizedSymmetricEigen.cpp
     tests/physics/CoupledPianoCourseTests.cpp
   )
   target_include_directories(gameand_coupled_piano_course_tests PRIVATE source/physics)
@@ -149,6 +152,7 @@ if(BUILD_TESTING)
     source/physics/StiffString.cpp
     source/physics/PassiveStringBridge.cpp
     source/physics/ModalPiano.cpp
+    source/physics/GeneralizedSymmetricEigen.cpp
     source/physics/PianoScale.cpp
     tests/physics/MidiSoundboardIntegrationTests.cpp
   )
@@ -185,6 +189,7 @@ if(BUILD_TESTING)
   add_executable(gameand_physics_component_profile_tests
     source/physics/CoupledPianoCourse.cpp
     source/physics/ModalPiano.cpp
+    source/physics/GeneralizedSymmetricEigen.cpp
     tests/processor/PhysicsComponentProfileTests.cpp
   )
   target_include_directories(gameand_physics_component_profile_tests PRIVATE source/physics)
@@ -269,6 +274,7 @@ if(BUILD_TESTING)
   add_test(NAME gameand_orthotropic_plate_rib_tests COMMAND gameand_orthotropic_plate_rib_tests)
 
   add_executable(gameand_coupled_orthotropic_plate_eigenmodes_tests
+    source/physics/GeneralizedSymmetricEigen.cpp
     tests/physics/CoupledOrthotropicPlateEigenmodesTests.cpp
   )
   target_include_directories(gameand_coupled_orthotropic_plate_eigenmodes_tests PRIVATE source/physics)
@@ -280,6 +286,7 @@ if(BUILD_TESTING)
     COMMAND gameand_coupled_orthotropic_plate_eigenmodes_tests)
 
   add_executable(gameand_coupled_orthotropic_plate_soundboard_tests
+    source/physics/GeneralizedSymmetricEigen.cpp
     tests/physics/CoupledOrthotropicPlateSoundboardTests.cpp
   )
   target_include_directories(gameand_coupled_orthotropic_plate_soundboard_tests PRIVATE source/physics)

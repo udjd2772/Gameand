@@ -4,6 +4,14 @@
 >
 > **절대 판정 원칙:** 최종본 완성 및 사용자 청취 승인 전까지 모든 빌드·개발 사례·테스트·중간 산출물은 예외 없이 실패다. Actions의 pass/success는 러너 내부의 기술적 상태 메타데이터일 뿐이며, 프로젝트 성공으로 기록하지 않는다. 컴파일·테스트·패키징·릴리즈는 사용자 가치나 성공 근거가 아니다.
 
+## Stage 29 — Direct generalized eigen-solve for the production coupled plate (2026-12-20)
+
+The 48-mode production plate test previously passed modal mass normalization and pairwise M-orthogonality but failed the direct assembled residual check for \(K\phi=\lambda M\phi\). The sparse solver applies \(M^{-1}K\) through a finite-tolerance preconditioned conjugate-gradient solve, then performs full M-inner-product reorthogonalization while retaining only the three-term tridiagonal Lanczos projection. With an inexact inner solve, the computed operator application is not exact and reorthogonalization may remove components not represented by the retained tridiagonal recurrence. Therefore the tridiagonal projected problem is not sufficient evidence that the returned vectors satisfy the original generalized eigen-equation.
+
+For systems with at most 512 free degrees of freedom, the plate path now uses the existing dense FP64 generalized symmetric solver: Cholesky whitening of the positive-definite mass matrix followed by symmetric Jacobi diagonalization. The current production plate has 140 free DOFs, so the 48 requested low modes are obtained directly from the assembled \(K\) and \(M\) matrices. The returned vectors are mapped back to the same constrained full-mesh coordinates, and their residual diagnostics are recomputed against the original sparse operators. Larger systems retain the sparse iterative path.
+
+CMake now links the dense solver into the plugin and every affected executable that instantiates the coupled soundboard. The production 48-mode regression test remains unchanged in its strict direct-residual, mass-normalization and orthogonality gates; no criterion is weakened. This commit does not change plate material parameters, mesh, boundary conditions, mode budget, string parameters, audio callback precision or output gain. Windows/MSVC build and CTest validation are pending. Numerical solver acceptance will not be treated as acoustic calibration or listening approval.
+
 ## 1. 프로젝트 목표와 변경 불가 조건
 
 - Windows x64용 독립 실행 앱 및 VST3 악기 플러그인.

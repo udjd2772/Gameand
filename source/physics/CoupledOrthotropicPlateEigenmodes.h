@@ -2,6 +2,7 @@
 
 #include "OrthotropicPlateEdgeFoundation.h"
 #include "OrthotropicPlateRibAssembly.h"
+#include "GeneralizedSymmetricEigen.h"
 #include "SparseGeneralizedSymmetricEigen.h"
 #include "SparsePlateConstraints.h"
 #include "SparsePlateMatrixOperations.h"
@@ -326,12 +327,82 @@ struct CoupledOrthotropicPlateEigenmodes
             return false;
 
         SparseGeneralizedEigenResult eigen;
-        if (!SparseGeneralizedSymmetricEigen::solve(
-                reducedK, reducedM, p.eigen, eigen)
-            || eigen.dimension != reducedK.dimension
+        if (reducedK.dimension <= 512)
+        {
+            // The production plate has 140 free DOFs. Use the direct FP64
+            // generalized symmetric solve at this size: the previous
+            // preconditioned-CG Lanczos path approximated M^-1*K and then
+            // retained only a tridiagonal projection after full M-reorthogonalization.
+            // Inexact inner solves can leave non-neighbour projected terms;
+            // discarding them can produce orthogonal modes with poor true K/M
+            // residuals. The dense path is offline (never the audio callback).
+            const auto dimension = reducedK.dimension;
+            if (dimension > std::numeric_limits<std::size_t>::max() / dimension)
+                return false;
+            std::vector<double> denseStiffness(dimension * dimension, 0.0);
+            std::vector<double> denseMass(dimension * dimension, 0.0);
+            const auto expand = [dimension](const SparsePlateMatrixCsr& source,
+                                            std::vector<double>& destination)
+            {
+                for (std::size_t row = 0; row < dimension; ++row)
+                    for (std::size_t entry = source.rowOffsets[row];
+                         entry < source.rowOffsets[row + 1]; ++entry)
+                        destination[row * dimension + source.columnIndices[entry]]
+                            = source.values[entry];
+            };
+            expand(reducedK, denseStiffness);
+            expand(reducedM, denseMass);
+
+            GeneralizedSymmetricEigenResult denseEigen;
+            const auto jacobiTolerance = std::min(p.eigen.eigenTolerance, 1.0e-12);
+            const auto jacobiSweeps = std::max<std::size_t>(
+                80, p.eigen.maximumIterations);
+            if (!solveGeneralizedSymmetricEigen(
+                    denseStiffness, denseMass, dimension, denseEigen,
+                    jacobiTolerance, jacobiSweeps)
+                || denseEigen.eigenvalues.size() != dimension
+                || denseEigen.eigenvectors.size() != dimension * dimension)
+                return false;
+
+            eigen.dimension = dimension;
+            eigen.eigenvalues.assign(denseEigen.eigenvalues.begin(),
+                denseEigen.eigenvalues.begin()
+                    + static_cast<std::ptrdiff_t>(p.eigen.modeCount));
+            eigen.eigenvectors.assign(dimension * p.eigen.modeCount, 0.0);
+            eigen.residualBounds.assign(p.eigen.modeCount, 0.0);
+            std::vector<double> modeVector(dimension), stiffnessProduct, massProduct;
+            for (std::size_t mode = 0; mode < p.eigen.modeCount; ++mode)
+            {
+                for (std::size_t row = 0; row < dimension; ++row)
+                {
+                    const auto value = denseEigen.eigenvectors[row * dimension + mode];
+                    eigen.eigenvectors[row * p.eigen.modeCount + mode] = value;
+                    modeVector[row] = value;
+                }
+                if (!reducedK.multiply(modeVector, stiffnessProduct)
+                    || !reducedM.multiply(modeVector, massProduct))
+                    return false;
+                double residualSquared = 0.0;
+                for (std::size_t row = 0; row < dimension; ++row)
+                {
+                    const auto residual = stiffnessProduct[row]
+                        - eigen.eigenvalues[mode] * massProduct[row];
+                    residualSquared += residual * residual;
+                }
+                eigen.residualBounds[mode] = std::sqrt(residualSquared);
+                if (!std::isfinite(eigen.residualBounds[mode]))
+                    return false;
+            }
+        }
+        else if (!SparseGeneralizedSymmetricEigen::solve(
+                     reducedK, reducedM, p.eigen, eigen))
+            return false;
+
+        if (eigen.dimension != reducedK.dimension
             || eigen.eigenvalues.size() != p.eigen.modeCount
             || eigen.eigenvectors.size()
-                != eigen.dimension * p.eigen.modeCount)
+                != eigen.dimension * p.eigen.modeCount
+            || eigen.residualBounds.size() != p.eigen.modeCount)
             return false;
 
         Result candidate;
