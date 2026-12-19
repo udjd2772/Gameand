@@ -12,6 +12,14 @@ For systems with at most 512 free degrees of freedom, the plate path now uses th
 
 CMake now links the dense solver into the plugin and every affected executable that instantiates the coupled soundboard. The production 48-mode regression test remains unchanged in its strict direct-residual, mass-normalization and orthogonality gates; no criterion is weakened. This commit does not change plate material parameters, mesh, boundary conditions, mode budget, string parameters, audio callback precision or output gain. Windows/MSVC build and CTest validation are pending. Numerical solver acceptance will not be treated as acoustic calibration or listening approval.
 
+## Stage 30 — Soundboard modal compliance in the per-key tension solve (2026-12-20)
+
+Stage 29's direct FP64 generalized eigensolver produced a production 48-mode basis with maximum assembled relative residual 3.42941e-10, maximum modal mass-norm error 3.64e-14, and maximum mass-orthogonality error 3.03e-15. Windows built Standalone/VST3 successfully, but the full CTest run was 18/19 because the actual JUCE A4 course-bridge velocity was estimated at 445.264 Hz, outside the unchanged 1% target around 440 Hz. The soundboard-output periodicity was also reported independently; the failed assertion was specifically the source-side bridge pitch.
+
+The source audit found that coupledCourseTension solves a Schur-complement condition for the coupled speaking strings and a local bridge oscillator, but omitted the bridge-contact spring and the production soundboard modal coordinates. The processor's real note path attaches each course bridge to the shared 48-mode plate through the existing 4.8e5 N/m spring. The note-tension preparation now prepares the production soundboard first and evaluates the plate's modal displacement compliance at the target note frequency and bridge location. It reproduces the audio path's eight-zone interpolation by interpolating each modal shape at adjacent port centres before squaring the modal residue. The real part of the damped modal compliance is condensed into the bridge dynamic stiffness through the existing contact spring. The same contact stiffness/damping constants are then used by the course itself, preventing the calibration solve and runtime model from silently using different interface stiffnesses.
+
+No pitch threshold, 48-mode count, eigenpair tolerance, physical output gain, sample-rate conversion, or audio-thread workload is altered. The correction is a model-consistency change rather than an empirical frequency offset. Windows/MSVC validation is pending. A numerical pass is not acoustic calibration or listening approval.
+
 ## 1. 프로젝트 목표와 변경 불가 조건
 
 - Windows x64용 독립 실행 앱 및 VST3 악기 플러그인.

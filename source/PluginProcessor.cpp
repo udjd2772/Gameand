@@ -11,10 +11,60 @@
 
 namespace
 {
+double soundboardComplianceAtKeyPosition(
+    const gameand::physics::Soundboard& board,
+    double keyPosition, double frequencyHz) noexcept
+{
+    constexpr double pi = 3.1415926535897932384626433832795;
+    constexpr std::size_t bridgeZoneCount =
+        gameand::physics::Soundboard::bridgeZoneCount;
+    if (!std::isfinite(keyPosition) || !std::isfinite(frequencyHz)
+        || frequencyHz <= 0.0)
+        return 0.0;
+
+    // Match the production eight-port interpolation exactly. The coupled
+    // course sees a linear interpolation of adjacent port displacements, so
+    // interpolate each modal shape first and square the resulting residue.
+    const auto key = std::clamp(keyPosition, 0.0, 1.0);
+    const auto coordinate = std::clamp(
+        key * static_cast<double>(bridgeZoneCount) - 0.5,
+        0.0, static_cast<double>(bridgeZoneCount - 1));
+    const auto low = static_cast<std::size_t>(std::floor(coordinate));
+    const auto high = std::min(low + 1, bridgeZoneCount - 1);
+    const auto fraction = coordinate - static_cast<double>(low);
+    const auto zoneX = [](std::size_t zone)
+    {
+        return 0.10 + 0.80 * (static_cast<double>(zone) + 0.5) / 8.0;
+    };
+    const auto omega = 2.0 * pi * frequencyHz;
+    double compliance = 0.0;
+    for (std::size_t mode = 0; mode < board.activeModeCount(); ++mode)
+    {
+        const auto frequency = board.modalFrequency(mode);
+        const auto modalMass = board.modalMassKg(mode);
+        if (!std::isfinite(frequency) || frequency <= 0.0
+            || !std::isfinite(modalMass) || modalMass <= 0.0)
+            continue;
+        const auto shapeLow = board.modeShapeAt(mode, zoneX(low), 0.12);
+        const auto shapeHigh = board.modeShapeAt(mode, zoneX(high), 0.12);
+        const auto shape = shapeLow * (1.0 - fraction) + shapeHigh * fraction;
+        const auto modalOmega = 2.0 * pi * frequency;
+        const auto detuning = modalOmega * modalOmega - omega * omega;
+        const auto damping = board.modalLossFactor(mode) * modalOmega * omega;
+        const auto denominator = detuning * detuning + damping * damping;
+        if (denominator > 0.0 && std::isfinite(denominator))
+            compliance += shape * shape * detuning
+                / (modalMass * denominator);
+    }
+    return std::isfinite(compliance) ? compliance : 0.0;
+}
+
 double coupledCourseTension(const gameand::physics::PianoScaleEntry& scale,
                             double bendingStiffness, double sampleRate,
                             std::size_t stringCount, double bridgeMass,
-                            double bridgeAngularFrequency) noexcept
+                            double bridgeAngularFrequency,
+                            double bridgeContactStiffness,
+                            double soundboardCompliance) noexcept
 {
     using gameand::physics::PianoScale;
     constexpr double pi = 3.1415926535897932384626433832795;
@@ -37,8 +87,15 @@ double coupledCourseTension(const gameand::physics::PianoScaleEntry& scale,
     // the published key frequency.
     const auto eigenResidual = [&](double tension)
     {
+        // The moving bridge is attached to the real 48-mode plate through
+        // the production contact spring. Condense the plate modal coordinates
+        // at the target frequency so tension is tuned for the complete
+        // string-course/bridge/contact/soundboard mode, not an isolated bridge.
         const auto bridgeStiffness = static_cast<double>(stringCount) * tension / length
-            + bridgeMass * bridgeAngularFrequency * bridgeAngularFrequency;
+            + bridgeMass * bridgeAngularFrequency * bridgeAngularFrequency
+            + bridgeContactStiffness
+            - bridgeContactStiffness * bridgeContactStiffness
+                * soundboardCompliance;
         double modalCompliance = 0.0;
         for (std::size_t n = 1; n <= 32; ++n)
         {
@@ -101,6 +158,13 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
     constexpr double pi = 3.1415926535897932384626433832795;
     constexpr double steelYoungsModulusPa = 2.0e11;
     constexpr double bridgeMassKg = 0.12;
+    constexpr double bridgeContactStiffnessNPerM = 4.8e5;
+    constexpr double bridgeContactDampingNsPerM = 2.5;
+    // The note tension solve needs the same prepared plate modes used by the
+    // real-time soundboard. Prepare the plate before deriving any key strings.
+    if (!soundboard.prepare(sampleRate))
+        return;
+    soundboard.reset();
     preparedCourses = std::make_unique<
         std::array<gameand::physics::CoupledPianoCourse, 88>>();
     for (int note = 21; note <= 108; ++note)
@@ -118,8 +182,12 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
         const auto bridgeAngularFrequency = 2.0 * pi
             * (125.0 + 1.35 * static_cast<double>(note));
         const auto stringCount = static_cast<std::size_t>(scale->stringsPerNote);
+        const auto keyPosition = static_cast<double>(note - 21) / 87.0;
+        const auto plateCompliance = soundboardComplianceAtKeyPosition(
+            soundboard, keyPosition, scale->frequencyHz);
         const auto tension = coupledCourseTension(*scale, bendingStiffness,
-            sampleRate, stringCount, bridgeMassKg, bridgeAngularFrequency);
+            sampleRate, stringCount, bridgeMassKg, bridgeAngularFrequency,
+            bridgeContactStiffnessNPerM, plateCompliance);
         preparedKeyTensions[keyIndex] = tension;
         if (!std::isfinite(tension) || tension <= 0.0)
             continue;
@@ -139,8 +207,8 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
         p.bridgeMassKg = bridgeMassKg;
         p.bridgeAngularFrequency = bridgeAngularFrequency;
         p.bridgeLossPerSecond = 0.65;
-        p.bridgeContactStiffnessNPerM = 4.8e5;
-        p.bridgeContactDampingNsPerM = 2.5;
+        p.bridgeContactStiffnessNPerM = bridgeContactStiffnessNPerM;
+        p.bridgeContactDampingNsPerM = bridgeContactDampingNsPerM;
         const auto stringLoss = gameand::physics::PianoStringLoss::fromFundamentalHz(
             scale->frequencyHz);
         for (std::size_t i = 0; i < stringCount; ++i)
@@ -165,8 +233,6 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
         if (!(*preparedCourses)[keyIndex].prepare(p))
             preparedKeyTensions[keyIndex] = 0.0;
     }
-    soundboard.prepare(sampleRate);
-    soundboard.reset();
     previousBridgePortForceGuess.fill(0.0);
     bridgePortSolveConverged = true;
     bridgePortSolveIterations = 0;
