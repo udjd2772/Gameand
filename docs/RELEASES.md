@@ -1,14 +1,14 @@
 # Windows candidate releases
 
-## Current candidate — candidate-build-1037 (Stage 43 verified; Stage 44 pending)
+## Current candidate — candidate-build-1039 (Stage 44 verified; Stage 45 pending)
 
-- Source commit: `e5e781ed5840bcc5ee338ea4175561964122718c` on `physics/soundboard-modal-redesign`; PR #4 remains open against `main`.
-- Windows Push #1036: [run 50537866275](https://github.com/udjd2772/Gameand/actions/runs/50537866275) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19 and artifact upload passed.
-- Windows PR #1037: [run 50537870090](https://github.com/udjd2772/Gameand/actions/runs/50537870090) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19, artifact upload and candidate Release passed.
-- Stage 43 verified that scaling K by 1e-6 and M by 1e6 scales the exact six-mode partial spectrum by 1e-12 while preserving the generalized residual, mass normalization and orthogonality checks.
-- Push artifact SHA-256: `fd0521a4bd39031a98da77a3c564ff0bafa5243a2a640c2adba18bde93f4fe58`; PR Actions artifact SHA-256: `c6ff02a2384639413c0226a70bafbfdb7d7a988c9924e7f8ce1e5b2d19da4b8c`.
-- Candidate Release: [candidate-build-1037](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1037); [Windows ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1037/Gameand-1037-Windows-x64.zip), SHA-256 `7d70b08834a0830d7a8baff508845e07e6fb84214bce5791d9ba89e74dcf5334`.
-- Stage 44 adds orthotropic grain-axis covariance and isotropic 2-D assembly invariance regressions; Windows verification is pending.
+- Source commit: `30a49e01b911834f4475cd053acea294eb17b005` on `physics/soundboard-modal-redesign`; PR #4 remains open against `main`.
+- Windows Push #1038: [run 50539189563](https://github.com/udjd2772/Gameand/actions/runs/50539189563) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19 and artifact upload passed.
+- Windows PR #1039: [run 50539194890](https://github.com/udjd2772/Gameand/actions/runs/50539194890) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19, artifact upload and candidate Release passed.
+- Stage 44 verifies full tensor grain-axis covariance, quarter-turn axis exchange including D16/D26 and isotropic 2-D assembled-mesh invariance.
+- Push artifact SHA-256: `ef533f28ac6e78b0be5c5dfe31fc9a52477477c39b1f01cae68be2b4f7a2b8ed`; PR artifact SHA-256: `522a96c4bbed57c53c9bf176855cd8d7e7c01f553608e319a4c9c8ee2b8869b4`.
+- Candidate Release: [candidate-build-1039](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1039); [Windows ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1039/Gameand-1039-Windows-x64.zip), release asset SHA-256 `3c54095ad3d4a473f2b29488f46c82f803d46486a6ba283ddeff77629053b85a`.
+- Stage 45 connects caller-supplied material-axis maps and rib/support geometry to the Soundboard preparation API; Windows verification is pending.
 - CI success does not establish measured-piano calibration, acoustic realism or listening approval. Listening remains **NOT APPROVED**.
 
 

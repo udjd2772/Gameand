@@ -95,6 +95,9 @@ public:
     };
 
     bool prepare(double sampleRate) noexcept;
+// Prepare from an explicit instrument model. Geometry, material-axis field,
+// edge supports, ribs, constraints and bridge ports are consumed unchanged.
+bool prepare(const CoupledOrthotropicPlateSoundboard::Parameters& parameters) noexcept;
     void reset() noexcept;
     void addBridgeForce(double bridgeForceNewtons, double normalizedKeyPosition) noexcept;
     double bridgeDisplacementAt(double normalizedKeyPosition) const noexcept;

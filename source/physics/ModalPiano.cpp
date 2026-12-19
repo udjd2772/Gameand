@@ -245,15 +245,16 @@ double ModalString::modalFrequency(std::size_t index) const noexcept
 
 bool Soundboard::prepare(double newSampleRate) noexcept
 {
-    prepared = false;
-    activeModes = 0;
     if (!std::isfinite(newSampleRate) || newSampleRate < 22050.0
         || newSampleRate > 384000.0)
+    {
+        prepared = false;
+        activeModes = 0;
         return false;
+    }
 
     try
     {
-        auto candidate = std::make_unique<CoupledOrthotropicPlateSoundboard>();
         CoupledOrthotropicPlateSoundboard::Parameters parameters;
         parameters.sampleRate = newSampleRate;
         parameters.modalLossFactor = 0.025;
@@ -292,6 +293,33 @@ bool Soundboard::prepare(double newSampleRate) noexcept
                 0.10 + 0.80 * keyPosition, 0.12
             });
         }
+        return prepare(parameters);
+    }
+    catch (...)
+    {
+        prepared = false;
+        plate.reset();
+        activeModes = 0;
+        return false;
+    }
+}
+
+bool Soundboard::prepare(
+    const CoupledOrthotropicPlateSoundboard::Parameters& parameters) noexcept
+{
+    prepared = false;
+    activeModes = 0;
+    const auto newSampleRate = parameters.sampleRate;
+    if (!std::isfinite(newSampleRate) || newSampleRate < 22050.0
+        || newSampleRate > 384000.0
+        || parameters.plate.eigen.modeCount == 0
+        || parameters.plate.eigen.modeCount > modeCount
+        || parameters.bridgePorts.size() != bridgeZoneCount)
+        return false;
+
+    try
+    {
+        auto candidate = std::make_unique<CoupledOrthotropicPlateSoundboard>();
         if (!candidate->prepare(parameters)
             || candidate->activeModeCount() == 0
             || candidate->activeModeCount() > modeCount

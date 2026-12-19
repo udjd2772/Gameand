@@ -435,6 +435,97 @@ int main()
                     <= std::max(1.0e-12, std::abs(actualDiscreteVelocity) * 2.0e-10),
                 "next-sample affine port maps must reproduce interpolated force routing and the full modal recurrence");
     }
+    // The production wrapper also accepts a complete per-instrument plate
+    // model. Exercise material-axis fields and rib contributions through the
+    // actual Soundboard API, not only through the lower-level assembler.
+    CoupledOrthotropicPlateSoundboard::Parameters instrumentModel;
+    instrumentModel.sampleRate = sr;
+    instrumentModel.modalLossFactor = 0.025;
+    instrumentModel.radiationObservationDistanceMetres = 1.50;
+    instrumentModel.airDensityKgPerCubicMetre = 1.20;
+    instrumentModel.speedOfSoundMetresPerSecond = 343.0;
+    instrumentModel.radiationQuadratureX = 8;
+    instrumentModel.radiationQuadratureY = 8;
+    instrumentModel.plate.elementsX = 4;
+    instrumentModel.plate.elementsY = 4;
+    instrumentModel.plate.lengthXMetres = 1.70;
+    instrumentModel.plate.lengthYMetres = 1.30;
+    instrumentModel.plate.arealDensityKgPerSquareMetre = 7.0;
+    const OrthotropicPlateMaterial configuredSpruce {
+        15.8e9, 0.85e9, 0.84e9, 0.3, 0.01
+    };
+    require(configuredSpruce.calculateBendingRigidity(
+                instrumentModel.plate.bendingRigidity),
+        "custom soundboard material must yield a valid complete bending tensor");
+    instrumentModel.plate.eigen.modeCount = 6;
+    instrumentModel.plate.eigen.maximumIterations = 128;
+    instrumentModel.plate.eigen.maximumMassSolveIterations = 600;
+    instrumentModel.plate.eigen.eigenTolerance = 1.0e-9;
+    instrumentModel.plate.eigen.massSolveTolerance = 1.0e-11;
+    require(CoupledOrthotropicPlateEigenmodes::makeClampedPerimeterDofs(
+                instrumentModel.plate.elementsX,
+                instrumentModel.plate.elementsY,
+                instrumentModel.plate.fixedDofIndices),
+        "custom soundboard perimeter constraints must be generated");
+    for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
+    {
+        const auto keyPosition = (static_cast<double>(zone) + 0.5)
+            / static_cast<double>(Soundboard::bridgeZoneCount);
+        instrumentModel.bridgePorts.push_back({ 0.10 + 0.80 * keyPosition, 0.12 });
+    }
+
+    auto alignedModel = instrumentModel;
+    Soundboard alignedModelBoard;
+    require(alignedModelBoard.prepare(alignedModel)
+            && alignedModelBoard.activeModeCount() == 6,
+        "Soundboard must prepare a caller-supplied six-mode physical plate model");
+
+    auto orientedModel = alignedModel;
+    orientedModel.plate.elementMaterialAnglesRadians.resize(16);
+    for (std::size_t element = 0; element < 16; ++element)
+        orientedModel.plate.elementMaterialAnglesRadians[element] =
+            0.15 + 0.07 * static_cast<double>(element % 4)
+                + 0.03 * static_cast<double>(element / 4);
+    Soundboard orientedModelBoard;
+    require(orientedModelBoard.prepare(orientedModel),
+        "Soundboard must forward a nonuniform per-element material-axis field");
+    bool orientationChangedSpectrum = false;
+    for (std::size_t mode = 0; mode < 6; ++mode)
+        orientationChangedSpectrum = orientationChangedSpectrum
+            || std::abs(orientedModelBoard.modalFrequency(mode)
+                         - alignedModelBoard.modalFrequency(mode))
+                > 1.0e-9 * std::max(1.0, alignedModelBoard.modalFrequency(mode));
+    require(orientationChangedSpectrum,
+        "per-element orthotropic material-axis angles must affect the solved spectrum");
+
+    auto ribbedModel = orientedModel;
+    ribbedModel.plate.ribs.push_back({
+        OrthotropicPlateRibAssembly::Axis::x, 2,
+        11.0e9, 2.4e-10, 1.2e-4, 430.0
+    });
+    Soundboard ribbedModelBoard;
+    require(ribbedModelBoard.prepare(ribbedModel),
+        "Soundboard must forward conforming rib geometry and material properties");
+    bool ribChangedSpectrum = false;
+    for (std::size_t mode = 0; mode < 6; ++mode)
+        ribChangedSpectrum = ribChangedSpectrum
+            || std::abs(ribbedModelBoard.modalFrequency(mode)
+                         - orientedModelBoard.modalFrequency(mode))
+                > 1.0e-9 * std::max(1.0, orientedModelBoard.modalFrequency(mode));
+    require(ribChangedSpectrum,
+        "adding a structural rib must change the assembled coupled plate spectrum");
+
+    auto invalidPortModel = orientedModel;
+    invalidPortModel.bridgePorts.pop_back();
+    Soundboard invalidPortBoard;
+    require(!invalidPortBoard.prepare(invalidPortModel),
+        "Soundboard must reject a model whose bridge-port count mismatches its fixed interface");
+    auto excessiveModeModel = orientedModel;
+    excessiveModeModel.plate.eigen.modeCount = Soundboard::modeCount + 1;
+    Soundboard excessiveModeBoard;
+    require(!excessiveModeBoard.prepare(excessiveModeModel),
+        "Soundboard must reject a requested modal count beyond its fixed real-time storage budget");
+
     Soundboard board;
     require(board.prepare(sr), "production soundboard must prepare from the coupled 2-D orthotropic plate");
     require(board.activeModeCount() == Soundboard::modeCount,

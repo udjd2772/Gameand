@@ -7,14 +7,13 @@ Gameand is a Windows x64 / MSVC piano-synthesis project. Its current source bran
 ## Current verified candidate
 
 - Source branch: `physics/soundboard-modal-redesign`
-- Source commit: `e5e781ed5840bcc5ee338ea4175561964122718c`
+- Source commit: `30a49e01b911834f4475cd053acea294eb17b005` (Stage 44 verified; Stage 45 in progress)
 - Pull request: [#4](https://github.com/udjd2772/Gameand/pull/4), open against `main`.
-- Windows Push #1036: [run 50537866275](https://github.com/udjd2772/Gameand/actions/runs/50537866275) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19 and artifact upload passed.
-- Windows PR #1037: [run 50537870090](https://github.com/udjd2772/Gameand/actions/runs/50537870090) — Windows x64/MSVC Standalone/VST3 build and CTest 19/19 passed; candidate Release published.
-- Candidate Release: [candidate-build-1037](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1037).
-- Windows ZIP: [Gameand-1037-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1037/Gameand-1037-Windows-x64.zip).
-- Stage 43's six-mode/24-vector partial-spectrum test passed after K/M unit scaling by 1e-6/1e6; eigenvalue scaling, residuals and mass orthogonality passed.
-- Stage 44 adds full tensor grain-axis covariance and isotropic assembled-mesh orientation invariance; Windows verification is pending.
+- Windows Push #1038: [run 50539189563](https://github.com/udjd2772/Gameand/actions/runs/50539189563) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19 and artifact upload passed.
+- Windows PR #1039: [run 50539194890](https://github.com/udjd2772/Gameand/actions/runs/50539194890) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19, artifact upload and candidate Release passed.
+- Candidate Release: [candidate-build-1039](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1039), [Windows ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1039/Gameand-1039-Windows-x64.zip).
+- Stage 44 verifies full orthotropic grain-axis covariance and isotropic assembled-mesh orientation invariance.
+- Stage 45 exposes caller-supplied per-instrument plate structure to the Soundboard API; its Windows verification is pending.
 - The Stage 40 refined-grid numerical results remain unchanged. CI success does not establish physical calibration or listening approval.
 
 ## Active engine
