@@ -9,6 +9,7 @@
 - Push artifact SHA-256: `906158988633a42487fa576fe794db438c557798e1233dfb297afffd4a1682a1`; PR artifact SHA-256: `2f3da52f147c28e6567b291ede77bd58e9eed51428f4d5e357de733be438a31d`.
 - Candidate Release: [candidate-build-1048](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1048); [Windows ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1048/Gameand-1048-Windows-x64.zip), release asset SHA-256 `4079059797ed293dba4e80f3e03ad403cd6272d533be2537faba04db2715f958`.
 - Stage 46 adds an offline sensor-weighted MAC comparator for measured-to-simulated modal alignment; Windows verification is pending.
+- Stage 47 adds sensor-layout observability and duplicate-coordinate guards to the MAC comparator; Windows verification is pending.
 - The active default renderer still uses a generic model; no measured named-piano calibration is claimed.
 - CI success does not establish measured-piano calibration, acoustic realism or listening approval. Listening remains **NOT APPROVED**.
 

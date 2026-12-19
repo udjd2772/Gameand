@@ -6,8 +6,8 @@
 #include <cmath>
 #include <cstddef>
 #include <limits>
-#include <vector>
 #include <utility>
+#include <vector>
 
 namespace gameand::physics
 {
@@ -61,12 +61,15 @@ struct SoundboardModalCalibration
         const auto modelCount = board.activeModeCount();
         const auto measuredCount = measuredModes.size();
         if (modelCount == 0 || measuredCount == 0
-            || measuredCount > modelCount || observations.empty())
+            || measuredCount > modelCount || observations.size() < 2
+            || observations.size() > std::numeric_limits<std::size_t>::max()
+                / modelCount)
             return false;
 
         double maximumWeight = 0.0;
-        for (const auto& point : observations)
+        for (std::size_t i = 0; i < observations.size(); ++i)
         {
+            const auto& point = observations[i];
             if (!std::isfinite(point.normalizedX)
                 || !std::isfinite(point.normalizedY)
                 || !std::isfinite(point.weight)
@@ -75,6 +78,12 @@ struct SoundboardModalCalibration
                 || point.weight <= 0.0)
                 return false;
             maximumWeight = std::max(maximumWeight, point.weight);
+            // A single physical location repeated with another weight is not
+            // another independent observation and can falsely inflate MAC.
+            for (std::size_t previous = 0; previous < i; ++previous)
+                if (point.normalizedX == observations[previous].normalizedX
+                    && point.normalizedY == observations[previous].normalizedY)
+                    return false;
         }
 
         std::vector<double> measuredNorm(measuredCount, 0.0);

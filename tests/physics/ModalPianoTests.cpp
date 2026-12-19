@@ -602,6 +602,17 @@ int main()
     require(!SoundboardModalCalibration::compare(
                 board, invalidSensors, measuredModes, invalidModalMatch),
         "nonpositive sensor weights must be rejected");
+    const std::vector<SoundboardModalCalibration::ObservationPoint> oneSensor {
+        sensors.front()
+    };
+    require(!SoundboardModalCalibration::compare(
+                board, oneSensor, measuredModes, invalidModalMatch),
+        "a single observation sensor must be rejected because every nonzero mode would have MAC one");
+    auto duplicateSensors = sensors;
+    duplicateSensors[1] = duplicateSensors[0];
+    require(!SoundboardModalCalibration::compare(
+                board, duplicateSensors, measuredModes, invalidModalMatch),
+        "repeated physical sensor coordinates must be rejected");
     auto tooManyMeasurements = measuredModes;
     while (tooManyMeasurements.size() <= board.activeModeCount())
         tooManyMeasurements.push_back(measuredModes.front());

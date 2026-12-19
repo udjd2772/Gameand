@@ -1,3 +1,9 @@
+## Stage 47 — protect modal MAC against unobservable and duplicated sensor layouts (Windows verification pending)
+
+Stage 46's modal-assurance comparison requires spatial observations to distinguish mode shapes. A single observation makes every pair of nonzero real-valued mode amplitudes collinear, so MAC becomes one regardless of the actual mode. Stage 47 now rejects observation sets with fewer than two points, exact duplicate physical coordinates, and sensor/mode products that would overflow the sample matrix size. Existing coordinate bounds, positive finite sensor weights, finite data, zero-energy shape and model-mode count checks remain in force.
+
+The regression explicitly verifies rejection of a one-sensor observation and duplicate sensor coordinates, in addition to the existing invalid weight/shape cases. This is a validity safeguard, not a physical model change or an invented MAC threshold. Windows verification is pending; listening remains **NOT APPROVED**.
+
 ## Stage 46 — measurement-to-model modal correlation and one-to-one mode assignment (Windows verified)
 
 Added an offline modal-comparison utility that accepts measured natural frequencies and real normal-displacement shapes at user-specified sensor coordinates. It computes a sensor-weighted Modal Assurance Criterion (MAC), which is invariant to measured mode sign and amplitude, and uses a rectangular Hungarian assignment to pair measured and simulated modes one-to-one without relying on frequency sorting. Frequency residuals are reported separately as per-mode relative error, RMS relative error and maximum absolute relative error. Invalid sensor coordinates/weights, non-finite or zero-energy measured shapes, invalid frequencies, and more measured modes than available model modes are rejected.
