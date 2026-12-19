@@ -28,3 +28,10 @@ The soundboard state transition and bridge-port maps consume this same eigenbasi
 ## Limitations
 
 The present rectangular geometry and clamped edge condition are generic. The production material/geometry is not fitted to a named piano. Instrument-specific rim/rib/frame/bridge geometry, modal shapes, modal residues, measured point mobility, damping and acoustic radiation remain to be identified and validated.
+
+
+## Sparse-path mesh-refinement verification — Stage 38
+
+The production 8×6 grid has 140 free DOFs and uses the direct dense FP64 solver. The sparse generalized Lanczos route is selected above 512 free DOFs. Stage 38 adds a nested 16×12 grid (660 free DOFs) to exercise that route on the actual orthotropic plate finite-element assembly, not only a small diagonal matrix.
+
+The regression recomputes true generalized residuals from the assembled constrained sparse K/M matrices, mass normalization and pairwise mass orthogonality for all 48 modes, and compares eigenvalue ordering with the nested 8×6 space. Windows validation is pending; accuracy is not inferred from Lanczos residual estimates alone.

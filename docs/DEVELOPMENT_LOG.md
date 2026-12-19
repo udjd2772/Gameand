@@ -1,6 +1,14 @@
+## Stage 38 — nested-grid validation of the sparse generalized eigensolver
+
+Added an exact 2× dyadic refinement of the same 2-D orthotropic Kirchhoff–Love plate, from 8×6 to 16×12 C1 Hermite elements. The refined model has 884 full and 660 free degrees of freedom, so it deliberately crosses the 512-DOF dense/sparse dispatch threshold and invokes the sparse generalized Lanczos path.
+
+The test requests the same 48 lowest modes, independently rebuilds the constrained sparse K/M operators, and recomputes every \`K*phi-lambda*M*phi\` residual from those operators. It also checks unit generalized mass norms, all pairwise mass-orthogonality products and the nested-space min-max requirement that no refined eigenvalue exceed its coarse counterpart. The physical equations, plate parameters, internal FP64 precision, material orientation and clamped boundary conditions are unchanged.
+
+Windows validation is pending. No sparse-path accuracy or mesh-refinement outcome is claimed until the Windows run completes.
+
 ## Stage 37 — separate iteration and converged fixed-point residual reporting
 
-The first Stage 36 log reported the largest force residual seen across all fixed-point trials. That value included the initial zero-force guess (about 1.83 N) and therefore was not the final converged residual. The diagnostic now reports both the maximum intermediate iteration residual and the maximum residual at the converged trial, so the solver's actual sample-port tolerance can be reviewed directly. The mechanics and convergence tolerance are unchanged. Windows validation is pending.
+The first Stage 36 log reported the largest force residual seen across all fixed-point trials. That value included the initial zero-force guess (about 1.83 N) and therefore was not the final converged residual. The diagnostic now reports both the maximum intermediate iteration residual and the maximum residual at the converged trial, so the solver's actual sample-port tolerance can be reviewed directly. The mechanics and convergence tolerance are unchanged. Windows verification: Push #1019 and PR #1020 both passed Windows x64/MSVC Standalone/VST3 and CTest 19/19. The production diagnostic reported maximum converged force residuals of 1.42108547e-14 / 1.42108547e-14 / 1.77635684e-14 N at 1×/2×/4×, distinct from the 1.82695414 / 1.82680782 / 1.82677107 N maximum across all intermediate trials.
 
 ## Stage 36 — actual production course/48-mode soundboard energy diagnostic
 

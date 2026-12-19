@@ -1,6 +1,23 @@
 # Windows candidate releases
 
-## Current candidate — candidate-build-1015
+## Current candidate — candidate-build-1020
+
+- Source commit: \`68b106c89c7bebbba86df0acfd3a87c43e1e09df\`.
+- Branch: \`physics/soundboard-modal-redesign\`; PR #4 remains open.
+- Windows PR run: [#1020 / 50519988632](https://github.com/udjd2772/Gameand/actions/runs/50519988632).
+- Result: Windows x64/MSVC configure, Standalone/VST3 build and CTest 19/19 passed; artifact upload and candidate Release publication passed.
+- Candidate Release: [candidate-build-1020](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1020).
+- ZIP: [Gameand-1020-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1020/Gameand-1020-Windows-x64.zip).
+- Actions artifact digest: \`sha256:2605567ab223593e5b93bac7c94d39b2d597ff72d7cc8c1b442cae8e91dc4166\`.
+
+Stage 37's corrected residual reporting is verified by this run. The 1.8269 N value is the maximum across intermediate fixed-point trials; the maximum force residual at the converged trial is approximately 1.4e-14 N. The mechanics and tolerances were unchanged.
+
+## Next verification — Stage 38 pending
+
+A nested 16×12 element / 660-free-DOF orthotropic plate test now exercises the sparse generalized eigensolver and independently checks true K/M residuals, generalized mass normalization, mass orthogonality and min-max eigenvalue ordering against the 8×6 production grid. Windows build and CTest result pending.
+
+
+## Previous candidate — candidate-build-1015
 
 - Documentation-alignment base: `cec0c55ab9c0bd6f8a2b1357861052f1b0ded205`.
 - Physical engine implementation: `94e7146daf44722abb35db7279904aa2dde10017`.

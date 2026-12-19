@@ -7,14 +7,16 @@ Gameand is a Windows x64 / MSVC piano-synthesis project. Its current source bran
 ## Current verified candidate
 
 - Source branch: `physics/soundboard-modal-redesign`
-- Physical engine commit: `94e7146daf44722abb35db7279904aa2dde10017`
-- Documentation alignment base: `cec0c55ab9c0bd6f8a2b1357861052f1b0ded205`
+- Current source head: `68b106c89c7bebbba86df0acfd3a87c43e1e09df`
 - Pull request: [#4](https://github.com/udjd2772/Gameand/pull/4), open against `main`
-- Windows PR validation: [run #1015](https://github.com/udjd2772/Gameand/actions/runs/50514053027) — build passed, CTest 19/19 passed, ZIP uploaded and candidate release published.
-- Windows push validation of the Stage 34 physical-velocity code: [run #1013](https://github.com/udjd2772/Gameand/actions/runs/50512673960) — build passed, CTest 19/19 passed and ZIP uploaded.
-- Candidate ZIP: [Gameand-1015-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1015/Gameand-1015-Windows-x64.zip).
+- Windows PR validation: [run #1020](https://github.com/udjd2772/Gameand/actions/runs/50519988632) — Windows x64/MSVC Standalone/VST3 build passed, CTest 19/19, artifact upload and candidate Release publication passed.
+- Candidate Release: [candidate-build-1020](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1020).
+- Windows ZIP: [Gameand-1020-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1020/Gameand-1020-Windows-x64.zip).
+- Actions artifact digest: `sha256:2605567ab223593e5b93bac7c94d39b2d597ff72d7cc8c1b442cae8e91dc4166`.
 
-CI success proves the named build and numerical regressions only. It does not constitute listening approval.
+**Next eigenvalue-verification task — Stage 38:** a nested 16×12 element / 660-free-DOF plate regression now exercises the sparse generalized eigensolver and independently checks true eigenpair residuals, mass normalization, mass orthogonality and mesh-refinement ordering. Its Windows verification is pending.
+
+CI success proves only the named build and numerical regressions. It does not constitute listening approval.
 
 ## Active engine
 

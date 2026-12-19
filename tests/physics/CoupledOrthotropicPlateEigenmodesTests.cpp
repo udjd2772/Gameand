@@ -229,8 +229,9 @@ int main()
         "coupled eigenvectors must contain nonzero interior plate motion");
 
     // Exercise the exact production plate discretization and mode budget.
-    // The previous fixture spans the complete 36-DOF space with only six
-    // modes; it does not stress the 140-DOF / 48-mode production Lanczos solve.
+    // The 140-free-DOF production mesh selects the direct FP64 dense solver.
+    // A nested refinement below crosses the sparse-solver threshold and
+    // independently validates its true generalized eigenpair residuals.
     CoupledOrthotropicPlateEigenmodes::Parameters production;
     production.elementsX = 8;
     production.elementsY = 6;
@@ -394,6 +395,141 @@ int main()
               << ", max-mass-norm-error=" << maximumProductionMassNormError
               << ", max-mass-orthogonality="
               << maximumProductionMassOrthogonality << std::endl;
+
+    // A dyadic 2x refinement of the same C1 Hermite plate space must contain
+    // every coarse-grid trial field. The min-max principle therefore requires
+    // the first 48 refined eigenvalues not to exceed their coarse counterparts.
+    // 16x12 elements produce 660 free DOFs and exercise the sparse Lanczos
+    // branch (>512 DOFs), rather than silently reusing the dense production path.
+    auto refined = production;
+    refined.elementsX = 16;
+    refined.elementsY = 12;
+    refined.elementMaterialAnglesRadians.assign(16U * 12U, grainAngle);
+    refined.fixedDofIndices.clear();
+    refined.eigen.maximumIterations = 128;
+    refined.eigen.maximumMassSolveIterations = 0;
+    refined.eigen.eigenTolerance = 1.0e-10;
+    refined.eigen.massSolveTolerance = 1.0e-12;
+    require(CoupledOrthotropicPlateEigenmodes::makeClampedPerimeterDofs(
+                refined.elementsX, refined.elementsY, refined.fixedDofIndices),
+        "refined clamped perimeter must produce valid fixed DOFs");
+
+    CoupledOrthotropicPlateEigenmodes::Result refinedResult;
+    require(CoupledOrthotropicPlateEigenmodes::solve(refined, refinedResult),
+        "refined 16x12 orthotropic plate sparse eigensolve must converge");
+    require(refinedResult.fullDimension == 884
+            && refinedResult.freeDimension == 660,
+        "refined plate must retain 884 full / 660 free degrees of freedom");
+    require(refinedResult.frequenciesHz.size() == 48
+            && refinedResult.eigenvaluesPerSecondSquared.size() == 48
+            && refinedResult.residualBounds.size() == 48,
+        "refined sparse solve must return all 48 requested modes");
+
+    SparsePlateMatrixCsr refinedFullK, refinedFullM;
+    require(StructuredOrthotropicPlateMesh::assemble(
+                refined.elementsX, refined.elementsY,
+                refined.lengthXMetres, refined.lengthYMetres,
+                refined.arealDensityKgPerSquareMetre,
+                refined.bendingRigidity, refinedFullK, refinedFullM,
+                refined.elementMaterialAnglesRadians,
+                refined.elementMembraneResultants),
+        "refined sparse K/M operators must assemble");
+    SparsePlateConstraintReduction refinedReduction;
+    SparsePlateMatrixCsr refinedK, refinedM;
+    require(refinedReduction.apply(refinedFullK, refinedFullM,
+                refined.fixedDofIndices, refinedK, refinedM),
+        "refined exact clamped K/M reduction must succeed");
+    require(refinedK.dimension == refinedResult.freeDimension
+            && refinedM.dimension == refinedResult.freeDimension,
+        "refined eigenvectors and K/M operators must share the 660-DOF map");
+
+    std::vector<std::vector<double>> refinedModes(
+        48, std::vector<double>(refinedResult.freeDimension, 0.0));
+    std::vector<std::vector<double>> refinedMassProducts(
+        48, std::vector<double>(refinedResult.freeDimension, 0.0));
+    std::vector<double> refinedStiffnessProduct;
+    double maximumRefinedMassNormError = 0.0;
+    double maximumRefinedMassOrthogonality = 0.0;
+    double maximumRefinedRelativeResidual = 0.0;
+    double maximumRelativeEigenvalueIncrease = -1.0;
+    for (std::size_t mode = 0; mode < refinedModes.size(); ++mode)
+    {
+        const auto lambda = refinedResult.eigenvaluesPerSecondSquared[mode];
+        require(std::isfinite(lambda) && lambda > 0.0
+                && std::isfinite(refinedResult.frequenciesHz[mode])
+                && refinedResult.frequenciesHz[mode] > 0.0
+                && std::isfinite(refinedResult.residualBounds[mode]),
+            "every refined sparse eigenpair must be finite and positive");
+        if (mode != 0)
+            require(refinedResult.eigenvaluesPerSecondSquared[mode]
+                        > refinedResult.eigenvaluesPerSecondSquared[mode - 1],
+                "refined sparse eigenvalues must be strictly ascending");
+
+        for (std::size_t row = 0; row < refinedResult.freeDimension; ++row)
+            refinedModes[mode][row] = refinedResult.fullEigenvectors[
+                refinedResult.freeDofIndices[row] * 48U + mode];
+        require(refinedM.multiply(refinedModes[mode], refinedMassProducts[mode]),
+            "refined mass matrix must evaluate each sparse eigenvector");
+
+        double massNorm = 0.0;
+        for (std::size_t row = 0; row < refinedResult.freeDimension; ++row)
+            massNorm += refinedModes[mode][row] * refinedMassProducts[mode][row];
+        maximumRefinedMassNormError = std::max(
+            maximumRefinedMassNormError, std::abs(massNorm - 1.0));
+
+        for (std::size_t previousMode = 0; previousMode < mode; ++previousMode)
+        {
+            double product = 0.0;
+            for (std::size_t row = 0; row < refinedResult.freeDimension; ++row)
+                product += refinedModes[previousMode][row]
+                    * refinedMassProducts[mode][row];
+            maximumRefinedMassOrthogonality = std::max(
+                maximumRefinedMassOrthogonality, std::abs(product));
+        }
+
+        require(refinedK.multiply(refinedModes[mode], refinedStiffnessProduct),
+            "refined stiffness matrix must evaluate each sparse eigenvector");
+        double residualSquared = 0.0;
+        double stiffnessNormSquared = 0.0;
+        double massTermNormSquared = 0.0;
+        for (std::size_t row = 0; row < refinedResult.freeDimension; ++row)
+        {
+            const auto stiffnessTerm = refinedStiffnessProduct[row];
+            const auto massTerm = lambda * refinedMassProducts[mode][row];
+            const auto residual = stiffnessTerm - massTerm;
+            residualSquared += residual * residual;
+            stiffnessNormSquared += stiffnessTerm * stiffnessTerm;
+            massTermNormSquared += massTerm * massTerm;
+        }
+        const auto denominator = std::max(1.0, std::sqrt(
+            stiffnessNormSquared + massTermNormSquared));
+        const auto relativeResidual = std::sqrt(residualSquared) / denominator;
+        maximumRefinedRelativeResidual = std::max(
+            maximumRefinedRelativeResidual, relativeResidual);
+
+        const auto coarseLambda = productionResult.eigenvaluesPerSecondSquared[mode];
+        const auto relativeIncrease = (lambda - coarseLambda) / coarseLambda;
+        maximumRelativeEigenvalueIncrease = std::max(
+            maximumRelativeEigenvalueIncrease, relativeIncrease);
+    }
+
+    require(maximumRefinedMassNormError < 2.0e-7,
+        "all refined sparse modes must have unit generalized mass norm");
+    require(maximumRefinedMassOrthogonality < 2.0e-7,
+        "all refined sparse modes must be mutually mass-orthogonal");
+    require(maximumRefinedRelativeResidual < 2.0e-6,
+        "all refined sparse modes must satisfy the assembled K*phi=lambda*M*phi equation");
+    require(maximumRelativeEigenvalueIncrease < 2.0e-4,
+        "nested 2x mesh refinement must not increase any of the first 48 eigenvalues");
+
+    std::cout << std::scientific << std::setprecision(12)
+              << "refined 2D orthotropic plate sparse eigenbasis: PASS; "
+              << "modes=48, full-dofs=884, free-dofs=660, "
+              << "max-relative-residual=" << maximumRefinedRelativeResidual
+              << ", max-mass-norm-error=" << maximumRefinedMassNormError
+              << ", max-mass-orthogonality=" << maximumRefinedMassOrthogonality
+              << ", max-relative-eigenvalue-increase="
+              << maximumRelativeEigenvalueIncrease << std::endl;
 
     CoupledOrthotropicPlateEigenmodes::Result rejected;
     auto invalid = p;
