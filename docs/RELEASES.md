@@ -1,3 +1,14 @@
+## Windows diagnostic failure — production 48-mode generalized eigenpair gate — 2026-12-19
+
+- **Actions run:** [#998 / run ID 50500825465](https://github.com/udjd2772/Gameand/actions/runs/50500825465)
+- **Source commit:** [5c9d5d722299db68ac17d0b6b0aa2abf7c3954a2](https://github.com/udjd2772/Gameand/commit/5c9d5d722299db68ac17d0b6b0aa2abf7c3954a2)
+- Windows x64/MSVC Configure and Standalone/VST3 compilation succeeded. CTest: **18/19 passed**; the only failure was `gameand_coupled_orthotropic_plate_eigenmodes_tests`, where the 48-mode production basis exceeded the direct relative residual criterion (2.0\times10^{-6}).
+- Modal mass normalization and pairwise mass orthogonality passed. The test did not print per-mode residuals, so the failing mode and numerical cause remain undetermined.
+- Artifact collection/upload and candidate Release publication were skipped. No ZIP, artifact or Release was produced by this run.
+- Product verdict: **FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE**. A subsequent test-only diagnostic change must be validated in a new Windows run; it must not relax the residual threshold.
+
+---
+
 # Releases
 
 ## v0.1.0-alpha.1 — WITHDRAWN / acoustically rejected

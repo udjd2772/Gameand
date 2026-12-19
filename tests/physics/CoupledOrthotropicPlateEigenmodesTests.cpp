@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <iomanip>
 #include <vector>
 
 using namespace gameand::physics;
@@ -300,6 +301,10 @@ int main()
     double maximumProductionMassNormError = 0.0;
     double maximumProductionMassOrthogonality = 0.0;
     double maximumProductionRelativeResidual = 0.0;
+    std::vector<double> productionAbsoluteResiduals(48, 0.0);
+    std::vector<double> productionStiffnessNorms(48, 0.0);
+    std::vector<double> productionMassTermNorms(48, 0.0);
+    std::vector<double> productionRelativeResiduals(48, 0.0);
     for (std::size_t rowMode = 0; rowMode < productionModes.size(); ++rowMode)
     {
         require(productionM.multiply(
@@ -343,11 +348,38 @@ int main()
             stiffnessNormSquared += stiffnessTerm * stiffnessTerm;
             massTermNormSquared += massTerm * massTerm;
         }
+        const auto absoluteResidual = std::sqrt(residualSquared);
+        const auto stiffnessNorm = std::sqrt(stiffnessNormSquared);
+        const auto massTermNorm = std::sqrt(massTermNormSquared);
         const auto denominator = std::max(1.0, std::sqrt(
             stiffnessNormSquared + massTermNormSquared));
+        const auto relativeResidual = absoluteResidual / denominator;
+        productionAbsoluteResiduals[rowMode] = absoluteResidual;
+        productionStiffnessNorms[rowMode] = stiffnessNorm;
+        productionMassTermNorms[rowMode] = massTermNorm;
+        productionRelativeResiduals[rowMode] = relativeResidual;
         maximumProductionRelativeResidual = std::max(
-            maximumProductionRelativeResidual,
-            std::sqrt(residualSquared) / denominator);
+            maximumProductionRelativeResidual, relativeResidual);
+    }
+    if (maximumProductionRelativeResidual >= 2.0e-6)
+    {
+        std::cerr << std::scientific << std::setprecision(12)
+                  << "PRODUCTION 48-MODE EIGENPAIR RESIDUAL DIAGNOSTICS"
+                  << " threshold=2.0e-6"
+                  << " max-relative-residual=" << maximumProductionRelativeResidual
+                  << " max-mass-norm-error=" << maximumProductionMassNormError
+                  << " max-mass-orthogonality=" << maximumProductionMassOrthogonality
+                  << std::endl;
+        for (std::size_t mode = 0; mode < productionModes.size(); ++mode)
+            std::cerr << "mode=" << mode
+                      << " frequency-Hz=" << productionResult.frequenciesHz[mode]
+                      << " lambda=" << productionResult.eigenvaluesPerSecondSquared[mode]
+                      << " direct-absolute-residual=" << productionAbsoluteResiduals[mode]
+                      << " K-phi-norm=" << productionStiffnessNorms[mode]
+                      << " lambda-M-phi-norm=" << productionMassTermNorms[mode]
+                      << " direct-relative-residual=" << productionRelativeResiduals[mode]
+                      << " Lanczos-residual-estimate=" << productionResult.residualBounds[mode]
+                      << std::endl;
     }
     require(maximumProductionMassNormError < 2.0e-7,
         "all 48 production modes must have unit generalized mass norm");
