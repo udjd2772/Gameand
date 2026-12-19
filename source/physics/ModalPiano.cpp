@@ -524,7 +524,8 @@ double Soundboard::render() noexcept
     {
         const auto inputWork = plate->discreteInputWorkJoulesForNextSample(
             pendingZoneForces.data(), pendingZoneForces.size());
-        const auto dissipation = plate->discreteDissipationJoulesForNextSample();
+        const auto dissipation = plate->discreteDissipationJoulesForNextSample(
+            pendingZoneForces.data(), pendingZoneForces.size());
         modalDiscreteInputWorkJoules += inputWork;
         modalDiscreteDissipationJoules += dissipation;
         for (std::size_t zone = 0; zone < bridgeZoneCount; ++zone)

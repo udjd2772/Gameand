@@ -68,15 +68,22 @@ double soundboardContactStiffnessAtKeyPosition(
         const auto angle = damped * dt;
         const auto cosine = std::cos(angle);
         const auto sineOverDamped = std::sin(angle) / damped;
-        const auto radiusSquared = decay * decay;
-        const auto recurrence = 2.0 * decay * cosine;
-        const auto forceScale = (1.0 - decay
-            * (cosine + sigma * sineOverDamped)) / (omega * omega);
-        const auto denominator = z - recurrence + radiusSquared / z;
+        const auto phi11 = decay * (cosine + sigma * sineOverDamped);
+        const auto phi12 = decay * sineOverDamped;
+        const auto phi22 = decay * (cosine - sigma * sineOverDamped);
+        const auto forceToPosition = (1.0 - phi11) / (omega * omega);
+        const auto forceToVelocity = phi12;
+        const auto previousForceScale = phi12 * forceToVelocity
+            - phi22 * forceToPosition;
+        const auto recurrence = phi11 + phi22;
+        const auto determinant = decay * decay;
+        const auto denominator = z - recurrence + determinant / z;
+        const auto numerator = forceToPosition + previousForceScale / z;
         if (!(std::norm(denominator) > 0.0)
-            || !std::isfinite(forceScale))
+            || !std::isfinite(forceToPosition)
+            || !std::isfinite(previousForceScale))
             continue;
-        const auto modalTransfer = midpointWeight * forceScale / denominator;
+        const auto modalTransfer = midpointWeight * numerator / denominator;
         boardCompliance += (shape * shape) * modalTransfer;
     }
 

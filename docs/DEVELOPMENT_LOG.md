@@ -1,3 +1,13 @@
+## 2026-12-20 — Stage 33: exact ZOH state-space soundboard dynamics
+
+- The Stage 32 Windows x64/MSVC build succeeded, but CTest finished 18/19: the actual JUCE MIDI render's A4 course-bridge pitch was 426.667 Hz, outside the unchanged ±1% target. The 48-mode production generalized eigenbasis and direct residual/normalization/orthogonality checks passed.
+- Replaced the displacement-only per-mode recurrence with the exact FP64 zero-order-hold transition for the damped oscillator's displacement and velocity state under force held constant over one output sample.
+- Rebuilt production midpoint-displacement and interval-average velocity port-compliance matrices from that same state transition. The velocity is force-conjugate: interval work is exactly the held force times the change in modal displacement.
+- Replaced the former discrete recurrence invariant with physical mass-normalized modal energy, and calculate forced-interval dissipation as initial energy plus interval input work minus predicted next-state energy.
+- Updated the A0-C8 tension helper to the exact sampled two-state transfer, including the prior-interval force numerator term, while preserving 48-mode board residues, eight-zone interpolation, physical contact spring, and original A4 acceptance gate.
+- Added the exact ZOH dynamics note and updated the production soundboard state/energy test. No pitch offset, test relaxation, mode-count reduction, or performance timing gate was introduced.
+- Windows verification is pending. This is a numerical model correction, not a listening approval or proof of a fully calibrated physical piano.
+
 # Gameand — 통합 개발·연구·검증 일지
 
 > 이 문서는 프로젝트의 설계 근거, 연구 참고자료, 구현 결정, 실패 사례, 수정 조치, 빌드 결과를 누적 보존하는 기본 기록이다. 새 작업을 진행할 때마다 이 문서와 관련 문서(`RESEARCH.md`, `ARCHITECTURE.md`, `STATUS.md`, `RELEASES.md`)를 함께 갱신한다.

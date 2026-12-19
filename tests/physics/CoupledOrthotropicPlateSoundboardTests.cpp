@@ -120,10 +120,11 @@ int main()
     const auto energyBeforeImpact = board.modalDiscreteStorageEnergyJoules();
     const auto inputWork = board.discreteInputWorkJoulesForNextSample(
         simultaneousForces, 2);
-    const auto expectedDissipation = board.discreteDissipationJoulesForNextSample();
+    const auto expectedDissipation =
+        board.discreteDissipationJoulesForNextSample(simultaneousForces, 2);
     require(energyBeforeImpact == 0.0 && inputWork > 0.0
-            && expectedDissipation == 0.0,
-        "initial coupled plate state must have zero storage/loss and positive predicted input work");
+            && expectedDissipation >= 0.0 && std::isfinite(expectedDissipation),
+        "initial ZOH plate state must have zero storage and nonnegative interval loss");
     const auto predictedDiscreteVelocity = board.predictDiscretePortVelocityAtBridgePort(
         0, simultaneousForces, 2);
     require(std::abs(predictedDiscreteVelocity

@@ -128,6 +128,8 @@ public:
         qPrevious.assign(count, 0.0);
         qCurrent.assign(count, 0.0);
         qNext.assign(count, 0.0);
+        velocityCurrent.assign(count, 0.0);
+        velocityNext.assign(count, 0.0);
         radiationShapes.assign(count, 0.0);
         coefficients.resize(count);
 
@@ -178,8 +180,8 @@ public:
             const auto sigma = 0.5 * (p.modalLossFactor * omega
                 + p.massProportionalDampingPerSecond
                 + p.stiffnessProportionalDampingSeconds * omega * omega);
-            // This recurrence uses the underdamped trigonometric form. Reject
-            // non-physical/unsupported overdamped parameter combinations.
+            // The exact ZOH state transition uses the underdamped trigonometric
+            // form. Reject non-physical/unsupported overdamped combinations.
             if (!std::isfinite(sigma) || sigma >= omega)
                 return false;
             const auto dampedSquared = std::max(0.0, omega * omega - sigma * sigma);
@@ -192,11 +194,19 @@ public:
             auto& c = coefficients[mode];
             c.omega = omega;
             c.sigma = sigma;
-            c.radiusSquared = decay * decay;
-            c.recurrence = 2.0 * decay * cosine;
-            c.forceScale = (1.0 - decay
-                * (cosine + sigma * sineOverDamped)) / (omega * omega);
-            if (!std::isfinite(c.forceScale) || c.forceScale <= 0.0)
+            c.positionFromPosition = decay
+                * (cosine + sigma * sineOverDamped);
+            c.positionFromVelocity = decay * sineOverDamped;
+            c.velocityFromPosition = -omega * omega
+                * c.positionFromVelocity;
+            c.velocityFromVelocity = decay
+                * (cosine - sigma * sineOverDamped);
+            c.forceToPosition = (1.0 - c.positionFromPosition)
+                / (omega * omega);
+            c.forceToVelocity = c.positionFromVelocity;
+            if (!std::isfinite(c.forceToPosition)
+                || c.forceToPosition <= 0.0
+                || !std::isfinite(c.forceToVelocity))
                 return false;
         }
         // Precompute the exact force-to-midpoint-displacement map for the
@@ -207,31 +217,22 @@ public:
         for (std::size_t row = 0; row < portCount; ++row)
             for (std::size_t column = 0; column < portCount; ++column)
             {
-                double compliance = 0.0;
+                double midpointCompliance = 0.0;
+                double averageVelocityCompliance = 0.0;
                 const auto* rowShape = bridgeShapes.data() + row * count;
                 const auto* columnShape = bridgeShapes.data() + column * count;
                 for (std::size_t mode = 0; mode < count; ++mode)
-                    compliance += 0.5 * rowShape[mode]
-                        * coefficients[mode].forceScale * columnShape[mode];
-                bridgeMidpointCompliance[row * portCount + column] = compliance;
-
-                double velocityCompliance = 0.0;
-                for (std::size_t mode = 0; mode < count; ++mode)
                 {
-                    const auto radius = std::sqrt(coefficients[mode].radiusSquared);
-                    if (!(radius > 0.0))
-                        return false;
-                    const auto cosine = coefficients[mode].recurrence / (2.0 * radius);
-                    const auto sineSquared = 1.0 - cosine * cosine;
-                    if (!(sineSquared > 0.0) || !std::isfinite(sineSquared))
-                        return false;
-                    const auto scale = 0.5 * coefficients[mode].omega
-                        * coefficients[mode].omega / sineSquared;
-                    const auto b = coefficients[mode].forceScale;
-                    velocityCompliance += p.sampleRate * scale
-                        * rowShape[mode] * columnShape[mode] * b * b;
+                    const auto shapeProduct = rowShape[mode] * columnShape[mode];
+                    const auto forceToPosition = coefficients[mode].forceToPosition;
+                    midpointCompliance += 0.5 * shapeProduct * forceToPosition;
+                    averageVelocityCompliance += p.sampleRate
+                        * shapeProduct * forceToPosition;
                 }
-                bridgeVelocityCompliance[row * portCount + column] = velocityCompliance;
+                bridgeMidpointCompliance[row * portCount + column] =
+                    midpointCompliance;
+                bridgeVelocityCompliance[row * portCount + column] =
+                    averageVelocityCompliance;
             }
         prepared = true;
         return true;
@@ -242,6 +243,8 @@ public:
         std::fill(qPrevious.begin(), qPrevious.end(), 0.0);
         std::fill(qCurrent.begin(), qCurrent.end(), 0.0);
         std::fill(qNext.begin(), qNext.end(), 0.0);
+        std::fill(velocityCurrent.begin(), velocityCurrent.end(), 0.0);
+        std::fill(velocityNext.begin(), velocityNext.end(), 0.0);
         std::fill(modalForces.begin(), modalForces.end(), 0.0);
         std::fill(pendingBridgeForces.begin(), pendingBridgeForces.end(), 0.0);
         std::fill(lastSampleDiscretePortVelocity.begin(),
@@ -267,61 +270,40 @@ public:
         return true;
     }
 
-    // Advances one sample with forces held constant over the sample interval.
-    // Returns area-averaged normal surface velocity (m/s).
+    // Exact zero-order-hold state transition: each bridge force is constant
+    // over this output interval. Displacement and velocity are propagated
+    // together so a sequence of held interval forces has its correct history.
     double render() noexcept
     {
         if (!prepared)
             return 0.0;
         double radiationVelocity = 0.0;
-        std::fill(lastSampleDiscretePortVelocity.begin(),
-            lastSampleDiscretePortVelocity.end(), 0.0);
-
-        // Evaluate the force-conjugate port velocity from the same affine
-        // intercept and symmetric force-compliance map exposed to the
-        // synchronized string/board solve. This makes the value consumed by
-        // the discrete work ledger exactly consistent with that map, rather
-        // than maintaining a second algebraically equivalent accumulation
-        // path with a different floating-point summation order.
+        // Average velocity is power-conjugate to the interval-constant load:
+        // F * v_bar * dt = F * (q[n+1] - q[n]).
         for (std::size_t port = 0; port < p.bridgePorts.size(); ++port)
-        {
-            double offset = 0.0;
-            for (std::size_t mode = 0; mode < qCurrent.size(); ++mode)
-            {
-                const auto& c = coefficients[mode];
-                const auto freeNext = c.recurrence * qCurrent[mode]
-                    - c.radiusSquared * qPrevious[mode];
-                const auto radius = std::sqrt(c.radiusSquared);
-                const auto cosine = c.recurrence / (2.0 * radius);
-                const auto sineSquared = 1.0 - cosine * cosine;
-                const auto energyScale = 0.5 * c.omega * c.omega / sineSquared;
-                const auto phaseTerm = c.recurrence * qCurrent[mode]
-                    - 2.0 * c.radiusSquared * qPrevious[mode];
-                const auto shape = bridgeShapes[port * qCurrent.size() + mode];
-                offset += p.sampleRate * energyScale * shape
-                    * c.forceScale * phaseTerm;
-                (void) freeNext;
-            }
-            lastSampleDiscretePortVelocity[port] = offset;
-            for (std::size_t sourcePort = 0;
-                 sourcePort < p.bridgePorts.size(); ++sourcePort)
-                lastSampleDiscretePortVelocity[port] +=
-                    bridgeVelocityCompliance[port * p.bridgePorts.size() + sourcePort]
-                    * pendingBridgeForces[sourcePort];
-        }
+            lastSampleDiscretePortVelocity[port] =
+                predictDiscretePortVelocityAtBridgePort(
+                    port, pendingBridgeForces.data(), pendingBridgeForces.size());
 
         for (std::size_t mode = 0; mode < qCurrent.size(); ++mode)
         {
             const auto& c = coefficients[mode];
-            const auto freeNext = c.recurrence * qCurrent[mode]
-                - c.radiusSquared * qPrevious[mode];
-            const auto next = freeNext + c.forceScale * modalForces[mode];
-            qNext[mode] = next;
+            const auto freeNextPosition =
+                c.positionFromPosition * qCurrent[mode]
+                + c.positionFromVelocity * velocityCurrent[mode];
+            const auto freeNextVelocity =
+                c.velocityFromPosition * qCurrent[mode]
+                + c.velocityFromVelocity * velocityCurrent[mode];
+            qNext[mode] = freeNextPosition
+                + c.forceToPosition * modalForces[mode];
+            velocityNext[mode] = freeNextVelocity
+                + c.forceToVelocity * modalForces[mode];
             radiationVelocity += radiationShapes[mode]
-                * (next - qCurrent[mode]) / samplePeriod;
+                * (qNext[mode] - qCurrent[mode]) / samplePeriod;
         }
-        qPrevious.swap(qCurrent);
+        qPrevious = qCurrent;
         qCurrent.swap(qNext);
+        velocityCurrent.swap(velocityNext);
         std::fill(modalForces.begin(), modalForces.end(), 0.0);
         std::fill(pendingBridgeForces.begin(), pendingBridgeForces.end(), 0.0);
         lastRadiationVelocity = radiationVelocity;
@@ -331,13 +313,9 @@ public:
         {
             radiationVolumeVelocityHistory[radiationHistoryWriteIndex] =
                 lastRadiationVolumeVelocity;
-            const auto delayedVolumeVelocity = sampleRadiationHistory(
-                radiationDelaySamples);
+            const auto delayedVolumeVelocity = sampleRadiationHistory(radiationDelaySamples);
             const auto previousDelayedVolumeVelocity = sampleRadiationHistory(
                 radiationDelaySamples + 1.0);
-            // Far-field baffled-plate monopole: p = rho/(2*pi*r) * dQ/dt.
-            // This is the emission-time pressure; propagation delay r/c is
-            // applied by sampling the stored volume-velocity history above.
             lastRadiatedPressureValuePascals = p.airDensityKgPerCubicMetre
                 / (2.0 * 3.1415926535897932384626433832795
                     * p.radiationObservationDistanceMetres)
@@ -389,8 +367,9 @@ public:
         double offset = 0.0;
         for (std::size_t mode = 0; mode < qCurrent.size(); ++mode)
         {
-            const auto freeNext = coefficients[mode].recurrence * qCurrent[mode]
-                - coefficients[mode].radiusSquared * qPrevious[mode];
+            const auto& c = coefficients[mode];
+            const auto freeNext = c.positionFromPosition * qCurrent[mode]
+                + c.positionFromVelocity * velocityCurrent[mode];
             offset += bridgeShapes[port * qCurrent.size() + mode]
                 * 0.5 * (qCurrent[mode] + freeNext);
         }
@@ -426,14 +405,10 @@ public:
         for (std::size_t mode = 0; mode < qCurrent.size(); ++mode)
         {
             const auto& c = coefficients[mode];
-            const auto radius = std::sqrt(c.radiusSquared);
-            const auto cosine = c.recurrence / (2.0 * radius);
-            const auto sineSquared = 1.0 - cosine * cosine;
-            const auto scale = 0.5 * c.omega * c.omega / sineSquared;
-            const auto phase = c.recurrence * qCurrent[mode]
-                - 2.0 * c.radiusSquared * qPrevious[mode];
+            const auto freeNext = c.positionFromPosition * qCurrent[mode]
+                + c.positionFromVelocity * velocityCurrent[mode];
             const auto shape = bridgeShapes[port * qCurrent.size() + mode];
-            offset += p.sampleRate * scale * shape * c.forceScale * phase;
+            offset += p.sampleRate * shape * (freeNext - qCurrent[mode]);
         }
         return offset;
     }
@@ -483,20 +458,10 @@ public:
         for (std::size_t mode = 0; mode < qCurrent.size(); ++mode)
         {
             const auto& c = coefficients[mode];
-            const auto radius = std::sqrt(c.radiusSquared);
-            if (!(radius > 0.0) || !std::isfinite(radius))
-                return 0.0;
-            const auto cosine = c.recurrence / (2.0 * radius);
-            const auto sineSquared = 1.0 - cosine * cosine;
-            if (!(sineSquared > 0.0) || !std::isfinite(sineSquared))
-                return 0.0;
-            const auto current = qCurrent[mode];
-            const auto previous = qPrevious[mode];
-            const auto invariant = current * current
-                + c.radiusSquared * previous * previous
-                - c.recurrence * current * previous;
-            const auto scale = 0.5 * c.omega * c.omega / sineSquared;
-            energy += scale * invariant;
+            const auto displacement = qCurrent[mode];
+            const auto velocity = velocityCurrent[mode];
+            energy += 0.5 * (velocity * velocity
+                + c.omega * c.omega * displacement * displacement);
         }
         return std::isfinite(energy) && energy >= 0.0 ? energy : 0.0;
     }
@@ -523,34 +488,46 @@ public:
         return std::isfinite(work) ? work : 0.0;
     }
 
-    // Exact recurrence loss over the next unforced/forced update. For this
-    // linear damped recurrence the dissipation is (1-r^2) times its current
-    // discrete storage; the force contribution is accounted for separately
-    // by discreteInputWorkJoulesForNextSample().
-    double discreteDissipationJoulesForNextSample() const noexcept
+    // Exact interval loss from the state-space energy balance. The held
+    // interval force contributes W = sum_i F_i * (q_i[n+1] - q_i[n]).
+    // Damping acts during that same interval, including while it is forced.
+    double discreteDissipationJoulesForNextSample(
+        const double* bridgeForcesNewtons, std::size_t forceCount) const noexcept
     {
-        if (!prepared)
+        if (!prepared || (forceCount != 0
+            && (bridgeForcesNewtons == nullptr
+                || forceCount != p.bridgePorts.size())))
             return 0.0;
-        double dissipation = 0.0;
+        const auto inputWork = forceCount > 0
+            ? discreteInputWorkJoulesForNextSample(
+                bridgeForcesNewtons, forceCount) : 0.0;
+        double nextEnergy = 0.0;
         for (std::size_t mode = 0; mode < qCurrent.size(); ++mode)
         {
             const auto& c = coefficients[mode];
-            const auto radius = std::sqrt(c.radiusSquared);
-            const auto cosine = c.recurrence / (2.0 * radius);
-            const auto sineSquared = 1.0 - cosine * cosine;
-            if (!(radius > 0.0) || !(sineSquared > 0.0)
-                || !std::isfinite(sineSquared))
-                return 0.0;
-            const auto current = qCurrent[mode];
-            const auto previous = qPrevious[mode];
-            const auto invariant = current * current
-                + c.radiusSquared * previous * previous
-                - c.recurrence * current * previous;
-            const auto scale = 0.5 * c.omega * c.omega / sineSquared;
-            dissipation += scale * invariant * (1.0 - c.radiusSquared);
+            double modalForce = 0.0;
+            for (std::size_t port = 0; port < forceCount; ++port)
+                modalForce += bridgeShapes[port * qCurrent.size() + mode]
+                    * bridgeForcesNewtons[port];
+            const auto nextPosition =
+                c.positionFromPosition * qCurrent[mode]
+                + c.positionFromVelocity * velocityCurrent[mode]
+                + c.forceToPosition * modalForce;
+            const auto nextVelocity =
+                c.velocityFromPosition * qCurrent[mode]
+                + c.velocityFromVelocity * velocityCurrent[mode]
+                + c.forceToVelocity * modalForce;
+            nextEnergy += 0.5 * (nextVelocity * nextVelocity
+                + c.omega * c.omega * nextPosition * nextPosition);
         }
-        return std::isfinite(dissipation) && dissipation >= 0.0
-            ? dissipation : 0.0;
+        const auto dissipation = modalDiscreteStorageEnergyJoules()
+            + inputWork - nextEnergy;
+        return std::isfinite(dissipation) ? dissipation : 0.0;
+    }
+
+    double discreteDissipationJoulesForNextSample() const noexcept
+    {
+        return discreteDissipationJoulesForNextSample(nullptr, 0);
     }
 
     double modalDecayRatePerSecond(std::size_t mode) const noexcept
@@ -669,9 +646,12 @@ private:
     {
         double omega = 0.0;
         double sigma = 0.0;
-        double recurrence = 0.0;
-        double radiusSquared = 0.0;
-        double forceScale = 0.0;
+        double positionFromPosition = 0.0;
+        double positionFromVelocity = 0.0;
+        double velocityFromPosition = 0.0;
+        double velocityFromVelocity = 0.0;
+        double forceToPosition = 0.0;
+        double forceToVelocity = 0.0;
     };
 
     double sampleRadiationHistory(double ageSamples) const noexcept
@@ -704,6 +684,7 @@ private:
     std::vector<double> pendingBridgeForces;
     std::vector<double> lastSampleDiscretePortVelocity;
     std::vector<double> qPrevious, qCurrent, qNext;
+    std::vector<double> velocityCurrent, velocityNext;
     std::vector<double> radiationShapes;
     std::vector<Recurrence> coefficients;
     double samplePeriod = 1.0 / 48000.0;
