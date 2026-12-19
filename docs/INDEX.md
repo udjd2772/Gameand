@@ -1,24 +1,27 @@
 # Engineering documentation index
 
-- [Current status](STATUS.md) — current implementation state and acceptance classification.
-- [Engineering report — 2026-12-17](ENGINEERING_REPORT_2026-12-17.md) — latest production-path audit, Actions evidence, and next modeling gates.
-- [Cumulative development log](DEVELOPMENT_LOG.md) — chronological implementation and validation history.
-- [Architecture](ARCHITECTURE.md) — engine architecture and signal path.
-- [Research](RESEARCH.md) — source literature.
-- [Research traceability](RESEARCH_TRACEABILITY.md) — links from research claims to code and tests.
-- [Complete stiff-string PDE and inharmonic eigenfrequencies](STRING_PDE_AND_INHARMONIC_EIGENFREQUENCIES.md) — full damped PDE, pinned/moving-bridge boundary conditions, closed-form spectrum, geometric stretching and code mapping.
-- [Piano scaling and Willey A0–C8 inharmonicity data](PIANO_SCALING_AND_WILLEY_INHARMONICITY_DATA.md) — Engelbrecht–Mägi–Stulov Parlour mensure research, Anthony Willey's 88 generic average B values, provenance caveats and machine-readable CSV.
-- [Listening test policy](LISTENING_TEST.md) — acoustic acceptance criteria.
-- [Release history](RELEASES.md) — versioned releases and withdrawn candidates.
+## Current implementation
 
-- [Production coupling audit — 2026-12-17](PRODUCTION_COUPLING_AUDIT_2026-12-17.md) — source trace and energy-balance requirements for the active course/soundboard interface.
-- [Windows validation — Actions #483](WINDOWS_VALIDATION_2026-12-17_483.md) — exact commit, job result, artifact digest, and remaining physical acceptance gates.
-- [Shared-board discrete-time energy ledger design — 2026-12-17](SHARED_BOARD_PORT_ENERGY_LEDGER_DESIGN_2026-12-17.md) — verified sample-held coupling order, work sign convention, candidate solvers, and regression matrix.
+- [Status](STATUS.md) — verified source head, Windows results, metrics and open acceptance gates.
+- [Architecture](ARCHITECTURE.md) — current production signal path and physical state model.
+- [Cumulative development log](DEVELOPMENT_LOG.md) — current engineering stages and their verified outcomes.
+- [Research traceability](RESEARCH_TRACEABILITY.md) — literature, parameter provenance, and implementation/test mapping.
+- [Exact ZOH soundboard dynamics](EXACT_ZOH_SOUNDBOARD_DYNAMICS.md) — sampled displacement/velocity state transition and power variables.
+- [Generalized eigen-solver and plate basis](SOUNDBOARD_GENERALIZED_EIGENSOLVER_2026-12-18.md) — current 2-D plate assembly and validated 48-mode eigensolve.
+- [Soundboard measurement audit](SOUNDBOARD_MEASUREMENT_AUDIT.md) — external measurements and limits of the current generic board model.
 
-- [Windows candidate #543 and coupling gate — 2026-12-17](WINDOWS_CANDIDATE_543_AND_COUPLING_GATE_2026-12-17.md) — exact source/Actions/artifact evidence, measured diagnostics, failed intermediate runs, and the next synchronized-interface implementation gate.
+## Piano scale and string mechanics
 
-- [Donor engine audit — 2026-12-17](DONOR_ENGINE_AUDIT_2026-12-17.md) — implementation, precision and license review of candidate physical piano engines, including the detailed Unsampled Piano FEM audit.
-- [Soundboard modal formulation audit — 2026-12-17](SOUNDBOARD_MODAL_FORMULATION_AUDIT_2026-12-17.md) — derivation of the omitted off-diagonal orthotropic plate terms and required full eigenproblem redesign.
-- [Soundboard regime redesign — 2026-12-17](SOUNDBOARD_REGIME_REDESIGN_2026-12-17.md) — measured rim-sensitive low modes, plate-to-waveguide frequency regimes, implementation design and validation gates.
+- [Piano scale data](PIANO_SCALE_DATA.md) — active 88-key mensura source, effective tension derivation and remaining calibration.
+- [Piano scaling and A0–C8 inharmonicity reference](PIANO_SCALING_AND_WILLEY_INHARMONICITY_DATA.md) — Engelbrecht–Mägi–Stulov scale research and the generic Willey average-B dataset.
+- [Stiff-string PDE and inharmonic eigenfrequencies](STRING_PDE_AND_INHARMONIC_EIGENFREQUENCIES.md) — governing equation, dispersion and unit-consistent parameters.
 
-- [FP64 generalized symmetric eigen-solver foundation — 2026-12-18](SOUNDBOARD_GENERALIZED_EIGENSOLVER_2026-12-18.md) — offline dense generalized eigenproblem foundation and its explicit FEM limitations.
+## Research and verification
+
+- [Research bibliography](RESEARCH.md) — primary physical-modeling references.
+- [Real-time modal engine research](REALTIME_MODAL_ENGINE_RESEARCH.md) — numerical-state and audio-thread design considerations.
+- [Donor engine audit](DONOR_ENGINE_AUDIT_2026-12-17.md) — implementation, precision and licensing review.
+- [Listening test procedure](LISTENING_TEST.md) — separate human acceptance gate.
+- [Windows release records](RELEASES.md) — latest diagnostic candidate and exact CI evidence.
+- [Repository history](REPOSITORY_HISTORY.md) — current branch/PR record.
+- [Recording and build policy](RECORDING_AND_BUILD_POLICY.md) — required engineering evidence.
