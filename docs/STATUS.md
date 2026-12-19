@@ -1126,4 +1126,8 @@ Stage 25 source-review correction: replace the over-escaped trailing character l
 
 Final corrected Stage 25 source SHA: df0fb85fd76a4f5cd6f3ed12b119578c297e865c. Windows Push #990 / run [50497281710](https://github.com/udjd2772/Gameand/actions/runs/50497281710) and PR #991 / run [50497287008](https://github.com/udjd2772/Gameand/actions/runs/50497287008) passed Configure and Standalone/VST3 compilation, then failed CTest **18/19**. The sole failure was the production 48-mode generalized-eigenpair residual assertion. Unit mass normalization and pairwise mass orthogonality had passed. The actual maximum residual was not printed, so it is not quantified. Do not relax the 2e-6 limit until the per-mode residual and solver error bounds are measured. Both runs skipped artifacts and releases. Earlier #987–#989 runs were cancelled; see RELEASES.md.
 
-NaNNaN
+
+
+## Stage 26 — complete stiff-string PDE and inharmonic eigenfrequency documentation
+
+Added STRING_PDE_AND_INHARMONIC_EIGENFREQUENCIES.md with the full damped Euler-Bernoulli PDE, variable units, pinned and clamped boundary conditions, moving-bridge modal coordinates, exact pinned spectrum in both flexible-reference and actual-fundamental forms, B and cents definitions, tension inversion, optional geometric stretching, source references and code mapping. This is documentation/research traceability only; no runtime model, coefficient, solver tolerance, precision, mode count, test or audio path changed. Active CoupledPianoCourse and the separate ModalString implementation are explicitly distinguished. Stage 25 production eigenpair residual failure remains unresolved. Listening status: **NOT APPROVED FOR LISTENING OR MUSICAL USE**.
