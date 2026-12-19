@@ -541,16 +541,16 @@ int main()
     // Match measured modal shapes to the coupled 2-D board modes. Sensor
     // vectors may have arbitrary sign and amplitude, and the measurement list
     // may not be in ascending frequency order.
-    const std::array<SoundboardModalCalibration::ObservationPoint, 25> sensors = [] {
-        std::array<SoundboardModalCalibration::ObservationPoint, 25> points {};
-        std::size_t index = 0;
+    const std::vector<SoundboardModalCalibration::ObservationPoint> sensors = [] {
+        std::vector<SoundboardModalCalibration::ObservationPoint> points;
+        points.reserve(25);
         for (std::size_t y = 0; y < 5; ++y)
             for (std::size_t x = 0; x < 5; ++x)
-                points[index++] = {
+                points.push_back({
                     0.10 + 0.20 * static_cast<double>(x),
                     0.10 + 0.20 * static_cast<double>(y),
                     0.75 + 0.05 * static_cast<double>((x + 2 * y) % 5)
-                };
+                });
         return points;
     }();
     const std::array<std::size_t, 5> sourceModes { 0, 4, 9, 17, 28 };
