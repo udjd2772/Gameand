@@ -2384,3 +2384,20 @@ The same source change is now protected by a focused modal regression in `tests/
 ### Stage 25 source-review correction — diagnostic line terminator
 
 The newly added production-basis summary initially used an over-escaped character literal for its trailing newline. Before accepting the candidate build, replace that output terminator with `std::endl`. This affects diagnostic formatting only; all physical equations, numerical thresholds, FP64 calculations and test fixtures remain unchanged. The corrected source revision requires fresh Windows validation. The superseded candidate runs are retained in the CI record.
+
+
+## 2026-12-19 — Stage 25 final Windows result: production eigenpair residual gate failed
+
+- Corrected source SHA: df0fb85fd76a4f5cd6f3ed12b119578c297e865c.
+- Windows Push #990 / run [50497281710](https://github.com/udjd2772/Gameand/actions/runs/50497281710): Configure and Standalone/VST3 passed; CTest **18/19**. Sole failure: production 48-mode generalized-eigenpair residual threshold < 2e-6.
+- Windows PR #991 / run [50497287008](https://github.com/udjd2772/Gameand/actions/runs/50497287008): same Configure/build result and same CTest **18/19** failure.
+- Mass normalization and pairwise mass orthogonality passed before the final residual assertion. The maximum residual was not printed. Do not loosen the limit; next measure direct per-mode residuals and inspect sparse Lanczos convergence and clustered-mode reorthogonalization.
+- Artifact collection and Release publication were skipped; no ZIP or Release exists for #990/#991. #987/#988 were cancelled during supersession; #989 was cancelled during Configure. Documentation policy #958/#959 passed. No listening approval.
+
+## 2026-12-19 — Stage 26: document complete stiff-string PDE and inharmonic eigenfrequencies
+
+- Added docs/STRING_PDE_AND_INHARMONIC_EIGENFREQUENCIES.md with full damped Euler-Bernoulli stiff-string PDE, units, pinned/clamped conditions, moving-bridge modal representation, exact pinned spectrum in flexible-reference and actual-fundamental forms, B, cents inharmonicity, tension inversion, optional geometric stretching, modal damping and code correspondence.
+- References: Gràcia & Sanz-Perela (Reports@SCM 3(1), 2017), Kemp (SN Applied Sciences 2:636, 2020, DOI 10.1007/s42452-020-2391-2), Euphonics §5.4.3, and Karp (Acustica 60, 1986). Pinned analytic results are not mislabeled as clamped or full coupled-system eigenfrequencies.
+- Updated INDEX, ARCHITECTURE, RESEARCH, RESEARCH_TRACEABILITY, STATUS, README and RELEASES.
+- Documentation only. No C++ source, tests, physical equations, coefficients, solver tolerances, precision, or audio-thread code changed. Active CoupledPianoCourse is distinguished from ModalString, which has geometric stretching but is not the processor's active course rendering path.
+- Stage 25 still has one unquantified production eigenpair residual failure. Listening remains **NOT APPROVED FOR LISTENING OR MUSICAL USE**.

@@ -718,3 +718,15 @@ The current policy excludes wall-clock timing and real-time-factor checks for si
 - **Targeted regression:** identical production-size 48-mode generalized-eigenbasis assertions as candidate #987.
 - **Artifact/Release:** not yet available. Do not infer that an artifact will exist.
 - **Status:** PENDING / NOT APPROVED FOR LISTENING OR MUSICAL USE.
+
+
+## Stage 25 superseding Actions outcomes — 2026-12-19
+
+These final results supersede the earlier pending snapshots; those entries remain as historical launch-time status.
+- Candidate #987 / Push run 50497020115, source 61e45665413f1b03510a4163e12342a6c3069487: Configure passed; Standalone/VST3 build cancelled while running after branch update; CTest/artifact skipped. No artifact.
+- Candidate #988 / PR run 50497023220, same source: Configure cancelled after PR-head update; build/CTest/artifact skipped. No artifact.
+- Candidate #989 / PR run 50497153638, source de15ed02a7711d6b3abf0796e5c070079182da10: Configure cancelled after source correction; build/CTest/artifact skipped. No artifact.
+- Candidate #990 / Push run 50497281710, source df0fb85fd76a4f5cd6f3ed12b119578c297e865c: Configure and Standalone/VST3 passed; CTest **18/19**, one failure at production 48-mode generalized residual assertion; artifact and Release skipped.
+- Candidate #991 / PR run 50497287008, same source: Configure and Standalone/VST3 passed; CTest **18/19**, same failure; artifact and Release skipped.
+- Unit mass norm and pairwise mass orthogonality passed; actual maximum residual was not printed. Do not weaken the limit until the numerical miss is measured.
+- Documentation policy Push #958 / run 50497281641 and PR #959 / run 50497287007 passed; these are not binary validation.
