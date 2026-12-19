@@ -1,4 +1,5 @@
 #include "ModalPiano.h"
+#include "SoundboardModalCalibration.h"
 
 #include <algorithm>
 #include <array>
@@ -536,6 +537,78 @@ int main()
     for (std::size_t mode = 1; mode < board.activeModeCount(); ++mode)
         require(board.modalFrequency(mode) >= board.modalFrequency(mode - 1),
             "full coupled plate modal bank must remain sorted");
+
+    // Match measured modal shapes to the coupled 2-D board modes. Sensor
+    // vectors may have arbitrary sign and amplitude, and the measurement list
+    // may not be in ascending frequency order.
+    const std::array<SoundboardModalCalibration::ObservationPoint, 25> sensors = [] {
+        std::array<SoundboardModalCalibration::ObservationPoint, 25> points {};
+        std::size_t index = 0;
+        for (std::size_t y = 0; y < 5; ++y)
+            for (std::size_t x = 0; x < 5; ++x)
+                points[index++] = {
+                    0.10 + 0.20 * static_cast<double>(x),
+                    0.10 + 0.20 * static_cast<double>(y),
+                    0.75 + 0.05 * static_cast<double>((x + 2 * y) % 5)
+                };
+        return points;
+    }();
+    const std::array<std::size_t, 5> sourceModes { 0, 4, 9, 17, 28 };
+    const std::array<std::size_t, 5> shuffledModes { 17, 4, 28, 0, 9 };
+    std::vector<SoundboardModalCalibration::MeasuredMode> measuredModes;
+    for (std::size_t measuredIndex = 0;
+         measuredIndex < shuffledModes.size(); ++measuredIndex)
+    {
+        const auto sourceMode = shuffledModes[measuredIndex];
+        SoundboardModalCalibration::MeasuredMode measured;
+        measured.frequencyHz = board.modalFrequency(sourceMode) * 1.002;
+        const auto arbitraryScale = measuredIndex % 2 == 0 ? -3.25 : 0.125;
+        measured.normalDisplacementMetres.reserve(sensors.size());
+        for (const auto& sensor : sensors)
+            measured.normalDisplacementMetres.push_back(
+                arbitraryScale * board.modeShapeAt(sourceMode,
+                    sensor.normalizedX, sensor.normalizedY));
+        measuredModes.push_back(std::move(measured));
+    }
+    SoundboardModalCalibration::Report modalMatch;
+    require(SoundboardModalCalibration::compare(
+                board, sensors, measuredModes, modalMatch),
+        "measured modal data must be comparable with the prepared coupled board");
+    require(modalMatch.matches.size() == shuffledModes.size(),
+        "each measured mode must receive exactly one model-mode assignment");
+    for (std::size_t i = 0; i < shuffledModes.size(); ++i)
+    {
+        require(modalMatch.matches[i].modelModeIndex == shuffledModes[i],
+            "MAC assignment must recover shuffled model modes despite arbitrary measured sign and scale");
+        require(modalMatch.matches[i].modalAssuranceCriterion > 1.0 - 1.0e-12,
+            "identical sampled mode shapes must produce unit MAC");
+        require(std::abs(modalMatch.matches[i].relativeFrequencyError
+                         + (0.002 / 1.002)) < 1.0e-12,
+            "frequency residual must be reported independently from shape-based matching");
+    }
+    require(modalMatch.meanModalAssuranceCriterion > 1.0 - 1.0e-12
+            && std::abs(modalMatch.rmsRelativeFrequencyError - 0.002 / 1.002)
+                < 1.0e-12,
+        "modal comparison summary must report mean MAC and RMS relative frequency error");
+
+    auto invalidMeasurements = measuredModes;
+    invalidMeasurements.front().normalDisplacementMetres.assign(sensors.size(), 0.0);
+    SoundboardModalCalibration::Report invalidModalMatch;
+    require(!SoundboardModalCalibration::compare(
+                board, sensors, invalidMeasurements, invalidModalMatch)
+            && invalidModalMatch.matches.empty(),
+        "zero-energy measured mode shapes must be rejected and clear the report");
+    auto invalidSensors = sensors;
+    invalidSensors[0].weight = 0.0;
+    require(!SoundboardModalCalibration::compare(
+                board, invalidSensors, measuredModes, invalidModalMatch),
+        "nonpositive sensor weights must be rejected");
+    auto tooManyMeasurements = measuredModes;
+    while (tooManyMeasurements.size() <= board.activeModeCount())
+        tooManyMeasurements.push_back(measuredModes.front());
+    require(!SoundboardModalCalibration::compare(
+                board, sensors, tooManyMeasurements, invalidModalMatch),
+        "more measured modes than model modes must be rejected");
 
     const auto centreShape = board.modeShapeAt(0, 0.5, 0.5);
     require(std::abs(board.modeShapeAt(0, 0.0, 0.5)) < 1.0e-10

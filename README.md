@@ -14,6 +14,7 @@ Gameand is a Windows x64 / MSVC piano-synthesis project. Its current source bran
 - Candidate Release: [candidate-build-1041](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1041), [Windows ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1041/Gameand-1041-Windows-x64.zip).
 - Stage 44 verifies full orthotropic grain-axis covariance and isotropic assembled-mesh orientation invariance.
 - Stage 45 connects caller-supplied material-axis fields, membrane resultants, edge supports, constraints, ribs, bridge-port locations, damping and radiation to the Soundboard preparation API.
+- Stage 46 adds sensor-weighted MAC mode-shape comparison and one-to-one mode assignment for aligning future measured modal data; Windows verification is pending.
 - The Stage 40 refined-grid numerical results remain unchanged. CI success does not establish physical calibration or listening approval.
 
 ## Active engine
