@@ -1117,3 +1117,6 @@ The coupled 2D orthotropic production board now has an explicit regression for t
 
 
 Stage 25 Windows run assignment: source SHA `61e45665413f1b03510a4163e12342a6c3069487`; Push candidate #987 / run `50497020115`; PR candidate #988 / run `50497023220`. At the record timestamp both Windows jobs were at Configure; compile, CTest and artifact outcomes pending. Documentation policy Push #954 and PR #955 passed. Final runner results must be appended without overwriting this pending history. The source change is regression-only and does not change the engine equations. **NOT APPROVED FOR LISTENING OR MUSICAL USE**.
+
+
+Stage 25 source-review correction: replace the over-escaped trailing character literal in the production-basis test summary with `std::endl` to avoid a multi-character constant and keep the CTest diagnostic well-formed. No physical or numerical behavior changes. The corrected source SHA requires a fresh Windows x64/MSVC run; earlier in-flight runs are superseded/cancelled as recorded in the candidate history.

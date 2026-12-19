@@ -361,7 +361,7 @@ int main()
               << "max-relative-residual=" << maximumProductionRelativeResidual
               << ", max-mass-norm-error=" << maximumProductionMassNormError
               << ", max-mass-orthogonality="
-              << maximumProductionMassOrthogonality << '\\n';
+              << maximumProductionMassOrthogonality << std::endl;
 
     CoupledOrthotropicPlateEigenmodes::Result rejected;
     auto invalid = p;
