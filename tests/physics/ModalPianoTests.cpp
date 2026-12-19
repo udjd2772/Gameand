@@ -183,6 +183,7 @@ int main()
     constexpr double lowerPortX = 0.10 + 0.80 * lowerZoneCentre;
     constexpr double upperPortX = 0.10 + 0.80 * upperZoneCentre;
     double expectedPortDisplacement = 0.0;
+    double expectedPortVelocity = 0.0;
     for (std::size_t mode = 0; mode < portBoard->activeModeCount(); ++mode)
     {
         const auto lowerShape = portBoard->modeShapeAt(mode, lowerPortX, portY);
@@ -201,6 +202,8 @@ int main()
             / (omega * omega);
         expectedPortDisplacement += 75.0 * interpolatedShape * interpolatedShape
             * forceScale / portBoard->modalMassKg(mode);
+        expectedPortVelocity += 75.0 * interpolatedShape * interpolatedShape
+            * decay * sineOverDamped / portBoard->modalMassKg(mode);
     }
     (void) portBoard->bridgeDisplacementAt(portKeyPosition);
     (void) portBoard->bridgeVelocityAt(portKeyPosition);
@@ -216,10 +219,9 @@ int main()
     require(std::abs(actualPortDisplacement - expectedPortDisplacement)
                 <= std::max(1.0e-18, std::abs(expectedPortDisplacement) * 1.0e-10),
             "reciprocal bridge displacement must match the compensated full-bank reference");
-    const auto expectedPortVelocity = expectedPortDisplacement * sr;
     require(std::abs(actualPortVelocity - expectedPortVelocity)
                 <= std::max(1.0e-15, std::abs(expectedPortVelocity) * 1.0e-10),
-            "reciprocal bridge velocity must match the compensated full-bank reference");
+            "physical bridge velocity must match the exact endpoint velocity of the full modal basis");
     portBoard->reset();
     require(portBoard->bridgeDisplacementAt(0.5) == 0.0
             && portBoard->bridgeVelocityAt(0.5) == 0.0,
@@ -227,10 +229,10 @@ int main()
 
     // Sparse force-zone dispatch must be algebraically equivalent to loading
     // each bridge zone independently. This exercises two distinct force-mask
-    // bits, all 1,083 modal recurrences, and the corresponding reciprocal
-    // displacement/velocity projections over a nontrivial transient.
-    // A bridge port that becomes connected after the board is already moving
-    // must report the true q[n]-q[n-1] velocity on its first requested sample.
+    // bits across the configured coupled orthotropic plate modes and their
+    // reciprocal displacement/velocity projections over a nontrivial transient.
+    // A bridge port connected after the board is already moving must recover
+    // its exact current displacement and physical velocity projections on first access.
     {
         Soundboard delayedPortBoard, continuouslyProjectedBoard;
         require(delayedPortBoard.prepare(sr) && continuouslyProjectedBoard.prepare(sr),
@@ -269,7 +271,7 @@ int main()
                     <= 2.0e-11 * displacementScale
                 && std::abs(delayedVelocity - referenceVelocity)
                     <= 2.0e-11 * velocityScale,
-                "first request of a previously unprojected bridge port must recover current and previous modal projections");
+                "first request of a previously unprojected bridge port must recover current displacement and physical velocity projections");
     }
 
     Soundboard combinedZoneBoard, firstZoneBoard, secondZoneBoard;

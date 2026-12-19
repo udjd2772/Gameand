@@ -171,9 +171,33 @@ int main()
                      - (inputWork - expectedDissipation))
                 < std::max(1.0e-12, std::abs(inputWork) * 1.0e-9),
         "coupled plate discrete storage change must equal port input work minus exact recurrence dissipation");
+    double expectedPhysicalBridgeVelocity = 0.0;
+    for (std::size_t mode = 0; mode < board.activeModeCount(); ++mode)
+    {
+        const auto omega = 2.0 * 3.1415926535897932384626433832795
+            * board.modalFrequency(mode);
+        const auto sigma = 0.5 * board.modalLossFactor(mode) * omega;
+        const auto dampedOmega = std::sqrt(std::max(0.0,
+            omega * omega - sigma * sigma));
+        const auto decay = std::exp(-sigma / p.sampleRate);
+        const auto sineOverDamped = dampedOmega > omega * 1.0e-10
+            ? std::sin(dampedOmega / p.sampleRate) / dampedOmega
+            : 1.0 / p.sampleRate;
+        const auto rowShape = board.modeShapeAt(mode, 0.35, 0.12);
+        const auto columnShape = board.modeShapeAt(mode, 0.65, 0.12);
+        const auto modalForce = 12.0 * rowShape - 3.0 * columnShape;
+        expectedPhysicalBridgeVelocity += rowShape * decay
+            * sineOverDamped * modalForce / board.modalMassKg(mode);
+    }
     require(std::isfinite(bridgeVelocity)
-            && std::abs(bridgeVelocity - displacement * p.sampleRate) < 1.0e-10,
-        "bridge velocity must match the current FP64 backward-difference displacement rate");
+            && std::abs(bridgeVelocity - expectedPhysicalBridgeVelocity)
+                <= std::max(1.0e-15,
+                    std::abs(expectedPhysicalBridgeVelocity) * 2.0e-10),
+        "physical bridge velocity must match the exact endpoint velocity state");
+    require(std::abs(discretePortVelocity - displacement * p.sampleRate)
+                <= std::max(1.0e-12,
+                    std::abs(discretePortVelocity) * 2.0e-10),
+        "force-conjugate interval-average velocity must match displacement change over the output interval");
     require(std::isfinite(displacement) && std::abs(displacement) > 0.0,
         "bridge point force must excite the coupled plate modal state");
 

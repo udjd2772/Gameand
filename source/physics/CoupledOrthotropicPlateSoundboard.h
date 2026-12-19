@@ -52,7 +52,6 @@ public:
         modalForces.clear();
         pendingBridgeForces.clear();
         lastSampleDiscretePortVelocity.clear();
-        qPrevious.clear();
         qCurrent.clear();
         qNext.clear();
         radiationShapes.clear();
@@ -125,7 +124,6 @@ public:
         modalForces.assign(count, 0.0);
         pendingBridgeForces.assign(portCount, 0.0);
         lastSampleDiscretePortVelocity.assign(portCount, 0.0);
-        qPrevious.assign(count, 0.0);
         qCurrent.assign(count, 0.0);
         qNext.assign(count, 0.0);
         velocityCurrent.assign(count, 0.0);
@@ -240,7 +238,6 @@ public:
 
     void reset() noexcept
     {
-        std::fill(qPrevious.begin(), qPrevious.end(), 0.0);
         std::fill(qCurrent.begin(), qCurrent.end(), 0.0);
         std::fill(qNext.begin(), qNext.end(), 0.0);
         std::fill(velocityCurrent.begin(), velocityCurrent.end(), 0.0);
@@ -301,7 +298,6 @@ public:
             radiationVelocity += radiationShapes[mode]
                 * (qNext[mode] - qCurrent[mode]) / samplePeriod;
         }
-        qPrevious = qCurrent;
         qCurrent.swap(qNext);
         velocityCurrent.swap(velocityNext);
         std::fill(modalForces.begin(), modalForces.end(), 0.0);
@@ -339,9 +335,9 @@ public:
         return displacement;
     }
 
-    // Backward-difference bridge velocity at the current sample boundary.
-    // This kinematic observation is not the discrete force-conjugate velocity
-    // required by a passive implicit string/board coupling.
+    // Exact physical modal velocity at the current sample boundary. This is
+    // distinct from discretePortVelocityAtBridgePort(), which returns the
+    // interval-average force-conjugate velocity used for exact work accounting.
     double velocityAtBridgePort(std::size_t port) const noexcept
     {
         if (!prepared || port >= p.bridgePorts.size())
@@ -350,8 +346,7 @@ public:
         const auto count = qCurrent.size();
         const auto* shape = bridgeShapes.data() + port * count;
         for (std::size_t mode = 0; mode < count; ++mode)
-            velocity += shape[mode] * (qCurrent[mode] - qPrevious[mode])
-                / samplePeriod;
+            velocity += shape[mode] * velocityCurrent[mode];
         return velocity;
     }
 
@@ -683,7 +678,7 @@ private:
     std::vector<double> modalForces;
     std::vector<double> pendingBridgeForces;
     std::vector<double> lastSampleDiscretePortVelocity;
-    std::vector<double> qPrevious, qCurrent, qNext;
+    std::vector<double> qCurrent, qNext;
     std::vector<double> velocityCurrent, velocityNext;
     std::vector<double> radiationShapes;
     std::vector<Recurrence> coefficients;

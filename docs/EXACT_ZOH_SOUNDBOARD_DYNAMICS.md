@@ -40,3 +40,14 @@ For mass-normalized modes, physical stored energy is
 The pitch-tuning helper uses the exact sampled two-state transfer. Its displacement numerator contains the current-interval force term and the preceding-interval force term; its denominator is the trace/determinant polynomial of the same ZOH state matrix. The midpoint output uses the same \((1+z)/2\) operator as the course/board interface. The 48-mode residues and eight-zone interpolation are unchanged. No empirical pitch offset or test relaxation is used.
 
 The realization and state are FP64. Numerical validation does not constitute listening approval or calibrated-piano validation.
+
+
+## Velocity observations
+
+The public bridge kinematics now project the propagated modal velocity state
+at the current sample boundary. This is the physical endpoint velocity of the
+continuous damped-oscillator state, not a backward-difference estimate.
+The separate power-conjugate port value remains the interval-average velocity
+\((q_{n+1}-q_n)/\Delta t\); it is the quantity used in the discrete work
+identity. These two values are intentionally distinct for a damped oscillator
+under interval-held force and must not be substituted for one another.

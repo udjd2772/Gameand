@@ -1,3 +1,14 @@
+## 2026-12-20 — Stage 34: expose exact soundboard modal velocity state
+
+- Stage 33 validation completed successfully on both Windows x64/MSVC triggers: Push #1011 and PR #1012. Standalone/VST3 builds passed and CTest reported 19/19 passed on each run.
+- Actual JUCE processBlock MIDI A4 source-side course-bridge pitch measured 440.285 Hz (within the unchanged ±1% gate), with periodicity 0.993847. The radiated pressure periodicity estimate was 436.38 Hz and passed its separate measurable-periodicity threshold; it is an output diagnostic, not the source-pitch acceptance variable.
+- Production 48-mode orthotropic eigenbasis: maximum relative residual 3.42941e-10, mass-normalization error 3.64153e-14, M-orthogonality error 3.02964e-15. Single-note discrete port-work relative residual was 4.78155e-16.
+- Candidate release: [candidate-build-1012](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1012), containing the Windows x64 ZIP. This does not imply listening approval.
+- Stage 34 removes the displacement-history finite difference from soundboard kinematic velocity observations. The public point velocity now projects the exact propagated FP64 modal velocity state at the current sample boundary. The separately exposed interval-average force-conjugate velocity remains the quantity used for exact discrete work accounting.
+- Added independent analytical endpoint-velocity checks for the two-port plate fixture and production 48-mode soundboard. Updated the engineering note to distinguish physical endpoint velocity from interval-average power-conjugate velocity.
+- Removed stale references to the superseded 1,083-mode recurrence from the active soundboard validation comments. No old 1,083-mode soundboard model or comparison path was reintroduced.
+- Stage 34 Windows build and all 19 CTests are pending. Listening approval remains **NOT APPROVED**.
+
 ## 2026-12-20 — Stage 33: exact ZOH state-space soundboard dynamics
 
 - The Stage 32 Windows x64/MSVC build succeeded, but CTest finished 18/19: the actual JUCE MIDI render's A4 course-bridge pitch was 426.667 Hz, outside the unchanged ±1% target. The 48-mode production generalized eigenbasis and direct residual/normalization/orthogonality checks passed.
