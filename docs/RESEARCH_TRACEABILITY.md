@@ -584,3 +584,23 @@ The full spectrum is \(f_n=n f_\circ\sqrt{1+Bn^2}\), with \(f_\circ=(2L)^{-1}\sq
 - Production PDE \(\sigma_1\) has units m²/s; ModalString's coefficient multiplying \(\omega_n^2\) has units s and is a distinct loss prior.
 
 **Limits:** uniform string, constant \(T,\mu,EI_A\), Euler-Bernoulli bending, pinned ends and small transverse motion. Wound-string mass distribution, compliant supports and full course/bridge/board poles need separate modelling and calibration. No acoustic acceptance follows from the derivation.
+
+
+## A15. Piano mensure and 88-note average inharmonicity reference — 2026-12-19
+
+**Sources**
+- J. Engelbrecht, A. Mägi and A. Stulov, “Grand Piano Manufacturing in Estonia: The Problem of Piano Scaling,” *Proc. Estonian Acad. Sci. Eng.* 5(2), 155–167 (1999), [DOI 10.3176/eng.1999.2.06](https://doi.org/10.3176/eng.1999.2.06), especially Eqs. (1)–(15), Table 1, pp. 155–163.
+- Anthony Willey, RPT, 2020-07-06 13:06 Best Answer, [PTG Pianotech thread](https://my.ptg.org/communities/community-home/digestviewer/viewthread?GroupId=43&MessageKey=8a9b4611-cf64-41ce-9334-5426aa073960&CommunityKey=6265a40b-9fd2-4152-a628-bd7c7d770cbf&tab=digestviewer), Best Answer values at lines 294–397 / duplicated 477–575 in the public rendering.
+
+**Findings and equation mapping**
+- Engelbrecht et al. present an 88-note Parlour mensure and equations for per-string tension \(T=(2fL)^2\mu\), density/core diameter selection, choir transition tension smoothing, and wound-string mass. Table 1's sigma is a relative tensile-stress ratio, not inharmonicity B.
+- Willey provides the 88-note sequence A0–C8, described expressly as a smooth idealized curve based on average parameters from multiple pianos he measured, not as the measured values of any single piano.
+- Willey's partial equation \(F_n=F_0 n\sqrt{1+B n^2}\), with \(F_1=F_0\sqrt{1+B}\), is algebraically equivalent to \(F_n=F_1 n\sqrt{(1+B n^2)/(1+B)}\).
+
+**Files and code surface**
+- Full research note and 88 row MIDI/pitch mapping: PIANO_SCALING_AND_WILLEY_INHARMONICITY_DATA.md.
+- Machine-readable reference series: data/anthony_willey_88_B_A0_C8.csv.
+- Existing per-key mensure: source/physics/PianoScale.cpp, explicitly attributed to an Estonia-Minion scale, not to the Parlour table.
+- Production stiffness construction: source/PluginProcessor.cpp uses steel core diameter and an assumed Young's modulus to obtain bending rigidity; the Willey average series is not currently a PianoScaleEntry runtime field.
+
+**Decision:** retain Parlour and Estonia-Minion as distinct sourced scale datasets; retain the Willey curve as a non-authoritative generic B prior for future comparisons. Do not overwrite or silently blend measured/calculated per-instrument geometry with the generic averaged curve. No physics parameters or runtime behavior changed by this documentation task.
