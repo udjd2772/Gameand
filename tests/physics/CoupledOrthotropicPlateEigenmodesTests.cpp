@@ -503,7 +503,11 @@ int main()
         }
         const auto denominator = std::max(1.0, std::sqrt(
             stiffnessNormSquared + massTermNormSquared));
-        const auto relativeResidual = std::sqrt(residualSquared) / denominator;
+        const auto absoluteResidual = std::sqrt(residualSquared);
+        const auto relativeResidual = absoluteResidual / denominator;
+        require(std::abs(refinedResult.residualBounds[mode] - absoluteResidual)
+                    <= 1.0e-10 * std::max(1.0, absoluteResidual),
+            "sparse solver must report the directly recomputed generalized residual");
         maximumRefinedRelativeResidual = std::max(
             maximumRefinedRelativeResidual, relativeResidual);
 
@@ -512,6 +516,15 @@ int main()
         maximumRelativeEigenvalueIncrease = std::max(
             maximumRelativeEigenvalueIncrease, relativeIncrease);
     }
+
+    std::cout << std::scientific << std::setprecision(12)
+              << "refined 2D orthotropic plate sparse eigenbasis diagnostics: "
+              << "iterations=" << refinedResult.iterations
+              << ", max-relative-residual=" << maximumRefinedRelativeResidual
+              << ", max-mass-norm-error=" << maximumRefinedMassNormError
+              << ", max-mass-orthogonality=" << maximumRefinedMassOrthogonality
+              << ", max-relative-eigenvalue-increase="
+              << maximumRelativeEigenvalueIncrease << std::endl;
 
     require(maximumRefinedMassNormError < 2.0e-7,
         "all refined sparse modes must have unit generalized mass norm");

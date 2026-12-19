@@ -1,3 +1,11 @@
+## Stage 39 — preserve the full sparse projected operator
+
+The first 660-free-DOF refined-grid run exposed a real defect in the larger-system eigensolver: its basis was fully reorthogonalized in the mass inner product, but the reduced operator was still assumed to be tridiagonal. The inner \(M^{-1}K\) applications use iterative PCG, so finite solve error creates non-neighbour terms in \(Q^T K Q\). Discarding those terms corrupted the Ritz eigenpairs. Windows Push #1021 and PR #1022 both compiled Standalone/VST3 but failed the same CTest at the direct refined-grid generalized residual check (18/19 passed).
+
+The solver now keeps cached \(M q_j\) and \(K q_j\) vectors, performs two-pass full M-orthogonalization without repeating sparse products for each basis vector, forms the full symmetric Rayleigh–Ritz matrix \(Q^T K Q\), and computes each reported residual directly from the original sparse K and M matrices. This preserves FP64 mechanics and parameters and does not loosen the \(2\times10^{-6}\) independent residual criterion.
+
+Windows verification is pending. The Stage 38 failure remains part of the record; no release or artifact was created by runs #1021/#1022.
+
 ## Stage 38 — nested-grid validation of the sparse generalized eigensolver
 
 Added an exact 2× dyadic refinement of the same 2-D orthotropic Kirchhoff–Love plate, from 8×6 to 16×12 C1 Hermite elements. The refined model has 884 full and 660 free degrees of freedom, so it deliberately crosses the 512-DOF dense/sparse dispatch threshold and invokes the sparse generalized Lanczos path.

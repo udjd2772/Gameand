@@ -1,6 +1,16 @@
 # Windows candidate releases
 
-## Current candidate — candidate-build-1020
+## Current candidate — none for Stage 39
+
+- Source branch head before the correction: \`1a7ccb6a20567665f83ce8ad7dff1927a39f34b4\`.
+- Windows Push #1021: [run 50522032465](https://github.com/udjd2772/Gameand/actions/runs/50522032465) — compile passed, CTest 18/19 failed on refined sparse generalized eigen residual.
+- Windows PR #1022: [run 50522039266](https://github.com/udjd2772/Gameand/actions/runs/50522039266) — compile passed, CTest 18/19 failed on the same test.
+- No candidate artifact or release was produced by either failed run.
+- Correction: Stage 39 replaces the assumed tridiagonal Lanczos projection with the full symmetric Rayleigh–Ritz matrix and independently computed true generalized residuals. New Windows verification is pending.
+- Listening approval remains **NOT APPROVED**.
+
+
+## Previous candidate — candidate-build-1020
 
 - Source commit: \`68b106c89c7bebbba86df0acfd3a87c43e1e09df\`.
 - Branch: \`physics/soundboard-modal-redesign\`; PR #4 remains open.

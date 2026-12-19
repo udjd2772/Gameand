@@ -14,7 +14,7 @@ namespace gameand::physics
 // K*x=lambda*M*x. K and M are symmetric positive-definite CSR matrices.
 // All assembly and iteration is offline; never call this from the audio thread.
 // Eigenvectors are returned row-major with one mode per column and are
-// M-orthonormal. Residual bounds are absolute in the transformed Lanczos space.
+// M-orthonormal. ResidualBounds are true Euclidean norms of K*x-lambda*M*x.
 struct SparseGeneralizedEigenResult
 {
     std::vector<double> eigenvalues;
@@ -57,13 +57,13 @@ public:
         const auto extraIterations = options.modeCount
             > std::numeric_limits<std::size_t>::max() - 8
             ? std::numeric_limits<std::size_t>::max() : options.modeCount + 8;
-        const auto iterations = std::min(n,
+        const auto maximumBasis = std::min(n,
             std::max(extraIterations, options.maximumIterations));
-        if (iterations < options.modeCount
-            || iterations > std::numeric_limits<std::size_t>::max() / iterations)
+        if (maximumBasis < options.modeCount
+            || maximumBasis > std::numeric_limits<std::size_t>::max() / maximumBasis)
             return false;
 
-        std::vector<double> q(n, 0.0), previous(n, 0.0), kq, z, mq, r, mr;
+        std::vector<double> q(n, 0.0), mq, kq, z, r, mr;
         // A deterministic, non-symmetric seed avoids privileging a mesh axis.
         for (std::size_t i = 0; i < n; ++i)
             q[i] = 1.0 + 0.37 * std::sin(0.731 * static_cast<double>(i + 1))
@@ -74,119 +74,153 @@ public:
         if (!std::isfinite(initialNormSquared) || initialNormSquared <= 0.0)
             return false;
         scale(q, 1.0 / std::sqrt(initialNormSquared));
+        scale(mq, 1.0 / std::sqrt(initialNormSquared));
 
-        std::vector<std::vector<double>> basis;
-        basis.reserve(iterations);
-        std::vector<double> alpha, beta;
-        alpha.reserve(iterations);
-        beta.reserve(iterations);
-        double betaPrevious = 0.0;
-        double terminalBeta = 0.0;
+        // Build an M-orthonormal Krylov subspace. The inner M^{-1}K products
+        // are computed by iterative PCG, so their finite-precision errors can
+        // create non-neighbour terms in the projected operator. Keep the full
+        // symmetric Rayleigh-Ritz matrix Q^T K Q instead of assuming an exact
+        // three-term Lanczos recurrence and discarding those terms.
+        std::vector<std::vector<double>> basis, massBasis, stiffnessBasis;
+        basis.reserve(maximumBasis);
+        massBasis.reserve(maximumBasis);
+        stiffnessBasis.reserve(maximumBasis);
         const auto massSolveLimit = options.maximumMassSolveIterations == 0
             ? (n > std::numeric_limits<std::size_t>::max() / 4
                 ? std::numeric_limits<std::size_t>::max() : 4 * n)
             : options.maximumMassSolveIterations;
 
-        for (std::size_t step = 0; step < iterations; ++step)
+        for (std::size_t step = 0; step < maximumBasis; ++step)
         {
             basis.push_back(q);
+            massBasis.push_back(mq);
             if (!stiffness.multiply(q, kq)
                 || !solveSpd(mass, kq, massSolveLimit,
                     options.massSolveTolerance, z))
                 return false;
+            stiffnessBasis.push_back(kq);
 
-            const auto diagonal = dot(q, kq);
-            if (!std::isfinite(diagonal))
-                return false;
-            alpha.push_back(diagonal);
             r = z;
-            axpy(r, -diagonal, q);
-            if (step != 0)
-                axpy(r, -betaPrevious, previous);
-
-            // Full M-inner-product reorthogonalization, twice, prevents ghost
-            // copies of already converged eigenvalues in clustered spectra.
-            for (int pass = 0; pass < 2; ++pass)
-                for (const auto& v : basis)
-                {
-                    if (!mass.multiply(r, mr))
-                        return false;
-                    const auto projection = dot(v, mr);
-                    if (!std::isfinite(projection))
-                        return false;
-                    axpy(r, -projection, v);
-                }
-
             if (!mass.multiply(r, mr))
                 return false;
+
+            // Full two-pass M-inner-product Arnoldi reorthogonalization.
+            // Update M*r alongside r so each pass needs only one sparse
+            // matrix-vector product, while cached M*q keeps projections cheap.
+            for (int pass = 0; pass < 2; ++pass)
+                for (std::size_t column = 0; column < basis.size(); ++column)
+                {
+                    const auto projection = dot(basis[column], mr);
+                    if (!std::isfinite(projection))
+                        return false;
+                    axpy(r, -projection, basis[column]);
+                    axpy(mr, -projection, massBasis[column]);
+                }
+
             const auto normSquared = dot(r, mr);
             if (!std::isfinite(normSquared) || normSquared < -1.0e-13)
                 return false;
-            const auto nextBeta = std::sqrt(std::max(0.0, normSquared));
-            if (step + 1 == iterations)
-            {
-                terminalBeta = nextBeta;
-                beta.push_back(0.0);
+            const auto nextNorm = std::sqrt(std::max(0.0, normSquared));
+            const auto operatorScale = std::max(1.0, std::abs(dot(q, kq)));
+            if (step + 1 == maximumBasis
+                || nextNorm <= options.eigenTolerance * operatorScale)
                 break;
-            }
-            if (nextBeta <= options.eigenTolerance
-                    * std::max(1.0, std::abs(diagonal)))
-            {
-                beta.push_back(0.0);
-                break;
-            }
-            beta.push_back(nextBeta);
-            previous = q;
-            q = r;
-            scale(q, 1.0 / nextBeta);
-            betaPrevious = nextBeta;
+
+            scale(r, 1.0 / nextNorm);
+            scale(mr, 1.0 / nextNorm);
+            q = std::move(r);
+            mq = std::move(mr);
         }
 
-        const auto m = alpha.size();
-        if (m < options.modeCount)
-            return false;
-        std::vector<double> projected(m * m, 0.0), rotations;
-        for (std::size_t i = 0; i < m; ++i)
-        {
-            projected[i * m + i] = alpha[i];
-            if (i + 1 < m)
-                projected[i * m + i + 1] =
-                    projected[(i + 1) * m + i] = beta[i];
-        }
-        if (!diagonalize(projected, m, rotations, options.eigenTolerance))
+        const auto subspaceDimension = basis.size();
+        if (subspaceDimension < options.modeCount
+            || subspaceDimension > std::numeric_limits<std::size_t>::max()
+                / subspaceDimension)
             return false;
 
-        std::vector<std::size_t> order(m);
+        // Exact Rayleigh-Ritz projection of the assembled sparse stiffness
+        // onto the M-orthonormal basis. Explicitly symmetrize round-off only;
+        // no non-tridiagonal projected coefficient is discarded.
+        std::vector<double> projected(
+            subspaceDimension * subspaceDimension, 0.0), rotations;
+        for (std::size_t column = 0; column < subspaceDimension; ++column)
+            for (std::size_t row = 0; row <= column; ++row)
+            {
+                const auto value = dot(basis[row], stiffnessBasis[column]);
+                if (!std::isfinite(value))
+                    return false;
+                projected[row * subspaceDimension + column] = value;
+                projected[column * subspaceDimension + row] = value;
+            }
+        if (!diagonalize(projected, subspaceDimension, rotations,
+                options.eigenTolerance))
+            return false;
+
+        std::vector<std::size_t> order(subspaceDimension);
         std::iota(order.begin(), order.end(), std::size_t{0});
-        std::sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b)
-        {
-            return projected[a * m + a] < projected[b * m + b];
-        });
+        std::sort(order.begin(), order.end(),
+            [&](std::size_t a, std::size_t b)
+            {
+                return projected[a * subspaceDimension + a]
+                    < projected[b * subspaceDimension + b];
+            });
 
         result.dimension = n;
-        result.iterations = m;
+        result.iterations = subspaceDimension;
         result.eigenvalues.resize(options.modeCount);
         result.eigenvectors.assign(n * options.modeCount, 0.0);
         result.residualBounds.resize(options.modeCount, 0.0);
+        std::vector<double> stiffnessProduct, massProduct;
         for (std::size_t mode = 0; mode < options.modeCount; ++mode)
         {
             const auto column = order[mode];
-            const auto eigenvalue = projected[column * m + column];
+            const auto eigenvalue =
+                projected[column * subspaceDimension + column];
             if (!std::isfinite(eigenvalue) || eigenvalue <= 0.0)
             {
                 result = {};
                 return false;
             }
             result.eigenvalues[mode] = eigenvalue;
-            result.residualBounds[mode] = std::abs(
-                terminalBeta * rotations[(m - 1) * m + column]);
             for (std::size_t row = 0; row < n; ++row)
-                for (std::size_t j = 0; j < m; ++j)
+                for (std::size_t j = 0; j < subspaceDimension; ++j)
                     result.eigenvectors[row * options.modeCount + mode]
-                        += basis[j][row] * rotations[j * m + column];
+                        += basis[j][row]
+                            * rotations[j * subspaceDimension + column];
+
+            // Report the true Euclidean generalized residual from the
+            // original sparse K and M operators, not a tridiagonal estimate.
+            std::vector<double> modeVector(n, 0.0);
+            for (std::size_t row = 0; row < n; ++row)
+                modeVector[row] = result.eigenvectors[
+                    row * options.modeCount + mode];
+            if (!stiffness.multiply(modeVector, stiffnessProduct)
+                || !mass.multiply(modeVector, massProduct))
+            {
+                result = {};
+                return false;
+            }
+            double residualSquared = 0.0;
+            for (std::size_t row = 0; row < n; ++row)
+            {
+                const auto residual = stiffnessProduct[row]
+                    - eigenvalue * massProduct[row];
+                residualSquared += residual * residual;
+            }
+            result.residualBounds[mode] = std::sqrt(residualSquared);
+            if (!std::isfinite(result.residualBounds[mode]))
+            {
+                result = {};
+                return false;
+            }
         }
-        return finite(result.eigenvalues) && finite(result.eigenvectors)
-            && finite(result.residualBounds);
+        if (!finite(result.eigenvalues) || !finite(result.eigenvectors)
+            || !finite(result.residualBounds))
+        {
+            result = {};
+            return false;
+        }
+        return true;
     }
 
 private:

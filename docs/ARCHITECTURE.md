@@ -60,7 +60,7 @@ The offline assembly forms the symmetric stiffness and consistent mass matrices 
 K\phi_m=\lambda_m M\phi_m,\qquad f_m=\frac{\sqrt{\lambda_m}}{2\pi}.
 ]
 
-Eigenvectors are normalized with respect to (M). The production request is 48 modes at 48 kHz; sample-rate-specific preparation retains only modes below the configured 0.45 sample-rate cutoff. The current 140-free-DOF production mesh uses the direct dense FP64 generalized solver; the sparse generalized Lanczos route is selected above 512 free DOFs. Both solver routes and mesh assembly run during preparation, not in the audio callback. Stage 38 adds a 660-free-DOF, nested-grid regression to verify the sparse route against independently recomputed K/M residuals and mesh-refinement ordering; Windows validation is pending.
+Eigenvectors are normalized with respect to (M). The production request is 48 modes at 48 kHz; sample-rate-specific preparation retains only modes below the configured 0.45 sample-rate cutoff. The current 140-free-DOF production mesh uses the direct dense FP64 generalized solver; systems above 512 free DOFs use the sparse M-orthogonal Krylov solver with a full symmetric Rayleigh–Ritz projection of QᵀKQ. The larger-system solver reports true generalized residuals recomputed from the sparse K/M operators. Both solver routes and mesh assembly run during preparation, not in the audio callback. Stage 38 adds a 660-free-DOF, nested-grid regression to verify the sparse route against independently recomputed K/M residuals and mesh-refinement ordering; Windows validation is pending.
 
 ### ZOH modal dynamics and bridge ports
 

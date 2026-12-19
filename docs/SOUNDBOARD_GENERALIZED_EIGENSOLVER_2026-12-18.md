@@ -35,3 +35,10 @@ The present rectangular geometry and clamped edge condition are generic. The pro
 The production 8×6 grid has 140 free DOFs and uses the direct dense FP64 solver. The sparse generalized Lanczos route is selected above 512 free DOFs. Stage 38 adds a nested 16×12 grid (660 free DOFs) to exercise that route on the actual orthotropic plate finite-element assembly, not only a small diagonal matrix.
 
 The regression recomputes true generalized residuals from the assembled constrained sparse K/M matrices, mass normalization and pairwise mass orthogonality for all 48 modes, and compares eigenvalue ordering with the nested 8×6 space. Windows validation is pending; accuracy is not inferred from Lanczos residual estimates alone.
+
+
+## Stage 38 failure and Stage 39 correction — sparse projection
+
+Windows Push #1021 and PR #1022 compiled successfully but each failed the 660-free-DOF refined-grid generalized residual check (CTest 18/19). The prior implementation fully reorthogonalized its basis in the M inner product but still diagonalized an assumed tridiagonal projection. Iterative PCG error in the inner M solve introduces non-neighbour terms, so this projection was not the full Ritz operator.
+
+Stage 39 retains the full symmetric QᵀKQ projection, caches Kq and Mq products, uses two-pass M-orthogonalization, and reports true Euclidean norms of Kx−λMx recomputed against the original sparse matrices. The independent test threshold remains unchanged at 2e-6. Windows validation is pending.
