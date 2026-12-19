@@ -72,3 +72,12 @@ The sparse shift-invert solver is checked against an exact 10×10 non-diagonal S
 ## Stage 42 — truncated partial-spectrum regression (Windows verification pending)
 
 The next independent fixture uses a 64×64 non-diagonal SPD matrix pair with a known exact spectrum. It requests only the six lowest modes and limits the Krylov basis to 24 vectors, explicitly verifying a truncated solve rather than a full-space diagonalization. It checks exact eigenvalues, direct generalized residuals, mass normalization and pairwise mass orthogonality. The intended residual acceptance is 1e-6; Windows verification is pending.
+
+
+## Stage 42 — truncated non-diagonal partial-spectrum regression (Windows verified)
+
+A 64×64 non-diagonal SPD generalized problem with exact spectrum was solved for only the six lowest eigenpairs using a Krylov basis capped at 24 vectors. Windows Push #1032 and PR #1033 both passed Standalone/VST3 builds and CTest 19/19. Both logs reported `partial basis=24/64`, with the direct residual, mass-normalization and orthogonality checks passing. This verifies the tested truncated fixture, not arbitrary-size convergence or physical calibration.
+
+## Stage 43 — unit-scale invariance regression (Windows verification pending)
+
+The same 64×64 partial-spectrum problem is repeated with K scaled by 1e-6 and M by 1e6, so its exact generalized eigenvalues must be scaled by 1e-12. The test checks eigenvalue scaling, relative residuals, mass normalization and pairwise mass orthogonality. Windows verification is pending.

@@ -1,15 +1,16 @@
 # Windows candidate releases
 
-## Current candidate — candidate-build-1031 (Stage 41 verified; Stage 42 pending)
+## Current candidate — candidate-build-1033 (Stage 42 verified; Stage 43 pending)
 
-- Source commit: `851d2e551cbaa8b99d6f1ec8dd1347edaa334f59` on `physics/soundboard-modal-redesign`; PR #4 remains open against `main`.
-- Windows Push #1030: [run 50534628328](https://github.com/udjd2772/Gameand/actions/runs/50534628328) — Windows x64/MSVC Standalone/VST3 build and CTest 19/19 passed; artifact collection/upload passed.
-- Windows PR #1031: [run 50534634986](https://github.com/udjd2772/Gameand/actions/runs/50534634986) — Windows x64/MSVC Standalone/VST3 build and CTest 19/19 passed; artifact upload and candidate Release publication passed.
-- Stage 41's new 10×10 non-diagonal SPD analytic regression passed: exact eigenvalues, direct generalized residuals, mass normalization and pairwise mass orthogonality.
-- Push Actions artifact SHA-256: `4e630fc1db031266ba6b0605b3958b3bdd23c0ceb67a28337b3fa287f3242796`; PR Actions artifact SHA-256: `b428fb32a1ac3200cbdcfe49ebb884d2f4c77c91ea26bd5292d3b04985c1700f`.
-- Candidate Release: [candidate-build-1031](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1031); [Windows ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1031/Gameand-1031-Windows-x64.zip), release asset SHA-256 `c8d41e2203f47e1027b44fc95d2007b641ce942416833da827fbaef5bf5a1991`.
-- Stage 42 adds a 64×64 non-diagonal analytic partial-spectrum regression (six modes from 24 Krylov vectors); Windows verification is pending.
-- CTest and analytic eigen regressions do not establish measured-piano calibration, acoustic realism or listening approval. Listening remains **NOT APPROVED**.
+- Source commit: `891346b79526806dacc01ee27fe3334024b658b2` on `physics/soundboard-modal-redesign`; PR #4 remains open against `main`.
+- Windows Push #1032: [run 50536300465](https://github.com/udjd2772/Gameand/actions/runs/50536300465) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19 and artifact upload passed.
+- Windows PR #1033: [run 50536306243](https://github.com/udjd2772/Gameand/actions/runs/50536306243) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19, artifact upload and candidate Release passed.
+- Stage 42's 64×64 non-diagonal analytic problem returned six lowest eigenpairs with a truncated 24-vector Krylov basis; the logs explicitly confirmed `partial basis=24/64`, exact eigenvalues, direct residuals, mass normalization and orthogonality.
+- Push artifact SHA-256: `15c48913afa9e195cbb53d271105e6d6134513dbd13e3ab7c2574ef0e709ed52`; PR Actions artifact SHA-256: `733812f7ef904be1ec96b4318df634d738e52288d6211eb34cf57b95120a07a2`.
+- Candidate Release: [candidate-build-1033](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1033); [Windows ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1033/Gameand-1033-Windows-x64.zip), SHA-256 `175cba7e18e7dceea7f7070cecccaf4781c5ce68704031106a4cb1ae32e054c3`.
+- Stage 43 repeats the six-mode/24-vector partial solve after scaling K by 1e-6 and M by 1e6; Windows verification is pending.
+- The numerical regressions do not establish measured-piano calibration, acoustic realism or listening approval. Listening remains **NOT APPROVED**.
+
 
 - Stage 39 source commit: `6f3f1ed48a2c7608ffd8d374e71ce2aba5395108`.
 - Windows Push #1023: [run 50523150771](https://github.com/udjd2772/Gameand/actions/runs/50523150771) — Windows x64/MSVC configure and Standalone/VST3 build passed; CTest 18/19 failed on the 660-free-DOF sparse plate eigensolve.

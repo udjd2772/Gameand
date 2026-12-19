@@ -7,15 +7,15 @@ Gameand is a Windows x64 / MSVC piano-synthesis project. Its current source bran
 ## Current verified candidate
 
 - Source branch: `physics/soundboard-modal-redesign`
-- Source commit: `851d2e551cbaa8b99d6f1ec8dd1347edaa334f59`
+- Source commit: `891346b79526806dacc01ee27fe3334024b658b2`
 - Pull request: [#4](https://github.com/udjd2772/Gameand/pull/4), open against `main`.
-- Windows Push #1030: [run 50534628328](https://github.com/udjd2772/Gameand/actions/runs/50534628328) — Windows x64/MSVC Standalone/VST3 build and CTest 19/19 passed; artifact upload passed.
-- Windows PR #1031: [run 50534634986](https://github.com/udjd2772/Gameand/actions/runs/50534634986) — Windows x64/MSVC Standalone/VST3 build and CTest 19/19 passed; candidate Release published.
-- Candidate Release: [candidate-build-1031](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1031).
-- Windows ZIP: [Gameand-1031-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1031/Gameand-1031-Windows-x64.zip).
-- Stage 41's independent 10×10 non-diagonal SPD exact-spectrum, residual, mass-normalization and orthogonality regression passed on both Windows runs.
-- Stage 42 adds a 64×64 partial-spectrum case requesting six modes from a 24-vector Krylov basis; Windows verification is pending.
-- The Stage 40 refined-grid numerical results remain unchanged; CI success does not establish physical calibration or listening approval.
+- Windows Push #1032: [run 50536300465](https://github.com/udjd2772/Gameand/actions/runs/50536300465) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19 and artifact upload passed.
+- Windows PR #1033: [run 50536306243](https://github.com/udjd2772/Gameand/actions/runs/50536306243) — Windows x64/MSVC Standalone/VST3 build and CTest 19/19 passed; candidate Release published.
+- Candidate Release: [candidate-build-1033](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1033).
+- Windows ZIP: [Gameand-1033-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1033/Gameand-1033-Windows-x64.zip).
+- Stage 42's 64×64 non-diagonal partial-spectrum regression passed: six lowest modes from a 24-vector Krylov basis, with directly checked residuals, mass norms and orthogonality.
+- Stage 43 adds a matrix-unit scaling invariance check; Windows verification is pending.
+- The Stage 40 refined-grid results remain unchanged. CI success does not establish physical calibration or listening approval.
 
 ## Active engine
 

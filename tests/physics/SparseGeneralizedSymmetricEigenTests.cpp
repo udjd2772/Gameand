@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <limits>
 #include <vector>
 
 using namespace gameand::physics;
@@ -314,6 +315,94 @@ int main()
             }
         }
 
+
+    // Repeat the partial-spectrum fixture under changed physical units.
+    // K is scaled by 1e-6 and M by 1e6, so lambda scales by 1e-12.
+    auto scaledK = partialK;
+    auto scaledM = partialM;
+    for (auto& value : scaledK.values) value *= 1.0e-6;
+    for (auto& value : scaledM.values) value *= 1.0e6;
+
+    SparseGeneralizedEigenResult scaled;
+    SparseGeneralizedSymmetricEigen::Options scaledOptions = partialOptions;
+    if (!SparseGeneralizedSymmetricEigen::solve(scaledK, scaledM, scaledOptions, scaled)
+        || scaled.dimension != partialN || scaled.iterations != partialBasis
+        || scaled.eigenvalues.size() != partialModes
+        || scaled.eigenvectors.size() != partialN * partialModes
+        || scaled.residualBounds.size() != partialModes)
+    {
+        std::cerr << "scaled non-diagonal generalized eigen solve failed\n";
+        return 12;
+    }
+
+    std::vector<double> scaledMassProducts(partialModes * partialN, 0.0);
+    for (std::size_t mode = 0; mode < partialModes; ++mode)
+    {
+        const auto expectedEigenvalue = partialSpectrum[mode] * 1.0e-12;
+        if (std::abs(scaled.eigenvalues[mode] - expectedEigenvalue)
+            > 1.0e-8 * std::abs(expectedEigenvalue))
+        {
+            std::cerr << "scaled generalized eigenvalue mismatch at mode "
+                      << mode << "\n";
+            return 13;
+        }
+
+        double residualSquared = 0.0;
+        double stiffnessSquared = 0.0;
+        double massTermSquared = 0.0;
+        double directMassNorm = 0.0;
+        for (std::size_t row = 0; row < partialN; ++row)
+        {
+            const auto phi = scaled.eigenvectors[row * partialModes + mode];
+            double kPhi = 0.0;
+            double mPhi = 0.0;
+            for (std::size_t column = 0; column < partialN; ++column)
+            {
+                const auto other = scaled.eigenvectors[column * partialModes + mode];
+                kPhi += partialDenseK[row * partialN + column] * other;
+                mPhi += partialDenseM[row * partialN + column] * other;
+            }
+            const auto stiffnessTerm = 1.0e-6 * kPhi;
+            const auto massTerm = scaled.eigenvalues[mode] * 1.0e6 * mPhi;
+            const auto residual = stiffnessTerm - massTerm;
+            residualSquared += residual * residual;
+            stiffnessSquared += stiffnessTerm * stiffnessTerm;
+            massTermSquared += massTerm * massTerm;
+            directMassNorm += phi * (1.0e6 * mPhi);
+            scaledMassProducts[mode * partialN + row] = 1.0e6 * mPhi;
+        }
+        const auto directResidual = std::sqrt(residualSquared);
+        const auto residualScale = std::sqrt(stiffnessSquared)
+            + std::sqrt(massTermSquared);
+        const auto relativeResidual = directResidual
+            / std::max(residualScale, std::numeric_limits<double>::min());
+        if (!std::isfinite(relativeResidual) || relativeResidual >= 1.0e-11
+            || std::abs(scaled.residualBounds[mode] - directResidual)
+                > 1.0e-9 * std::max(residualScale, directResidual)
+            || std::abs(directMassNorm - 1.0) >= 1.0e-8)
+        {
+            std::cerr << "scaled generalized residual or mass norm failed at mode "
+                      << mode << "\n";
+            return 14;
+        }
+    }
+
+    for (std::size_t leftMode = 0; leftMode < partialModes; ++leftMode)
+        for (std::size_t rightMode = 0; rightMode < partialModes; ++rightMode)
+        {
+            double product = 0.0;
+            for (std::size_t row = 0; row < partialN; ++row)
+                product += scaled.eigenvectors[row * partialModes + leftMode]
+                    * scaledMassProducts[rightMode * partialN + row];
+            const auto target = leftMode == rightMode ? 1.0 : 0.0;
+            if (std::abs(product - target) >= 1.0e-8)
+            {
+                std::cerr << "scaled eigenvectors are not M-orthonormal\n";
+                return 15;
+            }
+        }
+
+    std::cout << "scaled generalized spectrum, residuals and mass orthogonality passed\n";
     std::cout << "sparse generalized eigen tests passed; "
               << "full and truncated non-diagonal SPD spectra, residuals "
               << "and mass orthogonality passed; partial basis="
