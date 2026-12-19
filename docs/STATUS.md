@@ -1,3 +1,5 @@
+> **2026-12-20 — Stage 36: actual production course/48-mode board global energy diagnostic (Windows verification pending):** Added a 1,024-output-sample regression using the actual three-string `CoupledPianoCourse` and production 48-mode, eight-port `Soundboard`, repeated at 1×/2×/4× course integration refinement. Every output sample solves the same eight-zone board/course fixed point as the processor, commits the course once, advances the board once, and records course storage, board storage, course/board dissipation, interface-spring storage corrected to the actual board endpoint, per-sample port-work mismatch, signed hammer-contact audit terms, and the global residual. This first pass reports closure rather than inventing a new conservation tolerance; local port-work identity and fixed-point convergence remain separately observable. Windows build and CTest pending. Listening approval remains **NOT APPROVED**.
+
 # Current development status
 
 **Status date:** 2026-12-20  

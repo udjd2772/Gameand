@@ -1,3 +1,13 @@
+## Stage 36 — actual production course/48-mode soundboard energy diagnostic
+
+Added a 1,024-sample, per-output-sample energy diagnostic using the actual three-string course model and production 48-mode, eight-port orthotropic soundboard. It repeats with 1×/2×/4× course integration refinement while keeping the same 48 kHz production plate transition and modal basis.
+
+The test reproduces the processor's common-force fixed-point solve: each course trial starts from the same pre-sample state, receives the plate's affine midpoint displacement and interval-average force-conjugate velocity, then returns its sample-average contact force. The converged course state is committed once and the same eight-zone force vector advances the board once.
+
+The combined energy calculation replaces the course's held-midpoint interface spring potential with the actual board boundary displacement at each sample boundary. It records separately course stored-energy change, plate ZOH stored-energy change, course dissipation, plate dissipation, board/course port-work mismatch, signed hammer-contact audit terms, and raw/adjusted global residuals. Results are printed at all three refinement factors. No arbitrary global energy tolerance has been introduced; this first pass measures the full production residual and its components before defining a physically justified acceptance limit.
+
+Windows verification is pending. Listening approval remains **NOT APPROVED**.
+
 # Gameand development log
 
 This log records the active physical-engine implementation stages and their verified outcomes. Build/numerical success and acoustic listening approval are separate decisions.

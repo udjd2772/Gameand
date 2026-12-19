@@ -328,6 +328,323 @@ int main()
         return 44;
     }
 
+    // Full production-size sample ledger: one actual three-string course
+    // coupled to the production 48-mode orthotropic soundboard. The course
+    // stores its interface spring against the midpoint board state supplied
+    // during the current sample; for the boundary energy balance below, replace
+    // that term with the actual soundboard endpoint displacement on each side
+    // of the sample. This preserves the physical spring energy at common times.
+    {
+        struct ProductionEnergyAudit
+        {
+            bool valid = false;
+            int maximumIterations = 0;
+            double maximumForceResidual = 0.0;
+            double maximumGlobalResidualJoules = 0.0;
+            double accumulatedAbsoluteGlobalResidualJoules = 0.0;
+            double accumulatedSignedGlobalResidualJoules = 0.0;
+            double accumulatedExplainedContactResidualJoules = 0.0;
+            double maximumAdjustedResidualJoules = 0.0;
+            double accumulatedAbsoluteAdjustedResidualJoules = 0.0;
+            double maximumBoardCourseWorkMismatchJoules = 0.0;
+            double accumulatedAbsoluteBoardCourseWorkMismatchJoules = 0.0;
+            double totalCourseDissipationJoules = 0.0;
+            double totalBoardDissipationJoules = 0.0;
+        };
+
+        const auto runProductionEnergyAudit = [&](int oversampling)
+        {
+            using Soundboard = gameand::physics::Soundboard;
+            using ZoneForces = Soundboard::BridgeZoneForces;
+            ProductionEnergyAudit result {};
+            constexpr double bridgeContactStiffness = 4.8e5;
+            constexpr double bridgeContactDamping = 0.0;
+            constexpr double keyPosition = 48.0 / 87.0;
+            constexpr int samples = 1024;
+            constexpr int maximumPortIterations = 32;
+            constexpr double portSolveRelativeTolerance = 1.0e-13;
+
+            auto parameters = p;
+            parameters.integrationOversampling = oversampling;
+            parameters.bridgeContactStiffnessNPerM = bridgeContactStiffness;
+            parameters.bridgeContactDampingNsPerM = bridgeContactDamping;
+            parameters.boardModeCount = 0;
+            parameters.feltRelaxationSeconds = 0.0;
+            parameters.feltHysteresisRatio = 0.0;
+            parameters.bridgeLossPerSecond = 0.0;
+            for (auto& string : parameters.strings)
+            {
+                string.sigma0PerSecond = 0.0;
+                string.sigma1MetresSquaredPerSecond = 0.0;
+                string.damperStrength = 0.0;
+            }
+
+            CoupledPianoCourse courseModel, trialModel;
+            Soundboard board;
+            if (!courseModel.prepare(parameters)
+                || !trialModel.prepare(parameters)
+                || !board.prepare(parameters.sampleRate))
+                return result;
+            board.reset();
+            board.setDiscreteEnergyLedgerEnabled(true);
+            courseModel.setDissipationLedgerEnabled(true);
+            trialModel.setDissipationLedgerEnabled(true);
+            courseModel.strike(2.0);
+            // strike() clears external port state; establish the initial board
+            // endpoint only after the hammer launch.
+            courseModel.setExternalBoardPortState(
+                board.bridgeDisplacementAt(keyPosition),
+                board.bridgeVelocityAt(keyPosition));
+
+            const auto correctedCourseEnergy = [&](const CoupledPianoCourse& model)
+            {
+                const auto heldRelative = model.bridgeDisplacementMetres()
+                    - model.boardPointDisplacementMetres();
+                const auto boundaryRelative = model.bridgeDisplacementMetres()
+                    - board.bridgeDisplacementAt(keyPosition);
+                // storedEnergyJoules() contains the interface spring using the
+                // held midpoint. Replace only that term with endpoint storage.
+                return model.storedEnergyJoules()
+                    + 0.5 * bridgeContactStiffness
+                        * (boundaryRelative * boundaryRelative
+                            - heldRelative * heldRelative);
+            };
+
+            ZoneForces previousForceGuess {};
+            for (int sample = 0; sample < samples; ++sample)
+            {
+                const auto courseEnergyBefore = correctedCourseEnergy(courseModel);
+                const auto boardEnergyBefore =
+                    board.modalDiscreteStorageDiagnosticJoules();
+                const auto boardWorkBefore =
+                    board.modalDiscreteInputWorkDiagnosticJoules();
+                const auto boardLossBefore =
+                    board.modalDiscreteDissipationDiagnosticJoules();
+
+                auto forceGuess = previousForceGuess;
+                ZoneForces measuredForces {};
+                ZoneForces previousForceInput {};
+                ZoneForces previousResidual {};
+                bool havePreviousResidual = false;
+                bool converged = false;
+                double forceResidual = 0.0;
+
+                for (int iteration = 0; iteration < maximumPortIterations; ++iteration)
+                {
+                    const auto inputForces = forceGuess;
+                    const auto portStates = board.nextSampleBridgePortStates(inputForces);
+                    measuredForces.fill(0.0);
+                    if (!trialModel.copyDynamicStateFrom(courseModel))
+                        return result;
+                    const auto portState = board.nextSamplePortStateAt(
+                        keyPosition, portStates);
+                    trialModel.setExternalBoardPortState(
+                        portState.midpointDisplacementMetres,
+                        portState.discreteVelocityMetresPerSecond);
+                    (void) trialModel.renderOneSample();
+                    Soundboard::distributeBridgeForce(measuredForces,
+                        trialModel.bridgeContactForceSampleAverageNewtons(),
+                        keyPosition);
+
+                    ZoneForces residualVector {};
+                    forceResidual = 0.0;
+                    double forceScale = 1.0;
+                    for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
+                    {
+                        residualVector[zone] = measuredForces[zone] - inputForces[zone];
+                        forceResidual = std::max(forceResidual,
+                            std::abs(residualVector[zone]));
+                        forceScale = std::max(forceScale, std::abs(measuredForces[zone]));
+                    }
+                    result.maximumIterations = std::max(result.maximumIterations,
+                        iteration + 1);
+                    result.maximumForceResidual = std::max(
+                        result.maximumForceResidual, forceResidual);
+                    if (forceResidual <= portSolveRelativeTolerance * forceScale)
+                    {
+                        converged = true;
+                        break;
+                    }
+
+                    auto nextForceGuess = measuredForces;
+                    if (havePreviousResidual)
+                    {
+                        double residualDotDifference = 0.0;
+                        double residualDifferenceSquared = 0.0;
+                        for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
+                        {
+                            const auto difference =
+                                residualVector[zone] - previousResidual[zone];
+                            residualDotDifference += residualVector[zone] * difference;
+                            residualDifferenceSquared += difference * difference;
+                        }
+                        if (residualDifferenceSquared > 1.0e-30)
+                        {
+                            const auto gamma = residualDotDifference
+                                / residualDifferenceSquared;
+                            if (std::isfinite(gamma) && std::abs(gamma) <= 2.0)
+                            {
+                                auto candidate = measuredForces;
+                                double maximumCorrection = 0.0;
+                                bool finiteCandidate = true;
+                                for (std::size_t zone = 0;
+                                     zone < Soundboard::bridgeZoneCount; ++zone)
+                                {
+                                    const auto inputDifference = inputForces[zone]
+                                        - previousForceInput[zone];
+                                    const auto correction = gamma
+                                        * (inputDifference + residualVector[zone]
+                                            - previousResidual[zone]);
+                                    candidate[zone] -= correction;
+                                    maximumCorrection = std::max(maximumCorrection,
+                                        std::abs(correction));
+                                    finiteCandidate = finiteCandidate
+                                        && std::isfinite(candidate[zone]);
+                                }
+                                if (finiteCandidate
+                                    && maximumCorrection <= 2.0 * forceResidual)
+                                    nextForceGuess = candidate;
+                            }
+                        }
+                    }
+                    previousForceInput = inputForces;
+                    previousResidual = residualVector;
+                    havePreviousResidual = true;
+                    forceGuess = nextForceGuess;
+                }
+
+                if (!converged || !courseModel.copyDynamicStateFrom(trialModel))
+                    return result;
+
+                for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
+                {
+                    const auto zonePosition = (static_cast<double>(zone) + 0.5)
+                        / static_cast<double>(Soundboard::bridgeZoneCount);
+                    board.addBridgeForce(measuredForces[zone], zonePosition);
+                }
+                (void) board.render();
+                previousForceGuess = measuredForces;
+
+                const auto courseEnergyAfter = correctedCourseEnergy(courseModel);
+                const auto boardEnergyAfter =
+                    board.modalDiscreteStorageDiagnosticJoules();
+                const auto boardWorkAfter =
+                    board.modalDiscreteInputWorkDiagnosticJoules();
+                const auto boardLossAfter =
+                    board.modalDiscreteDissipationDiagnosticJoules();
+                const auto courseDissipation =
+                    courseModel.lastSampleDissipationWorkJoules().totalJoules();
+                const auto boardDissipation = boardLossAfter - boardLossBefore;
+                const auto boardInputWork = boardWorkAfter - boardWorkBefore;
+                const auto courseBoardWork =
+                    courseModel.bridgeContactBoardPortWorkJoules();
+                const auto boardCourseWorkMismatch = boardInputWork - courseBoardWork;
+
+                const auto energyChange = courseEnergyAfter + boardEnergyAfter
+                    - courseEnergyBefore - boardEnergyBefore;
+                const auto globalResidual = energyChange
+                    + courseDissipation + boardDissipation;
+                const auto contactAudit =
+                    courseModel.lastSampleHammerContactEnergyAudit();
+                const auto explainedContactResidual =
+                    contactAudit.explainedImpactResidualJoules();
+                const auto adjustedResidual = globalResidual - explainedContactResidual;
+
+                if (!std::isfinite(courseEnergyBefore)
+                    || !std::isfinite(courseEnergyAfter)
+                    || !std::isfinite(boardEnergyBefore)
+                    || !std::isfinite(boardEnergyAfter)
+                    || !std::isfinite(courseDissipation)
+                    || !std::isfinite(boardDissipation)
+                    || !std::isfinite(boardInputWork)
+                    || !std::isfinite(courseBoardWork)
+                    || !std::isfinite(globalResidual)
+                    || !std::isfinite(explainedContactResidual)
+                    || !std::isfinite(adjustedResidual))
+                    return result;
+
+                result.maximumGlobalResidualJoules = std::max(
+                    result.maximumGlobalResidualJoules, std::abs(globalResidual));
+                result.accumulatedAbsoluteGlobalResidualJoules +=
+                    std::abs(globalResidual);
+                result.accumulatedSignedGlobalResidualJoules += globalResidual;
+                result.accumulatedExplainedContactResidualJoules +=
+                    explainedContactResidual;
+                result.maximumAdjustedResidualJoules = std::max(
+                    result.maximumAdjustedResidualJoules, std::abs(adjustedResidual));
+                result.accumulatedAbsoluteAdjustedResidualJoules +=
+                    std::abs(adjustedResidual);
+                result.maximumBoardCourseWorkMismatchJoules = std::max(
+                    result.maximumBoardCourseWorkMismatchJoules,
+                    std::abs(boardCourseWorkMismatch));
+                result.accumulatedAbsoluteBoardCourseWorkMismatchJoules +=
+                    std::abs(boardCourseWorkMismatch);
+                result.totalCourseDissipationJoules += courseDissipation;
+                result.totalBoardDissipationJoules += boardDissipation;
+            }
+            result.valid = true;
+            return result;
+        };
+
+        const auto audit1x = runProductionEnergyAudit(1);
+        const auto audit2x = runProductionEnergyAudit(2);
+        const auto audit4x = runProductionEnergyAudit(4);
+        for (const auto& audit : { audit1x, audit2x, audit4x })
+            if (!audit.valid)
+            {
+                std::fprintf(stderr,
+                    "FAILED: production course/48-mode board energy diagnostic did not "
+                    "complete or produced a non-finite quantity\n");
+                return 53;
+            }
+
+        std::printf(
+            "Production 3-string/48-mode course-board sample energy audit "
+            "(1024 samples; 1x/2x/4x):\n"
+            "  max-global=%.9g/%.9g/%.9g J, accumulated-abs=%.9g/%.9g/%.9g J, "
+            "accumulated-signed=%.9g/%.9g/%.9g J\n"
+            "  explained-contact=%.9g/%.9g/%.9g J, max-adjusted=%.9g/%.9g/%.9g J, "
+            "accumulated-adjusted-abs=%.9g/%.9g/%.9g J\n"
+            "  max-board/course-work-mismatch=%.9g/%.9g/%.9g J, "
+            "accumulated-work-mismatch-abs=%.9g/%.9g/%.9g J\n"
+            "  course-loss=%.9g/%.9g/%.9g J, board-loss=%.9g/%.9g/%.9g J, "
+            "max-fixed-point-iterations=%d/%d/%d, max-force-residual=%.9g/%.9g/%.9g N\n",
+            audit1x.maximumGlobalResidualJoules,
+            audit2x.maximumGlobalResidualJoules,
+            audit4x.maximumGlobalResidualJoules,
+            audit1x.accumulatedAbsoluteGlobalResidualJoules,
+            audit2x.accumulatedAbsoluteGlobalResidualJoules,
+            audit4x.accumulatedAbsoluteGlobalResidualJoules,
+            audit1x.accumulatedSignedGlobalResidualJoules,
+            audit2x.accumulatedSignedGlobalResidualJoules,
+            audit4x.accumulatedSignedGlobalResidualJoules,
+            audit1x.accumulatedExplainedContactResidualJoules,
+            audit2x.accumulatedExplainedContactResidualJoules,
+            audit4x.accumulatedExplainedContactResidualJoules,
+            audit1x.maximumAdjustedResidualJoules,
+            audit2x.maximumAdjustedResidualJoules,
+            audit4x.maximumAdjustedResidualJoules,
+            audit1x.accumulatedAbsoluteAdjustedResidualJoules,
+            audit2x.accumulatedAbsoluteAdjustedResidualJoules,
+            audit4x.accumulatedAbsoluteAdjustedResidualJoules,
+            audit1x.maximumBoardCourseWorkMismatchJoules,
+            audit2x.maximumBoardCourseWorkMismatchJoules,
+            audit4x.maximumBoardCourseWorkMismatchJoules,
+            audit1x.accumulatedAbsoluteBoardCourseWorkMismatchJoules,
+            audit2x.accumulatedAbsoluteBoardCourseWorkMismatchJoules,
+            audit4x.accumulatedAbsoluteBoardCourseWorkMismatchJoules,
+            audit1x.totalCourseDissipationJoules,
+            audit2x.totalCourseDissipationJoules,
+            audit4x.totalCourseDissipationJoules,
+            audit1x.totalBoardDissipationJoules,
+            audit2x.totalBoardDissipationJoules,
+            audit4x.totalBoardDissipationJoules,
+            audit1x.maximumIterations, audit2x.maximumIterations,
+            audit4x.maximumIterations,
+            audit1x.maximumForceResidual, audit2x.maximumForceResidual,
+            audit4x.maximumForceResidual);
+    }
+
     course.strike(2.0);
     const auto initial = course.storedEnergyJoules();
     double minEnergy = initial, maxEnergy = initial, peakForce = 0.0, peakBridge = 0.0;
