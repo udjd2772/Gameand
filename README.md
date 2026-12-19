@@ -16,6 +16,7 @@ Gameand is a Windows x64 / MSVC piano-synthesis project. Its current source bran
 - Stage 45 connects caller-supplied material-axis fields, membrane resultants, edge supports, constraints, ribs, bridge-port locations, damping and radiation to the Soundboard preparation API.
 - Stage 46 adds verified offline sensor-weighted MAC mode-shape correlation and one-to-one matching to support future measured modal-data alignment.
 - Stage 47 adds Windows-verified guards against under-observed and duplicated sensor layouts in the modal-correlation tool.
+- Stage 48 adds a versioned CSV format and strict importer for measured modal sensor data; Windows verification is pending.
 - Stage 46 adds sensor-weighted MAC mode-shape comparison and one-to-one mode assignment for aligning future measured modal data; Windows verification is pending.
 - The Stage 40 refined-grid numerical results remain unchanged. CI success does not establish physical calibration or listening approval.
 

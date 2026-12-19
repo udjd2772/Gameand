@@ -1,5 +1,6 @@
 #include "ModalPiano.h"
 #include "SoundboardModalCalibration.h"
+#include "SoundboardModalMeasurementCsv.h"
 
 #include <algorithm>
 #include <array>
@@ -7,6 +8,8 @@
 #include <complex>
 #include <cstdlib>
 #include <iostream>
+#include <iomanip>
+#include <sstream>
 #include <memory>
 
 using namespace gameand::physics;
@@ -589,6 +592,96 @@ int main()
             && std::abs(modalMatch.rmsRelativeFrequencyError - 0.002 / 1.002)
                 < 1.0e-12,
         "modal comparison summary must report mean MAC and RMS relative frequency error");
+
+    // Import measured modal data from the documented versioned CSV format.
+    // Sensor shape rows are deliberately written in reverse sensor order to
+    // verify that IDs, not file row order, establish the observation mapping.
+    std::ostringstream measurementCsv;
+    measurementCsv << "GAMEAND_MODAL_MEASUREMENTS,1\n";
+    measurementCsv << "# normalized coordinates; metres, hertz and dimensionless weights\n";
+    for (std::size_t sensor = 0; sensor < sensors.size(); ++sensor)
+        measurementCsv << "SENSOR," << (1000 + sensor) << ','
+            << std::setprecision(17) << sensors[sensor].normalizedX << ','
+            << sensors[sensor].normalizedY << ',' << sensors[sensor].weight << '\n';
+    for (std::size_t modeIndex = 0; modeIndex < shuffledModes.size(); ++modeIndex)
+        measurementCsv << "MODE," << (5000 + modeIndex) << ','
+            << std::setprecision(17) << measuredModes[modeIndex].frequencyHz << '\n';
+    for (std::size_t modeIndex = 0; modeIndex < shuffledModes.size(); ++modeIndex)
+        for (std::size_t reverse = sensors.size(); reverse > 0; --reverse)
+        {
+            const auto sensor = reverse - 1;
+            measurementCsv << "SHAPE," << (5000 + modeIndex) << ','
+                << (1000 + sensor) << ','
+                << std::setprecision(17)
+                << measuredModes[modeIndex].normalDisplacementMetres[sensor] << '\n';
+        }
+    SoundboardModalMeasurementCsv::Dataset importedMeasurements;
+    std::string importError;
+    std::istringstream validMeasurementStream(measurementCsv.str());
+    require(SoundboardModalMeasurementCsv::read(
+                validMeasurementStream, importedMeasurements, importError),
+        "versioned modal measurement CSV must import successfully");
+    require(importedMeasurements.observations.size() == sensors.size()
+            && importedMeasurements.measuredModes.size() == measuredModes.size(),
+        "CSV import must preserve the complete sensor and measured-mode counts");
+    for (std::size_t sensor = 0; sensor < sensors.size(); ++sensor)
+        require(importedMeasurements.observations[sensor].normalizedX
+                    == sensors[sensor].normalizedX
+                && importedMeasurements.observations[sensor].normalizedY
+                    == sensors[sensor].normalizedY
+                && importedMeasurements.observations[sensor].weight
+                    == sensors[sensor].weight,
+            "CSV sensor IDs must preserve sensor-row identity and coordinate order");
+    SoundboardModalCalibration::Report importedMatch;
+    require(SoundboardModalCalibration::compare(board,
+                importedMeasurements.observations,
+                importedMeasurements.measuredModes, importedMatch),
+        "CSV-imported measurements must pass directly into the MAC comparator");
+    require(importedMatch.matches.size() == shuffledModes.size(),
+        "CSV-imported measured modes must all receive a model-mode assignment");
+    for (std::size_t i = 0; i < shuffledModes.size(); ++i)
+        require(importedMatch.matches[i].modelModeIndex == shuffledModes[i]
+                && importedMatch.matches[i].modalAssuranceCriterion > 1.0 - 1.0e-12,
+            "CSV row-order-independent import must preserve modal shape assignments");
+
+    const auto rejectedCsv = [](const std::string& input)
+    {
+        SoundboardModalMeasurementCsv::Dataset dataset;
+        std::string error;
+        std::istringstream stream(input);
+        return !SoundboardModalMeasurementCsv::read(stream, dataset, error)
+            && dataset.observations.empty() && dataset.measuredModes.empty()
+            && !error.empty();
+    };
+    const std::string validTwoSensorPrefix =
+        "GAMEAND_MODAL_MEASUREMENTS,1\n"
+        "SENSOR,1,0.1,0.1,1\n"
+        "SENSOR,2,0.9,0.9,1\n"
+        "MODE,1,110\n";
+    require(rejectedCsv(
+                "GAMEAND_MODAL_MEASUREMENTS,2\n"
+                "SENSOR,1,0.1,0.1,1\n"),
+        "unsupported measurement CSV versions must be rejected");
+    require(rejectedCsv(
+                "GAMEAND_MODAL_MEASUREMENTS,1\n"
+                "SENSOR,1,0.1,0.1,1\n"
+                "SENSOR,2,0.1,0.1,1\n"
+                "MODE,1,110\n"
+                "SHAPE,1,1,0.2\n"
+                "SHAPE,1,2,0.3\n"),
+        "duplicate physical sensor coordinates must be rejected during import");
+    require(rejectedCsv(validTwoSensorPrefix
+                + "SHAPE,1,1,0.2\n"
+                + "SHAPE,1,1,0.3\n"
+                + "SHAPE,1,2,0.4\n"),
+        "duplicate mode/sensor shape records must be rejected");
+    require(rejectedCsv(validTwoSensorPrefix
+                + "SHAPE,1,1,0.2\n"),
+        "incomplete sensor coverage in a measured mode must be rejected");
+    require(rejectedCsv(validTwoSensorPrefix
+                + "SHAPE,1,1,0\n"
+                + "SHAPE,1,2,0\n"),
+        "zero-energy imported measured modes must be rejected");
 
     auto invalidMeasurements = measuredModes;
     invalidMeasurements.front().normalDisplacementMetres.assign(sensors.size(), 0.0);

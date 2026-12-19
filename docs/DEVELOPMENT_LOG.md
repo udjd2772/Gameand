@@ -1,3 +1,9 @@
+## Stage 48 — strict versioned CSV import for measured soundboard modal data (Windows verification pending)
+
+Added a version-1 CSV reader for measured sensor locations, modal frequencies and signed normal-displacement samples. The format fixes units (normalized plate coordinates, hertz, metres and dimensionless weights), uses explicit sensor/mode IDs, and resolves SHAPE rows by ID rather than record order. It rejects unsupported versions, malformed/non-finite values, duplicate IDs or sensor coordinates, unknown references, duplicate or missing mode/sensor samples, zero-energy modes and incomplete datasets. Successful imports produce the exact observation and measured-mode vectors consumed by the Stage 46 MAC comparator.
+
+The integration test exports selected prepared-board mode shapes into the CSV schema with shuffled SHAPE row order, imports them, and confirms the same one-to-one MAC mode identities are recovered. Additional malformed-file cases cover unsupported versions, duplicate coordinates, duplicate SHAPE records, missing samples and zero-energy modes. This is data interchange and validation only; it does not invent measurements or fit physical parameters. Windows verification is pending; listening remains **NOT APPROVED**.
+
 ## Stage 47 — protect modal MAC against unobservable and duplicated sensor layouts (Windows verified)
 
 Stage 46's modal-assurance comparison requires spatial observations to distinguish mode shapes. A single observation makes every pair of nonzero real-valued mode amplitudes collinear, so MAC becomes one regardless of the actual mode. Stage 47 now rejects observation sets with fewer than two points, exact duplicate physical coordinates, and sensor/mode products that would overflow the sample matrix size. Existing coordinate bounds, positive finite sensor weights, finite data, zero-energy shape and model-mode count checks remain in force.

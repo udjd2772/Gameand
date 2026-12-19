@@ -10,6 +10,7 @@
 - Candidate Release: [candidate-build-1051](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1051); [Windows ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1051/Gameand-1051-Windows-x64.zip), release asset SHA-256 `f75d0440025c72102039377b6087ff06a7aa8e7ff5f6aa77140ef6bb98dd96a9`.
 - Stage 46 adds an offline sensor-weighted MAC comparator for measured-to-simulated modal alignment; Windows verification is pending.
 - Stage 47 adds sensor-layout observability and duplicate-coordinate guards to the MAC comparator; Windows verification is pending.
+- Stage 48 adds a versioned CSV importer for actual measured modal data; Windows verification is pending.
 - The active default renderer still uses a generic model; no measured named-piano calibration is claimed.
 - CI success does not establish measured-piano calibration, acoustic realism or listening approval. Listening remains **NOT APPROVED**.
 
