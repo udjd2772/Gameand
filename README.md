@@ -7,15 +7,15 @@ Gameand is a Windows x64 / MSVC piano-synthesis project. Its current source bran
 ## Current verified candidate
 
 - Source branch: `physics/soundboard-modal-redesign`
-- Source commit: `891346b79526806dacc01ee27fe3334024b658b2`
+- Source commit: `e5e781ed5840bcc5ee338ea4175561964122718c`
 - Pull request: [#4](https://github.com/udjd2772/Gameand/pull/4), open against `main`.
-- Windows Push #1032: [run 50536300465](https://github.com/udjd2772/Gameand/actions/runs/50536300465) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19 and artifact upload passed.
-- Windows PR #1033: [run 50536306243](https://github.com/udjd2772/Gameand/actions/runs/50536306243) — Windows x64/MSVC Standalone/VST3 build and CTest 19/19 passed; candidate Release published.
-- Candidate Release: [candidate-build-1033](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1033).
-- Windows ZIP: [Gameand-1033-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1033/Gameand-1033-Windows-x64.zip).
-- Stage 42's 64×64 non-diagonal partial-spectrum regression passed: six lowest modes from a 24-vector Krylov basis, with directly checked residuals, mass norms and orthogonality.
-- Stage 43 adds a matrix-unit scaling invariance check; Windows verification is pending.
-- The Stage 40 refined-grid results remain unchanged. CI success does not establish physical calibration or listening approval.
+- Windows Push #1036: [run 50537866275](https://github.com/udjd2772/Gameand/actions/runs/50537866275) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19 and artifact upload passed.
+- Windows PR #1037: [run 50537870090](https://github.com/udjd2772/Gameand/actions/runs/50537870090) — Windows x64/MSVC Standalone/VST3 build and CTest 19/19 passed; candidate Release published.
+- Candidate Release: [candidate-build-1037](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1037).
+- Windows ZIP: [Gameand-1037-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1037/Gameand-1037-Windows-x64.zip).
+- Stage 43's six-mode/24-vector partial-spectrum test passed after K/M unit scaling by 1e-6/1e6; eigenvalue scaling, residuals and mass orthogonality passed.
+- Stage 44 adds full tensor grain-axis covariance and isotropic assembled-mesh orientation invariance; Windows verification is pending.
+- The Stage 40 refined-grid numerical results remain unchanged. CI success does not establish physical calibration or listening approval.
 
 ## Active engine
 

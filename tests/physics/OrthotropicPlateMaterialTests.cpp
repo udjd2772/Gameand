@@ -106,6 +106,50 @@ int main()
         && std::abs(isoRotated.d26NewtonMetres) < 2.0e-13 * iso.d11NewtonMetres,
         "isotropic bending tensor must be invariant under rotation");
 
+
+    // The grain direction is an axis, not an arrow: pi rotation must preserve
+    // the complete tensor. A quarter-turn equals swapping principal axes.
+    const auto sameBendingTensor = [](const OrthotropicPlateBendingRigidity& a,
+                                      const OrthotropicPlateBendingRigidity& b)
+    {
+        const auto scale = std::max({1.0, std::abs(a.d11NewtonMetres),
+            std::abs(a.d22NewtonMetres), std::abs(a.d66NewtonMetres)});
+        const auto close = [scale](double x, double y)
+        {
+            return std::abs(x - y) <= 4.0e-13 * scale;
+        };
+        return close(a.d11NewtonMetres, b.d11NewtonMetres)
+            && close(a.d22NewtonMetres, b.d22NewtonMetres)
+            && close(a.d12NewtonMetres, b.d12NewtonMetres)
+            && close(a.d16NewtonMetres, b.d16NewtonMetres)
+            && close(a.d26NewtonMetres, b.d26NewtonMetres)
+            && close(a.d66NewtonMetres, b.d66NewtonMetres)
+            && close(a.kirchhoffMixedNewtonMetres, b.kirchhoffMixedNewtonMetres)
+            && close(a.kirchhoffMixedCouplingRatio, b.kirchhoffMixedCouplingRatio);
+    };
+
+    constexpr double obliqueAngle = 0.37;
+    constexpr double halfTurn = 3.14159265358979323846;
+    constexpr double quarterTurnAngle = 1.57079632679489661923;
+    OrthotropicPlateBendingRigidity oblique {}, grainAxisReversed {};
+    require(d.rotated(obliqueAngle, oblique)
+        && d.rotated(obliqueAngle + halfTurn, grainAxisReversed),
+        "oblique and half-turn material rotations must succeed");
+    require(sameBendingTensor(oblique, grainAxisReversed),
+        "orthotropic grain-axis rotation must be pi-periodic for all D terms");
+
+    OrthotropicPlateBendingRigidity swappedPrincipal {};
+    swappedPrincipal.d11NewtonMetres = d.d22NewtonMetres;
+    swappedPrincipal.d22NewtonMetres = d.d11NewtonMetres;
+    swappedPrincipal.d12NewtonMetres = d.d12NewtonMetres;
+    swappedPrincipal.d66NewtonMetres = d.d66NewtonMetres;
+    OrthotropicPlateBendingRigidity quarterTurned {}, swappedAndRotated {};
+    require(d.rotated(obliqueAngle + quarterTurnAngle, quarterTurned)
+        && swappedPrincipal.rotated(obliqueAngle, swappedAndRotated),
+        "quarter-turn and swapped-principal material rotations must succeed");
+    require(sameBendingTensor(quarterTurned, swappedAndRotated),
+        "90-degree axis exchange must preserve all rotated D11/D22/D12/D16/D26/D66 terms");
+
     auto invalid = spruce;
     invalid.thicknessMetres = 0.0;
     require(!invalid.calculateBendingRigidity(d),
@@ -121,6 +165,6 @@ int main()
 
     std::cout << "Orthotropic plate material diagnostic: reciprocal plane-stress "
         << "constants, D11/D22/D12/D66, thickness scaling, isotropic limit and "
-        << "invalid inputs passed.\n";
+        << "grain-axis pi periodicity, quarter-turn tensor covariance and invalid inputs passed.\n";
     return 0;
 }

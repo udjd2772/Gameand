@@ -117,6 +117,45 @@ int main() {
         "per-element oriented CSR stiffness must match independent dense assembly");
     compareDense(rotatedM,expectedRotatedM,dimension,
         "material orientation must not alter the consistent mass matrix");
+
+    // Isotropic plates have no preferred material direction. Rotate the local
+    // material axes independently in each element and compare the full global
+    // stiffness and consistent-mass matrices against the unrotated reference.
+    constexpr double isotropicYoung = 10.0e9;
+    constexpr double isotropicPoisson = 0.25;
+    const OrthotropicPlateMaterial isotropicMaterial {
+        isotropicYoung, isotropicYoung,
+        isotropicYoung / (2.0 * (1.0 + isotropicPoisson)),
+        isotropicPoisson, 0.012
+    };
+    OrthotropicPlateBendingRigidity isotropicRigidity {};
+    require(isotropicMaterial.calculateBendingRigidity(isotropicRigidity),
+        "isotropic plate material must be admissible for mesh covariance");
+    SparsePlateMatrixCsr isotropicK, isotropicM;
+    SparsePlateMatrixCsr isotropicRotatedK, isotropicRotatedM;
+    require(StructuredOrthotropicPlateMesh::assemble(
+        nx,ny,lx,ly,rhoA,isotropicRigidity,isotropicK,isotropicM),
+        "unrotated isotropic plate operators must assemble");
+    const std::vector<double> isotropicAngles {0.37, -0.62};
+    require(StructuredOrthotropicPlateMesh::assemble(
+        nx,ny,lx,ly,rhoA,isotropicRigidity,
+        isotropicRotatedK,isotropicRotatedM,isotropicAngles),
+        "element-wise rotated isotropic plate operators must assemble");
+    std::vector<double> isotropicDenseK(dimension * dimension, 0.0);
+    std::vector<double> isotropicDenseM(dimension * dimension, 0.0);
+    for (std::size_t row = 0; row < dimension; ++row)
+        for (std::size_t column = 0; column < dimension; ++column)
+        {
+            isotropicDenseK[row * dimension + column]
+                = isotropicK.coefficient(row, column);
+            isotropicDenseM[row * dimension + column]
+                = isotropicM.coefficient(row, column);
+        }
+    compareDense(isotropicRotatedK, isotropicDenseK, dimension,
+        "isotropic global stiffness must be invariant under independent element-axis rotations");
+    compareDense(isotropicRotatedM, isotropicDenseM, dimension,
+        "isotropic global consistent mass must be invariant under material-axis rotations");
+
     SparsePlateMatrixCsr invalidK,invalidM;
     require(!StructuredOrthotropicPlateMesh::assemble(
         nx,ny,lx,ly,rhoA,d,invalidK,invalidM,std::vector<double>{0.0}),
@@ -210,5 +249,6 @@ int main() {
         "mismatched generalized matrix pair must be rejected");
 
     std::cout << "Structured orthotropic plate mesh: sparse CSR assembly, dense-reference "
-        << "equivalence, matrix-vector products and global mass conservation passed.\n";
+        << "equivalence, matrix-vector products, mass conservation and isotropic "
+        << "element-axis rotation invariance passed.\n";
 }

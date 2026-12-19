@@ -1,15 +1,15 @@
 # Windows candidate releases
 
-## Current candidate — candidate-build-1033 (Stage 42 verified; Stage 43 pending)
+## Current candidate — candidate-build-1037 (Stage 43 verified; Stage 44 pending)
 
-- Source commit: `891346b79526806dacc01ee27fe3334024b658b2` on `physics/soundboard-modal-redesign`; PR #4 remains open against `main`.
-- Windows Push #1032: [run 50536300465](https://github.com/udjd2772/Gameand/actions/runs/50536300465) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19 and artifact upload passed.
-- Windows PR #1033: [run 50536306243](https://github.com/udjd2772/Gameand/actions/runs/50536306243) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19, artifact upload and candidate Release passed.
-- Stage 42's 64×64 non-diagonal analytic problem returned six lowest eigenpairs with a truncated 24-vector Krylov basis; the logs explicitly confirmed `partial basis=24/64`, exact eigenvalues, direct residuals, mass normalization and orthogonality.
-- Push artifact SHA-256: `15c48913afa9e195cbb53d271105e6d6134513dbd13e3ab7c2574ef0e709ed52`; PR Actions artifact SHA-256: `733812f7ef904be1ec96b4318df634d738e52288d6211eb34cf57b95120a07a2`.
-- Candidate Release: [candidate-build-1033](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1033); [Windows ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1033/Gameand-1033-Windows-x64.zip), SHA-256 `175cba7e18e7dceea7f7070cecccaf4781c5ce68704031106a4cb1ae32e054c3`.
-- Stage 43 repeats the six-mode/24-vector partial solve after scaling K by 1e-6 and M by 1e6; Windows verification is pending.
-- The numerical regressions do not establish measured-piano calibration, acoustic realism or listening approval. Listening remains **NOT APPROVED**.
+- Source commit: `e5e781ed5840bcc5ee338ea4175561964122718c` on `physics/soundboard-modal-redesign`; PR #4 remains open against `main`.
+- Windows Push #1036: [run 50537866275](https://github.com/udjd2772/Gameand/actions/runs/50537866275) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19 and artifact upload passed.
+- Windows PR #1037: [run 50537870090](https://github.com/udjd2772/Gameand/actions/runs/50537870090) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19, artifact upload and candidate Release passed.
+- Stage 43 verified that scaling K by 1e-6 and M by 1e6 scales the exact six-mode partial spectrum by 1e-12 while preserving the generalized residual, mass normalization and orthogonality checks.
+- Push artifact SHA-256: `fd0521a4bd39031a98da77a3c564ff0bafa5243a2a640c2adba18bde93f4fe58`; PR Actions artifact SHA-256: `c6ff02a2384639413c0226a70bafbfdb7d7a988c9924e7f8ce1e5b2d19da4b8c`.
+- Candidate Release: [candidate-build-1037](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1037); [Windows ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1037/Gameand-1037-Windows-x64.zip), SHA-256 `7d70b08834a0830d7a8baff508845e07e6fb84214bce5791d9ba89e74dcf5334`.
+- Stage 44 adds orthotropic grain-axis covariance and isotropic 2-D assembly invariance regressions; Windows verification is pending.
+- CI success does not establish measured-piano calibration, acoustic realism or listening approval. Listening remains **NOT APPROVED**.
 
 
 - Stage 39 source commit: `6f3f1ed48a2c7608ffd8d374e71ce2aba5395108`.

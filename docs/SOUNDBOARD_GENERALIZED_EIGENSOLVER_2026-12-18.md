@@ -81,3 +81,8 @@ A 64×64 non-diagonal SPD generalized problem with exact spectrum was solved for
 ## Stage 43 — unit-scale invariance regression (Windows verification pending)
 
 The same 64×64 partial-spectrum problem is repeated with K scaled by 1e-6 and M by 1e6, so its exact generalized eigenvalues must be scaled by 1e-12. The test checks eigenvalue scaling, relative residuals against the unchanged 2e-6 sparse acceptance limit, mass normalization and pairwise mass orthogonality at 1e-9. Windows verification is pending.
+
+
+## Stage 44 — material-axis covariance and assembled isotropic rotation invariance (Windows verification pending)
+
+The material regression now checks pi-periodicity of the complete orthotropic bending tensor and the equivalence between a 90-degree axis rotation and swapping the principal longitudinal/transverse bending rigidities before an oblique rotation. All transformed D11/D22/D12/D16/D26/D66 and mixed coefficients are compared. The 2-D mesh regression assembles an isotropic plate with distinct material-axis angles in adjacent elements and compares both global stiffness and consistent-mass operators against the unrotated plate. Windows verification is pending.
