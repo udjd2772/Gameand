@@ -80,4 +80,4 @@ A 64×64 non-diagonal SPD generalized problem with exact spectrum was solved for
 
 ## Stage 43 — unit-scale invariance regression (Windows verification pending)
 
-The same 64×64 partial-spectrum problem is repeated with K scaled by 1e-6 and M by 1e6, so its exact generalized eigenvalues must be scaled by 1e-12. The test checks eigenvalue scaling, relative residuals, mass normalization and pairwise mass orthogonality. Windows verification is pending.
+The same 64×64 partial-spectrum problem is repeated with K scaled by 1e-6 and M by 1e6, so its exact generalized eigenvalues must be scaled by 1e-12. The test checks eigenvalue scaling, relative residuals against the unchanged 2e-6 sparse acceptance limit, mass normalization and pairwise mass orthogonality at 1e-9. Windows verification is pending.

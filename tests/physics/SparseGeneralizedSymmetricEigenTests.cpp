@@ -376,10 +376,10 @@ int main()
             + std::sqrt(massTermSquared);
         const auto relativeResidual = directResidual
             / std::max(residualScale, std::numeric_limits<double>::min());
-        if (!std::isfinite(relativeResidual) || relativeResidual >= 1.0e-11
+        if (!std::isfinite(relativeResidual) || relativeResidual >= 2.0e-6
             || std::abs(scaled.residualBounds[mode] - directResidual)
                 > 1.0e-9 * std::max(residualScale, directResidual)
-            || std::abs(directMassNorm - 1.0) >= 1.0e-8)
+            || std::abs(directMassNorm - 1.0) >= 1.0e-9)
         {
             std::cerr << "scaled generalized residual or mass norm failed at mode "
                       << mode << "\n";
@@ -395,7 +395,7 @@ int main()
                 product += scaled.eigenvectors[row * partialModes + leftMode]
                     * scaledMassProducts[rightMode * partialN + row];
             const auto target = leftMode == rightMode ? 1.0 : 0.0;
-            if (std::abs(product - target) >= 1.0e-8)
+            if (std::abs(product - target) >= 1.0e-9)
             {
                 std::cerr << "scaled eigenvectors are not M-orthonormal\n";
                 return 15;
