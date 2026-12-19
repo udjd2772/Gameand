@@ -2401,3 +2401,12 @@ The newly added production-basis summary initially used an over-escaped characte
 - Updated INDEX, ARCHITECTURE, RESEARCH, RESEARCH_TRACEABILITY, STATUS, README and RELEASES.
 - Documentation only. No C++ source, tests, physical equations, coefficients, solver tolerances, precision, or audio-thread code changed. Active CoupledPianoCourse is distinguished from ModalString, which has geometric stretching but is not the processor's active course rendering path.
 - Stage 25 still has one unquantified production eigenpair residual failure. Listening remains **NOT APPROVED FOR LISTENING OR MUSICAL USE**.
+
+
+## 2026-12-19 — Stage 27: add Engelbrecht–Mägi–Stulov scaling research and Anthony Willey 88-key B data
+
+- Added docs/PIANO_SCALING_AND_WILLEY_INHARMONICITY_DATA.md and docs/data/anthony_willey_88_B_A0_C8.csv. The dataset preserves all 88 published thread values in A0-to-C8 order and adds MIDI 21–108 plus pitch labels.
+- Source 1: J. Engelbrecht, A. Mägi and A. Stulov, “Grand Piano Manufacturing in Estonia: The Problem of Piano Scaling,” Proc. Estonian Acad. Sci. Eng. 5(2), 155–167 (1999), DOI 10.3176/eng.1999.2.06. The body’s detailed Table 1 is explicitly the medium-sized Parlour scale. Eqs. (1)–(15), Table 1, string-count transitions, core diameters and winding-mass equations are documented.
+- Source 2: Anthony Willey, RPT, PTG Pianotech Best Answer, 2020-07-06 13:06, original thread https://my.ptg.org/communities/community-home/digestviewer/viewthread?GroupId=43&MessageKey=8a9b4611-cf64-41ce-9334-5426aa073960&CommunityKey=6265a40b-9fd2-4152-a628-bd7c7d770cbf&tab=digestviewer. The original description says the series is an idealized smooth set based on average parameters from several pianos, not representative of a particular piano.
+- Preserved distinction: Engelbrecht et al. Table 1 sigma is relative string-stress ratio, not inharmonicity B. The Parlour scale is not the separate Estonia-Minion table already used by Gameand. Willey values remain generic reference priors and were not applied to production PianoScale or processor parameters.
+- Updated INDEX, RESEARCH, RESEARCH_TRACEABILITY, STATUS, DEVELOPMENT_LOG and the stiff-string PDE reference document. Documentation/data only; no C++ source, physics values, tests, solver, FP64 precision or audio path changed. Listening status remains NOT APPROVED.

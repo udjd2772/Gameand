@@ -3,6 +3,8 @@
 **Date:** 2026-12-19  
 **Scope:** governing equations and source-to-code documentation only. No runtime physics or audio code is changed.
 
+See also [PIANO_SCALING_AND_WILLEY_INHARMONICITY_DATA.md](PIANO_SCALING_AND_WILLEY_INHARMONICITY_DATA.md) for the Engelbrecht–Mägi–Stulov Parlour scale and the 88-key Anthony Willey average-B reference series. The Willey coefficients are generic priors rather than a measured current-instrument fit.
+
 ## 1. Variables
 
 Let \(y(x,t)\) be transverse displacement (m), \(x\in[0,L]\) the speaking-length coordinate (m), \(L\) the speaking length (m), \(\mu\) mass per unit length (kg m\(^{-1}\)), \(T\) axial tension (N), \(E\) Young's modulus (Pa), \(A\) cross-sectional area (m\(^2\)), \(I_A\) the second moment of area (m\(^4\)), and \(EI_A\) the bending rigidity (N m\(^2\)). For a circular monofilament core of radius \(r\),
