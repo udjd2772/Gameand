@@ -7,16 +7,15 @@ Gameand is a Windows x64 / MSVC piano-synthesis project. Its current source bran
 ## Current verified candidate
 
 - Source branch: `physics/soundboard-modal-redesign`
+- Source commit: `851d2e551cbaa8b99d6f1ec8dd1347edaa334f59`
 - Pull request: [#4](https://github.com/udjd2772/Gameand/pull/4), open against `main`.
-- Windows Push #1026: [run 50533605146](https://github.com/udjd2772/Gameand/actions/runs/50533605146) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19, artifact collection/upload passed.
-- Windows PR #1029: [run 50533734170](https://github.com/udjd2772/Gameand/actions/runs/50533734170) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19, artifact upload and candidate Release passed.
-- Candidate Release: [candidate-build-1029](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1029).
-- Windows ZIP: [Gameand-1029-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1029/Gameand-1029-Windows-x64.zip).
-- PR Actions artifact digest: `sha256:e91cabaa9eefe2f555bdd63deb207a344b93080652af8cd546c0c5a19f220261`.
-- Stage 40 refined 660-DOF solver metrics: max relative generalized residual 1.42786e-7; mass norm error 3.95239e-14; mass orthogonality error 2.63378e-8; refined/coarse eigenvalue increase -0.1021%. Production 140-DOF solver remains at 3.42941e-10 max relative residual.
-- **Stage 41 verification pending:** add a non-diagonal 10×10 analytic SPD generalized eigen regression; no binary from this new test change is accepted until Windows CTest is complete.
-
-CI success proves only the named build and numerical regressions. It does not constitute acoustic or listening approval.
+- Windows Push #1030: [run 50534628328](https://github.com/udjd2772/Gameand/actions/runs/50534628328) — Windows x64/MSVC Standalone/VST3 build and CTest 19/19 passed; artifact upload passed.
+- Windows PR #1031: [run 50534634986](https://github.com/udjd2772/Gameand/actions/runs/50534634986) — Windows x64/MSVC Standalone/VST3 build and CTest 19/19 passed; candidate Release published.
+- Candidate Release: [candidate-build-1031](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1031).
+- Windows ZIP: [Gameand-1031-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1031/Gameand-1031-Windows-x64.zip).
+- Stage 41's independent 10×10 non-diagonal SPD exact-spectrum, residual, mass-normalization and orthogonality regression passed on both Windows runs.
+- Stage 42 adds a 64×64 partial-spectrum case requesting six modes from a 24-vector Krylov basis; Windows verification is pending.
+- The Stage 40 refined-grid numerical results remain unchanged; CI success does not establish physical calibration or listening approval.
 
 ## Active engine
 

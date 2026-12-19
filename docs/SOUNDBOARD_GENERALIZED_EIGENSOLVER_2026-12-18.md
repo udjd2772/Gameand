@@ -63,3 +63,12 @@ Stage 40 implementation is committed at `e36f75468c103813af1ff0d6ec63eed56817252
 ## Stage 41 independent analytic regression
 
 A 10×10 non-diagonal SPD generalized problem is added using (M=R^TR), (K=R^TDR). Its exact spectrum is the positive diagonal of D. The Windows regression will check all eigenvalues, direct residuals, M-normalization and pairwise M-orthogonality to independently validate the banded Cholesky and shift-invert projection, separate from the assembled plate model. Verification is pending.
+
+
+## Stage 41 — independent non-diagonal SPD regression (Windows verified)
+
+The sparse shift-invert solver is checked against an exact 10×10 non-diagonal SPD generalized problem, with (M=R^TR) and (K=R^TDR). Windows Push #1030 and PR #1031 passed Standalone/VST3 builds and CTest 19/19. The regression verified all ten exact eigenvalues, directly recomputed generalized residuals, unit mass norms and pairwise mass orthogonality.
+
+## Stage 42 — truncated partial-spectrum regression (Windows verification pending)
+
+The next independent fixture uses a 64×64 non-diagonal SPD matrix pair with a known exact spectrum. It requests only the six lowest modes and limits the Krylov basis to 24 vectors, explicitly verifying a truncated solve rather than a full-space diagonalization. It checks exact eigenvalues, direct generalized residuals, mass normalization and pairwise mass orthogonality. The intended residual acceptance is 1e-6; Windows verification is pending.

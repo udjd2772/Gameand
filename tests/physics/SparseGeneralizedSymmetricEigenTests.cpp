@@ -192,7 +192,131 @@ int main()
             }
         }
 
+
+    // Validate the lowest part of a larger non-diagonal spectrum with a
+    // deliberately truncated Krylov space. The exact spectrum remains known
+    // because M=R^T*R and K=R^T*D*R, but only 24 of 64 basis vectors are built.
+    // This prevents the small full-dimension regression above from being the
+    // sole evidence for sparse partial-spectrum convergence.
+    constexpr std::size_t partialN = 64;
+    constexpr std::size_t partialModes = 6;
+    constexpr std::size_t partialBasis = 24;
+    std::vector<double> partialTransform(partialN * partialN, 0.0);
+    std::vector<double> partialSpectrum(partialN, 0.0);
+    for (std::size_t row = 0; row < partialN; ++row)
+    {
+        partialTransform[row * partialN + row]
+            = 1.0 + 0.003 * static_cast<double>(row);
+        if (row >= 1)
+            partialTransform[row * partialN + row - 1]
+                = 0.09 + 0.0005 * static_cast<double>(row);
+        if (row >= 2)
+            partialTransform[row * partialN + row - 2] = -0.025;
+        partialSpectrum[row] = 0.75 + 0.5 * static_cast<double>(row);
+    }
+
+    std::vector<double> partialDenseK(partialN * partialN, 0.0);
+    std::vector<double> partialDenseM(partialN * partialN, 0.0);
+    for (std::size_t row = 0; row < partialN; ++row)
+        for (std::size_t column = row; column < partialN; ++column)
+        {
+            double stiffnessValue = 0.0;
+            double massValue = 0.0;
+            for (std::size_t inner = 0; inner < partialN; ++inner)
+            {
+                const auto left = partialTransform[inner * partialN + row];
+                const auto right = partialTransform[inner * partialN + column];
+                massValue += left * right;
+                stiffnessValue += left * partialSpectrum[inner] * right;
+            }
+            partialDenseM[row * partialN + column] = massValue;
+            partialDenseM[column * partialN + row] = massValue;
+            partialDenseK[row * partialN + column] = stiffnessValue;
+            partialDenseK[column * partialN + row] = stiffnessValue;
+        }
+
+    const auto partialK = denseToCsr(partialDenseK, partialN);
+    const auto partialM = denseToCsr(partialDenseM, partialN);
+    SparseGeneralizedEigenResult partial;
+    SparseGeneralizedSymmetricEigen::Options partialOptions;
+    partialOptions.modeCount = partialModes;
+    partialOptions.maximumIterations = partialBasis;
+    partialOptions.eigenTolerance = 1.0e-14;
+    if (!SparseGeneralizedSymmetricEigen::solve(
+            partialK, partialM, partialOptions, partial)
+        || partial.dimension != partialN
+        || partial.iterations != partialBasis
+        || partial.iterations >= partialN
+        || partial.eigenvalues.size() != partialModes
+        || partial.eigenvectors.size() != partialN * partialModes
+        || partial.residualBounds.size() != partialModes)
+    {
+        std::cerr << "truncated non-diagonal generalized eigen solve failed\n";
+        return 8;
+    }
+
+    std::vector<double> partialMassProducts(partialModes * partialN, 0.0);
+    for (std::size_t mode = 0; mode < partialModes; ++mode)
+    {
+        const auto expectedEigenvalue = partialSpectrum[mode];
+        if (std::abs(partial.eigenvalues[mode] - expectedEigenvalue)
+            > 1.0e-8 * std::max(1.0, std::abs(expectedEigenvalue)))
+        {
+            std::cerr << "truncated non-diagonal eigenvalue mismatch at mode "
+                      << mode << "\n";
+            return 9;
+        }
+
+        double residualSquared = 0.0;
+        double directMassNorm = 0.0;
+        for (std::size_t row = 0; row < partialN; ++row)
+        {
+            const auto phi = partial.eigenvectors[row * partialModes + mode];
+            double kPhi = 0.0;
+            double mPhi = 0.0;
+            for (std::size_t column = 0; column < partialN; ++column)
+            {
+                const auto other =
+                    partial.eigenvectors[column * partialModes + mode];
+                kPhi += partialDenseK[row * partialN + column] * other;
+                mPhi += partialDenseM[row * partialN + column] * other;
+            }
+            const auto residual =
+                kPhi - partial.eigenvalues[mode] * mPhi;
+            residualSquared += residual * residual;
+            directMassNorm += phi * mPhi;
+            partialMassProducts[mode * partialN + row] = mPhi;
+        }
+        const auto directResidual = std::sqrt(residualSquared);
+        if (!std::isfinite(directResidual) || directResidual >= 1.0e-6
+            || std::abs(partial.residualBounds[mode] - directResidual)
+                > 1.0e-10 * std::max(1.0, directResidual)
+            || std::abs(directMassNorm - 1.0) >= 1.0e-9)
+        {
+            std::cerr << "truncated eigenpair residual or mass norm failed at mode "
+                      << mode << "\n";
+            return 10;
+        }
+    }
+
+    for (std::size_t leftMode = 0; leftMode < partialModes; ++leftMode)
+        for (std::size_t rightMode = 0; rightMode < partialModes; ++rightMode)
+        {
+            double product = 0.0;
+            for (std::size_t row = 0; row < partialN; ++row)
+                product += partial.eigenvectors[row * partialModes + leftMode]
+                    * partialMassProducts[rightMode * partialN + row];
+            const auto target = leftMode == rightMode ? 1.0 : 0.0;
+            if (std::abs(product - target) >= 1.0e-9)
+            {
+                std::cerr << "truncated eigenvectors are not M-orthonormal\n";
+                return 11;
+            }
+        }
+
     std::cout << "sparse generalized eigen tests passed; "
-              << "non-diagonal SPD spectrum, residuals and mass orthogonality passed\n";
+              << "full and truncated non-diagonal SPD spectra, residuals "
+              << "and mass orthogonality passed; partial basis="
+              << partial.iterations << "/" << partialN << "\n";
     return 0;
 }
