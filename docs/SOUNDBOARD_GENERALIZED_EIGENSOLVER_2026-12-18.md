@@ -42,3 +42,10 @@ The regression recomputes true generalized residuals from the assembled constrai
 Windows Push #1021 and PR #1022 compiled successfully but each failed the 660-free-DOF refined-grid generalized residual check (CTest 18/19). The prior implementation fully reorthogonalized its basis in the M inner product but still diagonalized an assumed tridiagonal projection. Iterative PCG error in the inner M solve introduces non-neighbour terms, so this projection was not the full Ritz operator.
 
 Stage 39 retains the full symmetric QᵀKQ projection, caches Kq and Mq products, uses two-pass M-orthogonalization, and reports true Euclidean norms of Kx−λMx recomputed against the original sparse matrices. The independent test threshold remains unchanged at 2e-6. Windows validation is pending.
+
+
+## Stage 39 Windows failure and Stage 40 shift-invert redesign — 2026-12-20
+
+The Stage 39 full Rayleigh–Ritz projection was not sufficient to converge the lowest 48 eigenpairs of the 660-free-DOF nested plate. Windows Push #1023 (run 50523150771) and PR #1024 (run 50523155935) both built successfully but failed CTest 18/19. The independently recomputed maximum relative generalized residual was 9.610675149715e-1; mass-normalization and mass-orthogonality errors were 1.938449400996e-13 and 3.515415599408e-13, while the refined/coarse eigenvalue ordering check measured a maximum increase of 1.908082350559e2. The solver returned an orthonormal subspace, but not the requested low-frequency eigenspace. No artifact was produced.
+
+Stage 40 changes the spectral transformation to shift-invert: for Kφ=λMφ, solve K⁻¹Mφ=μφ, where the largest μ correspond to the lowest λ=1/μ. The planned sparse path factors the assembled banded SPD K using FP64 banded Cholesky, forms a K-orthonormal Krylov basis, and applies a full symmetric QᵀMQ projection. Eigenvectors are scaled to unit generalized mass and their true residuals are recomputed with the original sparse K/M operators. The test thresholds remain unchanged. The solver runs during offline preparation, not in the audio callback. Windows verification is pending.
