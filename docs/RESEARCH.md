@@ -139,65 +139,17 @@ Primary source: Chabassier, Chaigne & Joly, “Time domain simulation of a piano
 
 The second paper is mandatory for implementation. Chabassier, Duruflé & Joly, “Time domain simulation of a piano. Part 2: numerical aspects,” ESAIM M2AN 50 (2016), 93–133, DOI 10.1051/m2an/2015007. It derives variational discretization and energy identities. The discrete string energy (Eq. 5.27), string/soundboard work cancellation and complete-system energy identity (Eq. 5.69) show why a loosely staggered explicit force update is inadequate. PDF: https://www.numdam.org/item/10.1051/m2an/2015007.pdf
 
-### What the latest diagnostic establishes
+## Current production model and open validation gates
 
-Windows Actions run 49611613594, build 170, reported:
-- A4 FDTD grid: 42 active spatial nodes, one internal substep at 48 kHz.
-- Bridge force peak: 0.715946 N.
-- Bridge stored-energy peak: 7.97337e-05 J.
-- Hammer force peak: 29.8144 N.
-- Provisional soundboard radiation: 0.0211509 Pa peak, 0.00175845 Pa RMS at the 1 m model reference.
-- Actual JUCE processor output: peak 0.0613265, RMS 0.00511013.
+The production path has moved beyond the December 15 prototype described in the historical diagnostic notes. The current source has a shared hammer/course model, stiff-string modal dynamics, one common soundboard, an eight-port simultaneous course/board solve, and a two-dimensional orthotropic plate basis.
 
-These measurements repeat build 169 because build 170 only adds node-count instrumentation. They do not demonstrate a changed tone. The pressure RMS mathematically corresponds to about 38.9 dB SPL relative to 20 µPa, but this is not calibrated acoustic SPL because the board and radiation parameters are provisional. The PCM RMS is about -45.8 dBFS. The user's near-inaudible bouncing/ticking report remains the controlling rejection.
+The current soundboard is assembled from an 8×6 structured C1 Hermite Kirchhoff–Love plate mesh. Each node carries transverse displacement, two slopes and a mixed derivative. The full orthotropic bending tensor is retained; the production basis uses 48 FP64 mass-normalized generalized eigenmodes with explicit clamped-perimeter constraints. The model is generic rather than fitted to a named piano.
 
-### Root-cause findings from source inspection
+The course/board interface forms an affine next-sample plate response from the exact damped-oscillator zero-order-hold transition. All active course trials are replayed from the same pre-sample states against one shared eight-zone force vector; the converged course states are committed once and the board advances once. Physical endpoint velocity and interval-average force-conjugate velocity are distinct state observations. Only the interval-average value is used in the discrete force/work pairing.
 
-1. Active StiffString has 42 A4 grid nodes, but both ends remain fixed at zero. The bridge is not the moving string endpoint.
-2. A Gaussian force is applied around 0.92L and the pickup is sampled there. This is an interior spring/damper coupling point, not the physical termination in the research model.
-3. Bridge modal mass, frequency, coupling stiffness and damping are provisional and not fitted from measured input admittance.
-4. Bridge state is updated explicitly from sampled string displacement/velocity; string and board are not advanced as one variational/energy-consistent coupled system.
-5. The board is a 12-mode isotropic simply-supported rectangle with arbitrary dimensions, uniform material and estimated Q. Only three odd-odd modes have nonzero area-integral monopole radiation. This is a poor representation of a ribbed orthotropic piano board and its spatial filtering.
-6. Processor sends this reduced pressure directly into normalized floating-point audio. There is no verified microphone/room convention or calibrated output sensitivity. Do not hide this with gain.
-7. Hammer mass/contact state is duplicated per string object. A real course has one hammer interacting with multiple strings; each string must not have an independent clone of the hammer.
-8. Processor regression checks finite output, MIDI consumption, channel equality and nonzero RMS only. It does not test pitch, partial amplitudes, attack envelope, decay, velocity response or energy conservation.
+Current Windows numerical evidence is recorded in [STATUS.md](STATUS.md) and [RELEASES.md](RELEASES.md): source-side A4 pitch and the 48-mode generalized eigenpair residual pass their stated numerical gates, while listening approval remains separate.
 
-### Redesigned engine architecture
-
-The current StiffString + PassiveStringBridge + 12-mode Soundboard path is retired as the production architecture. Keep it only as a failed historical baseline and diagnostic fixture.
-
-The replacement should be a reduced-order, physically parameterized coupled model suitable for real-time Windows rendering:
-
-**A. Per-string physical modal/wave model**
-- Derive stiff-string dispersion from each scale row's speaking length, tension, linear density, core geometry and wound/unwound status. Never back-solve physical parameters from MIDI pitch.
-- Preserve independent unison string states, with documented tuning offsets, damping and polarization where data exists.
-- Modal or digital-waveguide methods are allowed only as computational reductions of the physical equations, preserving dispersion and losses. Keep high-resolution FDTD as an offline reference oracle.
-- Validate mode frequencies, inharmonicity, decay and convergence against analytical equations and independent measurements.
-
-**B. Shared nonlinear hammer/course contact**
-- One hammer mass and velocity per played key/course, not one cloned hammer per string.
-- Unilateral contact with all strings in the course; summed contact force acts on the common hammer and equal/opposite forces act on each string.
-- Use a history-dependent felt model (Stulov 1995 exponential-kernel hysteresis or a justified reduced state-space approximation) fitted to force/compression data. A guessed rate-dependent relaxation constant is not calibrated felt.
-- Enforce nonnegative dissipation and account for hammer kinetic energy, felt stored energy, string energy and dissipated work.
-
-**C. Moving bridge boundary / passive mobility**
-- String bridge-end displacement must equal bridge/soundboard attachment displacement, including string/bridge angle and transverse/longitudinal projection where represented.
-- Represent bridge/soundboard point mobility as a passive rational state-space/modal admittance fitted from measured or published impulse/admittance data. Parallel damped modes are acceptable only when poles, residues and passivity are verified.
-- Feed bridge reaction back into each string at every solver substep. No interior 0.92L spring.
-- Couple each complete string course to shared bridge/soundboard states so sympathetic transfer and unison beating emerge mechanically.
-
-**D. Spatially valid soundboard and radiation**
-- Replace the 12-mode isotropic rectangle with a reduced orthotropic/ribbed plate basis or measured modal basis. Each mode needs frequency, damping, modal mass, spatial shape at bridge excitation points, and radiating-area/velocity information.
-- Fit bridge-point mobility and radiation separately; a mode can be strongly excited at the bridge yet radiate weakly in a given direction.
-- Compute pressure from modal surface velocity and explicit radiation transfer/observation geometry. If uncalibrated, label output arbitrary units, not SPL.
-- Real-time target can use tens/hundreds of modal states plus precomputed radiation transfer; full 3D air FDTD is not required initially.
-
-**E. Numerical integration and validation**
-- Derive one discrete energy ledger for hammer, strings, bridge, board and radiation. Coupling work terms must cancel pairwise; damping/radiation must be nonnegative sinks.
-- Use energy-consistent implicit/discrete-gradient or proven passive state-space coupling. Naive explicit oscillator updates are not acceptable.
-- Test grid/time-step convergence against an offline high-resolution reference. Benchmark worst-case polyphony and CPU on Windows; no allocation/locks in the audio callback.
-- Add deterministic processor-level renders for A0, C4, A4, C8 and multiple velocities. Report pitch error, partial frequencies/amplitudes, spectral envelope, attack time, per-partial decay, beating, noise floor, output level and energy residual.
-- No test passes merely because output is finite/nonzero. Until reference data and tolerances are defined, project verdict remains FAILED.
+The active scientific gaps are instrument-specific board geometry and supports (rim, ribs, bridge and crown), measured modal shapes and residues, complex bridge mobility, calibrated damping and hammer/damper behavior, and measured front/rear acoustic radiation. Numerical subsystem regressions do not establish a complete measured-piano energy balance or realistic timbre.
 
 ### New soundboard and hammer references
 
@@ -231,11 +183,11 @@ For the reduced moving-endpoint prototype, the coordinate decomposition y(x,t)=�
 
 ### Design consequences for Gameand
 
-- The literature's coupled system is materially more complete than the current production path. PluginProcessor still uses separate StiffString and PassiveStringBridge objects and injects bridge force one-way into the soundboard. It has no soundboard mobility feedback into string/bridge dynamics.
-- The isolated CoupledPianoCourse prototype is not equivalent to the full literature model: its felt law is memoryless and its soundboard/radiation interface is absent. It must not be promoted to production merely because its mechanics-only tests run.
-- The current ModalPiano orthotropic Ritz bank is a reduced approximation, not an experimentally identified grand-piano board. Frequency coverage and positive conductance do not validate modal shapes, bridge mobility, damping, radiation, or timbre.
-- The next physical-engine milestone must establish a common passive bridge/soundboard state with two-way power-consistent coupling. Before real-time integration, derive the discrete energy balance and verify that string-to-bridge and bridge-to-board power terms cancel pairwise, with only physical damping/radiation as sinks.
-- Stulov's hysteretic felt model (JASA 97, 2577–2585, DOI 10.1121/1.411912) remains the relevant correction to the current memoryless power-law contact. The contact state needs internal memory and fitting against measured force/compression/time data; arbitrary exponent changes are not a substitute.
+- The production processor now couples active courses to the shared plate through one simultaneous eight-zone sampled port solve. Each solve iteration uses board midpoint displacement and interval-average force-conjugate velocity, then derives the common reaction-force vector.
+- The board is a coupled two-dimensional orthotropic C1 Hermite finite-element eigenbasis, not the earlier separable modal approximation. Its present rectangular geometry, boundary support, spruce properties and radiation parameters remain generic.
+- Local board/course discrete port-work diagnostics close to numerical precision for tested cases. They do not yet prove a complete global energy identity including nonlinear hammer/felt storage, all course states, interface spring storage, plate damping and acoustic radiation for the full polyphonic instrument.
+- The next physical-engine milestone is the complete course/board/contact energy ledger plus measured point-mobility calibration. Verify force/impulse timing and cancellation of interface work with explicit spring storage; include damping and radiation as separately derived or measured sinks.
+- Stulov's hysteretic felt model (JASA 97, 2577–2585, DOI 10.1121/1.411912) remains the research basis for further felt-memory work. The active contact model still requires parameter fitting against measured force/compression/time data.
 
 
 ## Reciprocal bridge–soundboard contact and modal data — 2026-12-16
@@ -253,7 +205,7 @@ Second source: C. Girard and V. Chatziioannou, “Modal parameter extraction fro
 
 This work extracts bridge modal parameters from measured impulse responses using filter diagonalization, then uses the fitted admittance as a moving boundary in a string FDTD simulation and applies energy-balance techniques for stability.
 
-Engineering decision: the optional CoupledPianoCourse modal-port prototype applies equal-and-opposite contact forces, includes contact-spring potential energy, and advances board modal states on the same internal substeps. The six resonance frequencies and damping ratios are literature-informed, but the modal masses and point residues in the synthetic regression are deliberately provisional. This is a coupling-mechanics test fixture, not a measured board model and not the production engine.
+Engineering decision: the reduced six-resonance CoupledPianoCourse port fixture remains a component-level regression only. Production rendering uses the shared 48-mode orthotropic plate and its eight-zone sampled port. The fixture's modal masses and point residues are provisional; its results are not a calibration of the production board.
 
 ## Modal renderer hot-path optimization — 2026-12-16
 
@@ -270,16 +222,13 @@ Key findings relevant to the production design:
 - The paper reports full-polyphony real-time operation and describes soundboard radiation using measured impulse responses and efficient filtering. It also discusses parallel second-order filter approximations and SIMD implementation.
 - The modal string approach is a candidate replacement for expensive per-node finite-difference solves, but hammer/string nonlinear contact, three-string coupling, inharmonicity, longitudinal motion and measured per-note decay still need validation.
 
-Design correction: do not pursue two-way board feedback merely as a checkbox. The reciprocal modal-port prototype remains a physics regression and a route for future higher-fidelity modes. For production real-time performance, a calibrated one-way radiator is literature-supported if bridge impedance effects are incorporated in the string parameters. The current one-way production implementation is still uncalibrated and does not yet meet the published model's parameter-estimation standard.
+Design interpretation: the Bank–Zambon–Fontana one-way radiator is a valid alternative when bridge loading is absorbed into measured string parameters; it is not the architecture currently implemented here. Gameand uses an explicit two-way sampled port solve. The choice between these architectures for a particular piano must be determined from measured complex mobility, string decay and bridge-force data.
 
 
-## Stiff-string finite-difference hot-loop specialization — 2026-12-16
+## Physical-engine development priority
 
-The Windows processBlock benchmarks identified the per-sample stiff-string finite-difference solver as a significant scaling cost. The previous interior loop selected among the three-node, left-boundary, right-boundary and interior stencils on every node. Candidate #244 separates those cases: a dedicated three-node limiting case, explicit left and right boundary equations, and an interior-only loop with the unchanged five-point fourth-difference stencil. The Thomas forward substitution remains fused with RHS generation. This removes repeated per-node boundary branches without changing the finite-difference spatial operator or implicit solve.
+The present work prioritizes physical correctness and measurable calibration. Earlier loop-specialization and runner-timing observations are historical; no current performance gate authorizes reduced modal count, lower precision, or fewer physical integration steps. Optimization follows completion and validation of the physical engine.
 
-The production hammer exponent is currently 2.5. Its hereditary compression terms are evaluated as c^2 * sqrt(c) and 2.5 * c * sqrt(c) * compressionRate, avoiding two general pow operations in the active contact phase. Non-default exponents continue through the general power function. The rewrite was validated by all 8 Windows CTest suites and the actual JUCE processBlock render tests in candidate #244.
-
-Measured short-render timing on the Windows 2022 runner improved from #243 to #244: A4 189.765 to 128.221 ms per nominal second; six-note 759.353 to 520.113 ms; twelve-note 585.037 to 383.825 ms. This comparison is one run per revision and remains subject to runner variation. It is a performance result only, not acoustic calibration or listening approval.
 
 
 ## Suzuki measured Steinway Model L soundboard modal/radiation reference — 2026-12-16
@@ -410,3 +359,99 @@ Chabassier, Chaigne & Joly (2013, JASA 134, 648–665, DOI 10.1121/1.4809649) fo
 Bank & Sujbert (2005), “Generation of longitudinal vibrations in piano strings: From physics to sound synthesis,” JASA 117, 2268–2278, DOI 10.1121/1.1868212, derive a modal interpretation of the transverse-to-longitudinal conversion and show why low piano notes can contain prominent longitudinal partials. The production engine currently has no longitudinal modal coordinates or longitudinal bridge/radiation port.
 
 A simple amplitude-dependent transverse tension correction alone is not sufficient to claim this mechanism: it shifts transverse modal frequencies but cannot create the longitudinal resonances/phantom partials. The next correct implementation is a reduced coupled longitudinal/transverse modal system with energy-consistent axial strain, explicit longitudinal modal damping, and a longitudinal bridge-force channel. It must be validated with single-note spectra, expected longitudinal resonance positions, energy exchange, and low-register recordings before activation in the production profile. Do not add arbitrary longitudinal oscillator frequencies or gains.
+
+
+## Soundboard mobility, spatial heterogeneity and energy-preserving coupling
+
+Miranda Valiente, Squicciarini & Thompson (2024), “Influence of soundboard modelling approaches on piano string vibration,” *JASA* 155(5), 3213–3232, DOI [10.1121/10.0025925](https://doi.org/10.1121/10.0025925), compares a full finite-element board with a five-mode reduced modal board, a Kelvin–Voigt equivalent and a rigid boundary. The study finds that soundboard dynamics influence string decay, bridge force and board vibration. This demonstrates why a reduced modal model must be judged against bridge-force/decay observables rather than mode count alone.
+
+Corradi, Miccoli, Squicciarini & Fazioli (2017), “Modal analysis of a grand piano soundboard at successive manufacturing stages,” *Applied Acoustics* 125, 113–127, DOI [10.1016/j.apacoust.2017.04.010](https://doi.org/10.1016/j.apacoust.2017.04.010), combines experimental modal analysis with finite-element updating and reports bridge point-mobility agreement with measurements up to 4 kHz. The work includes the influence of bridges, ribs, crown/residual stress and frame attachment. It provides a stronger calibration route than selecting plausible generic modal frequencies: compare complex bridge mobility (magnitude and phase) at measured locations and frequencies.
+
+Chabassier, Chaigne & Joly (2013), “Modeling and simulation of a grand piano,” *JASA* 134(1), 648–665, DOI [10.1121/1.4809649](https://doi.org/10.1121/1.4809649), describes a global time-domain piano model with nonlinear hammer contact, damped stiff strings, an orthotropic Reissner–Mindlin soundboard, acoustic radiation and energy-preserving discrete coupling. This is the relevant benchmark for the present sample-held reciprocal port: force reciprocity alone does not establish a power-consistent, energy-preserving discrete interaction.
+
+Chaigne, Cotté & Viggiano (2013), “Dynamical properties of piano soundboards,” *JASA* 133(4), 2456–2466, DOI [10.1121/1.4794387](https://doi.org/10.1121/1.4794387), reports that rib-spacing irregularities can localize soundboard velocity and that the bridge spatially filters the effective vibrating area. Thus a homogeneous clamped plate with coarse bridge zones remains a provisional surrogate until spatial modal shapes and bridge mobility are calibrated.
+
+These references motivate validation requirements; they do not imply that the current implementation reproduces the cited models or their measured piano data.
+
+## Soundboard modal-model redesign: measured structure over a generic plate — 2026-12-17
+
+A focused review of piano soundboard literature identifies the remaining structural limitation in the current production board. The implementation now uses a fully coupled two-dimensional orthotropic Kirchhoff–Love finite-element eigenbasis with C1 Hermite interpolation and the full bending cross-terms. Its rectangular mesh and clamped perimeter still omit a target instrument's actual rim, individual ribs, bridge geometry, crown, manufacturing residual stress, downbearing prestress and frame attachment.
+
+Berthaut, Ichchou & Jézéquel (2003), “Piano soundboard: structural behavior, numerical and experimental study in the modal range,” Applied Acoustics 64, 1113–1136, DOI 10.1016/S0003-682X(03)00065-3, compare experimental modal analysis with numerical and analytical models. Their abstract reports good agreement for the numerical model in both frequency and spatial domains, while noting that the structural complexity exceeds the analytical model's capabilities. Source: https://www.sciencedirect.com/science/article/pii/S0003682X03000653.
+
+Corradi, Miccoli, Squicciarini & Fazioli (2017), “Modal analysis of a grand piano soundboard at successive manufacturing stages,” Applied Acoustics 125, 113–127, DOI 10.1016/j.apacoust.2017.04.010, update an FE model using measured modal data, then represent rib/bridge gluing, crown and residual stresses across manufacturing stages. They compare bridge point mobility with experiment and report good agreement up to 4 kHz. Source: https://www.sciencedirect.com/science/article/pii/S0003682X17303444; open author postprint: https://eprints.soton.ac.uk/408405/1/20160514_postprint.pdf.
+
+The 2017 paper describes the board as stiffened by ribs and identifies variable thickness, rib geometry and spacing, material properties, crown, downbearing stresses, bridge position and rim attachment as relevant characteristics. It also reports earlier work on the importance of rim representation for low-frequency modes. This means a universal fixed-edge plate assumption is not instrument-specific and requires calibration against the target piano.
+
+Engineering decision: do not patch individual modal frequencies or add arbitrary resonators to make the first few numbers look closer. The active two-dimensional plate formulation is the current structural foundation. The next extension should add a measured or reference-derived instrument geometry (plate, ribs, bridge and rim/support), including a prestressed equilibrium where data permit, or ingest a measured modal basis for one identified piano and manufacturing state. Fit complex bridge-point mobility at multiple positions and validate withheld positions/frequencies; identify modal mass/residues, damping, spatial mode shapes and radiation together.
+
+Implementation boundary: the current C1 orthotropic finite-element board is an implemented generic model, not a calibrated or validated grand-piano soundboard. Keep that distinction explicit until its geometry, boundary support, modal data and acoustic transfer are identified for a named instrument.
+
+
+
+## Soundboard prestress from string downbearing and crown — additional evidence
+
+Mamou-Mani, Frelat & Besnainou (2008), “Numerical simulation of a piano soundboard under downbearing,” *Journal of the Acoustical Society of America* 123(4), 2401–2406, DOI [10.1121/1.2836787](https://doi.org/10.1121/1.2836787), studies string downbearing with a finite-element model that includes ribs, bridges and crown. The paper uses prestress theory and compares linear and nonlinear prestress calculations, examining changes in modal frequencies and mobility. It explicitly investigates the role of the initial crown. Source: [PubMed record](https://pubmed.ncbi.nlm.nih.gov/18397042/).
+
+Engineering implication: adding a static frequency correction to the current modal list would not reproduce prestress. Downbearing changes the tangent stiffness of a geometrically curved, ribbed structure and can alter both eigenfrequencies and mode shapes/bridge mobility. A future geometry-based soundboard model must solve or import a prestressed equilibrium state before extracting its tangent modes. If measured modal data are used instead, the dataset must identify the instrument's stringing/downbearing state; a free-board modal basis cannot be silently treated as the fully strung instrument.
+
+This source reinforces the current decision not to hand-tune a few mode frequencies. The production generic clamped plate has no crown or string-downbearing prestress field, so it remains a provisional baseline rather than a validated instrument model.
+
+
+## Discrete energy balance at the string–bridge–soundboard interface — 2026-12-17
+
+Chabassier & Joly (2010), “Energy preserving schemes for nonlinear Hamiltonian systems of wave equations: Application to the vibrating piano string,” *Computer Methods in Applied Mechanics and Engineering* 199(45–48), 2779–2795, DOI [10.1016/j.cma.2010.04.013](https://doi.org/10.1016/j.cma.2010.04.013), develops a fully implicit, second-order energy-preserving scheme. The paper's analysis explains why explicit or partially implicit decoupled updates generally cannot preserve the full nonlinear energy except in special/trivial cases. Implicitness is used to obtain robust energy behavior.
+
+Chabassier, Chaigne & Joly (2013), “Modeling and simulation of a grand piano,” *JASA* 134(1), 648–665, DOI [10.1121/1.4809649](https://doi.org/10.1121/1.4809649), extends the global model to the piano: nonlinear dissipative hammer contact, stiff strings, an orthotropic Reissner–Mindlin board with ribs/bridges as local heterogeneities, acoustic radiation, and an energy-preserving discrete formulation. The authors use Schur complements and Lagrange multipliers to decouple variable updates while retaining the coupled energy structure. Author overview: https://juliettechabassier.perso.math.cnrs.fr/public/focus/2023/piano/.
+
+Chabassier, Chaigne & Joly (2014), “Time domain simulation of a piano. Part 1: Model description,” *ESAIM: M2AN* 48, 1241–1278, DOI [10.1051/m2an/2014008](https://doi.org/10.1051/m2an/2014008), describes the global vibroacoustic model: orthotropic heterogeneous Reissner–Mindlin soundboard, bridge coupling with transverse/longitudinal string waves, and acoustic-field radiation. This is a stronger physical target than a generic plate modal bank alone.
+
+Code audit implication for Gameand: the processor performs a simultaneous eight-zone sampled port solve. Each trial course is restored from the same pre-sample state, receives the board's affine next-sample midpoint displacement and interval-average velocity, and is rendered to estimate its reaction force. The common force vector is iterated to convergence; the converged trial states are committed once, then the same force vector advances the shared plate. This is no longer the old sequential sample-held coupling.
+
+The board's local discrete port-work identity is tested against course-side work for single-note and multi-note regressions. The remaining global energy gate must include the complete nonlinear course state, hammer/felt internal storage, interface spring storage, plate damping and radiation. Preserve FP64 and all active physical states; do not hide residuals with added damping.
+
+The 2024 soundboard comparison by Miranda Valiente, Squicciarini & Thompson (DOI [10.1121/10.0025925](https://doi.org/10.1121/10.0025925)) additionally shows that soundboard representation changes string decay, bridge force and board vibration. Thus both the interface law and the board mobility must be validated against frequency-dependent measurements, not merely finite output or mode count.
+
+
+## 2026-12-17 — Regime-aware grand-piano soundboard structure
+
+**Suzuki (1986), DOI 10.1121/1.394321.** The Steinway Model L soundboard with rim (without strings/cast-iron frame) has reported low resonances 49.7, 76.5, 85.3, 116.1, 135.6 and 161.1 Hz. The 85.3 Hz feature is rim-sensitive. This dataset must remain identified with its particular piano/configuration.
+
+**Corradi et al. (2017), DOI 10.1016/j.apacoust.2017.04.010.** A separate Fazioli F278 board was measured across manufacturing stages. Stage 2 (bridges attached, free-edge board) has first six modes 11.9, 19.0, 28.2, 32.9, 47.9, 50.5 Hz; stage 3 (assembled on frame) has 43.1, 46.0, 60.8, 65.7, 75.7, 81.3 Hz. The FE model represents rib/bridge gluing, crown and residual stress and is tuned against measured modal frequencies/shapes at the initial stage before predicting later stages. This demonstrates why frequencies from different pianos/stages cannot be mixed into a direct one-to-one calibration target. Author postprint: https://files01.core.ac.uk/download/83102175.pdf.
+
+**Boutillon & Ege (2013), DOI 10.1016/j.jsv.2013.03.015.** Their reduced model separates low-frequency coupled sub-plates from high-frequency three-neighboring-inter-rib structural waveguides, with localization linked to irregular rib geometry/spacing.
+
+**Miranda Valiente, Squicciarini & Thompson (2024), DOI 10.1121/10.0025925.** Their comparison of FE, five-mode, Kelvin–Voigt and rigid-board representations shows that soundboard dynamics affect string decay, bridge force and radiating-surface vibration.
+
+**Code audit consequence:** the current generic clamped-Ritz plate's first six frequencies (61.6369, 112.228, 119.313, 169.904, 188.477, 206.240 Hz) differ from the Suzuki and Fazioli measurements, but those are different instruments and configurations. This is a structural-model warning only, not a valid direct error vector or proof that a specific one-to-one frequency mapping is wrong. The missing model ingredients remain explicit rim/frame support, bridge-separated sub-plates, manufacturing-induced crown/prestress and high-frequency rib-bounded waveguide localization.
+
+**Next design gate:** calibrate the active two-dimensional orthotropic plate against measurements from one identified piano. Extend its geometry to include the actual rim, ribs, bridge line and boundary compliance; then fit mode shapes, complex bridge mobility, modal residues, damping and radiation to one consistent instrument dataset. Preserve the full FP64 coupled eigenbasis and verify the resulting point mobility and energy exchange independently. The current production plate remains a generic, clamped rectangular model and is not presented as an instrument-specific calibration.
+
+
+## Orthotropic plate constitutive parameters for piano soundboards
+
+Boutillon & Ege (2013), *Journal of Sound and Vibration* 332, 4261–4279, DOI [10.1016/j.jsv.2013.03.015](https://doi.org/10.1016/j.jsv.2013.03.015), Table 1 and Eqs. (4)–(8), report representative spruce elastic constants and define the orthotropy parameter γ = Dxy / sqrt(Dx Dy). Their Norway-spruce values are EL=15.8 GPa, ER=0.85 GPa, GLR=0.84 GPa, principal Poisson ratio 0.3 and density 440 kg/m³. Substitution into the orthotropic Kirchhoff plate relations gives γ ≈ 0.5257913866. The source also describes the grand soundboard as a backward-slanted-L geometry with main bridge, two ribbed subregions and potentially cut-off corners; below about 1.1 kHz it models coupled substructures, and above the transition it uses three neighboring inter-rib waveguides. This supports rejecting a global elliptic plate closure and motivates the present explicit cross-term prior.
+
+Gameand now uses this γ only as a first-order material prior in its existing provisional homogenized board. The resulting model is not a reproduction of the paper's full substructure model and is not calibrated to the measured piano. The published bare-spruce material ratio does not automatically equal the homogenized ribbed-board ratio; geometry, rib stiffness/spacing, bridge, rim, orthotropy rotation and modal data are still required. The source's numerical model is therefore a design constraint, not a validated parameter set for a specific instrument.
+
+
+## 2026-12-19 — Complete stiff-string PDE and inharmonic eigenfrequencies
+
+**Xavier Gràcia and Tomás Sanz-Perela, “The wave equation for stiff strings and piano tuning,” Reports@SCM 3(1), 1–16 (2017), [institutional handle](https://hdl.handle.net/2117/101752).** Their Eqs. (3), (8), and (14)–(16) derive the Euler-Bernoulli stiff-string PDE and exact pinned-end spectrum \(f_n=n f_\circ\sqrt{1+Bn^2}\), with \(B=\pi^2EI_A/(TL^2)\). They distinguish pinned zero-displacement/zero-bending-moment ends from clamped zero-displacement/zero-slope ends. This is the analytical reference for the sine modal basis, not proof of actual piano boundary conditions.
+
+**Jonathan A. Kemp, “On inharmonicity in bass guitar strings with application to tapered and lumped constructions,” SN Applied Sciences 2, article 636 (2020), [DOI 10.1007/s42452-020-2391-2](https://doi.org/10.1007/s42452-020-2391-2).** Eq. (7) supplies the frequency-dependent \(\sigma_0,\sigma_1\) loss extension. Its discussion of nonuniform density and wound construction bounds transfer of the uniform-string closed form to bass piano strings.
+
+**Euphonics, §5.4.3, [Natural frequencies of a stiff string](https://euphonics.org/5-4-3-natural-frequencies-of-a-stiff-string/).** Eqs. (7) and (11) independently cross-check the modal frequency expression and circular-core rigidity \(EI_A=E\pi r^4/4\).
+
+**C. Karp, “The Inharmonicity of Strung Keyboard Instruments,” Acustica 60 (1986), [paper](https://loopholes.blog/wp-content/publications/Karp-Inharmonicity-1986.pdf).** Section 3 compares hinged and clamped string corrections; Section 4 discusses why real keyboard supports and bridges need not match either ideal exactly.
+
+**Code consequence:** production CoupledPianoCourse uses \(\omega_n^2=(T/\mu)k_n^2+(EI_A/\mu)k_n^4\), \(k_n=n\pi/L\), and spatial damping \(\sigma_0+\sigma_1k_n^2\). PianoScale::tensionForFundamental inverts the same \(n=1\) relation. ModalString uses the equivalent B-normalized form \(f_n=nf_1\sqrt{(1+Bn^2)/(1+B)}\) and also implements geometric stretching; ModalString and active CoupledPianoCourse are not the same runtime path. Full equations, units, boundary assumptions, bridge coordinates and calibration limits are recorded in [STRING_PDE_AND_INHARMONIC_EIGENFREQUENCIES.md](STRING_PDE_AND_INHARMONIC_EIGENFREQUENCIES.md).
+
+
+## 2026-12-19 — Piano mensure and A0–C8 inharmonicity reference data
+
+**J. Engelbrecht, A. Mägi and A. Stulov (1999), “Grand Piano Manufacturing in Estonia: The Problem of Piano Scaling,” *Proceedings of the Estonian Academy of Sciences, Engineering* 5(2), 155–167, DOI 10.3176/eng.1999.2.06.** The detailed body and Table 1 (pp. 161–163) give the 88-note mensure of a medium-sized *Parlour* grand: speaking lengths, strike points, string counts, per-string tension, linear density and core/winding diameters. Its equations (1)–(15) cover string tension, equal-tempered frequency progression, smoothing tension discontinuities at 1→2 and 2→3 string-course transitions, core sizing and wound-string mass. Its Table 1 column σ is a relative stress ratio, not the stiff-string inharmonicity B. The abstract's Estonia context and the worked Parlour table label are kept distinct. The Parlour mensure is not a replacement for the separate Estonia-Minion data currently named in Gameand's PianoScale source.
+
+**Anthony Willey, RPT (2020-07-06), PTG Pianotech Best Answer**, [original thread](https://my.ptg.org/communities/community-home/digestviewer/viewthread?GroupId=43&MessageKey=8a9b4611-cf64-41ce-9334-5426aa073960&CommunityKey=6265a40b-9fd2-4152-a628-bd7c7d770cbf&tab=digestviewer). Willey supplies 88 A0–C8 inharmonicity coefficients and explains that the values are an idealized smooth starting set based on average parameters from multiple pianos he measured, not representative of one instrument. The note-normalized partial relation is \(f_n=n f_1\sqrt{(1+B n^2)/(1+B)}\). The complete note mapping and values are preserved in the piano scaling and Willey data note and its machine-readable CSV.
+
+**Transfer limitation:** the Willey curve is a generic prior for comparison, not a measured piano-specific calibration. Production Gameand derives a geometry-related inharmonicity from its own scale data and bending stiffness; this source addition does not change runtime parameters. The Parlour stress column σ must never be confused with Willey's dimensionless partial-inharmonicity B.

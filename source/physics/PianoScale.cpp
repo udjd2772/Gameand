@@ -1,5 +1,7 @@
 #include "PianoScale.h"
 
+#include <cmath>
+
 namespace gameand::physics
 {
 namespace
@@ -106,5 +108,26 @@ const PianoScaleEntry* PianoScale::find(int midiNote) noexcept
     if (midiNote < firstMidiNote || midiNote > lastMidiNote)
         return nullptr;
     return &scale[static_cast<std::size_t>(midiNote - firstMidiNote)];
+}
+
+double PianoScale::tensionForFundamental(const PianoScaleEntry& entry,
+                                         double bendingStiffnessNm2) noexcept
+{
+    constexpr double pi = 3.1415926535897932384626433832795;
+    if (!std::isfinite(entry.frequencyHz) || entry.frequencyHz <= 0.0
+        || !std::isfinite(entry.speakingLengthMm) || entry.speakingLengthMm <= 0.0
+        || !std::isfinite(entry.linearDensityGramsPerMetre)
+        || entry.linearDensityGramsPerMetre <= 0.0
+        || !std::isfinite(bendingStiffnessNm2) || bendingStiffnessNm2 < 0.0)
+        return 0.0;
+
+    const auto length = entry.speakingLengthMm * 0.001;
+    const auto density = entry.linearDensityGramsPerMetre * 0.001;
+    const auto waveNumber = pi / length;
+    const auto angularFrequency = 2.0 * pi * entry.frequencyHz;
+    const auto tension = density * angularFrequency * angularFrequency
+                       / (waveNumber * waveNumber)
+                       - bendingStiffnessNm2 * waveNumber * waveNumber;
+    return std::isfinite(tension) && tension > 0.0 ? tension : 0.0;
 }
 } // namespace gameand::physics
