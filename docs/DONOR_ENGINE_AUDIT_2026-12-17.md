@@ -149,9 +149,9 @@ Repository inspected: https://github.com/mgth/unsampled-piano, current `main`, f
 2. Use a C++ FP64 implementation or a license-compatible dependency; keep eigenvectors, modal masses, bridge residues and radiation weights in double precision through serialization and runtime.
 3. Validate element convergence under mesh refinement, eigenpair residuals, generalized mass orthonormality, positive definiteness, symmetry/reciprocity and sensitivity to rim/rib/bridge geometry.
 4. Derive bridge-zone inputs and outputs from the same eigenvectors, then validate the multiport mobility matrix for reciprocity and passivity.
-5. Compare the reduced model against the current diagonal product approximation and measured data before switching production rendering.
+5. Compare any independently reconstructed or externally derived geometry against the active two-dimensional C1 orthotropic plate basis, then validate modal frequencies, mode shapes and complex bridge mobility against measurements before any production replacement.
 
-This follow-up strengthens the conclusion in [SOUNDBOARD_MODAL_FORMULATION_AUDIT_2026-12-17.md](SOUNDBOARD_MODAL_FORMULATION_AUDIT_2026-12-17.md): the next soundboard redesign should solve a real geometry-dependent generalized eigenproblem, not continue adjusting the diagonal frequency formula.
+The active Gameand source now solves a two-dimensional orthotropic Kirchhoff–Love plate generalized eigenproblem using C1 Hermite finite elements. The donor geometry is a possible independent reference dataset; it must be evaluated against the current implementation and measured data, not treated as a production replacement by assumption.
 
 
 ### Geometry data source and validation claims inspected

@@ -7,11 +7,12 @@ Gameand is a Windows x64 / MSVC piano-synthesis project. Its current source bran
 ## Current verified candidate
 
 - Source branch: `physics/soundboard-modal-redesign`
-- Source commit: `94e7146daf44722abb35db7279904aa2dde10017`
+- Physical engine commit: `94e7146daf44722abb35db7279904aa2dde10017`
+- Documentation alignment base: `cec0c55ab9c0bd6f8a2b1357861052f1b0ded205`
 - Pull request: [#4](https://github.com/udjd2772/Gameand/pull/4), open against `main`
-- Windows PR validation: [run #1014](https://github.com/udjd2772/Gameand/actions/runs/50512677732) — build passed, CTest 19/19 passed, ZIP uploaded and candidate release published.
-- Windows push validation: [run #1013](https://github.com/udjd2772/Gameand/actions/runs/50512673960) — build passed, CTest 19/19 passed and ZIP uploaded.
-- Candidate ZIP: [Gameand-1014-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1014/Gameand-1014-Windows-x64.zip).
+- Windows PR validation: [run #1015](https://github.com/udjd2772/Gameand/actions/runs/50514053027) — build passed, CTest 19/19 passed, ZIP uploaded and candidate release published.
+- Windows push validation of the Stage 34 physical-velocity code: [run #1013](https://github.com/udjd2772/Gameand/actions/runs/50512673960) — build passed, CTest 19/19 passed and ZIP uploaded.
+- Candidate ZIP: [Gameand-1015-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1015/Gameand-1015-Windows-x64.zip).
 
 CI success proves the named build and numerical regressions only. It does not constitute listening approval.
 
@@ -21,17 +22,17 @@ The processor supports the A0–C8 note range. Each note is prepared off the aud
 
 All active notes interact with one shared, two-dimensional orthotropic soundboard:
 
-- A structured 8×6 rectangular plate mesh.
-- Four C1 Hermite degrees of freedom per node: transverse displacement and its two slopes and mixed derivative.
-- Coupled orthotropic Kirchhoff–Love bending stiffness, with the off-diagonal bending terms retained.
-- Explicit clamped-perimeter constraints for the current generic plate setup.
-- A mass-normalized, FP64 generalized eigenbasis with 48 requested modes at 48 kHz.
-- Eight spatial bridge-force / response ports.
-- A sample-exact zero-order-hold (ZOH) state transition for each damped modal oscillator. Both displacement and physical velocity are propagated.
-- Separate midpoint displacement and interval-average force-conjugate velocity maps. The latter is used for exact discrete port-work accounting.
+- An 8×6 structured C1 Hermite plate mesh.
+- Four degrees of freedom per node: transverse displacement, two slopes and the mixed derivative.
+- Coupled orthotropic Kirchhoff–Love bending stiffness with the full cross-terms.
+- Explicit clamped-perimeter constraints for the current generic plate geometry.
+- A mass-normalized FP64 generalized eigenbasis with 48 modes at 48 kHz.
+- Eight spatial bridge-force and response ports.
+- An exact zero-order-hold (ZOH) state transition propagating both displacement and physical velocity.
+- Separate midpoint displacement and interval-average force-conjugate velocity maps. The interval-average value is used for discrete port-work accounting.
 - A baffled front-face radiation approximation with propagation delay.
 
-The board currently uses a generic rectangular spruce parameter set. Its dimensions, support conditions, modal shapes and radiation are not a measurement-derived fit to a named piano.
+The current board uses a generic rectangular spruce parameter set. Its dimensions, support conditions, modal shapes and radiation are not a measurement-derived fit to a named piano.
 
 ## Windows build
 
@@ -47,9 +48,9 @@ The authoritative workflow is [Windows Build and Test](https://github.com/udjd27
 
 ## Current numerical evidence
 
-The latest production plate regression reports 48 modes, 252 full degrees of freedom, and 140 free degrees of freedom. The maximum relative generalized-eigenpair residual is (3.42941\times10^{-10}); maximum mass-normalization error is (3.64153\times10^{-14}); maximum mass-orthogonality error is (3.02964\times10^{-15}).
+The production plate regression reports 48 modes, 252 full degrees of freedom and 140 free degrees of freedom. The maximum relative generalized-eigenpair residual is (3.42941\times10^{-10}); maximum mass-normalization error is (3.64153\times10^{-14}); maximum mass-orthogonality error is (3.02964\times10^{-15}).
 
-The actual JUCE MIDI A4 course-bridge estimate is 440.285 Hz, within the unchanged ±1% source-pitch gate. The radiated-pressure periodicity diagnostic is a separate acoustic-output measurement and is not substituted for the source-pitch test.
+The actual JUCE MIDI A4 course-bridge estimate is 440.285 Hz, within the unchanged ±1% source-pitch gate. Radiated-pressure periodicity is a separate acoustic-output diagnostic and is not substituted for the source-pitch test.
 
 ## Remaining acceptance work
 
