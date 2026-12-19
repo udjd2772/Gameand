@@ -1,6 +1,14 @@
 # Windows candidate releases
 
-## Current candidate — none for Stage 39
+## Current candidate — none for Stage 40
+
+- Stage 39 source commit: `6f3f1ed48a2c7608ffd8d374e71ce2aba5395108`.
+- Windows Push #1023: [run 50523150771](https://github.com/udjd2772/Gameand/actions/runs/50523150771) — Windows x64/MSVC configure and Standalone/VST3 build passed; CTest 18/19 failed on the 660-free-DOF sparse plate eigensolve.
+- Windows PR #1024: [run 50523155935](https://github.com/udjd2772/Gameand/actions/runs/50523155935) — same build/test outcome.
+- Refined 660-DOF diagnostics: relative generalized residual 9.610675149715e-1; mass-norm error 1.938449400996e-13; mass-orthogonality error 3.515415599408e-13; maximum refined/coarse eigenvalue increase 1.908082350559e2.
+- No artifact or candidate Release was produced; listening remains **NOT APPROVED**.
+
+## Previous candidate — no Stage 39 artifact
 
 - Source branch head before the correction: \`1a7ccb6a20567665f83ce8ad7dff1927a39f34b4\`.
 - Windows Push #1021: [run 50522032465](https://github.com/udjd2772/Gameand/actions/runs/50522032465) — compile passed, CTest 18/19 failed on refined sparse generalized eigen residual.
