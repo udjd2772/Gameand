@@ -227,6 +227,142 @@ int main()
     require(largestInteriorAmplitude > 0.0,
         "coupled eigenvectors must contain nonzero interior plate motion");
 
+    // Exercise the exact production plate discretization and mode budget.
+    // The previous fixture spans the complete 36-DOF space with only six
+    // modes; it does not stress the 140-DOF / 48-mode production Lanczos solve.
+    CoupledOrthotropicPlateEigenmodes::Parameters production;
+    production.elementsX = 8;
+    production.elementsY = 6;
+    production.lengthXMetres = 1.70;
+    production.lengthYMetres = 1.30;
+    production.arealDensityKgPerSquareMetre = 7.0;
+    production.bendingRigidity = principal;
+    production.elementMaterialAnglesRadians.assign(8U * 6U, grainAngle);
+    production.eigen.modeCount = 48;
+    production.eigen.maximumIterations = 128;
+    production.eigen.maximumMassSolveIterations = 600;
+    production.eigen.eigenTolerance = 1.0e-9;
+    production.eigen.massSolveTolerance = 1.0e-11;
+    require(CoupledOrthotropicPlateEigenmodes::makeClampedPerimeterDofs(
+                production.elementsX, production.elementsY,
+                production.fixedDofIndices),
+        "production plate perimeter constraints must be valid");
+
+    CoupledOrthotropicPlateEigenmodes::Result productionResult;
+    require(CoupledOrthotropicPlateEigenmodes::solve(
+                production, productionResult),
+        "production 48-mode coupled orthotropic plate eigensolve must converge");
+    require(productionResult.fullDimension == 252
+            && productionResult.freeDimension == 140,
+        "production plate must retain the expected 252 full / 140 free DOF layout");
+    require(productionResult.frequenciesHz.size() == 48
+            && productionResult.eigenvaluesPerSecondSquared.size() == 48
+            && productionResult.residualBounds.size() == 48,
+        "production solve must return all 48 requested eigenpairs");
+
+    SparsePlateMatrixCsr productionFullK, productionFullM;
+    require(StructuredOrthotropicPlateMesh::assemble(
+                production.elementsX, production.elementsY,
+                production.lengthXMetres, production.lengthYMetres,
+                production.arealDensityKgPerSquareMetre,
+                production.bendingRigidity, productionFullK, productionFullM,
+                production.elementMaterialAnglesRadians,
+                production.elementMembraneResultants),
+        "production plate stiffness and consistent-mass matrices must assemble");
+    SparsePlateConstraintReduction productionReduction;
+    SparsePlateMatrixCsr productionK, productionM;
+    require(productionReduction.apply(
+                productionFullK, productionFullM, production.fixedDofIndices,
+                productionK, productionM),
+        "production constrained K/M matrices must assemble");
+    require(productionK.dimension == productionResult.freeDimension
+            && productionM.dimension == productionResult.freeDimension,
+        "production eigenvectors and validation matrices must share the same free-DOF map");
+
+    std::vector<std::vector<double>> productionModes(
+        48, std::vector<double>(productionResult.freeDimension, 0.0));
+    std::vector<double> productionMassProduct, productionStiffnessProduct;
+    for (std::size_t mode = 0; mode < productionModes.size(); ++mode)
+    {
+        require(std::isfinite(productionResult.frequenciesHz[mode])
+                && productionResult.frequenciesHz[mode] > 0.0
+                && std::isfinite(productionResult.residualBounds[mode]),
+            "every production eigenfrequency and Lanczos residual estimate must be finite");
+        if (mode != 0)
+            require(productionResult.frequenciesHz[mode]
+                        > productionResult.frequenciesHz[mode - 1],
+                "production eigenfrequencies must be strictly ascending");
+        for (std::size_t row = 0; row < productionResult.freeDimension; ++row)
+            productionModes[mode][row] = productionResult.fullEigenvectors[
+                productionResult.freeDofIndices[row] * 48U + mode];
+    }
+
+    double maximumProductionMassNormError = 0.0;
+    double maximumProductionMassOrthogonality = 0.0;
+    double maximumProductionRelativeResidual = 0.0;
+    for (std::size_t rowMode = 0; rowMode < productionModes.size(); ++rowMode)
+    {
+        require(productionM.multiply(
+                    productionModes[rowMode], productionMassProduct),
+            "production mass matrix must multiply each returned mode");
+        double massNorm = 0.0;
+        for (std::size_t row = 0; row < productionResult.freeDimension; ++row)
+            massNorm += productionModes[rowMode][row] * productionMassProduct[row];
+        maximumProductionMassNormError = std::max(
+            maximumProductionMassNormError, std::abs(massNorm - 1.0));
+
+        for (std::size_t columnMode = 0;
+             columnMode < productionModes.size(); ++columnMode)
+        {
+            if (columnMode == rowMode)
+                continue;
+            double product = 0.0;
+            for (std::size_t row = 0; row < productionResult.freeDimension; ++row)
+                product += productionModes[columnMode][row]
+                    * productionMassProduct[row];
+            maximumProductionMassOrthogonality = std::max(
+                maximumProductionMassOrthogonality, std::abs(product));
+        }
+
+        require(productionK.multiply(
+                    productionModes[rowMode], productionStiffnessProduct)
+                && productionM.multiply(
+                    productionModes[rowMode], productionMassProduct),
+            "production K/M matrices must evaluate every modal residual");
+        double residualSquared = 0.0;
+        double stiffnessNormSquared = 0.0;
+        double massTermNormSquared = 0.0;
+        const auto lambda =
+            productionResult.eigenvaluesPerSecondSquared[rowMode];
+        for (std::size_t row = 0; row < productionResult.freeDimension; ++row)
+        {
+            const auto stiffnessTerm = productionStiffnessProduct[row];
+            const auto massTerm = lambda * productionMassProduct[row];
+            const auto residual = stiffnessTerm - massTerm;
+            residualSquared += residual * residual;
+            stiffnessNormSquared += stiffnessTerm * stiffnessTerm;
+            massTermNormSquared += massTerm * massTerm;
+        }
+        const auto denominator = std::max(1.0, std::sqrt(
+            stiffnessNormSquared + massTermNormSquared));
+        maximumProductionRelativeResidual = std::max(
+            maximumProductionRelativeResidual,
+            std::sqrt(residualSquared) / denominator);
+    }
+    require(maximumProductionMassNormError < 2.0e-7,
+        "all 48 production modes must have unit generalized mass norm");
+    require(maximumProductionMassOrthogonality < 2.0e-7,
+        "all 48 production modes must be mutually mass-orthogonal");
+    require(maximumProductionRelativeResidual < 2.0e-6,
+        "all 48 production modes must satisfy the assembled generalized eigen-equation");
+
+    std::cout << "production 2D orthotropic plate eigenbasis: PASS; "
+              << "modes=48, full-dofs=252, free-dofs=140, "
+              << "max-relative-residual=" << maximumProductionRelativeResidual
+              << ", max-mass-norm-error=" << maximumProductionMassNormError
+              << ", max-mass-orthogonality="
+              << maximumProductionMassOrthogonality << '\\n';
+
     CoupledOrthotropicPlateEigenmodes::Result rejected;
     auto invalid = p;
     // Keep the clamped perimeter: this mesh has exactly 36 free DOFs.
