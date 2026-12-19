@@ -12,6 +12,14 @@ For systems with at most 512 free degrees of freedom, the plate path now uses th
 
 CMake now links the dense solver into the plugin and every affected executable that instantiates the coupled soundboard. The production 48-mode regression test remains unchanged in its strict direct-residual, mass-normalization and orthogonality gates; no criterion is weakened. This commit does not change plate material parameters, mesh, boundary conditions, mode budget, string parameters, audio callback precision or output gain. Windows/MSVC build and CTest validation are pending. Numerical solver acceptance will not be treated as acoustic calibration or listening approval.
 
+## Stage 31 — Exact spring/plate Schur condensation for key tuning (2026-12-20)
+
+A derivation review of Stage 30's soundboard-compliance correction found that subtracting \(K_c^2 C_b\) from the bridge stiffness is only a first-order expansion and is not the exact coupled spring/plate condensation. The contact spring energy is \(\frac12 K_c(x_b-\phi^T q_b)^2\). Consequently, the plate modal block includes the rank-one stiffness term \(K_c\phi\phi^T\), while the bridge/plate cross block is \(-K_c\phi\). Eliminating the plate coordinates with the Sherman–Morrison identity gives the exact frequency-domain interface stiffness \(K_c/(1+K_c C_b(\omega))\).
+
+The key-tension preparation now calculates the damped complex modal compliance from the actual 48-mode plate, using the real production bridge-zone interpolation before squaring each modal residue. It then evaluates the real part of the exact condensed interface stiffness and uses that value in the coupled string-course/bridge Schur complement. This retains plate modal damping in the complex compliance and retains the same 4.8e5 N/m contact stiffness used by the runtime course. The old first-order Stage 30 term is superseded and must not be treated as an accepted result.
+
+No modal eigenpair tolerance, 48-mode count, A4 pitch threshold, test criterion, sample-rate path, or audio output gain is changed. Windows/MSVC build and full CTest validation are pending. Numerical passage remains separate from physical calibration and listening approval.
+
 ## Stage 30 — Soundboard modal compliance in the per-key tension solve (2026-12-20)
 
 Stage 29's direct FP64 generalized eigensolver produced a production 48-mode basis with maximum assembled relative residual 3.42941e-10, maximum modal mass-norm error 3.64e-14, and maximum mass-orthogonality error 3.03e-15. Windows built Standalone/VST3 successfully, but the full CTest run was 18/19 because the actual JUCE A4 course-bridge velocity was estimated at 445.264 Hz, outside the unchanged 1% target around 440 Hz. The soundboard-output periodicity was also reported independently; the failed assertion was specifically the source-side bridge pitch.

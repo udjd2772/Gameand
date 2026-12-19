@@ -11,20 +11,22 @@
 
 namespace
 {
-double soundboardComplianceAtKeyPosition(
+double soundboardContactStiffnessAtKeyPosition(
     const gameand::physics::Soundboard& board,
-    double keyPosition, double frequencyHz) noexcept
+    double keyPosition, double frequencyHz,
+    double contactStiffness) noexcept
 {
     constexpr double pi = 3.1415926535897932384626433832795;
     constexpr std::size_t bridgeZoneCount =
         gameand::physics::Soundboard::bridgeZoneCount;
     if (!std::isfinite(keyPosition) || !std::isfinite(frequencyHz)
-        || frequencyHz <= 0.0)
+        || !std::isfinite(contactStiffness)
+        || frequencyHz <= 0.0 || contactStiffness <= 0.0)
         return 0.0;
 
-    // Match the production eight-port interpolation exactly. The coupled
-    // course sees a linear interpolation of adjacent port displacements, so
-    // interpolate each modal shape first and square the resulting residue.
+    // The course sees the same linearly interpolated displacement as the
+    // production eight-zone port map. Interpolate each modal shape before
+    // forming its point-force/point-velocity residue.
     const auto key = std::clamp(keyPosition, 0.0, 1.0);
     const auto coordinate = std::clamp(
         key * static_cast<double>(bridgeZoneCount) - 0.5,
@@ -37,7 +39,8 @@ double soundboardComplianceAtKeyPosition(
         return 0.10 + 0.80 * (static_cast<double>(zone) + 0.5) / 8.0;
     };
     const auto omega = 2.0 * pi * frequencyHz;
-    double compliance = 0.0;
+    double complianceReal = 0.0;
+    double complianceImag = 0.0;
     for (std::size_t mode = 0; mode < board.activeModeCount(); ++mode)
     {
         const auto frequency = board.modalFrequency(mode);
@@ -53,10 +56,27 @@ double soundboardComplianceAtKeyPosition(
         const auto damping = board.modalLossFactor(mode) * modalOmega * omega;
         const auto denominator = detuning * detuning + damping * damping;
         if (denominator > 0.0 && std::isfinite(denominator))
-            compliance += shape * shape * detuning
-                / (modalMass * denominator);
+        {
+            const auto residue = shape * shape / modalMass;
+            complianceReal += residue * detuning / denominator;
+            complianceImag -= residue * damping / denominator;
+        }
     }
-    return std::isfinite(compliance) ? compliance : 0.0;
+
+    // Exact Schur condensation of the spring energy
+    // 0.5*k*(x_bridge - phi^T*q_board)^2. The spring contributes the
+    // rank-one term k*phi*phi^T to the board block as well as -k*phi to
+    // the bridge/board cross block, so the condensed dynamic stiffness is
+    // k/(1 + k*C_board), not k - k*k*C_board.
+    const auto denominatorReal = 1.0 + contactStiffness * complianceReal;
+    const auto denominatorImag = contactStiffness * complianceImag;
+    const auto denominator = denominatorReal * denominatorReal
+        + denominatorImag * denominatorImag;
+    if (!std::isfinite(denominator) || denominator <= 0.0)
+        return 0.0;
+    const auto effectiveStiffness = contactStiffness * denominatorReal
+        / denominator;
+    return std::isfinite(effectiveStiffness) ? effectiveStiffness : 0.0;
 }
 
 double coupledCourseTension(const gameand::physics::PianoScaleEntry& scale,
@@ -64,7 +84,7 @@ double coupledCourseTension(const gameand::physics::PianoScaleEntry& scale,
                             std::size_t stringCount, double bridgeMass,
                             double bridgeAngularFrequency,
                             double bridgeContactStiffness,
-                            double soundboardCompliance) noexcept
+                            double soundboardContactStiffness) noexcept
 {
     using gameand::physics::PianoScale;
     constexpr double pi = 3.1415926535897932384626433832795;
@@ -93,9 +113,7 @@ double coupledCourseTension(const gameand::physics::PianoScaleEntry& scale,
         // string-course/bridge/contact/soundboard mode, not an isolated bridge.
         const auto bridgeStiffness = static_cast<double>(stringCount) * tension / length
             + bridgeMass * bridgeAngularFrequency * bridgeAngularFrequency
-            + bridgeContactStiffness
-            - bridgeContactStiffness * bridgeContactStiffness
-                * soundboardCompliance;
+            + soundboardContactStiffness;
         double modalCompliance = 0.0;
         for (std::size_t n = 1; n <= 32; ++n)
         {
@@ -183,11 +201,12 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
             * (125.0 + 1.35 * static_cast<double>(note));
         const auto stringCount = static_cast<std::size_t>(scale->stringsPerNote);
         const auto keyPosition = static_cast<double>(note - 21) / 87.0;
-        const auto plateCompliance = soundboardComplianceAtKeyPosition(
-            soundboard, keyPosition, scale->frequencyHz);
+        const auto soundboardContactStiffness =
+            soundboardContactStiffnessAtKeyPosition(soundboard, keyPosition,
+                scale->frequencyHz, bridgeContactStiffnessNPerM);
         const auto tension = coupledCourseTension(*scale, bendingStiffness,
             sampleRate, stringCount, bridgeMassKg, bridgeAngularFrequency,
-            bridgeContactStiffnessNPerM, plateCompliance);
+            bridgeContactStiffnessNPerM, soundboardContactStiffness);
         preparedKeyTensions[keyIndex] = tension;
         if (!std::isfinite(tension) || tension <= 0.0)
             continue;
