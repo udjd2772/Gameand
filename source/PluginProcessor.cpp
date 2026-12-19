@@ -83,7 +83,6 @@ double coupledCourseTension(const gameand::physics::PianoScaleEntry& scale,
                             double bendingStiffness, double sampleRate,
                             std::size_t stringCount, double bridgeMass,
                             double bridgeAngularFrequency,
-                            double bridgeContactStiffness,
                             double soundboardContactStiffness) noexcept
 {
     using gameand::physics::PianoScale;
@@ -206,7 +205,7 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
                 scale->frequencyHz, bridgeContactStiffnessNPerM);
         const auto tension = coupledCourseTension(*scale, bendingStiffness,
             sampleRate, stringCount, bridgeMassKg, bridgeAngularFrequency,
-            bridgeContactStiffnessNPerM, soundboardContactStiffness);
+            soundboardContactStiffness);
         preparedKeyTensions[keyIndex] = tension;
         if (!std::isfinite(tension) || tension <= 0.0)
             continue;
