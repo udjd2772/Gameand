@@ -8,25 +8,26 @@
 
 #include <algorithm>
 #include <cmath>
+#include <complex>
 
 namespace
 {
 double soundboardContactStiffnessAtKeyPosition(
     const gameand::physics::Soundboard& board,
-    double keyPosition, double frequencyHz,
+    double keyPosition, double frequencyHz, double sampleRate,
     double contactStiffness) noexcept
 {
     constexpr double pi = 3.1415926535897932384626433832795;
     constexpr std::size_t bridgeZoneCount =
         gameand::physics::Soundboard::bridgeZoneCount;
     if (!std::isfinite(keyPosition) || !std::isfinite(frequencyHz)
-        || !std::isfinite(contactStiffness)
-        || frequencyHz <= 0.0 || contactStiffness <= 0.0)
+        || !std::isfinite(sampleRate) || !std::isfinite(contactStiffness)
+        || frequencyHz <= 0.0 || sampleRate <= 0.0 || contactStiffness <= 0.0)
         return 0.0;
 
-    // The course sees the same linearly interpolated displacement as the
-    // production eight-zone port map. Interpolate each modal shape before
-    // forming its point-force/point-velocity residue.
+    // Match the production eight-port interpolation exactly. The course uses
+    // the linearly interpolated port displacement, so interpolate each modal
+    // residue before forming its point-force/point-displacement transfer.
     const auto key = std::clamp(keyPosition, 0.0, 1.0);
     const auto coordinate = std::clamp(
         key * static_cast<double>(bridgeZoneCount) - 0.5,
@@ -38,45 +39,56 @@ double soundboardContactStiffnessAtKeyPosition(
     {
         return 0.10 + 0.80 * (static_cast<double>(zone) + 0.5) / 8.0;
     };
-    const auto omega = 2.0 * pi * frequencyHz;
-    double complianceReal = 0.0;
-    double complianceImag = 0.0;
+
+    // The production board is a sampled second-order recurrence:
+    // q[n+1] = a*q[n] - r^2*q[n-1] + b*F[n].
+    // Courses consume the next-sample midpoint displacement
+    // (q[n] + q[n+1])/2. Use that exact discrete transfer instead of the
+    // continuous-time mobility, which is not the runtime interface map.
+    const auto phase = 2.0 * pi * frequencyHz / sampleRate;
+    const auto z = std::polar(1.0, phase);
+    const auto midpointWeight = 0.5 * (std::complex<double>(1.0, 0.0) + z);
+    std::complex<double> boardCompliance {};
     for (std::size_t mode = 0; mode < board.activeModeCount(); ++mode)
     {
         const auto frequency = board.modalFrequency(mode);
-        const auto modalMass = board.modalMassKg(mode);
-        if (!std::isfinite(frequency) || frequency <= 0.0
-            || !std::isfinite(modalMass) || modalMass <= 0.0)
+        if (!std::isfinite(frequency) || frequency <= 0.0)
             continue;
         const auto shapeLow = board.modeShapeAt(mode, zoneX(low), 0.12);
         const auto shapeHigh = board.modeShapeAt(mode, zoneX(high), 0.12);
         const auto shape = shapeLow * (1.0 - fraction) + shapeHigh * fraction;
-        const auto modalOmega = 2.0 * pi * frequency;
-        const auto detuning = modalOmega * modalOmega - omega * omega;
-        const auto damping = board.modalLossFactor(mode) * modalOmega * omega;
-        const auto denominator = detuning * detuning + damping * damping;
-        if (denominator > 0.0 && std::isfinite(denominator))
-        {
-            const auto residue = shape * shape / modalMass;
-            complianceReal += residue * detuning / denominator;
-            complianceImag -= residue * damping / denominator;
-        }
+        const auto omega = 2.0 * pi * frequency;
+        const auto sigma = 0.5 * board.modalLossFactor(mode) * omega;
+        const auto dampedSquared = omega * omega - sigma * sigma;
+        if (!(dampedSquared > 0.0) || !std::isfinite(dampedSquared))
+            continue;
+        const auto damped = std::sqrt(dampedSquared);
+        const auto dt = 1.0 / sampleRate;
+        const auto decay = std::exp(-sigma * dt);
+        const auto angle = damped * dt;
+        const auto cosine = std::cos(angle);
+        const auto sineOverDamped = std::sin(angle) / damped;
+        const auto radiusSquared = decay * decay;
+        const auto recurrence = 2.0 * decay * cosine;
+        const auto forceScale = (1.0 - decay
+            * (cosine + sigma * sineOverDamped)) / (omega * omega);
+        const auto denominator = z - recurrence + radiusSquared / z;
+        if (!(std::norm(denominator) > 0.0)
+            || !std::isfinite(forceScale))
+            continue;
+        const auto modalTransfer = midpointWeight * forceScale / denominator;
+        boardCompliance += (shape * shape) * modalTransfer;
     }
 
-    // Exact Schur condensation of the spring energy
-    // 0.5*k*(x_bridge - phi^T*q_board)^2. The spring contributes the
-    // rank-one term k*phi*phi^T to the board block as well as -k*phi to
-    // the bridge/board cross block, so the condensed dynamic stiffness is
-    // k/(1 + k*C_board), not k - k*k*C_board.
-    const auto denominatorReal = 1.0 + contactStiffness * complianceReal;
-    const auto denominatorImag = contactStiffness * complianceImag;
-    const auto denominator = denominatorReal * denominatorReal
-        + denominatorImag * denominatorImag;
-    if (!std::isfinite(denominator) || denominator <= 0.0)
+    // Exact rank-one spring condensation using the same discrete midpoint
+    // compliance used by the live course/board interface.
+    const auto denominator = std::complex<double>(1.0, 0.0)
+        + contactStiffness * boardCompliance;
+    if (!(std::norm(denominator) > 0.0))
         return 0.0;
-    const auto effectiveStiffness = contactStiffness * denominatorReal
-        / denominator;
-    return std::isfinite(effectiveStiffness) ? effectiveStiffness : 0.0;
+    const auto effectiveStiffness = contactStiffness / denominator;
+    return std::isfinite(effectiveStiffness.real())
+        ? effectiveStiffness.real() : 0.0;
 }
 
 double coupledCourseTension(const gameand::physics::PianoScaleEntry& scale,
@@ -202,7 +214,7 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
         const auto keyPosition = static_cast<double>(note - 21) / 87.0;
         const auto soundboardContactStiffness =
             soundboardContactStiffnessAtKeyPosition(soundboard, keyPosition,
-                scale->frequencyHz, bridgeContactStiffnessNPerM);
+                scale->frequencyHz, sampleRate, bridgeContactStiffnessNPerM);
         const auto tension = coupledCourseTension(*scale, bendingStiffness,
             sampleRate, stringCount, bridgeMassKg, bridgeAngularFrequency,
             soundboardContactStiffness);
