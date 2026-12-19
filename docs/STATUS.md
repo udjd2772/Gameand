@@ -1,4 +1,4 @@
-> **2026-12-20 — Stage 48: versioned CSV import for measured soundboard modes (Windows verification pending):** Added a strict version-1 CSV reader with explicit SENSOR/MODE/SHAPE IDs and units (normalized coordinates, hertz, metres and dimensionless weights). It maps shape samples by IDs independent of row order and rejects unsupported versions, duplicate/unknown IDs, duplicate sensor coordinates, malformed values, incomplete mode/sensor coverage and zero-energy modes. A synthetic end-to-end test exports current board mode shapes, shuffles SHAPE records, imports the CSV and checks that MAC recovers the same mode assignments. This imports data; it does not claim physical calibration. Windows verification is pending; listening remains **NOT APPROVED**.
+> **2026-12-20 — Stage 48: versioned CSV import for measured soundboard modes (Windows verified):** Windows Push #1053 ([run 50555176071](https://github.com/udjd2772/Gameand/actions/runs/50555176071)) and PR #1054 ([run 50555182181](https://github.com/udjd2772/Gameand/actions/runs/50555182181)) both passed Windows x64/MSVC Standalone/VST3 builds and CTest 19/19. The strict version-1 importer accepts SENSOR, MODE and SHAPE records with normalized coordinates, Hz, metres and dimensionless weights; shape records are matched by explicit IDs independent of row order. End-to-end tests exported selected prepared-board modes into the format, shuffled the SHAPE rows, reimported them and recovered the same one-to-one MAC assignments. Unsupported versions, duplicate sensor coordinates, duplicate or missing SHAPE rows and zero-energy modes were rejected. Push artifact SHA-256: `d5ef1badfa4e75420f47535846eaf67c5f52754b72786031480821a06dc20061`; PR Actions artifact SHA-256: `d20f98cf699b7a8d9d89c2bdd771d855c2ee946433bf6d677eb69fc59300fd23`. Candidate [candidate-build-1054](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1054) includes [Gameand-1054-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1054/Gameand-1054-Windows-x64.zip), release asset SHA-256 `c5b0cd13cf4ceb4b52b74358c67ceb959a3062ecf961c6a71f83766e3378b149`. These are schema/import and synthetic integration checks, not measured-piano calibration. Listening remains **NOT APPROVED**.
 
 > **2026-12-20 — Stage 47: modal MAC sensor-layout validity guards (Windows verified):** Windows Push #1050 ([run 50553484272](https://github.com/udjd2772/Gameand/actions/runs/50553484272)) and PR #1051 ([run 50553489300](https://github.com/udjd2772/Gameand/actions/runs/50553489300)) both passed Windows x64/MSVC Standalone/VST3 builds and CTest 19/19. The MAC comparator now rejects one-point observation sets (which would make every nonzero mode pair score MAC=1), exact duplicate physical coordinates, and observation/model matrix sizes that would overflow. Existing validation of coordinates, weights, finite data and zero-energy shapes remains active. Push artifact SHA-256: `7e9e7d10b9f3cf419599f3ab5095e36106fabb2e229cfaa3eb25490a339df527`; PR Actions artifact SHA-256: `3cf7268d18a4c7beaa96810cc113157ebba6512bbc54eb444a7193f969218167`. Candidate [candidate-build-1051](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1051) includes [Gameand-1051-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1051/Gameand-1051-Windows-x64.zip), release asset SHA-256 `f75d0440025c72102039377b6087ff06a7aa8e7ff5f6aa77140ef6bb98dd96a9`. This is an input-validity safeguard for synthetic/measured modal comparison, not physical calibration or listening approval. Listening remains **NOT APPROVED**.
 
@@ -29,13 +29,13 @@
 
 **Status date:** 2026-12-20  
 **Branch:** `physics/soundboard-modal-redesign`  
-**Latest source commit:** `b59c269d70533eeb746ee6401c69b58dec7deda2`  
-**Verified implementation:** Stages 45–47 — structural inputs, modal MAC alignment and sensor-layout validation  
+**Latest source commit:** `361bfecbd375d707914cb75359d0a5f3dafa2cdc`  
+**Verified implementation:** Stages 45–48 — structural inputs, modal matching, sensor validation and measurement import  
 **PR:** [#4](https://github.com/udjd2772/Gameand/pull/4), open against `main`.
 
 ## Latest Windows verification
 
-| Check | Push #1050 | PR #1051 |
+| Check | Push #1053 | PR #1054 |
 |---|---:|---:|
 | Windows x64 / MSVC configure | Pass | Pass |
 | Standalone and VST3 build | Pass | Pass |
@@ -43,9 +43,9 @@
 | Windows artifact upload | Pass | Pass |
 | Candidate Release | — | Published |
 
-Runs: [Push #1050](https://github.com/udjd2772/Gameand/actions/runs/50553484272) · [PR #1051](https://github.com/udjd2772/Gameand/actions/runs/50553489300).
+Runs: [Push #1053](https://github.com/udjd2772/Gameand/actions/runs/50555176071) · [PR #1054](https://github.com/udjd2772/Gameand/actions/runs/50555182181).
 
-Latest candidate: [candidate-build-1051](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1051), with [Windows x64 ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1051/Gameand-1051-Windows-x64.zip). It is an engineering candidate, not a listening-approved instrument.
+Latest candidate: [candidate-build-1054](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1054), with [Windows x64 ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1054/Gameand-1054-Windows-x64.zip). It is an engineering candidate, not a listening-approved instrument.
 
 ## Active soundboard model
 

@@ -1,13 +1,13 @@
 # Windows candidate releases
 
-## Current candidate — candidate-build-1051 (Stages 45–47 verified)
+## Current candidate — candidate-build-1054 (Stages 45–48 verified)
 
-- Source commit: `b59c269d70533eeb746ee6401c69b58dec7deda2` on `physics/soundboard-modal-redesign`; PR #4 remains open against `main`.
-- Windows Push #1050: [run 50553484272](https://github.com/udjd2772/Gameand/actions/runs/50553484272) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19 and artifact upload passed.
-- Windows PR #1051: [run 50553489300](https://github.com/udjd2772/Gameand/actions/runs/50553489300) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19, artifact upload and candidate Release passed.
-- Stage 45 exposes caller-supplied soundboard physical parameters; Stage 46 provides sensor-weighted MAC mode matching; Stage 47 rejects single/duplicate sensor layouts and protects observation matrix sizing.
-- Push artifact SHA-256: `7e9e7d10b9f3cf419599f3ab5095e36106fabb2e229cfaa3eb25490a339df527`; PR artifact SHA-256: `3cf7268d18a4c7beaa96810cc113157ebba6512bbc54eb444a7193f969218167`.
-- Candidate Release: [candidate-build-1051](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1051); [Windows ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1051/Gameand-1051-Windows-x64.zip), release asset SHA-256 `f75d0440025c72102039377b6087ff06a7aa8e7ff5f6aa77140ef6bb98dd96a9`.
+- Source commit: `361bfecbd375d707914cb75359d0a5f3dafa2cdc` on `physics/soundboard-modal-redesign`; PR #4 remains open against `main`.
+- Windows Push #1053: [run 50555176071](https://github.com/udjd2772/Gameand/actions/runs/50555176071) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19 and artifact upload passed.
+- Windows PR #1054: [run 50555182181](https://github.com/udjd2772/Gameand/actions/runs/50555182181) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19, artifact upload and candidate Release passed.
+- Stage 45–47 provide the physical-model injection API, MAC mode matching and sensor-layout input guards. Stage 48 adds a strict versioned CSV importer with ID-based row mapping and complete-shape validation.
+- Push artifact SHA-256: `d5ef1badfa4e75420f47535846eaf67c5f52754b72786031480821a06dc20061`; PR artifact SHA-256: `d20f98cf699b7a8d9d89c2bdd771d855c2ee946433bf6d677eb69fc59300fd23`.
+- Candidate Release: [candidate-build-1054](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1054); [Windows ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1054/Gameand-1054-Windows-x64.zip), release asset SHA-256 `c5b0cd13cf4ceb4b52b74358c67ceb959a3062ecf961c6a71f83766e3378b149`.
 - Stage 46 adds an offline sensor-weighted MAC comparator for measured-to-simulated modal alignment; Windows verification is pending.
 - Stage 47 adds sensor-layout observability and duplicate-coordinate guards to the MAC comparator; Windows verification is pending.
 - Stage 48 adds a versioned CSV importer for actual measured modal data; Windows verification is pending.
