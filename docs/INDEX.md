@@ -7,6 +7,7 @@
 - [Research](RESEARCH.md) — source literature.
 - [Research traceability](RESEARCH_TRACEABILITY.md) — links from research claims to code and tests.
 - [Complete stiff-string PDE and inharmonic eigenfrequencies](STRING_PDE_AND_INHARMONIC_EIGENFREQUENCIES.md) — full damped PDE, pinned/moving-bridge boundary conditions, closed-form spectrum, geometric stretching and code mapping.
+- [Piano scaling and Willey A0–C8 inharmonicity data](PIANO_SCALING_AND_WILLEY_INHARMONICITY_DATA.md) — Engelbrecht–Mägi–Stulov Parlour mensure research, Anthony Willey's 88 generic average B values, provenance caveats and machine-readable CSV.
 - [Listening test policy](LISTENING_TEST.md) — acoustic acceptance criteria.
 - [Release history](RELEASES.md) — versioned releases and withdrawn candidates.
 
