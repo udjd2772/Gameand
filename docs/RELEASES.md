@@ -691,3 +691,30 @@ The current policy excludes wall-clock timing and real-time-factor checks for si
 - **Versioned Release:** [candidate-build-985](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-985), asset [Gameand-985-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-985/Gameand-985-Windows-x64.zip), asset SHA-256 `57d260a1ab03e21d08dd358c91574fe6ec131777793c15defa5227e61226d04a`.
 - **Contact audit:** same signed 1x/2x/4x audit values as Push #984; unexplained impact residual decreases to `1.13884658e-9 J` at 4x.
 - **Status:** CI/build/regressions passed; this is an engineering diagnostic release, not approved for listening or musical use.
+
+## Candidate build #986 — Stage 24 Windows PR — PASS / ENGINEERING DIAGNOSTIC
+
+- **Source:** `7022d80dd0488f2b051a4ae8db53a9cdb0458386`.
+- **Actions:** [Windows PR #986 / run 50355342656](https://github.com/udjd2772/Gameand/actions/runs/50355342656).
+- **Result:** Windows x64/MSVC Configure, Standalone/VST3 build, CTest **19/19**, artifact upload and diagnostic Release publication passed.
+- **Actions artifact:** [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/50355342656/artifacts/17251744576), artifact ID `17251744576`, size `72,516,150` bytes.
+- **Versioned Release:** [candidate-build-986](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-986), asset [Gameand-986-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-986/Gameand-986-Windows-x64.zip), SHA-256 `a3d3b6c88369fb12df39b548dff8ac5e5acaeb8a71f42e264b440fc655ce2707`.
+- **Status:** the build confirms only the named engineering regressions. No physical/acoustic calibration or listening approval; NOT APPROVED FOR LISTENING OR MUSICAL USE.
+
+## Candidate build #987 — Stage 25 Windows Push — PENDING
+
+- **Source:** `61e45665413f1b03510a4163e12342a6c3069487`, branch `physics/soundboard-modal-redesign`.
+- **Actions:** [Windows Push #987 / run 50497020115](https://github.com/udjd2772/Gameand/actions/runs/50497020115).
+- **Result at record time:** Configure in progress; Standalone/VST3 build, CTest, artifact and Release steps pending.
+- **Targeted regression:** production-size 8x6 plate, 252 full / 140 free DOFs, all 48 generalized eigenpairs; maximum relative residual < `2e-6`, mass-norm error < `2e-7`, off-diagonal M-inner product < `2e-7`.
+- **Artifact/Release:** not yet available. Do not infer that an artifact will exist.
+- **Status:** PENDING / NOT APPROVED FOR LISTENING OR MUSICAL USE.
+
+## Candidate build #988 — Stage 25 Windows PR — PENDING
+
+- **Source:** `61e45665413f1b03510a4163e12342a6c3069487`, branch `physics/soundboard-modal-redesign`, PR #4.
+- **Actions:** [Windows PR #988 / run 50497023220](https://github.com/udjd2772/Gameand/actions/runs/50497023220).
+- **Result at record time:** Configure in progress; Standalone/VST3 build, CTest, artifact and diagnostic Release steps pending.
+- **Targeted regression:** identical production-size 48-mode generalized-eigenbasis assertions as candidate #987.
+- **Artifact/Release:** not yet available. Do not infer that an artifact will exist.
+- **Status:** PENDING / NOT APPROVED FOR LISTENING OR MUSICAL USE.
