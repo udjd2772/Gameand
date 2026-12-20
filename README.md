@@ -1,6 +1,6 @@
-## Stage 50 — repeated-eigenvalue validation in progress
+## Stage 50 — repeated-eigenvalue verification pending
 
-The sparse generalized eigensolver is being checked against a non-diagonal SPD fixture with repeated lowest eigenvalues. The new regression will verify that all requested independent mode vectors are returned, not merely that the repeated eigenvalue is numerically correct. Windows validation is pending; the current verified candidate remains #1057.
+A deterministic block-start has been implemented for the sparse generalized shift-invert solver. The new 64×64 non-diagonal SPD regression requests six modes across two triply repeated eigenvalues with a 42/64 basis, and checks direct residuals, M-normalization and orthogonality. Windows validation is pending; the currently verified binary candidate remains #1057.
 
 # Gameand — physical piano instrument
 
