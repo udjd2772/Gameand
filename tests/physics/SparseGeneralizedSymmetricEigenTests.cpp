@@ -452,9 +452,11 @@ int main()
     SparseGeneralizedSymmetricEigen::Options repeatedOptions;
     repeatedOptions.modeCount = repeatedModeCount;
     repeatedOptions.maximumIterations = repeatedBasisSize;
-    // Three independent seeds are sufficient to span each triply repeated
-    // eigenspace while keeping the Krylov basis deliberately truncated.
-    repeatedOptions.startingBlockSize = 3;
+    // The two requested low-frequency clusters each have multiplicity three.
+    // Use six deterministic starting directions so the block has enough rank
+    // to capture both complete eigenspaces without relying on an accidental
+    // three-vector projection being well-conditioned in each cluster.
+    repeatedOptions.startingBlockSize = repeatedModeCount;
     repeatedOptions.eigenTolerance = 1.0e-14;
     if (!SparseGeneralizedSymmetricEigen::solve(
             repeatedK, repeatedM, repeatedOptions, repeated)
