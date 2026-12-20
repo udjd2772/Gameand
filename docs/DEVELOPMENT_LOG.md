@@ -1,3 +1,9 @@
+## Stage 50 — repeated-eigenvalue multiplicity (implementation in progress)
+
+The sparse generalized shift-invert solver has validated distinct-spectrum and truncated-spectrum fixtures, but its current single-start Krylov sequence has no regression for an exactly repeated eigenvalue. A single start vector contributes only one direction from an exactly degenerate eigenspace; this can omit required independent mode shapes even when the eigenvalue itself appears correct. This is relevant to symmetric plate geometries and must be tested separately from residual convergence.
+
+Stage 50 will add a non-diagonal SPD generalized problem with a known repeated spectrum, request the lowest six eigenpairs across two triply repeated eigenvalues, and independently verify eigenvalue multiplicity, direct generalized residuals, M-normalization and pairwise M-orthogonality. The solver change will use a deterministic block of independent starting vectors with the existing FP64 K-inner-product orthogonalization and full Rayleigh–Ritz projection. The physics model, matrices, audio callback and acceptance tolerances are not being changed. Windows verification is pending; no pass is claimed.
+
 ## Stage 49 — MAC-tracked modal-frequency parameter sensitivities (Windows verified)
 
 Added an offline symmetric finite-difference sensitivity utility for two physical plate parameters: a common scale on the complete plate bending tensor and a scale on plate areal density. It solves the reference, positive-perturbation and negative-perturbation coupled soundboard models, then uses the measured-mode MAC assignment to track each reference mode through both perturbed spectra. The report returns dimensionless logarithmic sensitivities, matched mode indices, perturbed frequencies and MAC values. It does not match modes by sorted frequency index and does not alter the production model.
