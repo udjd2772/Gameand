@@ -1,5 +1,6 @@
 #include "ModalPiano.h"
 #include "SoundboardModalCalibration.h"
+#include "SoundboardModalSensitivity.h"
 #include "SoundboardModalMeasurementCsv.h"
 
 #include <algorithm>
@@ -556,6 +557,39 @@ int main()
                 });
         return points;
     }();
+
+    // Logarithmic central-difference sensitivity of the actual coupled plate.
+    // For an uncluttered uniform plate, f ~ sqrt(D / rho), so the exact
+    // dimensionless derivatives are +1/2 for bending rigidity and -1/2
+    // for plate areal density. MAC keeps the same physical mode paired.
+    SoundboardModalSensitivity::Report bendingSensitivity;
+    require(SoundboardModalSensitivity::evaluate(instrumentModel, sensors,
+                SoundboardModalSensitivity::Parameter::PlateBendingRigidityScale,
+                1.0e-3, bendingSensitivity),
+        "plate bending-rigidity modal sensitivity must be computable");
+    require(bendingSensitivity.modes.size() == instrumentModel.plate.eigen.modeCount
+            && bendingSensitivity.minimumModalAssuranceCriterion > 1.0 - 1.0e-12,
+        "bending sensitivity must retain one-to-one unit-MAC mode correspondence");
+    for (const auto& mode : bendingSensitivity.modes)
+        require(std::abs(mode.logFrequencySensitivity - 0.5) < 5.0e-6,
+            "uniform bending-rigidity logarithmic frequency sensitivity must equal +1/2");
+
+    SoundboardModalSensitivity::Report densitySensitivity;
+    require(SoundboardModalSensitivity::evaluate(instrumentModel, sensors,
+                SoundboardModalSensitivity::Parameter::PlateArealDensityScale,
+                1.0e-3, densitySensitivity),
+        "plate areal-density modal sensitivity must be computable");
+    require(densitySensitivity.modes.size() == instrumentModel.plate.eigen.modeCount
+            && densitySensitivity.minimumModalAssuranceCriterion > 1.0 - 1.0e-12,
+        "density sensitivity must retain one-to-one unit-MAC mode correspondence");
+    for (const auto& mode : densitySensitivity.modes)
+        require(std::abs(mode.logFrequencySensitivity + 0.5) < 5.0e-6,
+            "uniform plate-density logarithmic frequency sensitivity must equal -1/2");
+    require(!SoundboardModalSensitivity::evaluate(instrumentModel, sensors,
+                SoundboardModalSensitivity::Parameter::PlateArealDensityScale,
+                0.5, densitySensitivity),
+        "invalid relative sensitivity perturbations must be rejected");
+
     const std::array<std::size_t, 5> shuffledModes { 17, 4, 28, 0, 9 };
     std::vector<SoundboardModalCalibration::MeasuredMode> measuredModes;
     for (std::size_t measuredIndex = 0;

@@ -1,3 +1,9 @@
+## Stage 49 — MAC-tracked modal-frequency parameter sensitivities (Windows verification pending)
+
+Added an offline symmetric finite-difference sensitivity utility for two explicit physical plate parameters: a common scale on the complete plate bending tensor and a scale on plate areal density. It solves the reference, positive-perturbation and negative-perturbation coupled soundboard models, then uses the measured-mode MAC assignment to track each reference mode through both perturbed spectra. The report returns dimensionless logarithmic sensitivities, matched mode indices, perturbed frequencies and MAC values. It does not match modes by sorted frequency index and does not alter the production model.
+
+The integration regression uses the same uncluttered uniform 2-D plate for which the exact scaling laws are known: (f \propto \sqrt{D}) gives logarithmic sensitivity (+0.5), and (f \propto 1/\sqrt{\rho_A}) gives (-0.5). The test also requires unit-MAC mode tracking and rejects an invalid perturbation size. The utility performs repeated offline eigen-solves and is not part of the audio callback. No measured-piano material fitting or listening approval is claimed. Windows verification is pending; listening remains **NOT APPROVED**.
+
 ## Stage 48 — strict versioned CSV import for measured soundboard modal data (Windows verified)
 
 Added a version-1 CSV reader for measured sensor locations, modal frequencies and signed normal-displacement samples. The format fixes units (normalized plate coordinates, hertz, metres and dimensionless weights), uses explicit sensor/mode IDs, and resolves SHAPE rows by ID rather than record order. It rejects unsupported versions, malformed/non-finite values, duplicate IDs or sensor coordinates, unknown references, duplicate or missing mode/sensor samples, zero-energy modes and incomplete datasets. Successful imports produce the exact observation and measured-mode vectors consumed by the Stage 46 MAC comparator.

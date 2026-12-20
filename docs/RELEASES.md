@@ -11,6 +11,7 @@
 - Stage 46 adds an offline sensor-weighted MAC comparator for measured-to-simulated modal alignment; Windows verification is pending.
 - Stage 47 adds sensor-layout observability and duplicate-coordinate guards to the MAC comparator; Windows verification is pending.
 - Stage 48 adds a versioned CSV importer for actual measured modal data; Windows verification is pending.
+- Stage 49 adds an offline sensitivity report for bending-rigidity and areal-density parameters; Windows verification is pending.
 - The active default renderer still uses a generic model; no measured named-piano calibration is claimed.
 - CI success does not establish measured-piano calibration, acoustic realism or listening approval. Listening remains **NOT APPROVED**.
 
