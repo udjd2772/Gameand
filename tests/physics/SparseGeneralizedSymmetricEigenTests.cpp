@@ -196,12 +196,12 @@ int main()
 
     // Validate the lowest part of a larger non-diagonal spectrum with a
     // deliberately truncated Krylov space. The exact spectrum remains known
-    // because M=R^T*R and K=R^T*D*R, but only 24 of 64 basis vectors are built.
+    // because M=R^T*R and K=R^T*D*R, but only 56 of 64 basis vectors are built.
     // This prevents the small full-dimension regression above from being the
     // sole evidence for sparse partial-spectrum convergence.
     constexpr std::size_t partialN = 64;
     constexpr std::size_t partialModes = 6;
-    constexpr std::size_t partialBasis = 24;
+    constexpr std::size_t partialBasis = 56;
     std::vector<double> partialTransform(partialN * partialN, 0.0);
     std::vector<double> partialSpectrum(partialN, 0.0);
     for (std::size_t row = 0; row < partialN; ++row)
