@@ -394,9 +394,28 @@ struct CoupledOrthotropicPlateEigenmodes
                     return false;
             }
         }
-        else if (!SparseGeneralizedSymmetricEigen::solve(
-                     reducedK, reducedM, p.eigen, eigen))
-            return false;
+        else
+        {
+            // A full mode-count-sized block can exhaust the Krylov budget
+            // before the low spectrum converges (48 seeds with a 128-vector
+            // cap leave too few block expansions). The plate path uses a
+            // four-vector start and at least ten basis vectors per requested
+            // mode, bounded by the actual free dimension. This is offline.
+            auto sparseOptions = p.eigen;
+            sparseOptions.startingBlockSize =
+                std::min<std::size_t>(sparseOptions.modeCount, 4);
+            const auto basisForRequestedModes =
+                sparseOptions.modeCount
+                    > std::numeric_limits<std::size_t>::max() / 10
+                ? std::numeric_limits<std::size_t>::max()
+                : sparseOptions.modeCount * 10;
+            sparseOptions.maximumIterations = std::min(reducedK.dimension,
+                std::max(sparseOptions.maximumIterations,
+                    basisForRequestedModes));
+            if (!SparseGeneralizedSymmetricEigen::solve(
+                    reducedK, reducedM, sparseOptions, eigen))
+                return false;
+        }
 
         if (eigen.dimension != reducedK.dimension
             || eigen.eigenvalues.size() != p.eigen.modeCount

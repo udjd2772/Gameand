@@ -452,6 +452,9 @@ int main()
     SparseGeneralizedSymmetricEigen::Options repeatedOptions;
     repeatedOptions.modeCount = repeatedModeCount;
     repeatedOptions.maximumIterations = repeatedBasisSize;
+    // Three independent seeds are sufficient to span each triply repeated
+    // eigenspace while keeping the Krylov basis deliberately truncated.
+    repeatedOptions.startingBlockSize = 3;
     repeatedOptions.eigenTolerance = 1.0e-14;
     if (!SparseGeneralizedSymmetricEigen::solve(
             repeatedK, repeatedM, repeatedOptions, repeated)

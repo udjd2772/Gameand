@@ -1,6 +1,6 @@
-## Stage 50 — repeated-eigenvalue verification pending
+## Stage 50 — repeated-eigenvalue fixture passed; refined-plate convergence correction pending
 
-A deterministic block-start has been implemented for the sparse generalized shift-invert solver. The new 64×64 non-diagonal SPD regression requests six modes across two triply repeated eigenvalues with a 42/64 basis, and checks direct residuals, M-normalization and orthogonality. The separate distinct-spectrum partial test now uses 56/64 basis vectors for convergence with the block start. Windows validation is pending; the currently verified binary candidate remains #1059.
+Windows Push #1063 (run 50560609708) and PR #1064 (run 50560613328) built Standalone/VST3 but failed CTest 18/19 on the 660-free-DOF refined plate eigenpair residual (max relative residual 3.578078977645e-1; required below 2e-6). The new 64×64 non-diagonal exact repeated-eigenvalue fixture passed for two triply repeated eigenvalues, including residual, mass-normalization and orthogonality checks. The failure was insufficient Krylov expansion depth from a 48-vector block under a 128-vector cap. The correction uses a three-vector block in the repeated fixture and a four-vector block plus at least 10× mode-count basis cap for the actual sparse plate path. Windows revalidation is pending; no #1063/#1064 artifact or release exists. Latest previously verified binary remains candidate #1059 (Stage 49 engine).
 
 # Gameand — physical piano instrument
 

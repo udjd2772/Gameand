@@ -68,3 +68,12 @@ The documentation synchronization did not change physical engine equations. Stag
 - Sixteen-note functional port-work relative residual: 1.362e-13.
 
 These are build and numerical-regression results. They do not constitute physical calibration or listening approval.
+
+
+## Failed candidate builds — Stage 50 initial block-start (2026-12-20)
+
+- Source branch: `physics/soundboard-modal-redesign`; source SHA: `52c01519c97368c9a3577ef140e4816e42c6d8c7`.
+- Windows Push candidate #1063: [run 50560609708](https://github.com/udjd2772/Gameand/actions/runs/50560609708). Windows 2022 / MSVC Standalone and VST3 builds passed; CTest **18/19 failed** in the 660-free-DOF refined orthotropic plate eigensystem residual. No artifact/release.
+- Windows PR candidate #1064: [run 50560613328](https://github.com/udjd2772/Gameand/actions/runs/50560613328). Same source/build and same 18/19 CTest outcome. No artifact/release.
+- The 64×64 exact repeated-eigenvalue regression itself passed (threefold multiplicities at the two lowest eigenvalues, six requested modes, basis 42/64; residual, M-normalization and orthogonality checks passed). The failure was the real refined-plate sparse path: max relative residual (3.578078977645\times10^{-1}) versus unchanged (2\times10^{-6}), mass norm error (4.196643033083\times10^{-14}), mass orthogonality (2.103030607523\times10^{-8}), and max refined/coarse eigenvalue increase (1.505574872255\times10^{-1}).
+- Correction is in progress: configurable start-block width, three-vector synthetic multiplicity fixture, four-vector actual plate block, and sparse basis cap at least (10\times) requested mode count (bounded by dimension). No tolerances or physical parameters are relaxed. New validation pending.

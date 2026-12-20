@@ -33,6 +33,10 @@ public:
     {
         std::size_t modeCount = 32;
         std::size_t maximumIterations = 128;
+        // At least as wide as the largest expected eigenspace is needed to
+        // retain every independent vector of a repeated eigenvalue. Callers
+        // may select a narrower block to preserve Krylov expansion depth.
+        std::size_t startingBlockSize = 4;
         std::size_t maximumMassSolveIterations = 0; // legacy compatibility; unused by banded factorization
         double eigenTolerance = 1.0e-10;
         double massSolveTolerance = 1.0e-12; // legacy compatibility; no iterative inner solve
@@ -49,6 +53,7 @@ public:
             || options.modeCount > n
             || n > std::numeric_limits<std::size_t>::max() / options.modeCount
             || options.maximumIterations == 0
+            || options.startingBlockSize == 0
             || !std::isfinite(options.eigenTolerance)
             || options.eigenTolerance <= 0.0
             || !std::isfinite(options.massSolveTolerance)
@@ -118,7 +123,8 @@ public:
             return true;
         };
 
-        const auto seedCount = std::min({options.modeCount, n, maximumBasis});
+        const auto seedCount = std::min({options.startingBlockSize,
+            options.modeCount, n, maximumBasis});
         for (std::size_t seed = 0; seed < seedCount; ++seed)
         {
             std::vector<double> candidate(n, 0.0), candidateStiffness;

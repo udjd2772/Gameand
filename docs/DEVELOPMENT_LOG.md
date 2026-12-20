@@ -158,3 +158,14 @@ Windows validation of the documentation-alignment base: PR #1015 passed Windows 
 ## Stage 50 numerical compatibility adjustment — distinct partial spectrum
 
 The initial block-start has six deterministic directions to span all requested modes, including a potential sixfold repeated low eigenspace. A six-vector start converges more slowly on the existing 64×64 distinct-spectrum partial fixture than the previous single-vector chain when that fixture is capped at 24 basis vectors. The fixture is therefore raised to a 56/64 Krylov basis. It remains a truncated solve and its exact spectrum, direct residual, normalization and orthogonality checks are unchanged. This is a test-space allowance, not a relaxed numerical tolerance. Windows validation remains pending.
+
+
+## Stage 50 — repeated-spectrum test passed; refined plate convergence failed — 2026-12-20
+
+The first block-start implementation passed its new 64×64 non-diagonal repeated-spectrum regression on Windows: the six requested modes span two triply repeated eigenvalues, with a 42/64 basis, direct generalized residuals, unit mass norms and pairwise M-orthogonality. The distinct-spectrum 64×64 partial and scaled fixtures also passed.
+
+The same source did **not** converge the 660-free-DOF refined orthotropic plate. Windows Push #1063 (run `50560609708`) and PR #1064 (run `50560613328`) both completed Windows 2022 / MSVC Standalone and VST3 builds, then failed CTest 18/19 in `gameand_coupled_orthotropic_plate_eigenmodes_tests`. The true maximum relative generalized residual was `3.578078977645e-1` against the unchanged `2e-6` limit; maximum mass-norm error was `4.196643033083e-14`, mass-orthogonality error `2.103030607523e-8`, and the maximum refined/coarse eigenvalue increase was `1.505574872255e-1`. Compilation and the other 18 CTests passed. No artifact or candidate release was produced. Source SHA: `52c01519c97368c9a3577ef140e4816e42c6d8c7`.
+
+The failure isolates block-depth starvation: a 48-vector initial block left only about 80 additional basis vectors under the 128-vector cap, which was insufficient to converge the real plate's lowest 48 modes. The test's M-normalization and orthogonality values do not rescue the failed eigenpair residual or min-max check.
+
+Corrective change: make the block width an explicit solver option; use a three-vector block in the exact triple-multiplicity fixture and a four-vector block for the two-dimensional plate path. For sparse plate systems, set the basis cap to at least ten times the requested mode count (480 vectors for 48 modes), bounded by the actual free dimension. No physical coefficients, equations, FP64 precision, residual thresholds, or real-time audio code are changed. New Windows validation is pending.
