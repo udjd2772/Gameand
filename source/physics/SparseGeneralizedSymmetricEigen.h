@@ -74,42 +74,83 @@ public:
             || maximumBasis > std::numeric_limits<std::size_t>::max() / maximumBasis)
             return false;
 
-        std::vector<double> q(n, 0.0), kq, mq, z, r, kr;
-        // A deterministic, non-symmetric seed avoids privileging a mesh axis.
-        for (std::size_t i = 0; i < n; ++i)
-            q[i] = 1.0 + 0.37 * std::sin(0.731 * static_cast<double>(i + 1))
-                + 0.19 * std::cos(0.317 * static_cast<double>(i + 1));
-        if (!stiffness.multiply(q, kq))
-            return false;
-        const auto initialNormSquared = dot(q, kq);
-        if (!std::isfinite(initialNormSquared) || initialNormSquared <= 0.0)
-            return false;
-        scale(q, 1.0 / std::sqrt(initialNormSquared));
-        scale(kq, 1.0 / std::sqrt(initialNormSquared));
-
-        // K^{-1}M is self-adjoint in the K inner product. Build a fully
-        // reorthogonalized K-orthonormal Krylov basis. Since K*z=M*q is solved
-        // by the banded Cholesky factors, each stored pair (q,K*q) is updated
-        // consistently without an inexact inner PCG iteration.
+        // K^{-1}M is self-adjoint in the K inner product. A single starting
+        // vector can contain only one direction from an exactly repeated
+        // eigenspace, regardless of how many times that eigenvalue occurs.
+        // Start with a deterministic block at least as wide as the requested
+        // spectrum, then expand every block vector through K^{-1}M. Each
+        // accepted vector is fully reorthogonalized in the K inner product.
         std::vector<std::vector<double>> basis, stiffnessBasis, massBasis;
         basis.reserve(maximumBasis);
         stiffnessBasis.reserve(maximumBasis);
         massBasis.reserve(maximumBasis);
 
-        for (std::size_t step = 0; step < maximumBasis; ++step)
+        const auto appendKOrthonormalized = [&](std::vector<double> candidate,
+            std::vector<double> candidateStiffness) -> bool
         {
-            basis.push_back(q);
-            stiffnessBasis.push_back(kq);
-            if (!mass.multiply(q, mq))
+            if (candidate.size() != n || candidateStiffness.size() != n)
                 return false;
-            massBasis.push_back(mq);
-            if (!solveBanded(stiffnessFactor, n, halfBandwidth, mq, z))
+            for (int pass = 0; pass < 2; ++pass)
+                for (std::size_t column = 0; column < basis.size(); ++column)
+                {
+                    const auto projection = dot(basis[column], candidateStiffness);
+                    if (!std::isfinite(projection))
+                        return false;
+                    axpy(candidate, -projection, basis[column]);
+                    axpy(candidateStiffness, -projection, stiffnessBasis[column]);
+                }
+
+            const auto normSquared = dot(candidate, candidateStiffness);
+            if (!std::isfinite(normSquared) || normSquared < -1.0e-13)
+                return false;
+            const auto norm = std::sqrt(std::max(0.0, normSquared));
+            if (norm <= options.eigenTolerance)
+                return true; // This deterministic start is dependent; skip it.
+
+            scale(candidate, 1.0 / norm);
+            scale(candidateStiffness, 1.0 / norm);
+            std::vector<double> candidateMass;
+            if (!mass.multiply(candidate, candidateMass))
+                return false;
+            basis.push_back(std::move(candidate));
+            stiffnessBasis.push_back(std::move(candidateStiffness));
+            massBasis.push_back(std::move(candidateMass));
+            return true;
+        };
+
+        const auto seedCount = std::min({options.modeCount, n, maximumBasis});
+        for (std::size_t seed = 0; seed < seedCount; ++seed)
+        {
+            std::vector<double> candidate(n, 0.0), candidateStiffness;
+            const auto blockIndex = static_cast<double>(seed + 1);
+            for (std::size_t row = 0; row < n; ++row)
+            {
+                const auto coordinate = static_cast<double>(row + 1);
+                candidate[row] = std::sin(0.731 * coordinate * blockIndex)
+                    + 0.5 * std::cos(0.317 * coordinate * (blockIndex + 1.0))
+                    + (row == seed ? 0.1 : 0.0);
+            }
+            if (!stiffness.multiply(candidate, candidateStiffness)
+                || !appendKOrthonormalized(
+                    std::move(candidate), std::move(candidateStiffness)))
+                return false;
+        }
+        if (basis.size() < options.modeCount)
+            return false;
+
+        // Expand the block in breadth-first order. K*z=M*q is solved by the
+        // banded Cholesky factors; the matching K*r image is updated alongside
+        // r during two-pass reorthogonalization to avoid an inexact inner PCG.
+        for (std::size_t cursor = 0;
+             cursor < basis.size() && basis.size() < maximumBasis; ++cursor)
+        {
+            const auto& currentMass = massBasis[cursor];
+            if (!solveBanded(
+                    stiffnessFactor, n, halfBandwidth, currentMass, z))
                 return false;
 
-            // K*z=M*q, so kr is the exact sparse-operator image K*r before
-            // reorthogonalization. Update r and K*r together in two passes.
             r = z;
-            kr = mq;
+            kr = currentMass;
             for (int pass = 0; pass < 2; ++pass)
                 for (std::size_t column = 0; column < basis.size(); ++column)
                 {
@@ -124,14 +165,17 @@ public:
             if (!std::isfinite(normSquared) || normSquared < -1.0e-13)
                 return false;
             const auto nextNorm = std::sqrt(std::max(0.0, normSquared));
-            if (step + 1 == maximumBasis
-                || nextNorm <= options.eigenTolerance)
-                break;
+            if (nextNorm <= options.eigenTolerance)
+                continue;
 
             scale(r, 1.0 / nextNorm);
             scale(kr, 1.0 / nextNorm);
-            q = std::move(r);
-            kq = std::move(kr);
+            std::vector<double> nextMass;
+            if (!mass.multiply(r, nextMass))
+                return false;
+            basis.push_back(std::move(r));
+            stiffnessBasis.push_back(std::move(kr));
+            massBasis.push_back(std::move(nextMass));
         }
 
         const auto subspaceDimension = basis.size();
