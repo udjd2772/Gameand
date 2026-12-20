@@ -2,26 +2,14 @@
 
 ## Current candidate — candidate-build-1057 (Stages 45–49 verified)
 
-- Source commit: `361bfecbd375d707914cb75359d0a5f3dafa2cdc` on `physics/soundboard-modal-redesign`; PR #4 remains open against `main`.
-- Windows Push #1053: [run 50555176071](https://github.com/udjd2772/Gameand/actions/runs/50555176071) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19 and artifact upload passed.
-- Windows PR #1054: [run 50555182181](https://github.com/udjd2772/Gameand/actions/runs/50555182181) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19, artifact upload and candidate Release passed.
-- Stage 45–47 provide the physical-model injection API, MAC mode matching and sensor-layout input guards. Stage 48 adds a strict versioned CSV importer with ID-based row mapping and complete-shape validation.
-- Push artifact SHA-256: `d5ef1badfa4e75420f47535846eaf67c5f52754b72786031480821a06dc20061`; PR artifact SHA-256: `d20f98cf699b7a8d9d89c2bdd771d855c2ee946433bf6d677eb69fc59300fd23`.
-- Candidate Release: [candidate-build-1054](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1054); [Windows ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1054/Gameand-1054-Windows-x64.zip), release asset SHA-256 `c5b0cd13cf4ceb4b52b74358c67ceb959a3062ecf961c6a71f83766e3378b149`.
-- Stage 46 adds an offline sensor-weighted MAC comparator for measured-to-simulated modal alignment; Windows verification is pending.
-- Stage 47 adds sensor-layout observability and duplicate-coordinate guards to the MAC comparator; Windows verification is pending.
-- Stage 48 adds a versioned CSV importer for actual measured modal data; Windows verification is pending.
-- Stage 49 adds an offline sensitivity report for bending-rigidity and areal-density parameters; Windows verification is pending.
-- The active default renderer still uses a generic model; no measured named-piano calibration is claimed.
-- CI success does not establish measured-piano calibration, acoustic realism or listening approval. Listening remains **NOT APPROVED**.
+- Candidate source commit: `9ef51459e45b4fac89c2d570ac6a5fad2e8bd4c3` on `physics/soundboard-modal-redesign`; PR #4 remains open against `main`.
+- Windows Push #1056: [run 50556943314](https://github.com/udjd2772/Gameand/actions/runs/50556943314) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19 and artifact upload passed.
+- Windows PR #1057: [run 50556949694](https://github.com/udjd2772/Gameand/actions/runs/50556949694) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19, artifact upload and candidate Release passed.
+- Stage 49 sensitivity checks matched all six modes by spatial MAC and verified +0.5 bending-rigidity and −0.5 areal-density logarithmic sensitivities on the uniform synthetic plate.
+- Push artifact SHA-256: `8269bcab8c817ed59e326628f5b1a1f235591bd5ecc9bddfaaa60066e7f83db5`; PR artifact SHA-256: `940cf97e81598333c7169e6f15c023c6ff1d72f3c0bf1d4d0fa317476b4286cc`.
+- Candidate Release: [candidate-build-1057](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1057); [Windows ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1057/Gameand-1057-Windows-x64.zip), release asset SHA-256 `f6ddd7b1e89561aac68f7462bd90c1479241363a3a909535c984cff93de37357`.
+- The active default renderer remains a generic model. No measured named-piano calibration or listening approval is claimed.
 
-
-- Stage 39 source commit: `6f3f1ed48a2c7608ffd8d374e71ce2aba5395108`.
-- Windows Push #1023: [run 50523150771](https://github.com/udjd2772/Gameand/actions/runs/50523150771) — Windows x64/MSVC configure and Standalone/VST3 build passed; CTest 18/19 failed on the 660-free-DOF sparse plate eigensolve.
-- Windows PR #1024: [run 50523155935](https://github.com/udjd2772/Gameand/actions/runs/50523155935) — same build/test outcome.
-- Refined 660-DOF diagnostics: relative generalized residual 9.610675149715e-1; mass-norm error 1.938449400996e-13; mass-orthogonality error 3.515415599408e-13; maximum refined/coarse eigenvalue increase 1.908082350559e2.
-- Stage 40 source commit: `e36f75468c103813af1ff0d6ec63eed568172528`; Windows Push #1026 ([run 50533605146](https://github.com/udjd2772/Gameand/actions/runs/50533605146)) and PR #1027 ([run 50533609056](https://github.com/udjd2772/Gameand/actions/runs/50533609056)) are in progress.
-- No artifact from the Stage 39 failures; Stage 40 artifact/release status is pending. Listening remains **NOT APPROVED**.
 
 ## Previous candidate — no Stage 39 artifact
 
