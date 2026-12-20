@@ -1,3 +1,7 @@
+## Stage 50 — repeated-eigenvalue validation in progress
+
+The sparse generalized eigensolver is being checked against a non-diagonal SPD fixture with repeated lowest eigenvalues. The new regression will verify that all requested independent mode vectors are returned, not merely that the repeated eigenvalue is numerically correct. Windows validation is pending; the current verified candidate remains #1057.
+
 # Gameand — physical piano instrument
 
 Gameand is a Windows x64 / MSVC piano-synthesis project. Its current source branch builds a JUCE Standalone application and VST3 instrument. The instrument is generated from mechanical states rather than a piano recording.
