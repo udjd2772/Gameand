@@ -107,12 +107,18 @@ public:
                     axpy(candidateStiffness, -projection, stiffnessBasis[column]);
                 }
 
+            // Use a scale-aware dot-product error bound after two-pass
+            // K-orthogonalization. A fixed absolute cutoff is unit-dependent.
+            const auto normScale = absoluteDot(candidate, candidateStiffness);
             const auto normSquared = dot(candidate, candidateStiffness);
-            if (!std::isfinite(normSquared) || normSquared < -1.0e-13)
+            if (!std::isfinite(normSquared) || !std::isfinite(normScale))
                 return false;
-            const auto norm = std::sqrt(std::max(0.0, normSquared));
-            if (norm <= options.eigenTolerance)
-                return true; // This deterministic start is dependent; skip it.
+            const auto roundoffBound = dotProductRoundoffBound(normScale, n);
+            if (normSquared < -roundoffBound)
+                return false; // A materially negative K-norm is not a valid basis vector.
+            if (normSquared <= roundoffBound)
+                return true; // Numerically dependent after reorthogonalization.
+            const auto norm = std::sqrt(normSquared);
 
             scale(candidate, 1.0 / norm);
             scale(candidateStiffness, 1.0 / norm);
@@ -170,12 +176,16 @@ public:
                     axpy(kr, -projection, stiffnessBasis[column]);
                 }
 
+            const auto normScale = absoluteDot(r, kr);
             const auto normSquared = dot(r, kr);
-            if (!std::isfinite(normSquared) || normSquared < -1.0e-13)
+            if (!std::isfinite(normSquared) || !std::isfinite(normScale))
                 return false;
-            const auto nextNorm = std::sqrt(std::max(0.0, normSquared));
-            if (nextNorm <= options.eigenTolerance)
-                continue;
+            const auto roundoffBound = dotProductRoundoffBound(normScale, n);
+            if (normSquared < -roundoffBound)
+                return false; // A materially negative K-norm indicates loss of SPD/orthogonality.
+            if (normSquared <= roundoffBound)
+                continue; // The next Krylov direction is numerically dependent.
+            const auto nextNorm = std::sqrt(normSquared);
 
             scale(r, 1.0 / nextNorm);
             scale(kr, 1.0 / nextNorm);
@@ -305,10 +315,39 @@ private:
     static double dot(const std::vector<double>& a,
         const std::vector<double>& b)
     {
+        // Kahan accumulation reduces cancellation error in K-inner products.
+        double value = 0.0;
+        double correction = 0.0;
+        for (std::size_t i = 0; i < a.size(); ++i)
+        {
+            const auto term = a[i] * b[i];
+            const auto adjusted = term - correction;
+            const auto next = value + adjusted;
+            correction = (next - value) - adjusted;
+            value = next;
+        }
+        return value;
+    }
+
+    static double absoluteDot(const std::vector<double>& a,
+        const std::vector<double>& b)
+    {
         double value = 0.0;
         for (std::size_t i = 0; i < a.size(); ++i)
-            value += a[i] * b[i];
+        {
+            value += std::abs(a[i] * b[i]);
+            if (!std::isfinite(value))
+                return std::numeric_limits<double>::infinity();
+        }
         return value;
+    }
+
+    static double dotProductRoundoffBound(double absoluteProductSum,
+        std::size_t termCount)
+    {
+        const auto operations = std::max(1.0, static_cast<double>(termCount));
+        return 8.0 * operations * std::numeric_limits<double>::epsilon()
+            * absoluteProductSum;
     }
     static void scale(std::vector<double>& x, double value)
     {
