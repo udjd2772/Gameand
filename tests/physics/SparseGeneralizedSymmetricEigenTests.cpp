@@ -402,6 +402,144 @@ int main()
             }
         }
 
+    // An exactly repeated low-frequency spectrum requires multiple
+    // independent starting directions: one scalar Krylov chain can represent
+    // only one vector from each repeated eigenspace. Keep the basis truncated
+    // (42/64) while requesting all three vectors at each of two repeated
+    // eigenvalues in a non-diagonal SPD generalized problem.
+    constexpr std::size_t repeatedN = 64;
+    constexpr std::size_t repeatedModeCount = 6;
+    constexpr std::size_t repeatedBasisSize = 42;
+    std::vector<double> repeatedTransform(repeatedN * repeatedN, 0.0);
+    std::vector<double> repeatedSpectrum(repeatedN, 0.0);
+    for (std::size_t row = 0; row < repeatedN; ++row)
+    {
+        repeatedTransform[row * repeatedN + row]
+            = 1.0 + 0.003 * static_cast<double>(row);
+        if (row >= 1)
+            repeatedTransform[row * repeatedN + row - 1]
+                = 0.08 + 0.001 * static_cast<double>(row);
+        if (row >= 2)
+            repeatedTransform[row * repeatedN + row - 2] = -0.02;
+        repeatedSpectrum[row] = row < 3 ? 1.0
+            : row < 6 ? 2.0
+            : 20.0 + 2.0 * static_cast<double>(row - 6);
+    }
+
+    std::vector<double> repeatedDenseK(repeatedN * repeatedN, 0.0);
+    std::vector<double> repeatedDenseM(repeatedN * repeatedN, 0.0);
+    for (std::size_t row = 0; row < repeatedN; ++row)
+        for (std::size_t column = row; column < repeatedN; ++column)
+        {
+            double stiffnessValue = 0.0;
+            double massValue = 0.0;
+            for (std::size_t inner = 0; inner < repeatedN; ++inner)
+            {
+                const auto left = repeatedTransform[inner * repeatedN + row];
+                const auto right = repeatedTransform[inner * repeatedN + column];
+                massValue += left * right;
+                stiffnessValue += left * repeatedSpectrum[inner] * right;
+            }
+            repeatedDenseM[row * repeatedN + column] = massValue;
+            repeatedDenseM[column * repeatedN + row] = massValue;
+            repeatedDenseK[row * repeatedN + column] = stiffnessValue;
+            repeatedDenseK[column * repeatedN + row] = stiffnessValue;
+        }
+
+    const auto repeatedK = denseToCsr(repeatedDenseK, repeatedN);
+    const auto repeatedM = denseToCsr(repeatedDenseM, repeatedN);
+    SparseGeneralizedEigenResult repeated;
+    SparseGeneralizedSymmetricEigen::Options repeatedOptions;
+    repeatedOptions.modeCount = repeatedModeCount;
+    repeatedOptions.maximumIterations = repeatedBasisSize;
+    repeatedOptions.eigenTolerance = 1.0e-14;
+    if (!SparseGeneralizedSymmetricEigen::solve(
+            repeatedK, repeatedM, repeatedOptions, repeated)
+        || repeated.dimension != repeatedN
+        || repeated.iterations != repeatedBasisSize
+        || repeated.eigenvalues.size() != repeatedModeCount
+        || repeated.eigenvectors.size() != repeatedN * repeatedModeCount
+        || repeated.residualBounds.size() != repeatedModeCount)
+    {
+        std::cerr << "repeated-spectrum generalized eigen solve failed\n";
+        return 16;
+    }
+
+    std::vector<double> repeatedMassProducts(
+        repeatedModeCount * repeatedN, 0.0);
+    for (std::size_t mode = 0; mode < repeatedModeCount; ++mode)
+    {
+        const auto expectedEigenvalue = repeatedSpectrum[mode];
+        if (std::abs(repeated.eigenvalues[mode] - expectedEigenvalue)
+            > 1.0e-7 * expectedEigenvalue)
+        {
+            std::cerr << "repeated eigenvalue multiplicity mismatch at mode "
+                      << mode << "\n";
+            return 17;
+        }
+
+        double residualSquared = 0.0;
+        double stiffnessSquared = 0.0;
+        double massTermSquared = 0.0;
+        double directMassNorm = 0.0;
+        for (std::size_t row = 0; row < repeatedN; ++row)
+        {
+            const auto phi = repeated.eigenvectors[
+                row * repeatedModeCount + mode];
+            double kPhi = 0.0;
+            double mPhi = 0.0;
+            for (std::size_t column = 0; column < repeatedN; ++column)
+            {
+                const auto other = repeated.eigenvectors[
+                    column * repeatedModeCount + mode];
+                kPhi += repeatedDenseK[row * repeatedN + column] * other;
+                mPhi += repeatedDenseM[row * repeatedN + column] * other;
+            }
+            const auto stiffnessTerm = kPhi;
+            const auto massTerm = repeated.eigenvalues[mode] * mPhi;
+            const auto residual = stiffnessTerm - massTerm;
+            residualSquared += residual * residual;
+            stiffnessSquared += stiffnessTerm * stiffnessTerm;
+            massTermSquared += massTerm * massTerm;
+            directMassNorm += phi * mPhi;
+            repeatedMassProducts[mode * repeatedN + row] = mPhi;
+        }
+        const auto directResidual = std::sqrt(residualSquared);
+        const auto residualScale = std::sqrt(stiffnessSquared)
+            + std::sqrt(massTermSquared);
+        const auto relativeResidual = directResidual
+            / std::max(residualScale, std::numeric_limits<double>::min());
+        if (!std::isfinite(relativeResidual) || relativeResidual >= 2.0e-6
+            || std::abs(repeated.residualBounds[mode] - directResidual)
+                > 1.0e-9 * std::max(1.0, directResidual)
+            || std::abs(directMassNorm - 1.0) >= 1.0e-9)
+        {
+            std::cerr << "repeated-spectrum residual or mass norm failed at mode "
+                      << mode << "\n";
+            return 18;
+        }
+    }
+
+    for (std::size_t leftMode = 0; leftMode < repeatedModeCount; ++leftMode)
+        for (std::size_t rightMode = 0; rightMode < repeatedModeCount; ++rightMode)
+        {
+            double product = 0.0;
+            for (std::size_t row = 0; row < repeatedN; ++row)
+                product += repeated.eigenvectors[
+                    row * repeatedModeCount + leftMode]
+                    * repeatedMassProducts[rightMode * repeatedN + row];
+            const auto target = leftMode == rightMode ? 1.0 : 0.0;
+            if (std::abs(product - target) >= 1.0e-8)
+            {
+                std::cerr << "repeated eigenvectors are not M-orthonormal\n";
+                return 19;
+            }
+        }
+
+    std::cout << "repeated low-eigenvalue multiplicities, residuals and "
+              << "mass orthogonality passed; partial basis="
+              << repeated.iterations << "/" << repeatedN << "\n";
+
     std::cout << "scaled generalized spectrum, residuals and mass orthogonality passed\n";
     std::cout << "sparse generalized eigen tests passed; "
               << "full and truncated non-diagonal SPD spectra, residuals "
