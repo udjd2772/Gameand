@@ -1,6 +1,14 @@
 # Windows candidate releases
 
-## Current candidate — candidate-build-1057 (Stages 45–49 verified)
+## Current candidate — candidate-build-1059 (Stage 49 engine, documentation-head rebuild)
+
+- PR head: babb0219d2db65ed5c42923de70ea73cafd097ec; the engine source is unchanged from Stage 49 commit 9ef51459e45b4fac89c2d570ac6a5fad2e8bd4c3.
+- Windows PR #1059: [run 50558767673](https://github.com/udjd2772/Gameand/actions/runs/50558767673) — Windows x64/MSVC Standalone/VST3 build and CTest 19/19 passed.
+- Artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/50558767673/artifacts/17338288217), ID 17338288217, SHA-256 2abeb7bf1749f15d5a8a663a3b5c1e6ea6700b4e4916b1762d7230eebaba5ea4.
+- Candidate Release: [candidate-build-1059](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1059), with [Windows ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1059/Gameand-1059-Windows-x64.zip).
+- This was a docs-only head rebuild; it did not modify the piano DSP. It is an engineering candidate and is not approved for listening or musical use.
+
+## Previous candidate — candidate-build-1057 (Stages 45–49 engine verification)
 
 - Candidate source commit: `9ef51459e45b4fac89c2d570ac6a5fad2e8bd4c3` on `physics/soundboard-modal-redesign`; PR #4 remains open against `main`.
 - Windows Push #1056: [run 50556943314](https://github.com/udjd2772/Gameand/actions/runs/50556943314) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19 and artifact upload passed.
