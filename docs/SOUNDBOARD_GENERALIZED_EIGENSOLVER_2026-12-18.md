@@ -86,3 +86,8 @@ The same 64×64 partial-spectrum problem is repeated with K scaled by 1e-6 and M
 ## Stage 44 — material-axis covariance and assembled isotropic rotation invariance (Windows verification pending)
 
 The material regression now checks pi-periodicity of the complete orthotropic bending tensor and the equivalence between a 90-degree axis rotation and swapping the principal longitudinal/transverse bending rigidities before an oblique rotation. All transformed D11/D22/D12/D16/D26/D66 and mixed coefficients are compared. The 2-D mesh regression assembles an isotropic plate with distinct material-axis angles in adjacent elements and compares both global stiffness and consistent-mass operators against the unrotated plate. Windows verification is pending.
+
+
+## Stage 50 — repeated-eigenvalue multiplicity regression (in progress)
+
+The existing sparse tests cover a diagonal spectrum, a full non-diagonal SPD spectrum, a truncated non-diagonal partial spectrum and unit-scale changes. They do not yet check repeated eigenvalues. A single starting vector can project onto only one direction of an exactly degenerate eigenspace, so a small residual on the returned vector does not prove the requested multiplicity has been recovered. Stage 50 adds a non-diagonal analytic SPD matrix pair with triply repeated low eigenvalues and validates the complete requested eigenspace using direct residuals, generalized mass norms and pairwise mass products. The implementation and Windows result are pending.
