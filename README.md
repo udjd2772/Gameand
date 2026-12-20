@@ -1,6 +1,6 @@
 ## Stage 50 — repeated-eigenvalue verification pending
 
-A deterministic block-start has been implemented for the sparse generalized shift-invert solver. The new 64×64 non-diagonal SPD regression requests six modes across two triply repeated eigenvalues with a 42/64 basis, and checks direct residuals, M-normalization and orthogonality. Windows validation is pending; the currently verified binary candidate remains #1057.
+A deterministic block-start has been implemented for the sparse generalized shift-invert solver. The new 64×64 non-diagonal SPD regression requests six modes across two triply repeated eigenvalues with a 42/64 basis, and checks direct residuals, M-normalization and orthogonality. Windows validation is pending; the currently verified binary candidate remains #1059.
 
 # Gameand — physical piano instrument
 
@@ -10,11 +10,11 @@ Gameand is a Windows x64 / MSVC piano-synthesis project. Its current source bran
 
 ## Current verified candidate
 
-- Engine source commit: `9ef51459e45b4fac89c2d570ac6a5fad2e8bd4c3` on `physics/soundboard-modal-redesign`.
+- Engine source commit: `9ef51459e45b4fac89c2d570ac6a5fad2e8bd4c3` on `physics/soundboard-modal-redesign` (Stage 49 engine).
 - Pull request: [#4](https://github.com/udjd2772/Gameand/pull/4), open against `main`.
-- Windows Push #1056: [run 50556943314](https://github.com/udjd2772/Gameand/actions/runs/50556943314) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19 and artifact upload passed.
-- Windows PR #1057: [run 50556949694](https://github.com/udjd2772/Gameand/actions/runs/50556949694) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19, artifact upload and candidate Release passed.
-- Candidate Release: [candidate-build-1057](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1057), [Windows ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1057/Gameand-1057-Windows-x64.zip).
+- Windows Push #1056: [run 50556943314](https://github.com/udjd2772/Gameand/actions/runs/50556943314) and PR #1057: [run 50556949694](https://github.com/udjd2772/Gameand/actions/runs/50556949694) both passed Windows x64/MSVC Standalone/VST3 builds and CTest 19/19.
+- Windows PR #1059: [run 50558767673](https://github.com/udjd2772/Gameand/actions/runs/50558767673) rebuilt the unchanged Stage 49 engine on documentation head babb0219d2db65ed5c42923de70ea73cafd097ec; CTest 19/19, artifact and diagnostic Release passed.
+- Latest verified candidate: [candidate-build-1059](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1059), [Windows ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1059/Gameand-1059-Windows-x64.zip).
 - Stages 45–49 expose instrument-specific soundboard inputs, MAC-based modal correspondence and validation, versioned measured-mode CSV import, and MAC-tracked modal-frequency sensitivity analysis.
 - Stage 49 verified the analytical uniform-plate logarithmic sensitivities: +0.5 for common bending-rigidity scale and −0.5 for areal-density scale, for all six requested modes within 5×10⁻⁶.
 - The active default renderer still uses generic structural values. CI and analytic synthetic regressions do not establish measured-piano calibration or listening approval.
