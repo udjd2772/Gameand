@@ -1,6 +1,6 @@
 # Windows candidate releases
 
-## Current candidate — candidate-build-1054 (Stages 45–48 verified)
+## Current candidate — candidate-build-1057 (Stages 45–49 verified)
 
 - Source commit: `361bfecbd375d707914cb75359d0a5f3dafa2cdc` on `physics/soundboard-modal-redesign`; PR #4 remains open against `main`.
 - Windows Push #1053: [run 50555176071](https://github.com/udjd2772/Gameand/actions/runs/50555176071) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19 and artifact upload passed.

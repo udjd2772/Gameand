@@ -1,4 +1,6 @@
-> **2026-12-20 — Stage 49: MAC-tracked plate parameter sensitivity analysis added (Windows verification pending):** Added offline symmetric finite-difference sensitivities for plate bending-rigidity scale and plate areal-density scale. Perturbed eigenmodes are matched to reference modes using spatial MAC; the report returns mode identity, MAC and dimensionless logarithmic frequency sensitivity. A uniform plate regression checks the analytical +0.5 and -0.5 sensitivities and rejects invalid perturbation sizes. This is a sensitivity diagnostic, not a measured-piano fit. Windows verification is pending; listening remains **NOT APPROVED**.
+> **2026-12-20 — Stage 49: MAC-tracked plate modal parameter sensitivities (Windows verified):** Windows Push #1056 ([run 50556943314](https://github.com/udjd2772/Gameand/actions/runs/50556943314)) and PR #1057 ([run 50556949694](https://github.com/udjd2772/Gameand/actions/runs/50556949694)) both passed Windows x64/MSVC Standalone/VST3 builds and CTest 19/19. The new offline sensitivity utility solves the reference and symmetric positive/negative perturbation models, matches modes by spatial MAC, and reports d(ln f)/d(ln p) for common bending-tensor scale and plate areal-density scale. The uniform-plate regression checked the exact +0.5 and -0.5 analytical sensitivities for all six modes within 5×10⁻⁶, with unit-MAC correspondence; invalid perturbation size was rejected. Push artifact SHA-256: `8269bcab8c817ed59e326628f5b1a1f235591bd5ecc9bddfaaa60066e7f83db5`; PR Actions artifact SHA-256: `940cf97e81598333c7169e6f15c023c6ff1d72f3c0bf1d4d0fa317476b4286cc`. Candidate [candidate-build-1057](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1057) includes [Gameand-1057-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1057/Gameand-1057-Windows-x64.zip), release asset SHA-256 `f6ddd7b1e89561aac68f7462bd90c1479241363a3a909535c984cff93de37357`. These are analytic scaling regressions on a synthetic uniform plate, not measured-piano fitting. Listening remains **NOT APPROVED**.
+
+
 
 > **2026-12-20 — Stage 48: versioned CSV import for measured soundboard modes (Windows verified):** Windows Push #1053 ([run 50555176071](https://github.com/udjd2772/Gameand/actions/runs/50555176071)) and PR #1054 ([run 50555182181](https://github.com/udjd2772/Gameand/actions/runs/50555182181)) both passed Windows x64/MSVC Standalone/VST3 builds and CTest 19/19. The strict version-1 importer accepts SENSOR, MODE and SHAPE records with normalized coordinates, Hz, metres and dimensionless weights; shape records are matched by explicit IDs independent of row order. End-to-end tests exported selected prepared-board modes into the format, shuffled the SHAPE rows, reimported them and recovered the same one-to-one MAC assignments. Unsupported versions, duplicate sensor coordinates, duplicate or missing SHAPE rows and zero-energy modes were rejected. Push artifact SHA-256: `d5ef1badfa4e75420f47535846eaf67c5f52754b72786031480821a06dc20061`; PR Actions artifact SHA-256: `d20f98cf699b7a8d9d89c2bdd771d855c2ee946433bf6d677eb69fc59300fd23`. Candidate [candidate-build-1054](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1054) includes [Gameand-1054-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1054/Gameand-1054-Windows-x64.zip), release asset SHA-256 `c5b0cd13cf4ceb4b52b74358c67ceb959a3062ecf961c6a71f83766e3378b149`. These are schema/import and synthetic integration checks, not measured-piano calibration. Listening remains **NOT APPROVED**.
 
@@ -31,13 +33,13 @@
 
 **Status date:** 2026-12-20  
 **Branch:** `physics/soundboard-modal-redesign`  
-**Latest source commit:** `361bfecbd375d707914cb75359d0a5f3dafa2cdc`  
-**Verified implementation:** Stages 45–48 — structural inputs, modal matching, sensor validation and measurement import  
+**Latest source commit:** `9ef51459e45b4fac89c2d570ac6a5fad2e8bd4c3`  
+**Verified implementation:** Stages 45–49 — structural inputs, modal matching, CSV measurements and MAC-tracked parameter sensitivity  
 **PR:** [#4](https://github.com/udjd2772/Gameand/pull/4), open against `main`.
 
 ## Latest Windows verification
 
-| Check | Push #1053 | PR #1054 |
+| Check | Push #1056 | PR #1057 |
 |---|---:|---:|
 | Windows x64 / MSVC configure | Pass | Pass |
 | Standalone and VST3 build | Pass | Pass |
@@ -45,9 +47,9 @@
 | Windows artifact upload | Pass | Pass |
 | Candidate Release | — | Published |
 
-Runs: [Push #1053](https://github.com/udjd2772/Gameand/actions/runs/50555176071) · [PR #1054](https://github.com/udjd2772/Gameand/actions/runs/50555182181).
+Runs: [Push #1056](https://github.com/udjd2772/Gameand/actions/runs/50556943314) · [PR #1057](https://github.com/udjd2772/Gameand/actions/runs/50556949694).
 
-Latest candidate: [candidate-build-1054](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1054), with [Windows x64 ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1054/Gameand-1054-Windows-x64.zip). It is an engineering candidate, not a listening-approved instrument.
+Latest candidate: [candidate-build-1057](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1057), with [Windows x64 ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1057/Gameand-1057-Windows-x64.zip). It is an engineering candidate, not a listening-approved instrument.
 
 ## Active soundboard model
 

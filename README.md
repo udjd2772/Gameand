@@ -7,17 +7,17 @@ Gameand is a Windows x64 / MSVC piano-synthesis project. Its current source bran
 ## Current verified candidate
 
 - Source branch: `physics/soundboard-modal-redesign`
-- Source commit: `361bfecbd375d707914cb75359d0a5f3dafa2cdc` (Stages 45–48 verified)
+- Source commit: `9ef51459e45b4fac89c2d570ac6a5fad2e8bd4c3` (Stages 45–49 verified)
 - Pull request: [#4](https://github.com/udjd2772/Gameand/pull/4), open against `main`.
-- Windows Push #1053: [run 50555176071](https://github.com/udjd2772/Gameand/actions/runs/50555176071) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19 and artifact upload passed.
-- Windows PR #1054: [run 50555182181](https://github.com/udjd2772/Gameand/actions/runs/50555182181) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19, artifact upload and candidate Release passed.
-- Candidate Release: [candidate-build-1054](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1054), [Windows ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1054/Gameand-1054-Windows-x64.zip).
+- Windows Push #1056: [run 50556943314](https://github.com/udjd2772/Gameand/actions/runs/50556943314) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19 and artifact upload passed.
+- Windows PR #1057: [run 50556949694](https://github.com/udjd2772/Gameand/actions/runs/50556949694) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19, artifact upload and candidate Release passed.
+- Candidate Release: [candidate-build-1057](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1057), [Windows ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1057/Gameand-1057-Windows-x64.zip).
 - Stage 44 verifies full orthotropic grain-axis covariance and isotropic assembled-mesh orientation invariance.
 - Stage 45 connects caller-supplied material-axis fields, membrane resultants, edge supports, constraints, ribs, bridge-port locations, damping and radiation to the Soundboard preparation API.
 - Stage 46 adds verified offline sensor-weighted MAC mode-shape correlation and one-to-one matching to support future measured modal-data alignment.
 - Stage 47 adds Windows-verified guards against under-observed and duplicated sensor layouts in the modal-correlation tool.
 - Stage 48 adds a Windows-verified versioned CSV format and strict importer for measured modal sensor data, with IDs used to map shuffled shape rows.
-- Stage 49 adds MAC-tracked finite-difference sensitivities for plate bending rigidity and areal density; Windows verification is pending.
+- Stage 49 adds Windows-verified MAC-tracked finite-difference sensitivities for plate bending rigidity and areal density, including the analytical +0.5/−0.5 uniform-plate regression.
 - Stage 46 adds sensor-weighted MAC mode-shape comparison and one-to-one mode assignment for aligning future measured modal data; Windows verification is pending.
 - The Stage 40 refined-grid numerical results remain unchanged. CI success does not establish physical calibration or listening approval.
 
