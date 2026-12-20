@@ -169,3 +169,10 @@ The same source did **not** converge the 660-free-DOF refined orthotropic plate.
 The failure isolates block-depth starvation: a 48-vector initial block left only about 80 additional basis vectors under the 128-vector cap, which was insufficient to converge the real plate's lowest 48 modes. The test's M-normalization and orthogonality values do not rescue the failed eigenpair residual or min-max check.
 
 Corrective change: make the block width an explicit solver option; use a three-vector block in the exact triple-multiplicity fixture and a four-vector block for the two-dimensional plate path. For sparse plate systems, set the basis cap to at least ten times the requested mode count (480 vectors for 48 modes), bounded by the actual free dimension. No physical coefficients, equations, FP64 precision, residual thresholds, or real-time audio code are changed. New Windows validation is pending.
+
+
+## Stage 50 follow-up — default block regression found (2026-12-20)
+
+Windows runs #1065 (50573691392) and #1066 (50573695414) both built Standalone/VST3 but failed CTest 17/19. The 10×10 non-diagonal analytic generalized-eigen regression failed because the new global default start block was 4 while the test requests all 10 modes; the Krylov block generated from four deterministic seeds did not span the complete 10-dimensional space. This is an API-default regression, not a failure of the exact repeated-spectrum fixture. The 660-free-DOF refined plate also still fails at the sparse solve stage before residual diagnostics; the 140-free-DOF production plate passes with max relative residual 3.42941e-10.
+
+Correction: restore full requested starting rank as the generic solver default (effectively modeCount, bounded by dimension and basis cap). The 64×64 triple-multiplicity regression continues to explicitly request block size 3, and the actual sparse plate caller continues to explicitly request block size 4 with its enlarged basis budget. The 2e-6 residual and 2e-4 nested-mesh eigenvalue limits remain unchanged. Re-run Windows push and PR validation before acceptance.

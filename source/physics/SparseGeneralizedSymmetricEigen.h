@@ -36,7 +36,9 @@ public:
         // At least as wide as the largest expected eigenspace is needed to
         // retain every independent vector of a repeated eigenvalue. Callers
         // may select a narrower block to preserve Krylov expansion depth.
-        std::size_t startingBlockSize = 4;
+        // By default retain the full requested starting block. Large plate
+        // callers may explicitly narrow it to trade initial rank for Krylov depth.
+        std::size_t startingBlockSize = std::numeric_limits<std::size_t>::max();
         std::size_t maximumMassSolveIterations = 0; // legacy compatibility; unused by banded factorization
         double eigenTolerance = 1.0e-10;
         double massSolveTolerance = 1.0e-12; // legacy compatibility; no iterative inner solve

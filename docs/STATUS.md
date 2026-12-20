@@ -1,5 +1,13 @@
 
 
+## Stage 50 follow-up — default block regression found (2026-12-20)
+
+Windows runs #1065 (50573691392) and #1066 (50573695414) both built Standalone/VST3 but failed CTest 17/19. The 10×10 non-diagonal analytic generalized-eigen regression failed because the new global default start block was 4 while the test requests all 10 modes; the Krylov block generated from four deterministic seeds did not span the complete 10-dimensional space. This is an API-default regression, not a failure of the exact repeated-spectrum fixture. The 660-free-DOF refined plate also still fails at the sparse solve stage before residual diagnostics; the 140-free-DOF production plate passes with max relative residual 3.42941e-10.
+
+Correction: restore full requested starting rank as the generic solver default (effectively modeCount, bounded by dimension and basis cap). The 64×64 triple-multiplicity regression continues to explicitly request block size 3, and the actual sparse plate caller continues to explicitly request block size 4 with its enlarged basis budget. The 2e-6 residual and 2e-4 nested-mesh eigenvalue limits remain unchanged. Re-run Windows push and PR validation before acceptance.
+
+
+
 ## Stage 50 Windows verification failure — 2026-12-20
 
 The first block-start implementation passed its new 64×64 non-diagonal repeated-spectrum regression on Windows: the six requested modes span two triply repeated eigenvalues, with a 42/64 basis, direct generalized residuals, unit mass norms and pairwise M-orthogonality. The distinct-spectrum 64×64 partial and scaled fixtures also passed.

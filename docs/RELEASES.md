@@ -77,3 +77,11 @@ These are build and numerical-regression results. They do not constitute physica
 - Windows PR candidate #1064: [run 50560613328](https://github.com/udjd2772/Gameand/actions/runs/50560613328). Same source/build and same 18/19 CTest outcome. No artifact/release.
 - The 64×64 exact repeated-eigenvalue regression itself passed (threefold multiplicities at the two lowest eigenvalues, six requested modes, basis 42/64; residual, M-normalization and orthogonality checks passed). The failure was the real refined-plate sparse path: max relative residual (3.578078977645\times10^{-1}) versus unchanged (2\times10^{-6}), mass norm error (4.196643033083\times10^{-14}), mass orthogonality (2.103030607523\times10^{-8}), and max refined/coarse eigenvalue increase (1.505574872255\times10^{-1}).
 - Correction is in progress: configurable start-block width, three-vector synthetic multiplicity fixture, four-vector actual plate block, and sparse basis cap at least (10\times) requested mode count (bounded by dimension). No tolerances or physical parameters are relaxed. New validation pending.
+
+
+## Stage 50 follow-up failed builds (2026-12-20)
+
+- Push #1065: [run 50573691392](https://github.com/udjd2772/Gameand/actions/runs/50573691392), Windows compile passed, CTest 17/19 failed.
+- PR #1066: [run 50573695414](https://github.com/udjd2772/Gameand/actions/runs/50573695414), Windows compile passed, CTest 17/19 failed.
+- Failures: sparse analytic 10×10 generalized eigen test ("non-diagonal analytic generalized eigen solve failed") and refined 660-free-DOF plate sparse solve. The 140-free-DOF dense production plate passed with max relative residual 3.42941e-10. Processor tests passed, including 1/6/12/16-note functional diagnostics.
+- Fix: generic sparse solver default block restored to the full requested mode count; plate caller still explicitly selects 4, repeated-spectrum test explicitly selects 3. Revalidation pending; no artifact or listening approval.
