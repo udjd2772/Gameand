@@ -138,6 +138,7 @@ public:
         if (basis.size() < options.modeCount)
             return false;
 
+        std::vector<double> z, r, kr;
         // Expand the block in breadth-first order. K*z=M*q is solved by the
         // banded Cholesky factors; the matching K*r image is updated alongside
         // r during two-pass reorthogonalization to avoid an inexact inner PCG.
