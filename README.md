@@ -1,6 +1,6 @@
 ## Stage 50 — repeated-eigenvalue verification pending
 
-A deterministic block-start has been implemented for the sparse generalized shift-invert solver. The new 64×64 non-diagonal SPD regression requests six modes across two triply repeated eigenvalues with a 42/64 basis, and checks direct residuals, M-normalization and orthogonality. Windows validation is pending; the currently verified binary candidate remains #1059.
+A deterministic block-start has been implemented for the sparse generalized shift-invert solver. The new 64×64 non-diagonal SPD regression requests six modes across two triply repeated eigenvalues with a 42/64 basis, and checks direct residuals, M-normalization and orthogonality. The separate distinct-spectrum partial test now uses 56/64 basis vectors for convergence with the block start. Windows validation is pending; the currently verified binary candidate remains #1059.
 
 # Gameand — physical piano instrument
 
