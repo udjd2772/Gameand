@@ -1,3 +1,11 @@
+## Current work — 2026-12-21: immutable 256-voice polyphony and MIDI/audio-first integration
+
+**Polyphony is fixed at 256 voices.** The processor's maximum, voice storage, active-voice index storage and trial-course workspace are 256; 256 is the default and only accepted setting. The UI marks it fixed and disables changes. Tests assert that attempts to select 32, 128 or 384 cannot change the setting. This change is committed, but Windows verification is pending.
+
+The JUCE `processBlock` source path already consumes timestamped Note On, Note Off and sustain CC64 events, renders the physical course/bridge/shared soundboard path, and writes the resulting pressure signal to stereo output. This has been confirmed by source inspection only; a new Windows build and full processor tests have not yet verified the latest changes. MIDI/audio connection and functional verification take priority. **Do not perform performance optimization until this integration gate is complete.**
+
+Latest change commits: `34975b5aa424be04b563e1e8c016a3d7d72f83d7`, `6e905e132684e0ca3e7fe525dcda4e90c3e602b5`, `0314530d2acb9a13176978e65537ad2cbb37d214`. Latest Actions lookup: no run associated with the latest commit at inspection time. No build pass, artifact or listening approval is claimed.
+
 
 
 ## Stage 50 follow-up — default block regression found (2026-12-20)
