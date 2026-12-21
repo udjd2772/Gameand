@@ -1,3 +1,13 @@
+## Latest Actions state — 2026-12-21 04:26 UTC
+
+Source head: `2f5b2e8d83dcf1ffdc4b77b8ec8b7a0034748248` on `physics/soundboard-modal-redesign`, PR #4. Windows Push #1105 (run ID 50728024497) is in progress at Configure; Standalone/VST3 build, CTest, artifact upload and candidate Release are pending. Documentation-policy Push #1132 (run ID 50728024576) is in progress. Do not infer build success before completion.
+
+Correction after two repeated refined-grid failures: during both seed and Krylov K-orthogonalization, recompute the actual sparse matrix product (K v) before each pass and after the final pass; derive the K-norm roundoff bound from Σ|v_i|Σ|K_ij||v_j| so sparse matvec cancellation is included. Only the offline sparse eigensolver is affected. Physical K/M assembly, material/geometry/boundary conditions, FP64 precision, 2e-6 eigenpair residual gate, 2e-4 min-max gate, MIDI routing and fixed 256-voice contract are unchanged. Windows validation pending.
+
+Previous source `adaa472a9ec8d285dc37136f46436304c282a933`: Push #1102 (run ID 50724590761) and PR #1104 (run ID 50724749462) both built Windows x64/MSVC Standalone/VST3 and failed CTest 18/19 on the same test, `gameand_coupled_orthotropic_plate_eigenmodes_tests`: “materially negative K-norm during Krylov expansion”. No artifact or Release was produced. PR #1103 (run ID 50724597569) was cancelled after the PR head advanced. The 140-free-DOF production 48-mode solve passed (maximum relative residual 3.42941e-10); the refined 660-free-DOF sparse solve did not. The actual one-sample MIDI/audio test with 256 active voices passed in those CTest runs; it is not a sustained 256-voice test.
+
+The current 256-voice contract is unchanged: exactly 256 voice slots, active-index entries and replay workspaces; the sole accepted setting is 256. Performance optimization remains deferred until functional MIDI/audio integration is complete. Listening approval remains **NOT APPROVED**.
+
 ## Latest Actions state — 2026-12-21 03:56 UTC
 
 Source head: `adaa472a9ec8d285dc37136f46436304c282a933` on `physics/soundboard-modal-redesign`. Windows Push #1102 (run ID 50724590761) and PR #1103 (run ID 50724597569) have started; both reached the Windows x64/MSVC job and were still in Configure at last inspection. Documentation policy Push #1128 (run ID 50724590688) and PR #1129 (run ID 50724597579) passed. Windows compilation, CTest, artifact upload and candidate release are pending; do not infer success from workflow start. The fixed 256-voice setting is unchanged. Listening approval remains NOT APPROVED.
