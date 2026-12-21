@@ -51,17 +51,17 @@ int main()
     constexpr int noteOffOffset = 96;
 
     auto processor = std::make_unique<GameandAudioProcessor>();
-    require(processor->getPolyphony() == 128,
-        "default polyphony must be 128 voices");
-    for (const auto voices : GameandAudioProcessor::polyphonyChoices)
-    {
-        processor->setPolyphony(voices);
-        require(processor->getPolyphony() == voices,
-            "every supported polyphony choice must be retained exactly");
-    }
-    processor->setPolyphony(192);
-    require(processor->getPolyphony() == 384,
-        "unsupported polyphony values must not silently change the selected setting");
+    require(processor->getPolyphony() == 256,
+        "default polyphony must be fixed at 256 voices");
+    processor->setPolyphony(32);
+    require(processor->getPolyphony() == 256,
+        "polyphony must not be lowered below the fixed 256-voice capacity");
+    processor->setPolyphony(128);
+    require(processor->getPolyphony() == 256,
+        "polyphony must not be changed to 128 voices");
+    processor->setPolyphony(384);
+    require(processor->getPolyphony() == 256,
+        "polyphony must not be raised above the fixed 256-voice capacity");
     processor->setPolyphony(256);
     processor->setCourseBridgeVelocityCaptureEnabled(true);
     processor->prepareToPlay(sampleRate, blockSize);
