@@ -1,12 +1,13 @@
-## Latest Windows validation — candidate-build-1105 pending
+## Latest Windows validation — candidate-build-1112 pending
 
-- Source commit: `2f5b2e8d83dcf1ffdc4b77b8ec8b7a0034748248` on `physics/soundboard-modal-redesign`; PR [#4](https://github.com/udjd2772/Gameand/pull/4) remains open.
-- Windows Push #1105: [run 50728024497](https://github.com/udjd2772/Gameand/actions/runs/50728024497) — Configure in progress at last inspection; Standalone/VST3 build, CTest, artifact and Release are pending.
-- Documentation policy Push #1132: [run 50728024576](https://github.com/udjd2772/Gameand/actions/runs/50728024576) — in progress at last inspection.
-- This correction re-computes the actual sparse (K v) product during each Krylov reorthogonalization pass and computes the K-norm cancellation bound from absolute CSR quadratic-form terms. It does not alter the plate matrices, physical parameters, eigenpair residual/min-max gates, FP64 model or audio-thread path.
-- Previous candidate run #1102 (Push, source `adaa472a9ec8d285dc37136f46436304c282a933`) and #1104 (PR, source `e80f9fef769494b9807b7dff4de056b4f4afe493`) both built Standalone/VST3 and failed CTest 18/19 on the refined 660-free-DOF sparse eigensolve. The exact failure was materially negative K-norm during Krylov expansion; neither produced an artifact. PR run #1103 was cancelled after the branch advanced.
-- MIDI/audio routing and fixed 256-voice capacity remain unchanged. The 256-active-voice test currently exercises one real audio sample, not a sustained 256-voice acoustic render. Listening approval remains **NOT APPROVED**.
+- Source commit: `e7f5248ad727b98f0d37be2b9315c3caa50611cb` on `physics/soundboard-modal-redesign`; PR [#4](https://github.com/udjd2772/Gameand/pull/4) remains open.
+- Windows Push #1112: [run 50828046316](https://github.com/udjd2772/Gameand/actions/runs/50828046316) — Configure in progress at last inspection; Standalone/VST3 build, CTest, artifact and candidate Release are pending.
+- The current code replaces the scalar-only accelerator with an 8×8 inverse-Broyden secant update for the shared port-force solve. It retains the existing 32-iteration limit, force-residual tolerance, trust region, FP64 precision and fixed 256-voice ceiling.
+- Previous Windows Push #1108 ([run 50819057388](https://github.com/udjd2772/Gameand/actions/runs/50819057388)) and PR #1109 ([run 50819070190](https://github.com/udjd2772/Gameand/actions/runs/50819070190)) built Standalone/VST3 but failed CTest 18/19 on sustained 256-voice port-solve convergence. No artifact or release exists for either.
+- Diagnostic Push #1110 ([run 50827567437](https://github.com/udjd2772/Gameand/actions/runs/50827567437)) was cancelled during compilation before tests ran. No artifact exists.
+- The sustained functional regression renders 256 active voices through 64 consecutive 64-sample blocks. It is not a performance gate or acoustic approval. Listening approval remains **NOT APPROVED**.
 
+## Previous validation — candidate-build-1105 (numerical solver verification; not listening-approved)
 ## Previous Stage 50 record — refined plate convergence pending
 nding
 

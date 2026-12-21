@@ -1,4 +1,13 @@
-# Current validation — candidate-build-1105 pending
+# Current validation — candidate-build-1112 pending
+
+- Source commit: `e7f5248ad727b98f0d37be2b9315c3caa50611cb`, branch `physics/soundboard-modal-redesign`, PR [#4](https://github.com/udjd2772/Gameand/pull/4).
+- Windows Push #1112: [run 50828046316](https://github.com/udjd2772/Gameand/actions/runs/50828046316) — Configure in progress at last inspection; Standalone/VST3, CTest, artifact and Release pending.
+- Source change: `PluginProcessor.cpp` now uses a full 8×8 inverse-Broyden secant update for the course/shared-soundboard port-force residual, with the previous Anderson/Picard fallback. The 32-iteration maximum, (10^{-13}) relative force residual criterion, existing trust-region bound, FP64 and fixed 256 voices are unchanged.
+- Failed preceding builds: Push #1108 ([run 50819057388](https://github.com/udjd2772/Gameand/actions/runs/50819057388)) and PR #1109 ([run 50819070190](https://github.com/udjd2772/Gameand/actions/runs/50819070190)) compiled Standalone/VST3 but failed CTest 18/19 on sustained 256-voice shared-board solve convergence. No artifact/Release.
+- Diagnostic run #1110 ([run 50827567437](https://github.com/udjd2772/Gameand/actions/runs/50827567437)) passed Configure and was cancelled during compilation after the branch advanced; no tests or artifact.
+- Candidate #1112 is pending, not successful. No download link exists until the full Windows test and artifact steps actually pass. Listening approval remains **NOT APPROVED**.
+
+# Superseded validation — candidate-build-1105
 
 - Source commit: `2f5b2e8d83dcf1ffdc4b77b8ec8b7a0034748248`, branch `physics/soundboard-modal-redesign`, PR [#4](https://github.com/udjd2772/Gameand/pull/4).
 - Windows Push #1105: [run 50728024497](https://github.com/udjd2772/Gameand/actions/runs/50728024497) — Windows x64/MSVC Configure in progress at last inspection. Standalone/VST3 build, CTest, artifact upload and candidate Release are pending.
