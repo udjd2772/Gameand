@@ -1,4 +1,24 @@
-# Current validation — candidate builds #1102 / #1103 pending
+# Current validation — candidate-build-1105 pending
+
+- Source commit: `2f5b2e8d83dcf1ffdc4b77b8ec8b7a0034748248`, branch `physics/soundboard-modal-redesign`, PR [#4](https://github.com/udjd2772/Gameand/pull/4).
+- Windows Push #1105: [run 50728024497](https://github.com/udjd2772/Gameand/actions/runs/50728024497) — Windows x64/MSVC Configure in progress at last inspection. Standalone/VST3 build, CTest, artifact upload and candidate Release are pending.
+- Documentation policy Push #1132: [run 50728024576](https://github.com/udjd2772/Gameand/actions/runs/50728024576) — in progress at last inspection.
+- The source correction re-computes sparse (K v) during K-orthogonalization and uses an absolute CSR quadratic-form roundoff bound. No physical model, audio callback, MIDI routing or polyphony value changed.
+- Do not create or imply a candidate download until #1105 actually completes CTest and artifact publication. Listening approval remains **NOT APPROVED**.
+
+## Failed candidate validations — candidate runs #1102 and #1104 (2026-12-21)
+
+- Source: `adaa472a9ec8d285dc37136f46436304c282a933`, branch `physics/soundboard-modal-redesign`, PR #4.
+- Windows Push #1102: [run 50724590761](https://github.com/udjd2772/Gameand/actions/runs/50724590761) — Windows x64/MSVC Configure and Standalone/VST3 build passed; CTest **18/19 failed**.
+- Windows PR #1104: [run 50724749462](https://github.com/udjd2772/Gameand/actions/runs/50724749462) — Windows x64/MSVC Configure and Standalone/VST3 build passed; CTest **18/19 failed**.
+- Sole failure in each: `gameand_coupled_orthotropic_plate_eigenmodes_tests`, refined 16×12 / 660-free-DOF sparse solve: `materially negative K-norm during Krylov expansion`.
+- The production 48-mode / 140-free-DOF dense plate test passed with max relative residual 3.42941e-10. Independent sparse analytic tests and the 256-active-voice one-sample MIDI/audio integration test passed. This does not establish refined-grid convergence or sustained 256-voice rendering.
+- No artifact upload or candidate Release was produced by either failed run.
+- PR run #1103 ([run 50724597569](https://github.com/udjd2772/Gameand/actions/runs/50724597569)) was cancelled after the PR head advanced, before Windows build/test completed. No artifact or Release.
+- Correction is committed at `2f5b2e8d83dcf1ffdc4b77b8ec8b7a0034748248`; Windows Push #1105 is pending. Do not relax residual or min-max acceptance thresholds.
+
+# Windows candidate releases
+ate builds #1102 / #1103 pending
 
 - Source commit: `adaa472a9ec8d285dc37136f46436304c282a933`, branch `physics/soundboard-modal-redesign`, PR [#4](https://github.com/udjd2772/Gameand/pull/4).
 - Windows Push #1102: [run 50724590761](https://github.com/udjd2772/Gameand/actions/runs/50724590761), run number 1102 — started; Configure was in progress at last inspection.
