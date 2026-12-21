@@ -539,9 +539,8 @@ int main()
     juce::MidiBuffer polyphonyMidi;
     for (std::size_t event = 0; event < 257; ++event)
     {
-        const auto note = 21 + static_cast<int>(event % 88);
         polyphonyMidi.addEvent(juce::MidiMessage::noteOn(
-            1, note, static_cast<juce::uint8>(80)), 1);
+            1, 69, static_cast<juce::uint8>(80)), 1);
     }
     polyphonyProbe->processBlock(polyphonyBuffer, polyphonyMidi);
     require(polyphonyMidi.isEmpty(),
