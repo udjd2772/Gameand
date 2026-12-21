@@ -12,6 +12,7 @@
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -65,6 +66,7 @@ struct CoupledOrthotropicPlateEigenmodes
         // Constrained DOFs are exactly zero; free entries are M-orthonormal.
         std::vector<double> fullEigenvectors;
         std::vector<double> residualBounds;
+        std::string solverFailureReason;
         std::size_t iterations = 0;
     };
 
@@ -414,7 +416,10 @@ struct CoupledOrthotropicPlateEigenmodes
                     basisForRequestedModes));
             if (!SparseGeneralizedSymmetricEigen::solve(
                     reducedK, reducedM, sparseOptions, eigen))
+            {
+                result.solverFailureReason = eigen.failureReason;
                 return false;
+            }
         }
 
         if (eigen.dimension != reducedK.dimension
