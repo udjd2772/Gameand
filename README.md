@@ -1,4 +1,13 @@
-## Stage 50 — repeated-eigenvalue fixture passed; solver default-block regression corrected, plate convergence pending
+## Latest Windows validation — candidate builds #1102 / #1103 pending
+
+- Source commit: `adaa472a9ec8d285dc37136f46436304c282a933` on `physics/soundboard-modal-redesign`; PR [#4](https://github.com/udjd2772/Gameand/pull/4) remains open.
+- Windows Push #1102: [run 50724590761](https://github.com/udjd2772/Gameand/actions/runs/50724590761) — pending at Configure when last inspected.
+- Windows PR #1103: [run 50724597569](https://github.com/udjd2772/Gameand/actions/runs/50724597569) — pending at Configure when last inspected.
+- Documentation policy Push #1128 and PR #1129 both passed.
+- This commit corrects the sparse generalized eigensolver's invalid early rejection of a narrow starting block and adds a 10×10 non-diagonal full-spectrum regression with a two-vector start. Full physics/processor CTest and artifacts are pending. No build pass or binary is claimed yet.
+- MIDI/audio routing and the fixed 256-voice contract are unchanged. The processor's actual one-sample 256-active-voice MIDI render is included in the test suite. Listening approval remains **NOT APPROVED**.
+
+## Previous Stage 50 record — refined plate convergence pending
 
 Windows Push #1063 (run 50560609708) and PR #1064 (run 50560613328) built Standalone/VST3 but failed CTest 18/19 on the 660-free-DOF refined plate eigenpair residual (max relative residual 3.578078977645e-1; required below 2e-6). The new 64×64 non-diagonal exact repeated-eigenvalue fixture passed for two triply repeated eigenvalues, including residual, mass-normalization and orthogonality checks. The failure was insufficient Krylov expansion depth from a 48-vector block under a 128-vector cap. The correction uses a three-vector block in the repeated fixture and a four-vector block plus at least 10× mode-count basis cap for the actual sparse plate path. Windows revalidation remains pending; runs #1065/#1066 exposed a generic 10×10 full-spectrum default-block regression, now corrected. Refined 660-DOF plate convergence is still unresolved; no artifact or release exists. Latest previously verified binary remains candidate #1059 (Stage 49 engine).
 

@@ -1,3 +1,11 @@
+# Current validation — candidate builds #1102 / #1103 pending
+
+- Source commit: `adaa472a9ec8d285dc37136f46436304c282a933`, branch `physics/soundboard-modal-redesign`, PR [#4](https://github.com/udjd2772/Gameand/pull/4).
+- Windows Push #1102: [run 50724590761](https://github.com/udjd2772/Gameand/actions/runs/50724590761), run number 1102 — started; Configure was in progress at last inspection.
+- Windows PR #1103: [run 50724597569](https://github.com/udjd2772/Gameand/actions/runs/50724597569), run number 1103 — started; Configure was in progress at last inspection.
+- Documentation policy Push #1128 ([run](https://github.com/udjd2772/Gameand/actions/runs/50724590688)) and PR #1129 ([run](https://github.com/udjd2772/Gameand/actions/runs/50724597579)) both passed.
+- No Windows build/test result, artifact digest or Release has been reported yet. Candidate #1102 / #1103 are pending, not successful. No binary may be treated as listening-approved.
+
 # Windows candidate releases
 
 ## Current candidate — candidate-build-1059 (Stage 49 engine, documentation-head rebuild)

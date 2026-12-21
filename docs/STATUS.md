@@ -1,3 +1,7 @@
+## Latest Actions state — 2026-12-21 03:56 UTC
+
+Source head: `adaa472a9ec8d285dc37136f46436304c282a933` on `physics/soundboard-modal-redesign`. Windows Push #1102 (run ID 50724590761) and PR #1103 (run ID 50724597569) have started; both reached the Windows x64/MSVC job and were still in Configure at last inspection. Documentation policy Push #1128 (run ID 50724590688) and PR #1129 (run ID 50724597579) passed. Windows compilation, CTest, artifact upload and candidate release are pending; do not infer success from workflow start. The fixed 256-voice setting is unchanged. Listening approval remains NOT APPROVED.
+
 ## Latest work — 2026-12-21: narrow-block sparse eigensolver correction
 
 **Fixed 256-voice MIDI capacity remains immutable.** The processor capacity/default/sole accepted setting is 256. The latest Windows PR run #1101 (run ID 50702375415, source head e176b15d966b67d04d4ed2299da5c194cc4f3deb) compiled Standalone and VST3 successfully, then failed CTest 18/19. The only failure was gameand_coupled_orthotropic_plate_eigenmodes_tests: the 16×12 plate path requested 48 modes with a four-vector starting block, but the sparse solver rejected the initial block before its Krylov expansion could generate the rest of the basis. The actual JUCE processor MIDI-render test, including its one-sample 256-active-voice regression, completed successfully within the same CTest run; no artifact was produced because the full test suite failed.
