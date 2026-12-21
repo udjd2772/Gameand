@@ -125,6 +125,8 @@ int main()
     SparseGeneralizedSymmetricEigen::Options coupledOptions;
     coupledOptions.modeCount = n;
     coupledOptions.maximumIterations = n;
+    // A two-vector starting block must expand to the full requested spectrum.
+    coupledOptions.startingBlockSize = 2;
     coupledOptions.eigenTolerance = 1.0e-14;
     if (!SparseGeneralizedSymmetricEigen::solve(
             coupledK, coupledM, coupledOptions, coupled)

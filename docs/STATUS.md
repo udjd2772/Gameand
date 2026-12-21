@@ -1,3 +1,9 @@
+## Latest work — 2026-12-21: narrow-block sparse eigensolver correction
+
+**Fixed 256-voice MIDI capacity remains immutable.** The processor capacity/default/sole accepted setting is 256. The latest Windows PR run #1101 (run ID 50702375415, source head e176b15d966b67d04d4ed2299da5c194cc4f3deb) compiled Standalone and VST3 successfully, then failed CTest 18/19. The only failure was gameand_coupled_orthotropic_plate_eigenmodes_tests: the 16×12 plate path requested 48 modes with a four-vector starting block, but the sparse solver rejected the initial block before its Krylov expansion could generate the rest of the basis. The actual JUCE processor MIDI-render test, including its one-sample 256-active-voice regression, completed successfully within the same CTest run; no artifact was produced because the full test suite failed.
+
+Correction in progress: the sparse solver now requires at least one independent initial seed, then lets the configured block-Krylov expansion grow toward the requested mode count. The exact 2e-6 relative eigenpair residual and 2e-4 nested-grid min-max gates remain unchanged. The 10×10 non-diagonal analytic regression is changed to start from two vectors while requesting the full spectrum, explicitly exercising narrow-block expansion. No physical parameters, soundboard model, MIDI event behavior, 256-voice capacity, or audio-thread DSP path is changed by this solver correction. Windows revalidation is pending; no build pass or artifact is claimed.
+
 ## Current work — 2026-12-21: fixed 256-voice MIDI/audio integration and sparse-solver failure diagnostics
 
 **Polyphony is immutable at 256 voices.** Processor maximum, default and sole accepted value are 256; voice slots, active-index storage and replay workspaces are each sized to 256. The GUI marks the selector fixed and disables it. Calls requesting 32, 128 or 384 leave the setting at 256.

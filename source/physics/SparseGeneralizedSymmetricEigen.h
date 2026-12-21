@@ -176,8 +176,11 @@ public:
                     ? "deterministic starting block could not be K-orthonormalized"
                     : stageFailure);
         }
-        if (basis.size() < options.modeCount)
-            return fail("deterministic starting block did not span the requested mode count");
+        // A narrow block is intentional for large sparse systems: its
+        // independent seed vectors are expanded below by block Krylov steps.
+        // Only an empty independent seed set prevents any expansion.
+        if (basis.empty())
+            return fail("deterministic starting block did not contain an independent direction");
 
         std::vector<double> z, r, kr;
         // Expand the block in breadth-first order. K*z=M*q is solved by the
