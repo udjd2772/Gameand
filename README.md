@@ -1,4 +1,14 @@
-## Latest Windows validation — candidate builds #1102 / #1103 pending
+## Latest Windows validation — candidate-build-1105 pending
+
+- Source commit: `2f5b2e8d83dcf1ffdc4b77b8ec8b7a0034748248` on `physics/soundboard-modal-redesign`; PR [#4](https://github.com/udjd2772/Gameand/pull/4) remains open.
+- Windows Push #1105: [run 50728024497](https://github.com/udjd2772/Gameand/actions/runs/50728024497) — Configure in progress at last inspection; Standalone/VST3 build, CTest, artifact and Release are pending.
+- Documentation policy Push #1132: [run 50728024576](https://github.com/udjd2772/Gameand/actions/runs/50728024576) — in progress at last inspection.
+- This correction re-computes the actual sparse (K v) product during each Krylov reorthogonalization pass and computes the K-norm cancellation bound from absolute CSR quadratic-form terms. It does not alter the plate matrices, physical parameters, eigenpair residual/min-max gates, FP64 model or audio-thread path.
+- Previous candidate run #1102 (Push, source `adaa472a9ec8d285dc37136f46436304c282a933`) and #1104 (PR, source `e80f9fef769494b9807b7dff4de056b4f4afe493`) both built Standalone/VST3 and failed CTest 18/19 on the refined 660-free-DOF sparse eigensolve. The exact failure was materially negative K-norm during Krylov expansion; neither produced an artifact. PR run #1103 was cancelled after the branch advanced.
+- MIDI/audio routing and fixed 256-voice capacity remain unchanged. The 256-active-voice test currently exercises one real audio sample, not a sustained 256-voice acoustic render. Listening approval remains **NOT APPROVED**.
+
+## Previous Stage 50 record — refined plate convergence pending
+nding
 
 - Source commit: `adaa472a9ec8d285dc37136f46436304c282a933` on `physics/soundboard-modal-redesign`; PR [#4](https://github.com/udjd2772/Gameand/pull/4) remains open.
 - Windows Push #1102: [run 50724590761](https://github.com/udjd2772/Gameand/actions/runs/50724590761) — pending at Configure when last inspected.
