@@ -20,6 +20,12 @@ public:
     {
         return configuredPolyphony.load(std::memory_order_relaxed);
     }
+    // Read after processBlock() returns; exposes the actual number of active
+    // MIDI voices for deterministic integration tests and offline diagnostics.
+    std::size_t activeVoiceCountForDiagnostics() const noexcept
+    {
+        return activeVoiceCount;
+    }
     bool lastBridgePortSolveConverged() const noexcept
     {
         return bridgePortSolveConverged;
