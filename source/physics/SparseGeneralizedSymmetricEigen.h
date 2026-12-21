@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <limits>
 #include <numeric>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -22,6 +23,7 @@ struct SparseGeneralizedEigenResult
     std::vector<double> eigenvalues;
     std::vector<double> eigenvectors;
     std::vector<double> residualBounds;
+    std::string failureReason;
     std::size_t dimension = 0;
     std::size_t iterations = 0;
 };
@@ -49,6 +51,12 @@ public:
         SparseGeneralizedEigenResult& result)
     {
         result = {};
+        const auto fail = [&](const std::string& reason)
+        {
+            result = {};
+            result.failureReason = reason;
+            return false;
+        };
         const auto n = stiffness.dimension;
         if (!valid(stiffness) || !valid(mass) || mass.dimension != n
             || n == 0 || options.modeCount == 0
@@ -61,7 +69,7 @@ public:
             || !std::isfinite(options.massSolveTolerance)
             || options.massSolveTolerance <= 0.0
             || options.massSolveTolerance >= 1.0)
-            return false;
+            return fail("invalid sparse generalized-eigensolver input or options");
 
         // For K*x=lambda*M*x, the largest eigenvalues of K^{-1}M are
         // reciprocals of the smallest requested generalized eigenvalues.
@@ -70,7 +78,7 @@ public:
         std::vector<double> stiffnessFactor;
         std::size_t halfBandwidth = 0;
         if (!factorSpdBanded(stiffness, stiffnessFactor, halfBandwidth))
-            return false;
+            return fail("natural-order banded Cholesky factorization of stiffness matrix failed");
 
         const auto extraIterations = options.modeCount
             > std::numeric_limits<std::size_t>::max() - 8
@@ -79,7 +87,7 @@ public:
             std::max(extraIterations, options.maximumIterations));
         if (maximumBasis < options.modeCount
             || maximumBasis > std::numeric_limits<std::size_t>::max() / maximumBasis)
-            return false;
+            return fail("Krylov basis capacity is invalid or smaller than the requested mode count");
 
         // K^{-1}M is self-adjoint in the K inner product. A single starting
         // vector can contain only one direction from an exactly repeated
@@ -88,6 +96,7 @@ public:
         // spectrum, then expand every block vector through K^{-1}M. Each
         // accepted vector is fully reorthogonalized in the K inner product.
         std::vector<std::vector<double>> basis, stiffnessBasis, massBasis;
+        std::string stageFailure;
         basis.reserve(maximumBasis);
         stiffnessBasis.reserve(maximumBasis);
         massBasis.reserve(maximumBasis);
@@ -96,13 +105,19 @@ public:
             std::vector<double> candidateStiffness) -> bool
         {
             if (candidate.size() != n || candidateStiffness.size() != n)
+            {
+                stageFailure = "K-orthogonalization received a vector with the wrong dimension";
                 return false;
+            }
             for (int pass = 0; pass < 2; ++pass)
                 for (std::size_t column = 0; column < basis.size(); ++column)
                 {
                     const auto projection = dot(basis[column], candidateStiffness);
                     if (!std::isfinite(projection))
+                    {
+                        stageFailure = "non-finite projection during seed K-orthogonalization";
                         return false;
+                    }
                     axpy(candidate, -projection, basis[column]);
                     axpy(candidateStiffness, -projection, stiffnessBasis[column]);
                 }
@@ -112,10 +127,16 @@ public:
             const auto normScale = absoluteDot(candidate, candidateStiffness);
             const auto normSquared = dot(candidate, candidateStiffness);
             if (!std::isfinite(normSquared) || !std::isfinite(normScale))
+            {
+                stageFailure = "non-finite K-norm during seed K-orthogonalization";
                 return false;
+            }
             const auto roundoffBound = dotProductRoundoffBound(normScale, n);
             if (normSquared < -roundoffBound)
-                return false; // A materially negative K-norm is not a valid basis vector.
+            {
+                stageFailure = "materially negative K-norm during seed K-orthogonalization";
+                return false;
+            }
             if (normSquared <= roundoffBound)
                 return true; // Numerically dependent after reorthogonalization.
             const auto norm = std::sqrt(normSquared);
@@ -124,7 +145,10 @@ public:
             scale(candidateStiffness, 1.0 / norm);
             std::vector<double> candidateMass;
             if (!mass.multiply(candidate, candidateMass))
+            {
+                stageFailure = "mass-matrix multiplication failed during seed K-orthogonalization";
                 return false;
+            }
             basis.push_back(std::move(candidate));
             stiffnessBasis.push_back(std::move(candidateStiffness));
             massBasis.push_back(std::move(candidateMass));
@@ -144,13 +168,16 @@ public:
                     + 0.5 * std::cos(0.317 * coordinate * (blockIndex + 1.0))
                     + (row == seed ? 0.1 : 0.0);
             }
-            if (!stiffness.multiply(candidate, candidateStiffness)
-                || !appendKOrthonormalized(
+            if (!stiffness.multiply(candidate, candidateStiffness))
+                return fail("stiffness matrix multiplication failed for a deterministic starting vector");
+            if (!appendKOrthonormalized(
                     std::move(candidate), std::move(candidateStiffness)))
-                return false;
+                return fail(stageFailure.empty()
+                    ? "deterministic starting block could not be K-orthonormalized"
+                    : stageFailure);
         }
         if (basis.size() < options.modeCount)
-            return false;
+            return fail("deterministic starting block did not span the requested mode count");
 
         std::vector<double> z, r, kr;
         // Expand the block in breadth-first order. K*z=M*q is solved by the
@@ -162,7 +189,8 @@ public:
             const auto& currentMass = massBasis[cursor];
             if (!solveBanded(
                     stiffnessFactor, n, halfBandwidth, currentMass, z))
-                return false;
+                return fail("banded Cholesky solve failed while expanding the Krylov basis at cursor "
+                    + std::to_string(cursor));
 
             r = z;
             kr = currentMass;
@@ -171,7 +199,7 @@ public:
                 {
                     const auto projection = dot(basis[column], kr);
                     if (!std::isfinite(projection))
-                        return false;
+                        return fail("non-finite projection during Krylov K-reorthogonalization");
                     axpy(r, -projection, basis[column]);
                     axpy(kr, -projection, stiffnessBasis[column]);
                 }
@@ -179,10 +207,10 @@ public:
             const auto normScale = absoluteDot(r, kr);
             const auto normSquared = dot(r, kr);
             if (!std::isfinite(normSquared) || !std::isfinite(normScale))
-                return false;
+                return fail("non-finite K-norm during Krylov expansion");
             const auto roundoffBound = dotProductRoundoffBound(normScale, n);
             if (normSquared < -roundoffBound)
-                return false; // A materially negative K-norm indicates loss of SPD/orthogonality.
+                return fail("materially negative K-norm during Krylov expansion; inspect factorization conditioning and reorthogonalization");
             if (normSquared <= roundoffBound)
                 continue; // The next Krylov direction is numerically dependent.
             const auto nextNorm = std::sqrt(normSquared);
@@ -191,7 +219,7 @@ public:
             scale(kr, 1.0 / nextNorm);
             std::vector<double> nextMass;
             if (!mass.multiply(r, nextMass))
-                return false;
+                return fail("mass-matrix multiplication failed during Krylov expansion");
             basis.push_back(std::move(r));
             stiffnessBasis.push_back(std::move(kr));
             massBasis.push_back(std::move(nextMass));
@@ -201,7 +229,7 @@ public:
         if (subspaceDimension < options.modeCount
             || subspaceDimension > std::numeric_limits<std::size_t>::max()
                 / subspaceDimension)
-            return false;
+            return fail("Krylov expansion ended before the requested subspace dimension was reached");
 
         // Exact symmetric Rayleigh-Ritz projection for K^{-1}M in the
         // K-orthonormal basis: H=Q^T M Q. Scale H before Jacobi rotations so
@@ -215,18 +243,18 @@ public:
             {
                 const auto value = dot(basis[row], massBasis[column]);
                 if (!std::isfinite(value))
-                    return false;
+                    return fail("non-finite entry in the projected symmetric Rayleigh-Ritz matrix");
                 projected[row * subspaceDimension + column] = value;
                 projected[column * subspaceDimension + row] = value;
                 projectionScale = std::max(projectionScale, std::abs(value));
             }
         if (!std::isfinite(projectionScale) || projectionScale <= 0.0)
-            return false;
+            return fail("projected Rayleigh-Ritz matrix has an invalid scale");
         for (auto& value : projected)
             value /= projectionScale;
         if (!diagonalize(projected, subspaceDimension, rotations,
                 options.eigenTolerance))
-            return false;
+            return fail("symmetric Jacobi diagonalization of the projected matrix did not converge");
 
         std::vector<std::size_t> order(subspaceDimension);
         std::iota(order.begin(), order.end(), std::size_t{0});
@@ -252,14 +280,12 @@ public:
             if (!std::isfinite(reciprocalEigenvalue)
                 || reciprocalEigenvalue <= 0.0)
             {
-                result = {};
-                return false;
+                return fail("projected reciprocal generalized eigenvalue is non-finite or non-positive");
             }
             const auto eigenvalue = 1.0 / reciprocalEigenvalue;
             if (!std::isfinite(eigenvalue) || eigenvalue <= 0.0)
             {
-                result = {};
-                return false;
+                return fail("recovered generalized eigenvalue is non-finite or non-positive");
             }
             result.eigenvalues[mode] = eigenvalue;
 
@@ -280,8 +306,7 @@ public:
             if (!stiffness.multiply(modeVector, stiffnessProduct)
                 || !mass.multiply(modeVector, massProduct))
             {
-                result = {};
-                return false;
+                return fail("K/M multiplication failed while recomputing a true generalized residual");
             }
             double residualSquared = 0.0;
             for (std::size_t row = 0; row < n; ++row)
@@ -293,16 +318,12 @@ public:
             result.residualBounds[mode] = std::sqrt(residualSquared);
             if (!std::isfinite(result.residualBounds[mode]))
             {
-                result = {};
-                return false;
+                return fail("true generalized residual is non-finite");
             }
         }
         if (!finite(result.eigenvalues) || !finite(result.eigenvectors)
             || !finite(result.residualBounds))
-        {
-            result = {};
-            return false;
-        }
+            return fail("returned sparse eigenpairs contain non-finite values");
         return true;
     }
 
