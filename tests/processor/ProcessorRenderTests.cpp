@@ -530,26 +530,28 @@ int main()
         "sixteen-note course/board discrete port work must close within tolerance");
     chordProcessor->releaseResources();
 
-    // Fill the real processor voice bank with 257 timestamped MIDI Note On
-    // events at the end of a one-sample block. Deferring them to the block
-    // boundary isolates allocation/voice-stealing behavior from render cost.
+    // Send 257 same-time Note On events into the real processor, then let
+    // processBlock render one sample with all 256 slots active. The 257th
+    // assignment must steal the oldest voice without changing the fixed cap.
     auto polyphonyProbe = std::make_unique<GameandAudioProcessor>();
     polyphonyProbe->prepareToPlay(sampleRate, 1);
     juce::AudioBuffer<float> polyphonyBuffer(2, 1);
     juce::MidiBuffer polyphonyMidi;
     for (std::size_t event = 0; event < 257; ++event)
-    {
         polyphonyMidi.addEvent(juce::MidiMessage::noteOn(
-            1, 69, static_cast<juce::uint8>(80)), 1);
-    }
+            1, 69, static_cast<juce::uint8>(80)), 0);
+
     polyphonyProbe->processBlock(polyphonyBuffer, polyphonyMidi);
     require(polyphonyMidi.isEmpty(),
-        "processor must consume all 257 boundary-position MIDI Note On events");
+        "processor must consume all 257 simultaneous MIDI Note On events");
     require(polyphonyProbe->activeVoiceCountForDiagnostics() == 256,
-        "257 incoming notes must occupy exactly 256 active voice slots with voice stealing");
+        "257 incoming notes must occupy exactly 256 active voice slots with oldest-voice stealing");
+    require(polyphonyProbe->lastBridgePortSolveConverged()
+            && polyphonyProbe->lastBlockBridgePortSolveFailureSamples() == 0,
+        "the audio engine must render a sample with all 256 voices active and converge its shared board-port solve");
     require(std::isfinite(polyphonyBuffer.getSample(0, 0))
             && std::isfinite(polyphonyBuffer.getSample(1, 0)),
-        "256-voice admission must preserve finite audio output");
+        "one-sample 256-voice audio output must remain finite");
     polyphonyProbe->releaseResources();
 
     return 0;
