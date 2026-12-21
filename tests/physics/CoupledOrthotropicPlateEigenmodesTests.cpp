@@ -415,7 +415,15 @@ int main()
         "refined clamped perimeter must produce valid fixed DOFs");
 
     CoupledOrthotropicPlateEigenmodes::Result refinedResult;
-    require(CoupledOrthotropicPlateEigenmodes::solve(refined, refinedResult),
+    const auto refinedSolveSucceeded =
+        CoupledOrthotropicPlateEigenmodes::solve(refined, refinedResult);
+    if (!refinedSolveSucceeded)
+        std::cerr << "REFINED SPARSE EIGENSOLVER FAILURE: "
+                  << (refinedResult.solverFailureReason.empty()
+                      ? "failure occurred before the sparse solver reported a reason"
+                      : refinedResult.solverFailureReason)
+                  << std::endl;
+    require(refinedSolveSucceeded,
         "refined 16x12 orthotropic plate sparse eigensolve must converge");
     require(refinedResult.fullDimension == 884
             && refinedResult.freeDimension == 660,
