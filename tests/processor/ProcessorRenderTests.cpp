@@ -586,6 +586,24 @@ int main()
 
         require(sustainedPolyphonyProbe->activeVoiceCountForDiagnostics() == 256,
             "all 256 voices must remain active throughout consecutive audio blocks");
+        if (!sustainedPolyphonyProbe->lastBridgePortSolveConverged()
+            || sustainedPolyphonyProbe->lastBlockBridgePortSolveFailureSamples() != 0)
+        {
+            std::cerr << "SUSTAINED 256-VOICE SOLVE FAILURE: block=" << block
+                      << ", active-voices="
+                      << sustainedPolyphonyProbe->activeVoiceCountForDiagnostics()
+                      << ", failed-samples="
+                      << sustainedPolyphonyProbe->lastBlockBridgePortSolveFailureSamples()
+                      << ", final-iterations="
+                      << sustainedPolyphonyProbe->lastBridgePortSolveIterations()
+                      << ", final-residual-N="
+                      << sustainedPolyphonyProbe->lastBridgePortSolveResidualNewtons()
+                      << ", maximum-iterations-in-block="
+                      << sustainedPolyphonyProbe->lastBlockMaximumBridgePortSolveIterations()
+                      << ", cumulative-failed-samples="
+                      << sustainedPolyphonyProbe->bridgePortSolveFailureSamplesSincePrepare()
+                      << "\\n";
+        }
         require(sustainedPolyphonyProbe->lastBridgePortSolveConverged()
                 && sustainedPolyphonyProbe->lastBlockBridgePortSolveFailureSamples() == 0,
             "shared soundboard port solve must converge throughout sustained 256-voice rendering");
