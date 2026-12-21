@@ -554,6 +554,68 @@ int main()
         "one-sample 256-voice audio output must remain finite");
     polyphonyProbe->releaseResources();
 
+    // Sustained functional integration: keep all 256 voices active across
+    // consecutive multi-sample processBlock calls. This is deliberately not
+    // a real-time-factor or performance gate.
+    auto sustainedPolyphonyProbe = std::make_unique<GameandAudioProcessor>();
+    constexpr int sustainedBlockSize = 64;
+    constexpr int sustainedBlockCount = 64;
+    sustainedPolyphonyProbe->prepareToPlay(sampleRate, sustainedBlockSize);
+    juce::AudioBuffer<float> sustainedBuffer(2, sustainedBlockSize);
+    juce::MidiBuffer sustainedMidi;
+    for (std::size_t event = 0; event < 256; ++event)
+        sustainedMidi.addEvent(juce::MidiMessage::noteOn(
+            1, 69, static_cast<juce::uint8>(80)), 0);
+
+    double sustainedPolyphonyPeak = 0.0;
+    double sustainedPolyphonySquareSum = 0.0;
+    std::size_t sustainedPolyphonySamples = 0;
+    for (int block = 0; block < sustainedBlockCount; ++block)
+    {
+        sustainedBuffer.clear();
+        if (block == 0)
+        {
+            sustainedPolyphonyProbe->processBlock(sustainedBuffer, sustainedMidi);
+            require(sustainedMidi.isEmpty(),
+                "processor must consume all 256 simultaneous MIDI Note On events");
+        }
+        else
+        {
+            sustainedPolyphonyProbe->processBlock(sustainedBuffer, sustainedMidi);
+        }
+
+        require(sustainedPolyphonyProbe->activeVoiceCountForDiagnostics() == 256,
+            "all 256 voices must remain active throughout consecutive audio blocks");
+        require(sustainedPolyphonyProbe->lastBridgePortSolveConverged()
+                && sustainedPolyphonyProbe->lastBlockBridgePortSolveFailureSamples() == 0,
+            "shared soundboard port solve must converge throughout sustained 256-voice rendering");
+        require(sustainedPolyphonyProbe->lastBlockBridgePortWorkRelativeResidual() < 1.0e-8,
+            "sustained 256-voice course/board discrete port work must remain within its existing tolerance");
+
+        for (int sample = 0; sample < sustainedBlockSize; ++sample)
+        {
+            const auto left = sustainedBuffer.getSample(0, sample);
+            const auto right = sustainedBuffer.getSample(1, sample);
+            require(std::isfinite(left) && std::isfinite(right),
+                "sustained 256-voice stereo output must remain finite");
+            require(std::abs(left) < 1.0f && std::abs(right) < 1.0f,
+                "sustained 256-voice stereo output must not clip");
+            sustainedPolyphonyPeak = std::max(sustainedPolyphonyPeak,
+                std::abs(static_cast<double>(left)));
+            sustainedPolyphonySquareSum += static_cast<double>(left) * left;
+            ++sustainedPolyphonySamples;
+        }
+    }
+    const auto sustainedPolyphonyRms = std::sqrt(
+        sustainedPolyphonySquareSum / static_cast<double>(sustainedPolyphonySamples));
+    std::cout << "SUSTAINED 256-VOICE JUCE processBlock functional diagnostic (timing omitted): blocks="
+              << sustainedBlockCount << ", samples="
+              << sustainedPolyphonySamples << ", peak=" << sustainedPolyphonyPeak
+              << ", RMS=" << sustainedPolyphonyRms << "\\n";
+    require(sustainedPolyphonyPeak > 20.0e-6 && sustainedPolyphonyRms > 0.0,
+        "sustained 256-voice processor output must be non-silent");
+    sustainedPolyphonyProbe->releaseResources();
+
     return 0;
 }
 
