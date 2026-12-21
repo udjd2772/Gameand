@@ -12,10 +12,7 @@ GameandAudioProcessorEditor::GameandAudioProcessorEditor(GameandAudioProcessor& 
                                   static_cast<int>(voices));
     polyphonySelector.setSelectedId(static_cast<int>(processor.getPolyphony()),
                                      juce::dontSendNotification);
-    polyphonySelector.onChange = [this]
-    {
-        processor.setPolyphony(static_cast<std::size_t>(polyphonySelector.getSelectedId()));
-    };
+    polyphonySelector.setEnabled(false);
     addAndMakeVisible(polyphonySelector);
 }
 
