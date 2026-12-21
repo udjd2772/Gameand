@@ -4,7 +4,7 @@ GameandAudioProcessorEditor::GameandAudioProcessorEditor(GameandAudioProcessor& 
     : AudioProcessorEditor(&p), processor(p)
 {
     setSize(900, 520);
-    polyphonyLabel.setText("POLYPHONY", juce::dontSendNotification);
+    polyphonyLabel.setText("POLYPHONY (FIXED)", juce::dontSendNotification);
     polyphonyLabel.setColour(juce::Label::textColourId, juce::Colour(0xfff1eee6));
     addAndMakeVisible(polyphonyLabel);
     for (const auto voices : GameandAudioProcessor::polyphonyChoices)
