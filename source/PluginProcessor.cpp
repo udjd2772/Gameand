@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <complex>
+#include <limits>
 
 namespace
 {
@@ -419,8 +420,13 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
     // algebraic replays and do not advance physical time. A depth-one Anderson
     // secant step accelerates the eight-zone fixed point without changing its
     // solution; a bounded safeguard falls back to the ordinary Picard update.
-    std::array<double, Soundboard::bridgeZoneCount> previousForceInput {};
-    std::array<double, Soundboard::bridgeZoneCount> previousResidual {};
+    using PortVector = std::array<double, Soundboard::bridgeZoneCount>;
+    using PortMatrix = std::array<PortVector, Soundboard::bridgeZoneCount>;
+    PortVector previousForceInput {};
+    PortVector previousResidual {};
+    PortMatrix inverseResidualJacobian {};
+    for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
+        inverseResidualJacobian[zone][zone] = -1.0;
     bool havePreviousResidual = false;
     for (int iteration = 0;
          iteration < maximumPortSolveIterations && activeVoiceCount > 0;
@@ -466,7 +472,92 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
         }
 
         auto nextForceGuess = measuredForces;
+        bool usedBroydenStep = false;
         if (havePreviousResidual)
+        {
+            PortVector step {};
+            PortVector residualChange {};
+            PortVector inverseProduct {};
+            PortVector inverseRowProduct {};
+            double denominator = 0.0;
+            double stepNormSquared = 0.0;
+            double inverseProductNormSquared = 0.0;
+            for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
+            {
+                step[zone] = inputForces[zone] - previousForceInput[zone];
+                residualChange[zone] = residualVector[zone] - previousResidual[zone];
+                stepNormSquared += step[zone] * step[zone];
+            }
+
+            // Good inverse-Broyden update for R(F)=G(F)-F:
+            // B_{k+1}=B_k+(s-B_k*y)(s^T*B_k)/(s^T*B_k*y).
+            // B starts at -I, which is the exact inverse for an uncoupled
+            // residual R(F)=-F+constant. This captures cross-port derivatives
+            // without extra course replays or finite-difference evaluations.
+            for (std::size_t row = 0; row < Soundboard::bridgeZoneCount; ++row)
+            {
+                for (std::size_t column = 0; column < Soundboard::bridgeZoneCount; ++column)
+                    inverseProduct[row] += inverseResidualJacobian[row][column]
+                        * residualChange[column];
+                inverseProductNormSquared += inverseProduct[row] * inverseProduct[row];
+                denominator += step[row] * inverseProduct[row];
+            }
+            for (std::size_t column = 0; column < Soundboard::bridgeZoneCount; ++column)
+                for (std::size_t row = 0; row < Soundboard::bridgeZoneCount; ++row)
+                    inverseRowProduct[column] += step[row]
+                        * inverseResidualJacobian[row][column];
+
+            const auto denominatorScale = std::sqrt(
+                stepNormSquared * inverseProductNormSquared);
+            const auto denominatorFloor = 64.0
+                * std::numeric_limits<double>::epsilon()
+                * std::max(denominatorScale, std::numeric_limits<double>::min());
+            if (std::isfinite(denominator)
+                && std::abs(denominator) > denominatorFloor)
+            {
+                bool finiteInverse = true;
+                for (std::size_t row = 0; row < Soundboard::bridgeZoneCount; ++row)
+                    for (std::size_t column = 0; column < Soundboard::bridgeZoneCount; ++column)
+                    {
+                        const auto correction = (step[row] - inverseProduct[row])
+                            * inverseRowProduct[column] / denominator;
+                        inverseResidualJacobian[row][column] += correction;
+                        finiteInverse = finiteInverse
+                            && std::isfinite(inverseResidualJacobian[row][column]);
+                    }
+                if (!finiteInverse)
+                {
+                    inverseResidualJacobian = {};
+                    for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
+                        inverseResidualJacobian[zone][zone] = -1.0;
+                }
+            }
+
+            // Apply the full inverse-Jacobian step. Keep the existing local
+            // trust-region bound and fall back to the prior scalar Anderson
+            // acceleration, then to the ordinary Picard update, if rejected.
+            PortVector candidate = inputForces;
+            double maximumCorrection = 0.0;
+            bool finiteCandidate = true;
+            for (std::size_t row = 0; row < Soundboard::bridgeZoneCount; ++row)
+            {
+                double inverseResidual = 0.0;
+                for (std::size_t column = 0; column < Soundboard::bridgeZoneCount; ++column)
+                    inverseResidual += inverseResidualJacobian[row][column]
+                        * residualVector[column];
+                const auto correction = -inverseResidual;
+                candidate[row] += correction;
+                maximumCorrection = std::max(maximumCorrection, std::abs(correction));
+                finiteCandidate = finiteCandidate && std::isfinite(candidate[row]);
+            }
+            if (finiteCandidate && maximumCorrection <= 2.0 * residual)
+            {
+                nextForceGuess = candidate;
+                usedBroydenStep = true;
+            }
+        }
+
+        if (havePreviousResidual && !usedBroydenStep)
         {
             double residualDotDifference = 0.0;
             double residualDifferenceSquared = 0.0;
@@ -500,10 +591,6 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
                         finiteCandidate = finiteCandidate
                             && std::isfinite(candidate[zone]);
                     }
-
-                    // Reject extrapolations that leave a conservative local
-                    // trust region; the unaccelerated fixed-point update is
-                    // always retained as the deterministic fallback.
                     if (finiteCandidate && maximumCorrection <= 2.0 * residual)
                         nextForceGuess = candidate;
                 }
