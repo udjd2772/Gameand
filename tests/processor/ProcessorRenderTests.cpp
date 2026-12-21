@@ -530,6 +530,29 @@ int main()
         "sixteen-note course/board discrete port work must close within tolerance");
     chordProcessor->releaseResources();
 
+    // Fill the real processor voice bank with 257 timestamped MIDI Note On
+    // events at the end of a one-sample block. Deferring them to the block
+    // boundary isolates allocation/voice-stealing behavior from render cost.
+    auto polyphonyProbe = std::make_unique<GameandAudioProcessor>();
+    polyphonyProbe->prepareToPlay(sampleRate, 1);
+    juce::AudioBuffer<float> polyphonyBuffer(2, 1);
+    juce::MidiBuffer polyphonyMidi;
+    for (std::size_t event = 0; event < 257; ++event)
+    {
+        const auto note = 21 + static_cast<int>(event % 88);
+        polyphonyMidi.addEvent(juce::MidiMessage::noteOn(
+            1, note, static_cast<juce::uint8>(80)), 1);
+    }
+    polyphonyProbe->processBlock(polyphonyBuffer, polyphonyMidi);
+    require(polyphonyMidi.isEmpty(),
+        "processor must consume all 257 boundary-position MIDI Note On events");
+    require(polyphonyProbe->activeVoiceCountForDiagnostics() == 256,
+        "257 incoming notes must occupy exactly 256 active voice slots with voice stealing");
+    require(std::isfinite(polyphonyBuffer.getSample(0, 0))
+            && std::isfinite(polyphonyBuffer.getSample(1, 0)),
+        "256-voice admission must preserve finite audio output");
+    polyphonyProbe->releaseResources();
+
     return 0;
 }
 
