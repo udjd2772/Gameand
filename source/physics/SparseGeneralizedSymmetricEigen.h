@@ -110,6 +110,16 @@ public:
                 return false;
             }
             for (int pass = 0; pass < 2; ++pass)
+            {
+                // Re-form K*v from the actual sparse matrix at each pass.
+                // Updating K*v by subtracting stored K*q vectors alone can
+                // accumulate solve/orthogonalization drift on ill-conditioned
+                // refined plate systems.
+                if (!stiffness.multiply(candidate, candidateStiffness))
+                {
+                    stageFailure = "stiffness multiplication failed during seed K-orthogonalization";
+                    return false;
+                }
                 for (std::size_t column = 0; column < basis.size(); ++column)
                 {
                     const auto projection = dot(basis[column], candidateStiffness);
@@ -121,17 +131,22 @@ public:
                     axpy(candidate, -projection, basis[column]);
                     axpy(candidateStiffness, -projection, stiffnessBasis[column]);
                 }
+            }
+            if (!stiffness.multiply(candidate, candidateStiffness))
+            {
+                stageFailure = "final stiffness multiplication failed during seed K-orthogonalization";
+                return false;
+            }
 
-            // Use a scale-aware dot-product error bound after two-pass
-            // K-orthogonalization. A fixed absolute cutoff is unit-dependent.
-            const auto normScale = absoluteDot(candidate, candidateStiffness);
+            // Bound cancellation using the absolute quadratic-form terms of
+            // the original CSR matrix, including row-wise matvec rounding.
             const auto normSquared = dot(candidate, candidateStiffness);
-            if (!std::isfinite(normSquared) || !std::isfinite(normScale))
+            const auto roundoffBound = quadraticRoundoffBound(stiffness, candidate);
+            if (!std::isfinite(normSquared) || !std::isfinite(roundoffBound))
             {
                 stageFailure = "non-finite K-norm during seed K-orthogonalization";
                 return false;
             }
-            const auto roundoffBound = dotProductRoundoffBound(normScale, n);
             if (normSquared < -roundoffBound)
             {
                 stageFailure = "materially negative K-norm during seed K-orthogonalization";
@@ -196,8 +211,12 @@ public:
                     + std::to_string(cursor));
 
             r = z;
-            kr = currentMass;
             for (int pass = 0; pass < 2; ++pass)
+            {
+                // Recompute K*r before each pass so the projection is based
+                // on the actual operator, not only on the Cholesky RHS.
+                if (!stiffness.multiply(r, kr))
+                    return fail("stiffness multiplication failed during Krylov K-reorthogonalization");
                 for (std::size_t column = 0; column < basis.size(); ++column)
                 {
                     const auto projection = dot(basis[column], kr);
@@ -206,12 +225,14 @@ public:
                     axpy(r, -projection, basis[column]);
                     axpy(kr, -projection, stiffnessBasis[column]);
                 }
+            }
+            if (!stiffness.multiply(r, kr))
+                return fail("final stiffness multiplication failed during Krylov K-reorthogonalization");
 
-            const auto normScale = absoluteDot(r, kr);
             const auto normSquared = dot(r, kr);
-            if (!std::isfinite(normSquared) || !std::isfinite(normScale))
+            const auto roundoffBound = quadraticRoundoffBound(stiffness, r);
+            if (!std::isfinite(normSquared) || !std::isfinite(roundoffBound))
                 return fail("non-finite K-norm during Krylov expansion");
-            const auto roundoffBound = dotProductRoundoffBound(normScale, n);
             if (normSquared < -roundoffBound)
                 return fail("materially negative K-norm during Krylov expansion; inspect factorization conditioning and reorthogonalization");
             if (normSquared <= roundoffBound)
@@ -353,25 +374,44 @@ private:
         return value;
     }
 
-    static double absoluteDot(const std::vector<double>& a,
-        const std::vector<double>& b)
+    static double quadraticRoundoffBound(const SparsePlateMatrixCsr& matrix,
+        const std::vector<double>& x)
     {
-        double value = 0.0;
-        for (std::size_t i = 0; i < a.size(); ++i)
+        if (matrix.dimension != x.size())
+            return std::numeric_limits<double>::infinity();
+
+        // Sum |x_i| * sum_j |K_ij| |x_j|. Unlike |x_i (Kx)_i|,
+        // this does not hide cancellation inside the sparse matrix-vector
+        // product and therefore bounds both matvec and final dot-product error.
+        double absoluteQuadraticScale = 0.0;
+        double correction = 0.0;
+        std::size_t maximumRowTerms = 0;
+        for (std::size_t row = 0; row < matrix.dimension; ++row)
         {
-            value += std::abs(a[i] * b[i]);
-            if (!std::isfinite(value))
+            double rowScale = 0.0;
+            const auto first = matrix.rowOffsets[row];
+            const auto last = matrix.rowOffsets[row + 1];
+            maximumRowTerms = std::max(maximumRowTerms, last - first);
+            for (std::size_t entry = first; entry < last; ++entry)
+            {
+                const auto column = matrix.columnIndices[entry];
+                rowScale += std::abs(matrix.values[entry]) * std::abs(x[column]);
+                if (!std::isfinite(rowScale))
+                    return std::numeric_limits<double>::infinity();
+            }
+            const auto term = std::abs(x[row]) * rowScale;
+            const auto adjusted = term - correction;
+            const auto next = absoluteQuadraticScale + adjusted;
+            correction = (next - absoluteQuadraticScale) - adjusted;
+            absoluteQuadraticScale = next;
+            if (!std::isfinite(absoluteQuadraticScale))
                 return std::numeric_limits<double>::infinity();
         }
-        return value;
-    }
 
-    static double dotProductRoundoffBound(double absoluteProductSum,
-        std::size_t termCount)
-    {
-        const auto operations = std::max(1.0, static_cast<double>(termCount));
+        const auto operations = std::max(1.0,
+            static_cast<double>(matrix.dimension + maximumRowTerms));
         return 8.0 * operations * std::numeric_limits<double>::epsilon()
-            * absoluteProductSum;
+            * absoluteQuadraticScale;
     }
     static void scale(std::vector<double>& x, double value)
     {
