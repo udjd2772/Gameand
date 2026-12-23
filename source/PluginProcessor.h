@@ -144,6 +144,14 @@ private:
     // eight-port force solve. No allocation or locking occurs in processBlock.
     std::array<gameand::physics::CoupledPianoCourse, voiceCount> couplingTrialCourses {};
     gameand::physics::Soundboard::BridgeZoneForces previousBridgePortForceGuess {};
+    using BridgePortInverseResidualJacobian = std::array<
+        gameand::physics::Soundboard::BridgeZoneForces,
+        gameand::physics::Soundboard::bridgeZoneCount>;
+    // Retain the inverse residual Jacobian across adjacent samples while the
+    // active course/contact set is unchanged. It is algebraic solver state,
+    // not additional physical state.
+    BridgePortInverseResidualJacobian inverseBridgePortResidualJacobian {};
+    bool bridgePortInverseResidualJacobianValid = false;
     bool bridgePortSolveConverged = true;
     int bridgePortSolveIterations = 0;
     double bridgePortSolveResidualNewtons = 0.0;

@@ -272,6 +272,7 @@ void GameandAudioProcessor::prepareToPlay(double sampleRate, int)
             preparedKeyTensions[keyIndex] = 0.0;
     }
     previousBridgePortForceGuess.fill(0.0);
+    bridgePortInverseResidualJacobianValid = false;
     bridgePortSolveConverged = true;
     bridgePortSolveIterations = 0;
     bridgePortSolveResidualNewtons = 0.0;
@@ -305,6 +306,7 @@ void GameandAudioProcessor::releaseResources()
     soundboard.reset();
     activeVoiceCount = 0;
     previousBridgePortForceGuess.fill(0.0);
+    bridgePortInverseResidualJacobianValid = false;
     bridgePortSolveConverged = true;
     bridgePortSolveIterations = 0;
     bridgePortSolveResidualNewtons = 0.0;
@@ -367,6 +369,8 @@ void GameandAudioProcessor::noteOn(int note, float velocity) noexcept
 
     const auto selectedIndex = static_cast<std::size_t>(selected - voices.data());
     const auto wasAlreadyActive = selected->active;
+    // Note admission, retrigger and voice stealing change the course set.
+    bridgePortInverseResidualJacobianValid = false;
     selected->active = false;
     selected->keyDown = false;
     selected->note = -1;
@@ -393,6 +397,7 @@ void GameandAudioProcessor::noteOff(int note) noexcept
     {
         if (voice.active && voice.keyDown && voice.note == note)
         {
+            bridgePortInverseResidualJacobianValid = false;
             voice.keyDown = false;
             voice.course.release();
             voice.course.setDamperContactTarget(1.0 - sustainPedalAmount);
@@ -425,8 +430,11 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
     PortVector previousForceInput {};
     PortVector previousResidual {};
     PortMatrix inverseResidualJacobian {};
-    for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
-        inverseResidualJacobian[zone][zone] = -1.0;
+    if (bridgePortInverseResidualJacobianValid)
+        inverseResidualJacobian = inverseBridgePortResidualJacobian;
+    else
+        for (std::size_t zone = 0; zone < Soundboard::bridgeZoneCount; ++zone)
+            inverseResidualJacobian[zone][zone] = -1.0;
     bool havePreviousResidual = false;
     for (int iteration = 0;
          iteration < maximumPortSolveIterations && activeVoiceCount > 0;
@@ -602,6 +610,18 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
         havePreviousResidual = true;
         forceGuess = nextForceGuess;
     }
+    // Reuse the converged inverse-Jacobian approximation on the next sample
+    // of the same active course/contact set. A failed solve is never retained.
+    if (activeVoiceCount > 0 && bridgePortSolveConverged)
+    {
+        inverseBridgePortResidualJacobian = inverseResidualJacobian;
+        bridgePortInverseResidualJacobianValid = true;
+    }
+    else
+    {
+        bridgePortInverseResidualJacobianValid = false;
+    }
+
     blockMaximumBridgePortSolveIterations = std::max(
         blockMaximumBridgePortSolveIterations, bridgePortSolveIterations);
     if (activeVoiceCount > 0 && bridgePortSolveIterations > 0)
@@ -642,6 +662,7 @@ double GameandAudioProcessor::renderVoiceMix() noexcept
             --voice.samplesUntilRetire;
             if (voice.samplesUntilRetire == 0)
             {
+                bridgePortInverseResidualJacobianValid = false;
                 voice.active = false;
                 voice.note = -1;
                 activeVoiceIndices[activeIndex] = activeVoiceIndices[activeVoiceCount - 1];
@@ -744,6 +765,8 @@ void GameandAudioProcessor::processBlockImpl(juce::AudioBuffer<Sample>& buffer, 
         {
             const auto previousPedalAmount = sustainPedalAmount;
             sustainPedalAmount = static_cast<double>(message.getControllerValue()) / 127.0;
+            if (sustainPedalAmount != previousPedalAmount)
+                bridgePortInverseResidualJacobianValid = false;
             for (auto& voice : voices)
             {
                 if (!voice.active || voice.keyDown)
