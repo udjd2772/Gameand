@@ -2,7 +2,7 @@
 
 - Source commit: `fe021b50d8b55230ce3b7579e8e7bba8d8927bef` on `physics/soundboard-modal-redesign`; PR [#4](https://github.com/udjd2772/Gameand/pull/4) remains open.
 - Windows Push #1115: [run 51252300281](https://github.com/udjd2772/Gameand/actions/runs/51252300281) — Configure in progress at last inspection; Standalone/VST3 build, CTest, artifact and release are pending.
-- Windows PR #1116: [run 51252308354](https://github.com/udjd2772/Gameand/actions/runs/51252308354) — Configure in progress at last inspection; Standalone/VST3 build, CTest, artifact and candidate Release are pending.
+- Windows PR #1116: [run 51252308354](https://github.com/udjd2772/Gameand/actions/runs/51252308354) — cancelled after the PR branch advanced to a documentation-only commit; no completed CTest result, artifact or candidate Release.
 - Documentation-policy Push #1147 ([run](https://github.com/udjd2772/Gameand/actions/runs/51252300231)) and PR #1148 ([run](https://github.com/udjd2772/Gameand/actions/runs/51252308356)) both passed.
 - The current correction retains the converged 8×8 inverse-Broyden Jacobian between adjacent samples while the active course/contact set remains stable. Note On/retrigger/voice stealing, Note Off, CC64 changes, voice retirement and a failed solve invalidate it. The physical residual, FP64, 32-iteration cap, 1e-13 relative tolerance, trust region and exactly 256 voices are unchanged.
 - Previous PR #1114 ([run 50828627024](https://github.com/udjd2772/Gameand/actions/runs/50828627024)) built Standalone/VST3 but failed CTest 18/19: one sample in the sustained 256-voice render exhausted 32 iterations. It produced no artifact or release.
