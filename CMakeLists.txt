@@ -35,9 +35,15 @@ target_sources(Gameand PRIVATE
   source/physics/StiffString.cpp
   source/physics/StiffString.h
   source/physics/PianoScale.cpp
+  source/physics/PianoDynamics.cpp
+  source/physics/PianoStringLoss.cpp
+  source/physics/PianoHammerFeltCalibration.cpp
+  source/physics/PianoUnisonTuning.cpp
   source/physics/PianoScale.h
+  source/physics/GeneralizedSymmetricEigen.cpp
   source/physics/ModalPiano.cpp
   source/physics/ModalPiano.h
+  source/physics/OrthotropicPlateMaterial.h
   source/physics/PassiveStringBridge.cpp
   source/physics/PassiveStringBridge.h
   source/physics/MovingBridgeString.cpp
@@ -78,6 +84,10 @@ if(BUILD_TESTING)
 
   add_executable(gameand_piano_scale_tests
     source/physics/PianoScale.cpp
+    source/physics/PianoDynamics.cpp
+    source/physics/PianoStringLoss.cpp
+    source/physics/PianoHammerFeltCalibration.cpp
+    source/physics/PianoUnisonTuning.cpp
     source/physics/StiffString.cpp
     source/physics/PassiveStringBridge.cpp
     tests/physics/PianoScaleTests.cpp
@@ -87,6 +97,7 @@ if(BUILD_TESTING)
 
   add_executable(gameand_modal_piano_tests
     source/physics/ModalPiano.cpp
+    source/physics/GeneralizedSymmetricEigen.cpp
     tests/physics/ModalPianoTests.cpp
   )
   target_include_directories(gameand_modal_piano_tests PRIVATE source/physics)
@@ -115,6 +126,8 @@ if(BUILD_TESTING)
 
   add_executable(gameand_coupled_piano_course_tests
     source/physics/CoupledPianoCourse.cpp
+    source/physics/ModalPiano.cpp
+    source/physics/GeneralizedSymmetricEigen.cpp
     tests/physics/CoupledPianoCourseTests.cpp
   )
   target_include_directories(gameand_coupled_piano_course_tests PRIVATE source/physics)
@@ -139,6 +152,8 @@ if(BUILD_TESTING)
     source/physics/StiffString.cpp
     source/physics/PassiveStringBridge.cpp
     source/physics/ModalPiano.cpp
+    source/physics/GeneralizedSymmetricEigen.cpp
+    source/physics/PianoScale.cpp
     tests/physics/MidiSoundboardIntegrationTests.cpp
   )
   target_include_directories(gameand_midi_soundboard_integration_tests PRIVATE source/physics)
@@ -165,4 +180,140 @@ if(BUILD_TESTING)
     target_compile_options(gameand_processor_render_tests PRIVATE /W4 /permissive-)
   endif()
   add_test(NAME gameand_processor_render_tests COMMAND gameand_processor_render_tests)
+  # All polyphony cases are functional/numerical checks only. Six- and
+  # sixteen-note render timing is deliberately excluded from acceptance.
+  set_tests_properties(gameand_processor_render_tests PROPERTIES RUN_SERIAL TRUE)
+
+  # Isolate per-course and shared soundboard costs without adding timers to
+  # the production audio callback. This is diagnostic, not a quality gate.
+  add_executable(gameand_physics_component_profile_tests
+    source/physics/CoupledPianoCourse.cpp
+    source/physics/ModalPiano.cpp
+    source/physics/GeneralizedSymmetricEigen.cpp
+    tests/processor/PhysicsComponentProfileTests.cpp
+  )
+  target_include_directories(gameand_physics_component_profile_tests PRIVATE source/physics)
+  target_compile_features(gameand_physics_component_profile_tests PRIVATE cxx_std_20)
+  if(MSVC)
+    target_compile_options(gameand_physics_component_profile_tests PRIVATE /W4 /permissive-)
+  endif()
+  # Keep the timing profiler available as a manually invoked diagnostic target,
+  # but do not register it with CTest: six-/sixteen-note performance is excluded.
+
+  add_executable(gameand_generalized_eigen_tests
+    source/physics/GeneralizedSymmetricEigen.cpp
+    tests/physics/GeneralizedSymmetricEigenTests.cpp
+  )
+  target_include_directories(gameand_generalized_eigen_tests PRIVATE source/physics)
+  target_compile_features(gameand_generalized_eigen_tests PRIVATE cxx_std_20)
+  if(MSVC)
+    target_compile_options(gameand_generalized_eigen_tests PRIVATE /W4 /permissive-)
+  endif()
+  add_test(NAME gameand_generalized_eigen_tests COMMAND gameand_generalized_eigen_tests)
+
+  add_executable(gameand_orthotropic_plate_element_tests
+    tests/physics/OrthotropicPlateElementTests.cpp
+  )
+  target_include_directories(gameand_orthotropic_plate_element_tests PRIVATE source/physics)
+  target_compile_features(gameand_orthotropic_plate_element_tests PRIVATE cxx_std_20)
+  if(MSVC)
+    target_compile_options(gameand_orthotropic_plate_element_tests PRIVATE /W4 /permissive-)
+  endif()
+  add_test(NAME gameand_orthotropic_plate_element_tests COMMAND gameand_orthotropic_plate_element_tests)
+
+  add_executable(gameand_orthotropic_plate_mesh_tests
+    tests/physics/OrthotropicPlateMeshTests.cpp
+  )
+  target_include_directories(gameand_orthotropic_plate_mesh_tests PRIVATE source/physics)
+  target_compile_features(gameand_orthotropic_plate_mesh_tests PRIVATE cxx_std_20)
+  if(MSVC)
+    target_compile_options(gameand_orthotropic_plate_mesh_tests PRIVATE /W4 /permissive-)
+  endif()
+  add_test(NAME gameand_orthotropic_plate_mesh_tests COMMAND gameand_orthotropic_plate_mesh_tests)
+
+  add_executable(gameand_orthotropic_plate_edge_foundation_tests
+    tests/physics/OrthotropicPlateEdgeFoundationTests.cpp
+  )
+  target_include_directories(gameand_orthotropic_plate_edge_foundation_tests PRIVATE source/physics)
+  target_compile_features(gameand_orthotropic_plate_edge_foundation_tests PRIVATE cxx_std_20)
+  if(MSVC)
+    target_compile_options(gameand_orthotropic_plate_edge_foundation_tests PRIVATE /W4 /permissive-)
+  endif()
+  add_test(NAME gameand_orthotropic_plate_edge_foundation_tests COMMAND gameand_orthotropic_plate_edge_foundation_tests)
+
+  add_executable(gameand_sparse_plate_constraint_tests
+    tests/physics/SparsePlateConstraintTests.cpp
+  )
+  target_include_directories(gameand_sparse_plate_constraint_tests PRIVATE source/physics)
+  target_compile_features(gameand_sparse_plate_constraint_tests PRIVATE cxx_std_20)
+  if(MSVC)
+    target_compile_options(gameand_sparse_plate_constraint_tests PRIVATE /W4 /permissive-)
+  endif()
+  add_test(NAME gameand_sparse_plate_constraint_tests COMMAND gameand_sparse_plate_constraint_tests)
+
+
+  add_executable(gameand_sparse_generalized_eigen_tests
+    source/physics/GeneralizedSymmetricEigen.cpp
+    tests/physics/SparseGeneralizedSymmetricEigenTests.cpp
+  )
+  target_include_directories(gameand_sparse_generalized_eigen_tests PRIVATE source/physics)
+  target_compile_features(gameand_sparse_generalized_eigen_tests PRIVATE cxx_std_20)
+  if(MSVC)
+    target_compile_options(gameand_sparse_generalized_eigen_tests PRIVATE /W4 /permissive-)
+  endif()
+  add_test(NAME gameand_sparse_generalized_eigen_tests COMMAND gameand_sparse_generalized_eigen_tests)
+
+  add_executable(gameand_orthotropic_plate_rib_tests
+    tests/physics/OrthotropicPlateRibElementTests.cpp
+  )
+  target_include_directories(gameand_orthotropic_plate_rib_tests PRIVATE source/physics)
+  target_compile_features(gameand_orthotropic_plate_rib_tests PRIVATE cxx_std_20)
+  if(MSVC)
+    target_compile_options(gameand_orthotropic_plate_rib_tests PRIVATE /W4 /permissive-)
+  endif()
+  add_test(NAME gameand_orthotropic_plate_rib_tests COMMAND gameand_orthotropic_plate_rib_tests)
+
+  add_executable(gameand_coupled_orthotropic_plate_eigenmodes_tests
+    source/physics/GeneralizedSymmetricEigen.cpp
+    tests/physics/CoupledOrthotropicPlateEigenmodesTests.cpp
+  )
+  target_include_directories(gameand_coupled_orthotropic_plate_eigenmodes_tests PRIVATE source/physics)
+  target_compile_features(gameand_coupled_orthotropic_plate_eigenmodes_tests PRIVATE cxx_std_20)
+  if(MSVC)
+    target_compile_options(gameand_coupled_orthotropic_plate_eigenmodes_tests PRIVATE /W4 /permissive-)
+  endif()
+  add_test(NAME gameand_coupled_orthotropic_plate_eigenmodes_tests
+    COMMAND gameand_coupled_orthotropic_plate_eigenmodes_tests)
+
+  add_executable(gameand_coupled_orthotropic_plate_soundboard_tests
+    source/physics/GeneralizedSymmetricEigen.cpp
+    tests/physics/CoupledOrthotropicPlateSoundboardTests.cpp
+  )
+  target_include_directories(gameand_coupled_orthotropic_plate_soundboard_tests PRIVATE source/physics)
+  target_compile_features(gameand_coupled_orthotropic_plate_soundboard_tests PRIVATE cxx_std_20)
+  if(MSVC)
+    target_compile_options(gameand_coupled_orthotropic_plate_soundboard_tests PRIVATE /W4 /permissive-)
+  endif()
+  add_test(NAME gameand_coupled_orthotropic_plate_soundboard_tests
+    COMMAND gameand_coupled_orthotropic_plate_soundboard_tests)
+
+  add_executable(gameand_orthotropic_plate_rib_assembly_tests
+    tests/physics/OrthotropicPlateRibAssemblyTests.cpp
+  )
+  target_include_directories(gameand_orthotropic_plate_rib_assembly_tests PRIVATE source/physics)
+  target_compile_features(gameand_orthotropic_plate_rib_assembly_tests PRIVATE cxx_std_20)
+  if(MSVC)
+    target_compile_options(gameand_orthotropic_plate_rib_assembly_tests PRIVATE /W4 /permissive-)
+  endif()
+  add_test(NAME gameand_orthotropic_plate_rib_assembly_tests COMMAND gameand_orthotropic_plate_rib_assembly_tests)
+
+  add_executable(gameand_orthotropic_plate_material_tests
+    tests/physics/OrthotropicPlateMaterialTests.cpp
+  )
+  target_include_directories(gameand_orthotropic_plate_material_tests PRIVATE source/physics)
+  target_compile_features(gameand_orthotropic_plate_material_tests PRIVATE cxx_std_20)
+  if(MSVC)
+    target_compile_options(gameand_orthotropic_plate_material_tests PRIVATE /W4 /permissive-)
+  endif()
+  add_test(NAME gameand_orthotropic_plate_material_tests COMMAND gameand_orthotropic_plate_material_tests)
 endif()

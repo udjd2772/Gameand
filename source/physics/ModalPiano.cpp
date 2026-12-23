@@ -1,7 +1,9 @@
 #include "ModalPiano.h"
+#include "OrthotropicPlateMaterial.h"
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace gameand::physics
 {
@@ -16,13 +18,14 @@ bool ModalString::prepare(const Parameters& parameters) noexcept
     prepared = false;
     const auto finite = [](double x) { return std::isfinite(x); };
     if (!finite(parameters.sampleRate) || parameters.sampleRate < 22050.0
-        || parameters.sampleRate > 192000.0
+        || parameters.sampleRate > 384000.0
         || !finite(parameters.lengthMetres) || parameters.lengthMetres <= 0.05
         || !finite(parameters.fundamentalHz) || parameters.fundamentalHz <= 10.0
         || parameters.fundamentalHz >= parameters.sampleRate * 0.45
         || !finite(parameters.inharmonicity) || parameters.inharmonicity < 0.0
         || parameters.inharmonicity > 0.02
         || !finite(parameters.tensionNewtons) || parameters.tensionNewtons <= 0.0
+        || !finite(parameters.axialRigidityNewtons) || parameters.axialRigidityNewtons < 0.0
         || !finite(parameters.linearDensityKgPerMetre) || parameters.linearDensityKgPerMetre <= 0.0
         || !finite(parameters.hammerMassKg) || parameters.hammerMassKg <= 0.0
         || !finite(parameters.strikePosition) || parameters.strikePosition <= 0.0
@@ -31,7 +34,8 @@ bool ModalString::prepare(const Parameters& parameters) noexcept
         || !finite(parameters.feltStiffnessNPerM15) || parameters.feltStiffnessNPerM15 <= 0.0
         || !finite(parameters.feltDampingNsPerM15) || parameters.feltDampingNsPerM15 < 0.0
         || !finite(parameters.sigma0PerSecond) || parameters.sigma0PerSecond < 0.0
-        || !finite(parameters.sigma1Seconds) || parameters.sigma1Seconds < 0.0)
+        || !finite(parameters.sigma1Seconds) || parameters.sigma1Seconds < 0.0
+        || !finite(parameters.damperLossPerSecond) || parameters.damperLossPerSecond < 0.0)
         return false;
 
     p = parameters;
@@ -49,15 +53,14 @@ bool ModalString::prepare(const Parameters& parameters) noexcept
                          * std::sqrt((1.0 + p.inharmonicity * n2)
                                     / (1.0 + p.inharmonicity));
         mode.frequency = omega / twoPi;
-        const auto sigma = p.sigma0PerSecond + p.sigma1Seconds * omega * omega;
-        const auto dampedOmega = std::sqrt(std::max(0.0, omega * omega - sigma * sigma));
-        const auto radius = std::exp(-sigma / p.sampleRate);
-        mode.recurrence = 2.0 * radius * std::cos(dampedOmega / p.sampleRate);
-        mode.radiusSquared = radius * radius;
+        mode.omega = omega;
+        mode.internalSigma = p.sigma0PerSecond + p.sigma1Seconds * omega * omega;
+        mode.damperSigma = p.damperLossPerSecond;
         mode.previous = mode.current = 0.0;
         mode.modalMass = modalMass;
 
         const auto k = n * pi / p.lengthMetres;
+        mode.waveNumberSquared = k * k;
         const auto shapeAtStrike = std::sin(k * x);
         const auto spatialAperture = std::exp(-0.5 * k * k
             * p.hammerWidthMetres * p.hammerWidthMetres);
@@ -76,8 +79,37 @@ bool ModalString::prepare(const Parameters& parameters) noexcept
         }
     }
 
+    damperPedal = 0.0;
+    updateModeDamping();
     reset();
     prepared = true;
+    return true;
+}
+
+void ModalString::updateModeDamping() noexcept
+{
+    for (auto& mode : modes)
+    {
+        const auto sigma = mode.internalSigma
+            + mode.damperSigma * (1.0 - damperPedal);
+        const auto dampedOmega = std::sqrt(std::max(0.0,
+            mode.omega * mode.omega - sigma * sigma));
+        const auto radius = std::exp(-sigma / p.sampleRate);
+        mode.recurrence = 2.0 * radius * std::cos(dampedOmega / p.sampleRate);
+        mode.radiusSquared = radius * radius;
+    }
+}
+
+bool ModalString::setDamperPedalPosition(double normalizedPosition) noexcept
+{
+    if (!prepared || !std::isfinite(normalizedPosition)
+        || normalizedPosition < 0.0 || normalizedPosition > 1.0)
+        return false;
+    if (normalizedPosition != damperPedal)
+    {
+        damperPedal = normalizedPosition;
+        updateModeDamping();
+    }
     return true;
 }
 
@@ -88,7 +120,10 @@ void ModalString::reset() noexcept
     hammerDisplacement = 0.0;
     hammerVelocity = 0.0;
     maximumCompression = 0.0;
+    geometricTensionIncrement = 0.0;
     contactSamples = 0;
+    damperPedal = 0.0;
+    updateModeDamping();
     hammerActive = false;
 }
 
@@ -130,15 +165,43 @@ double ModalString::renderBridgeForce() noexcept
         if (compression > 0.0)
         {
             maximumCompression = std::max(maximumCompression, compression);
-            const auto rootCompression = std::sqrt(compression);
-            const auto relativeVelocity = hammerVelocity - velocityAtStrike;
-            const auto elasticForce = p.feltStiffnessNPerM15
-                                    * compression * rootCompression;
-            const auto dissipativeForce = p.feltDampingNsPerM15
-                                        * rootCompression * relativeVelocity;
-            contactForce = std::max(0.0, elasticForce + dissipativeForce);
+            // Solve the nonlinear felt law against the hammer/string
+            // effective mass instead of evaluating force from an unconstrained
+            // predicted overlap. The same sample-held force updates hammer
+            // and string modal coordinates, enforcing equal-and-opposite
+            // contact impulse in the discrete step.
+            double inverseEffectiveMass = 1.0 / p.hammerMassKg;
+            for (const auto& mode : modes)
+                inverseEffectiveMass += mode.strikeShape * mode.strikeShape
+                    / mode.modalMass;
+            const auto freeRelativeVelocity = hammerVelocity - velocityAtStrike;
+            const auto freeCompression = compression;
+            const auto maximumForce = freeCompression
+                / (dt2 * inverseEffectiveMass);
+            const auto contactLaw = [&](double force)
+            {
+                const auto correctedCompression = std::max(0.0,
+                    freeCompression - force * dt2 * inverseEffectiveMass);
+                const auto correctedRelativeVelocity = freeRelativeVelocity
+                    - force * dt * inverseEffectiveMass;
+                const auto root = std::sqrt(correctedCompression);
+                return p.feltStiffnessNPerM15 * correctedCompression * root
+                    + p.feltDampingNsPerM15 * root * correctedRelativeVelocity;
+            };
+            double lowerForce = 0.0;
+            double upperForce = maximumForce;
+            for (int iteration = 0; iteration < 32; ++iteration)
+            {
+                const auto candidate = 0.5 * (lowerForce + upperForce);
+                if (candidate - contactLaw(candidate) > 0.0)
+                    upperForce = candidate;
+                else
+                    lowerForce = candidate;
+            }
+            contactForce = 0.5 * (lowerForce + upperForce);
             hammerVelocity -= contactForce * dt / p.hammerMassKg;
-            hammerDisplacement = predictedHammerPosition;
+            hammerDisplacement = predictedHammerPosition
+                - contactForce * dt2 / p.hammerMassKg;
             ++contactSamples;
         }
         else
@@ -149,10 +212,22 @@ double ModalString::renderBridgeForce() noexcept
         }
     }
 
+    // Mid-plane stretching couples all transverse modes through one
+    // instantaneous axial-tension increment. For sine modes,
+    // integral(w_x^2 dx) = L/2 * sum(k_n^2 q_n^2), hence
+    // deltaT = EA/4 * sum(k_n^2 q_n^2).
+    double modalSlopeEnergy = 0.0;
+    for (const auto& mode : modes)
+        modalSlopeEnergy += mode.waveNumberSquared * mode.current * mode.current;
+    geometricTensionIncrement = 0.25 * p.axialRigidityNewtons * modalSlopeEnergy;
+
     double bridgeForce = 0.0;
     for (auto& mode : modes)
     {
-        const auto modalAcceleration = contactForce * mode.strikeShape / mode.modalMass;
+        const auto contactAcceleration = contactForce * mode.strikeShape / mode.modalMass;
+        const auto stretchingAcceleration = -geometricTensionIncrement
+            * mode.waveNumberSquared * mode.current / p.linearDensityKgPerMetre;
+        const auto modalAcceleration = contactAcceleration + stretchingAcceleration;
         const auto next = mode.recurrence * mode.current
                         - mode.radiusSquared * mode.previous
                         + modalAcceleration * dt2;
@@ -170,78 +245,249 @@ double ModalString::modalFrequency(std::size_t index) const noexcept
 
 bool Soundboard::prepare(double newSampleRate) noexcept
 {
-    prepared = false;
-    if (!std::isfinite(newSampleRate) || newSampleRate < 22050.0 || newSampleRate > 192000.0)
-        return false;
-
-    // A rib-stiffened, simply-supported rectangular plate is used as a first
-    // spatially distributed soundboard approximation. Dimensions/material
-    // values and the rib-stiffness multiplier are provisional, not fitted data.
-    constexpr double length = 1.65;
-    constexpr double width = 1.05;
-    constexpr double thickness = 0.010;
-    constexpr double youngsModulus = 12.0e9;
-    constexpr double poissonRatio = 0.25;
-    constexpr double density = 450.0;
-    constexpr double ribStiffnessMultiplier = 2.25;
-    constexpr std::array<std::array<unsigned int, 2>, modeCount> modeNumbers {{
-        {{1, 1}}, {{2, 1}}, {{1, 2}}, {{3, 1}},
-        {{2, 2}}, {{1, 3}}, {{4, 1}}, {{3, 2}},
-        {{2, 3}}, {{5, 1}}, {{4, 2}}, {{1, 4}}
-    }};
-
-    const auto rigidity = youngsModulus * thickness * thickness * thickness
-        / (12.0 * (1.0 - poissonRatio * poissonRatio)) * ribStiffnessMultiplier;
-    const auto arealMass = density * thickness;
-    const auto waveCoefficient = std::sqrt(rigidity / arealMass);
-    const auto modalMass = arealMass * length * width * 0.25;
-
-    sampleRate = newSampleRate;
-    const auto dt = 1.0 / sampleRate;
-    for (std::size_t i = 0; i < modeCount; ++i)
+    if (!std::isfinite(newSampleRate) || newSampleRate < 22050.0
+        || newSampleRate > 384000.0)
     {
-        auto& mode = modes[i];
-        const auto m = modeNumbers[i][0];
-        const auto n = modeNumbers[i][1];
-        const auto spatialK2 = (static_cast<double>(m) / length)
-                                * (static_cast<double>(m) / length)
-                             + (static_cast<double>(n) / width)
-                                * (static_cast<double>(n) / width);
-        const auto omega = pi * pi * waveCoefficient * spatialK2;
-        mode.frequency = omega / twoPi;
-        mode.bridgeModeX = m;
-        mode.bridgeModeY = n;
-        mode.modalMass = modalMass;
-
-        // Modal Q increases moderately with frequency; these are explicit
-        // provisional losses pending measured bridge/soundboard mobility data.
-        const auto q = 32.0 + std::min(28.0, mode.frequency * 0.035);
-        const auto sigma = pi * mode.frequency / q;
-        const auto radius = std::exp(-sigma * dt);
-        const auto dampedOmega = std::sqrt(std::max(0.0, omega * omega - sigma * sigma));
-        mode.recurrence = 2.0 * radius * std::cos(dampedOmega * dt);
-        mode.radiusSquared = radius * radius;
-        mode.previous = mode.current = 0.0;
-
-        // Exact spatial integral of the simply-supported mode shape (m^2).
-        // Even modes have zero monopole volume displacement and therefore do
-        // not contribute to this far-field monopole term.
-        const auto mn = static_cast<double>(m * n);
-        mode.radiationAreaIntegral = ((m % 2U) != 0U && (n % 2U) != 0U)
-            ? 4.0 * length * width / (mn * pi * pi)
-            : 0.0;
+        prepared = false;
+        activeModes = 0;
+        return false;
     }
 
-    pendingModalForces.fill(0.0);
-    prepared = true;
-    return true;
+    try
+    {
+        CoupledOrthotropicPlateSoundboard::Parameters parameters;
+        parameters.sampleRate = newSampleRate;
+        parameters.modalLossFactor = 0.025;
+        parameters.radiationObservationDistanceMetres = 1.50;
+        parameters.airDensityKgPerCubicMetre = 1.20;
+        parameters.speedOfSoundMetresPerSecond = 343.0;
+        parameters.radiationQuadratureX = 12;
+        parameters.radiationQuadratureY = 10;
+        parameters.plate.elementsX = 8;
+        parameters.plate.elementsY = 6;
+        parameters.plate.lengthXMetres = 1.70;
+        parameters.plate.lengthYMetres = 1.30;
+        parameters.plate.arealDensityKgPerSquareMetre = 7.0;
+        const OrthotropicPlateMaterial spruce {
+            15.8e9, 0.85e9, 0.84e9, 0.3, 0.01
+        };
+        if (!spruce.calculateBendingRigidity(parameters.plate.bendingRigidity))
+            return false;
+        parameters.plate.elementMaterialAnglesRadians.assign(
+            parameters.plate.elementsX * parameters.plate.elementsY, 0.23);
+        parameters.plate.eigen.modeCount = modeCount;
+        parameters.plate.eigen.maximumIterations = 128;
+        parameters.plate.eigen.maximumMassSolveIterations = 600;
+        parameters.plate.eigen.eigenTolerance = 1.0e-9;
+        parameters.plate.eigen.massSolveTolerance = 1.0e-11;
+        if (!CoupledOrthotropicPlateEigenmodes::makeClampedPerimeterDofs(
+                parameters.plate.elementsX, parameters.plate.elementsY,
+                parameters.plate.fixedDofIndices))
+            return false;
+        parameters.bridgePorts.reserve(bridgeZoneCount);
+        for (std::size_t zone = 0; zone < bridgeZoneCount; ++zone)
+        {
+            const auto keyPosition = (static_cast<double>(zone) + 0.5)
+                / static_cast<double>(bridgeZoneCount);
+            parameters.bridgePorts.push_back({
+                0.10 + 0.80 * keyPosition, 0.12
+            });
+        }
+        return prepare(parameters);
+    }
+    catch (...)
+    {
+        prepared = false;
+        plate.reset();
+        activeModes = 0;
+        return false;
+    }
+}
+
+bool Soundboard::prepare(
+    const CoupledOrthotropicPlateSoundboard::Parameters& parameters) noexcept
+{
+    prepared = false;
+    activeModes = 0;
+    const auto newSampleRate = parameters.sampleRate;
+    if (!std::isfinite(newSampleRate) || newSampleRate < 22050.0
+        || newSampleRate > 384000.0
+        || parameters.plate.eigen.modeCount == 0
+        || parameters.plate.eigen.modeCount > modeCount
+        || parameters.bridgePorts.size() != bridgeZoneCount)
+        return false;
+
+    try
+    {
+        auto candidate = std::make_unique<CoupledOrthotropicPlateSoundboard>();
+        if (!candidate->prepare(parameters)
+            || candidate->activeModeCount() == 0
+            || candidate->activeModeCount() > modeCount
+            || candidate->modalFrequency(candidate->activeModeCount() - 1)
+                >= newSampleRate * 0.45)
+            return false;
+
+        plate = std::move(candidate);
+        sampleRate = newSampleRate;
+        activeModes = plate->activeModeCount();
+        pendingZoneForces.fill(0.0);
+        lastSampleBridgeForceByZoneNewtons.fill(0.0);
+        lastSampleDiscretePortVelocity.fill(0.0);
+        lastSampleDiscretePortVelocityOffset.fill(0.0);
+        nextSampleDiscretePortVelocityOffset.fill(0.0);
+        nextSampleMidpointDisplacementOffset.fill(0.0);
+        modalDiscreteInputWorkByBridgeZoneJoules.fill(0.0);
+        lastSampleInputWorkByBridgeZoneJoules.fill(0.0);
+        for (auto& row : discretePortVelocityCompliance)
+            row.fill(0.0);
+        for (auto& row : midpointDisplacementCompliance)
+            row.fill(0.0);
+        for (std::size_t row = 0; row < bridgeZoneCount; ++row)
+            for (std::size_t column = 0; column < bridgeZoneCount; ++column)
+            {
+                discretePortVelocityCompliance[row][column] =
+                    plate->discretePortVelocityComplianceAtBridgePorts(row, column);
+                midpointDisplacementCompliance[row][column] =
+                    plate->midpointDisplacementComplianceAtBridgePorts(row, column);
+            }
+        modalDiscreteInputWorkJoules = 0.0;
+        modalDiscreteDissipationJoules = 0.0;
+        discreteEnergyLedgerEnabled = false;
+        prepared = true;
+        updateNextSampleAffineMaps();
+        return true;
+    }
+    catch (...)
+    {
+        plate.reset();
+        activeModes = 0;
+        return false;
+    }
 }
 
 void Soundboard::reset() noexcept
 {
-    for (auto& mode : modes)
-        mode.previous = mode.current = 0.0;
-    pendingModalForces.fill(0.0);
+    if (plate)
+        plate->reset();
+    pendingZoneForces.fill(0.0);
+    lastSampleBridgeForceByZoneNewtons.fill(0.0);
+    lastSampleDiscretePortVelocity.fill(0.0);
+    lastSampleDiscretePortVelocityOffset.fill(0.0);
+    lastSampleInputWorkByBridgeZoneJoules.fill(0.0);
+    modalDiscreteInputWorkByBridgeZoneJoules.fill(0.0);
+    modalDiscreteInputWorkJoules = 0.0;
+    modalDiscreteDissipationJoules = 0.0;
+    if (prepared)
+        updateNextSampleAffineMaps();
+    else
+    {
+        nextSampleDiscretePortVelocityOffset.fill(0.0);
+        nextSampleMidpointDisplacementOffset.fill(0.0);
+    }
+}
+
+double Soundboard::zoneCoordinate(double normalizedKeyPosition) noexcept
+{
+    const auto key = std::clamp(normalizedKeyPosition, 0.0, 1.0);
+    return std::clamp(key * static_cast<double>(bridgeZoneCount) - 0.5,
+        0.0, static_cast<double>(bridgeZoneCount - 1));
+}
+
+void Soundboard::distributeBridgeForce(BridgeZoneForces& zoneForces,
+                                       double bridgeForceNewtons,
+                                       double normalizedKeyPosition) noexcept
+{
+    if (!std::isfinite(bridgeForceNewtons)
+        || !std::isfinite(normalizedKeyPosition))
+        return;
+    const auto coordinate = zoneCoordinate(normalizedKeyPosition);
+    const auto low = static_cast<std::size_t>(std::floor(coordinate));
+    const auto high = std::min(low + 1, bridgeZoneCount - 1);
+    const auto fraction = coordinate - static_cast<double>(low);
+    zoneForces[low] += bridgeForceNewtons * (1.0 - fraction);
+    if (high != low)
+        zoneForces[high] += bridgeForceNewtons * fraction;
+}
+
+Soundboard::NextSampleBridgePortStates Soundboard::nextSampleBridgePortStates(
+    const BridgeZoneForces& zoneForces) const noexcept
+{
+    NextSampleBridgePortStates result;
+    if (!prepared)
+        return result;
+    // One eight-zone affine response is shared by every active course.
+    // Preserve the original ascending source-zone summation order.
+    for (std::size_t row = 0; row < bridgeZoneCount; ++row)
+    {
+        auto displacement = nextSampleMidpointDisplacementOffset[row];
+        auto velocity = nextSampleDiscretePortVelocityOffset[row];
+        for (std::size_t column = 0; column < bridgeZoneCount; ++column)
+        {
+            displacement += midpointDisplacementCompliance[row][column]
+                * zoneForces[column];
+            velocity += discretePortVelocityCompliance[row][column]
+                * zoneForces[column];
+        }
+        result.midpointDisplacementMetres[row] = displacement;
+        result.discreteVelocityMetresPerSecond[row] = velocity;
+    }
+    return result;
+}
+
+Soundboard::InterpolatedNextSamplePortState Soundboard::nextSamplePortStateAt(
+    double normalizedKeyPosition,
+    const NextSampleBridgePortStates& portStates) const noexcept
+{
+    if (!prepared || !std::isfinite(normalizedKeyPosition))
+        return {};
+    const auto coordinate = zoneCoordinate(normalizedKeyPosition);
+    const auto low = static_cast<std::size_t>(std::floor(coordinate));
+    const auto high = std::min(low + 1, bridgeZoneCount - 1);
+    const auto fraction = coordinate - static_cast<double>(low);
+    return {
+        portStates.midpointDisplacementMetres[low] * (1.0 - fraction)
+            + portStates.midpointDisplacementMetres[high] * fraction,
+        portStates.discreteVelocityMetresPerSecond[low] * (1.0 - fraction)
+            + portStates.discreteVelocityMetresPerSecond[high] * fraction
+    };
+}
+
+double Soundboard::nextSampleMidpointDisplacementAt(
+    double normalizedKeyPosition, const BridgeZoneForces& zoneForces) const noexcept
+{
+    if (!prepared || !std::isfinite(normalizedKeyPosition))
+        return 0.0;
+    const auto valueAtZone = [&](std::size_t row) noexcept
+    {
+        double value = nextSampleMidpointDisplacementOffset[row];
+        for (std::size_t column = 0; column < bridgeZoneCount; ++column)
+            value += midpointDisplacementCompliance[row][column] * zoneForces[column];
+        return value;
+    };
+    const auto coordinate = zoneCoordinate(normalizedKeyPosition);
+    const auto low = static_cast<std::size_t>(std::floor(coordinate));
+    const auto high = std::min(low + 1, bridgeZoneCount - 1);
+    const auto fraction = coordinate - static_cast<double>(low);
+    return valueAtZone(low) * (1.0 - fraction) + valueAtZone(high) * fraction;
+}
+
+double Soundboard::nextSampleDiscreteVelocityAt(
+    double normalizedKeyPosition, const BridgeZoneForces& zoneForces) const noexcept
+{
+    if (!prepared || !std::isfinite(normalizedKeyPosition))
+        return 0.0;
+    const auto valueAtZone = [&](std::size_t row) noexcept
+    {
+        double value = nextSampleDiscretePortVelocityOffset[row];
+        for (std::size_t column = 0; column < bridgeZoneCount; ++column)
+            value += discretePortVelocityCompliance[row][column] * zoneForces[column];
+        return value;
+    };
+    const auto coordinate = zoneCoordinate(normalizedKeyPosition);
+    const auto low = static_cast<std::size_t>(std::floor(coordinate));
+    const auto high = std::min(low + 1, bridgeZoneCount - 1);
+    const auto fraction = coordinate - static_cast<double>(low);
+    return valueAtZone(low) * (1.0 - fraction) + valueAtZone(high) * fraction;
 }
 
 void Soundboard::addBridgeForce(double bridgeForceNewtons,
@@ -250,21 +496,50 @@ void Soundboard::addBridgeForce(double bridgeForceNewtons,
     if (!prepared || !std::isfinite(bridgeForceNewtons)
         || !std::isfinite(normalizedKeyPosition))
         return;
+    BridgeZoneForces distributed {};
+    distributeBridgeForce(distributed, bridgeForceNewtons, normalizedKeyPosition);
+    for (std::size_t zone = 0; zone < bridgeZoneCount; ++zone)
+        if (distributed[zone] != 0.0)
+        {
+            (void) plate->addBridgeForce(zone, distributed[zone]);
+            pendingZoneForces[zone] += distributed[zone];
+        }
+}
 
-    constexpr double length = 1.65;
-    constexpr double width = 1.05;
-    const auto keyPosition = std::clamp(normalizedKeyPosition, 0.0, 1.0);
-    const auto bridgeX = (0.10 + 0.80 * keyPosition) * length;
-    const auto bridgeY = 0.12 * width;
+double Soundboard::bridgeDisplacementAt(double normalizedKeyPosition) const noexcept
+{
+    if (!prepared || !std::isfinite(normalizedKeyPosition))
+        return 0.0;
+    const auto coordinate = zoneCoordinate(normalizedKeyPosition);
+    const auto low = static_cast<std::size_t>(std::floor(coordinate));
+    const auto high = std::min(low + 1, bridgeZoneCount - 1);
+    const auto fraction = coordinate - static_cast<double>(low);
+    return plate->displacementAtBridgePort(low) * (1.0 - fraction)
+        + plate->displacementAtBridgePort(high) * fraction;
+}
 
-    for (std::size_t i = 0; i < modeCount; ++i)
+double Soundboard::bridgeVelocityAt(double normalizedKeyPosition) const noexcept
+{
+    if (!prepared || !std::isfinite(normalizedKeyPosition))
+        return 0.0;
+    const auto coordinate = zoneCoordinate(normalizedKeyPosition);
+    const auto low = static_cast<std::size_t>(std::floor(coordinate));
+    const auto high = std::min(low + 1, bridgeZoneCount - 1);
+    const auto fraction = coordinate - static_cast<double>(low);
+    return plate->velocityAtBridgePort(low) * (1.0 - fraction)
+        + plate->velocityAtBridgePort(high) * fraction;
+}
+
+void Soundboard::updateNextSampleAffineMaps() noexcept
+{
+    if (!prepared)
+        return;
+    for (std::size_t zone = 0; zone < bridgeZoneCount; ++zone)
     {
-        const auto& mode = modes[i];
-        const auto shape = std::sin(pi * static_cast<double>(mode.bridgeModeX)
-                                    * bridgeX / length)
-                         * std::sin(pi * static_cast<double>(mode.bridgeModeY)
-                                    * bridgeY / width);
-        pendingModalForces[i] += bridgeForceNewtons * shape;
+        nextSampleDiscretePortVelocityOffset[zone] =
+            plate->discretePortVelocityOffsetForNextSampleAtBridgePort(zone);
+        nextSampleMidpointDisplacementOffset[zone] =
+            plate->midpointDisplacementOffsetForNextSampleAtBridgePort(zone);
     }
 }
 
@@ -273,39 +548,115 @@ double Soundboard::render() noexcept
     if (!prepared)
         return 0.0;
 
-    const auto dt = 1.0 / sampleRate;
-    const auto dt2 = dt * dt;
-    constexpr double airDensityKgPerCubicMetre = 1.20;
-    constexpr double referenceMicrophoneDistanceMetres = 1.0;
-    const auto farFieldPressureFactor = airDensityKgPerCubicMetre
-        / (4.0 * pi * referenceMicrophoneDistanceMetres);
-    double radiatedPressurePascals = 0.0;
-    for (std::size_t i = 0; i < modeCount; ++i)
+    if (discreteEnergyLedgerEnabled)
     {
-        auto& mode = modes[i];
-        const auto modalAcceleration = pendingModalForces[i] / mode.modalMass;
-        const auto next = mode.recurrence * mode.current
-                        - mode.radiusSquared * mode.previous
-                        + modalAcceleration * dt2;
-        // The far-field monopole pressure is rho/(4*pi*r) times the time
-        // derivative of soundboard volume velocity. The mode's exact area
-        // integral converts modal acceleration (m/s^2) to volume acceleration
-        // (m^3/s^2), yielding pressure in pascals rather than an arbitrary
-        // dimensionless/velocity output.
-        const auto modalAccelerationFromState =
-            (next - 2.0 * mode.current + mode.previous) / dt2;
-        radiatedPressurePascals += farFieldPressureFactor
-            * mode.radiationAreaIntegral * modalAccelerationFromState;
-        mode.previous = mode.current;
-        mode.current = next;
-        pendingModalForces[i] = 0.0;
+        const auto inputWork = plate->discreteInputWorkJoulesForNextSample(
+            pendingZoneForces.data(), pendingZoneForces.size());
+        const auto dissipation = plate->discreteDissipationJoulesForNextSample(
+            pendingZoneForces.data(), pendingZoneForces.size());
+        modalDiscreteInputWorkJoules += inputWork;
+        modalDiscreteDissipationJoules += dissipation;
+        for (std::size_t zone = 0; zone < bridgeZoneCount; ++zone)
+        {
+            const auto force = pendingZoneForces[zone];
+            const auto offset =
+                plate->discretePortVelocityOffsetForNextSampleAtBridgePort(zone);
+            const auto velocity = plate->predictDiscretePortVelocityAtBridgePort(
+                zone, pendingZoneForces.data(), pendingZoneForces.size());
+            lastSampleBridgeForceByZoneNewtons[zone] = force;
+            lastSampleDiscretePortVelocityOffset[zone] = offset;
+            lastSampleDiscretePortVelocity[zone] = velocity;
+            const auto work = force * velocity / sampleRate;
+            lastSampleInputWorkByBridgeZoneJoules[zone] = work;
+            modalDiscreteInputWorkByBridgeZoneJoules[zone] += work;
+        }
     }
-    return std::isfinite(radiatedPressurePascals) ? radiatedPressurePascals : 0.0;
+    else
+    {
+        lastSampleBridgeForceByZoneNewtons = pendingZoneForces;
+        lastSampleDiscretePortVelocity.fill(0.0);
+        lastSampleDiscretePortVelocityOffset.fill(0.0);
+        lastSampleInputWorkByBridgeZoneJoules.fill(0.0);
+    }
+
+    (void) plate->render();
+    pendingZoneForces.fill(0.0);
+    updateNextSampleAffineMaps();
+    return plate->lastRadiatedPressurePascals();
+}
+
+double Soundboard::modalEnergyDiagnosticJoules() const noexcept
+{
+    return prepared ? plate->modalDiscreteStorageEnergyJoules() : 0.0;
+}
+
+double Soundboard::modalDiscreteStorageDiagnosticJoules() const noexcept
+{
+    return prepared ? plate->modalDiscreteStorageEnergyJoules() : 0.0;
+}
+
+void Soundboard::setDiscreteEnergyLedgerEnabled(bool enabled) noexcept
+{
+    discreteEnergyLedgerEnabled = enabled;
+    if (!enabled)
+    {
+        modalDiscreteInputWorkJoules = 0.0;
+        modalDiscreteDissipationJoules = 0.0;
+        modalDiscreteInputWorkByBridgeZoneJoules.fill(0.0);
+        lastSampleInputWorkByBridgeZoneJoules.fill(0.0);
+        lastSampleBridgeForceByZoneNewtons.fill(0.0);
+        lastSampleDiscretePortVelocity.fill(0.0);
+        lastSampleDiscretePortVelocityOffset.fill(0.0);
+    }
+}
+
+void Soundboard::requestDiscretePortAffineMapAtBridgeZone(std::size_t zone) const noexcept
+{
+    (void) zone;
 }
 
 double Soundboard::modalFrequency(std::size_t index) const noexcept
 {
-    return index < modeCount ? modes[index].frequency : 0.0;
+    return prepared ? plate->modalFrequency(index) : 0.0;
+}
+
+double Soundboard::modeShapeAt(std::size_t index, double normalizedX,
+                               double normalizedY) const noexcept
+{
+    return prepared ? plate->modeShapeAt(index, normalizedX, normalizedY) : 0.0;
+}
+
+Soundboard::Mobility Soundboard::mobilityAt(double normalizedX, double normalizedY,
+                                             double frequencyHz) const noexcept
+{
+    if (!prepared)
+        return {};
+    const auto value = plate->mobilityAt(normalizedX, normalizedY, frequencyHz);
+    return { value.conductanceSecondsPerKg, value.susceptanceSecondsPerKg };
+}
+
+Soundboard::RadiationTransfer Soundboard::radiationTransferForMode(
+    std::size_t index) const noexcept
+{
+    if (!prepared)
+        return {};
+    const auto value = plate->radiationTransferForMode(index);
+    return { value.real, value.imag };
+}
+
+double Soundboard::modalLossFactor(std::size_t index) const noexcept
+{
+    return prepared ? plate->modalLossFactor(index) : 0.0;
+}
+
+double Soundboard::modalMassKg(std::size_t index) const noexcept
+{
+    return prepared ? plate->modalMassKg(index) : 0.0;
+}
+
+double Soundboard::modalT60Seconds(std::size_t index) const noexcept
+{
+    return prepared ? plate->modalT60Seconds(index) : 0.0;
 }
 
 double Soundboard::render(double bridgeForceNewtons) noexcept
@@ -313,4 +664,5 @@ double Soundboard::render(double bridgeForceNewtons) noexcept
     addBridgeForce(bridgeForceNewtons, 0.5);
     return render();
 }
+
 } // namespace gameand::physics

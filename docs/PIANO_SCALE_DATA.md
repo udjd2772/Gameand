@@ -6,7 +6,7 @@ Status: research inputs, not yet a calibrated Gameand scale. No per-key values i
 
 The active processor now reads all 88 notes from `source/physics/PianoScale.cpp`. It no longer invents speaking length and linear density by back-solving from MIDI pitch. The table is the Estonia-Minion grand piano mensura published by Kokla and Stulov, with per-note frequency, speaking length, hammer distance, per-string tension, course count, linear density and steel core diameter. It is a calculated design scale for that 163 cm instrument, not a generic modern concert-grand specification.
 
-MIDI 21–108 map directly to table rows 1–88. The documented course transitions are retained: notes 1–10 are single-string, 11–29 are two-string, and 30–88 are three-string courses. The processor currently runs one independent physical string solver per member of the course. Per-string detuning/tuning offsets are not present in the published table, so those strings currently have identical nominal parameters and are an idealized unison.
+MIDI 21–108 map directly to table rows 1–88. The documented course transitions are retained: notes 1–10 are single-string, 11–29 are two-string, and 30–88 are three-string courses. The processor runs one independent physical string solver per member of the course. The source table contains no measured per-string tuning offsets; the processor applies a separate register-dependent synthetic profile through `PianoUnisonTuning`. That profile is a tuning prior, not a measurement of a named target instrument.
 
 The solver's bending rigidity is currently estimated from the steel core diameter alone using a steel Young's modulus assumption. This is not a complete composite model for overspun bass strings; helical copper winding mass is represented by the published linear density, but its effective bending stiffness and winding contact mechanics are not. Hammer mass/felt parameters and damping remain provisional pending instrument-specific measurements.
 
@@ -21,7 +21,7 @@ The active renderer now derives an **effective model tension** from the declared
 
 The original table tension remains unchanged as source provenance. The derived tension is a model calibration parameter, not a claim that the original instrument's measured static tension was different. Across all 88 entries, the current effective values remain within 3% of the published nominal tensions. Regression tests check positivity, the 3% bound, and exact continuum fundamental reconstruction; the Windows A4 integration test additionally measures the rendered bridge-force periodicity against 440 Hz.
 
-This correction fixes the nominal pitch constraint only. FDTD grid dispersion, wound-string composite stiffness, per-string detuning, and measured inharmonicity still require separate validation.
+This correction fixes the nominal pitch constraint only. FDTD grid dispersion, wound-string composite stiffness, instrument-specific unison tuning, and measured partial inharmonicity still require separate validation.
 
 ## Sources to use
 
@@ -63,4 +63,4 @@ Derived fields should include linear density, stiff-string inharmonicity coeffic
 - Preserve per-note course counts (bass unichord/bichord and treble trichord where applicable).
 - Record provenance and uncertainty for every measured or sourced value.
 
-The named Estonia-Minion scale is now imported, so the previous MIDI-derived pseudo-scale has been removed. The engine remains a research prototype, not a calibrated reproduction: core-only bending rigidity, idealized unison strings, provisional hammer parameters, and provisional one-way bridge-to-soundboard/radiation coupling without soundboard feedback are still major acoustic limitations.
+The named Estonia-Minion scale is now imported, so the previous MIDI-derived pseudo-scale has been removed. The engine remains a research prototype, not a calibrated reproduction: core-only bending rigidity, synthetic rather than measured unison offsets, provisional hammer parameters, and generic soundboard/radiation material and geometry remain major acoustic limitations.

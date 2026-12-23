@@ -4,6 +4,16 @@ GameandAudioProcessorEditor::GameandAudioProcessorEditor(GameandAudioProcessor& 
     : AudioProcessorEditor(&p), processor(p)
 {
     setSize(900, 520);
+    polyphonyLabel.setText("POLYPHONY (FIXED)", juce::dontSendNotification);
+    polyphonyLabel.setColour(juce::Label::textColourId, juce::Colour(0xfff1eee6));
+    addAndMakeVisible(polyphonyLabel);
+    for (const auto voices : GameandAudioProcessor::polyphonyChoices)
+        polyphonySelector.addItem(juce::String(static_cast<int>(voices)) + " voices",
+                                  static_cast<int>(voices));
+    polyphonySelector.setSelectedId(static_cast<int>(processor.getPolyphony()),
+                                     juce::dontSendNotification);
+    polyphonySelector.setEnabled(false);
+    addAndMakeVisible(polyphonySelector);
 }
 
 void GameandAudioProcessorEditor::paint(juce::Graphics& g)
@@ -30,14 +40,15 @@ void GameandAudioProcessorEditor::paint(juce::Graphics& g)
     g.drawText("No recorded piano samples, SoundFonts, or prerecorded wavetables are used.", 52, 248, 760, 24,
                juce::Justification::left);
     g.setColour(juce::Colour(0xffffc56b));
-    g.drawText("ENGINE TEST ONLY: bridge parameters are provisional; soundboard and radiation are missing.",
+    g.drawText("ENGINE TEST ONLY: soundboard is reduced-order; bridge feedback and acoustic calibration are incomplete.",
                52, 300, 760, 48, juce::Justification::left);
     g.setColour(juce::Colour(0xffaeb8c6));
-    g.drawText("Output: reduced far-field sound pressure at 1 m; piano calibration is still pending.", 52, 370, 790, 24,
+    g.drawText("Output: reduced far-field sound pressure at 1.5 m; measured piano calibration is pending.", 52, 370, 790, 24,
                juce::Justification::left);
 }
 
 void GameandAudioProcessorEditor::resized()
 {
-    juce::ignoreUnused(processor);
+    polyphonyLabel.setBounds(52, 470, 110, 28);
+    polyphonySelector.setBounds(166, 470, 150, 28);
 }

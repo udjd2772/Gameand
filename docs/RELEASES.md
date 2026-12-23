@@ -1,185 +1,124 @@
-# Releases
+# Current validation — candidate-build-1115 / 1116 pending
 
-## v0.1.0-alpha.1 — WITHDRAWN / acoustically rejected
+- Source commit: `fe021b50d8b55230ce3b7579e8e7bba8d8927bef`, branch `physics/soundboard-modal-redesign`, PR [#4](https://github.com/udjd2772/Gameand/pull/4).
+- Windows Push #1115: [run 51252300281](https://github.com/udjd2772/Gameand/actions/runs/51252300281) — Windows x64/MSVC job is at Configure; Standalone/VST3 build, CTest, artifact upload and Release steps are pending.
+- Windows PR #1116: [run 51252308354](https://github.com/udjd2772/Gameand/actions/runs/51252308354) — cancelled after the PR head advanced to a documentation-only commit; no completed test result or artifact.
+- Documentation policy Push #1147 ([run 51252300231](https://github.com/udjd2772/Gameand/actions/runs/51252300231)) and PR #1148 ([run 51252308356](https://github.com/udjd2772/Gameand/actions/runs/51252308356)) both passed.
+- The source retains the converged 8×8 inverse-Broyden Jacobian between samples only while the active course/contact set is unchanged. MIDI voice and damper changes, voice retirement, or a failed solve invalidate the stored approximation. No physical coefficient, FP64 precision, 32-iteration ceiling, (10^{-13}) force residual tolerance, trust bound, discrete port-work tolerance or fixed 256-voice limit changes.
+- Previous PR #1114 ([run 50828627024](https://github.com/udjd2772/Gameand/actions/runs/50828627024)) compiled Standalone/VST3 but failed CTest 18/19: the sustained 256-voice integration test recorded one non-converged sample at block 25 after the solver reached its 32-iteration limit. The other 18 tests passed. No artifact or candidate release was produced.
+- #1115 and #1116 are still pending; no artifact or release is claimed until the complete Windows test and publication steps finish. All candidates remain **NOT APPROVED FOR LISTENING OR MUSICAL USE**.
+# Superseded validation — candidate-build-1105
 
-**Date:** 2026-12-15  
-**Source commit:** [721823aef942a68ecea86401bf9f4962c62a766e](https://github.com/udjd2772/Gameand/commit/721823aef942a68ecea86401bf9f4962c62a766e)  
-**Build run:** [49528779208](https://github.com/udjd2772/Gameand/actions/runs/49528779208)
+- Source commit: `2f5b2e8d83dcf1ffdc4b77b8ec8b7a0034748248`, branch `physics/soundboard-modal-redesign`, PR [#4](https://github.com/udjd2772/Gameand/pull/4).
+- Windows Push #1105: [run 50728024497](https://github.com/udjd2772/Gameand/actions/runs/50728024497) — Windows x64/MSVC Configure in progress at last inspection. Standalone/VST3 build, CTest, artifact upload and candidate Release are pending.
+- Documentation policy Push #1132: [run 50728024576](https://github.com/udjd2772/Gameand/actions/runs/50728024576) — in progress at last inspection.
+- The source correction re-computes sparse (K v) during K-orthogonalization and uses an absolute CSR quadratic-form roundoff bound. No physical model, audio callback, MIDI routing or polyphony value changed.
+- Do not create or imply a candidate download until #1105 actually completes CTest and artifact publication. Listening approval remains **NOT APPROVED**.
 
-The runner reported compilation and completion of its original limited physics test. These are runner diagnostics only, not project success. After listening, the user reported only loud electronic noise and no recognizable string tone. The build is therefore **FAILED / WITHDRAWN**. Compilation and the earlier finite/nonzero test were inadequate evidence of a valid piano model.
+## Failed candidate validations — candidate runs #1102 and #1104 (2026-12-21)
 
-Do not present this artifact as a working piano or recommend it for musical use. The old Actions artifact may remain available until GitHub expires it, but its existence does not change this rejection.
+- Source: `adaa472a9ec8d285dc37136f46436304c282a933`, branch `physics/soundboard-modal-redesign`, PR #4.
+- Windows Push #1102: [run 50724590761](https://github.com/udjd2772/Gameand/actions/runs/50724590761) — Windows x64/MSVC Configure and Standalone/VST3 build passed; CTest **18/19 failed**.
+- Windows PR #1104: [run 50724749462](https://github.com/udjd2772/Gameand/actions/runs/50724749462) — Windows x64/MSVC Configure and Standalone/VST3 build passed; CTest **18/19 failed**.
+- Sole failure in each: `gameand_coupled_orthotropic_plate_eigenmodes_tests`, refined 16×12 / 660-free-DOF sparse solve: `materially negative K-norm during Krylov expansion`.
+- The production 48-mode / 140-free-DOF dense plate test passed with max relative residual 3.42941e-10. Independent sparse analytic tests and the 256-active-voice one-sample MIDI/audio integration test passed. This does not establish refined-grid convergence or sustained 256-voice rendering.
+- No artifact upload or candidate Release was produced by either failed run.
+- PR run #1103 ([run 50724597569](https://github.com/udjd2772/Gameand/actions/runs/50724597569)) was cancelled after the PR head advanced, before Windows build/test completed. No artifact or Release.
+- Correction is committed at `2f5b2e8d83dcf1ffdc4b77b8ec8b7a0034748248`; Windows Push #1105 is pending. Do not relax residual or min-max acceptance thresholds.
 
-## Absolute policy: every pre-final build is failed
+# Windows candidate releases
+ate builds #1102 / #1103 pending
 
-No intermediate build, test, prototype, or release is successful or valuable to the user. Runner-reported pass states are retained only as diagnostic metadata. Every release before the final, physically validated and user-accepted version must be labeled **FAILED — NOT FINAL — NOT FOR USE**.
+- Source commit: `adaa472a9ec8d285dc37136f46436304c282a933`, branch `physics/soundboard-modal-redesign`, PR [#4](https://github.com/udjd2772/Gameand/pull/4).
+- Windows Push #1102: [run 50724590761](https://github.com/udjd2772/Gameand/actions/runs/50724590761), run number 1102 — started; Configure was in progress at last inspection.
+- Windows PR #1103: [run 50724597569](https://github.com/udjd2772/Gameand/actions/runs/50724597569), run number 1103 — started; Configure was in progress at last inspection.
+- Documentation policy Push #1128 ([run](https://github.com/udjd2772/Gameand/actions/runs/50724590688)) and PR #1129 ([run](https://github.com/udjd2772/Gameand/actions/runs/50724597579)) both passed.
+- No Windows build/test result, artifact digest or Release has been reported yet. Candidate #1102 / #1103 are pending, not successful. No binary may be treated as listening-approved.
 
-## Final release gate
+# Windows candidate releases
 
-A new listening build will not be published until all of the following are true:
+## Current candidate — candidate-build-1059 (Stage 49 engine, documentation-head rebuild)
 
-- Windows Standalone and VST3 compile successfully in GitHub Actions.
-- Physics tests verify analytical modal frequencies across multiple string lengths/registers, hammer-force transfer, finite/stable output, and decay behavior.
-- Hammer excitation is spatially distributed and normalized rather than applied as an arbitrary point load.
-- The output path is driven by a physically meaningful bridge/soundboard model, not merely a near-bridge string-velocity monitor.
-- Listening confirms a recognizable pitched string tone, a controlled attack, stable decay/release, and no harsh electronic-noise failure.
+- PR head: babb0219d2db65ed5c42923de70ea73cafd097ec; the engine source is unchanged from Stage 49 commit 9ef51459e45b4fac89c2d570ac6a5fad2e8bd4c3.
+- Windows PR #1059: [run 50558767673](https://github.com/udjd2772/Gameand/actions/runs/50558767673) — Windows x64/MSVC Standalone/VST3 build and CTest 19/19 passed.
+- Artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/50558767673/artifacts/17338288217), ID 17338288217, SHA-256 2abeb7bf1749f15d5a8a663a3b5c1e6ea6700b4e4916b1762d7230eebaba5ea4.
+- Candidate Release: [candidate-build-1059](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1059), with [Windows ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1059/Gameand-1059-Windows-x64.zip).
+- This was a docs-only head rebuild; it did not modify the piano DSP. It is an engineering candidate and is not approved for listening or musical use.
 
-No recorded piano samples, SoundFonts, prerecorded wavetables, or convolution impulse responses are permitted as tone sources.
+## Previous candidate — candidate-build-1057 (Stages 45–49 engine verification)
 
-
-## candidate-build-247 — Windows x64 diagnostic build — NOT APPROVED — 2026-12-16
-
-- **Actions run:** [#247 / run ID 49677145339](https://github.com/udjd2772/Gameand/actions/runs/49677145339)
-- **Source commit:** [3fdf3d785d87bcdd7ae093beb0dddd0d149ba5dc](https://github.com/udjd2772/Gameand/commit/3fdf3d785d87bcdd7ae093beb0dddd0d149ba5dc)
-- **Branch:** `physics/soundboard-modal-redesign`
-- **Versioned release:** [candidate-build-247](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-247)
-- **Windows ZIP:** [Gameand-247-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-247/Gameand-247-Windows-x64.zip)
-- **ZIP size:** 71,064,250 bytes
-- **SHA-256:** `d9e8b3960da4066d75395e1ec252d83f3b30885f26b11f39e59352d45e39a692`
-- **Actions artifact:** `Gameand-Windows-x64`, 71,067,411 bytes, SHA-256 `bd53cd3679cade00fd4c70a8230c18753b149442625f190953c712ddd8a501f8`, expires 2026-12-29 unless retained elsewhere.
-
-### Runner result
-
-Windows 2022 / MSVC configured and compiled Standalone and VST3. CTest reported **8/8 passed**. The four subsequent diagnostic executables (coupled-course, moving-bridge, MIDI/soundboard integration, actual JUCE processor render) completed. Packaging, artifact upload and candidate Release publication completed.
-
-Important CTest/diagnostic outputs:
-- String diagnostic: target f1 120.762 Hz, measured 120.603 Hz, periodicity 0.999785, peak velocity 1.10853, RMS 0.260664.
-- Modal piano diagnostic: f1 110 Hz, periodicity 0.999099, hammer contact 229 samples, maximum compression 0.000771917 m, bridge peak 9.65375, soundboard peak 0.43296123662.
-- MIDI → string → bridge → soundboard: bridge-force peak 0.72194 N; 42 active string spatial nodes; bridge energy peak 8.145e-05 J; hammer-force peak 29.6788 N; pressure peak 0.0336644 Pa and RMS 0.00267748 Pa at 1.5 m; mean mobility 0.00103969 s/kg. The board geometry and radiation model remain provisional.
-- Actual JUCE 48 kHz A4 MIDI render: peak 0.101517, RMS 0.00807025, max adjacent-sample delta 0.00829064, estimated pitch 440.367 Hz, periodicity 0.927252. Render time approximately 192 ms per simulated second (real-time factor 0.192).
-- Six-note render: peak 0.433325, RMS 0.0737745, approximately 749 ms per simulated second (factor 0.749).
-- Twelve-note render: peak 0.17664, RMS 0.0311155, approximately 567 ms per simulated second (factor 0.567).
-- The diagnostic executables intentionally label coupled-course, moving-bridge and processor-render results as failed/pending full piano validation. CTest passing means their harness assertions passed; it does not promote these models to physically calibrated production subsystems.
-
-### Change and failure correction
-
-Candidate #246 compiled but failed 1/8 tests because the independent Rayleigh-transfer test oracle had the wrong sign for the real component under the production outgoing-wave convention. The implementation uses exp(-ikr) multiplied by +iρω/(2π); the expected real term is +K·sin(kr), not -K·sin(kr). Candidate #247 corrects that test-oracle sign and updates the MIDI diagnostic wording to describe the baffled front-face Rayleigh model.
-
-The production soundboard still uses a provisional clamped Ritz basis and ideal baffled-plate approximation. Rear-hemisphere radiation, case diffraction, room acoustics, measured grand-piano modal calibration, and independent acoustic validation are not established by this build.
-
-**Product verdict: FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE.** The runner result proves a successful Windows engineering build and the listed automated checks only. It does not prove a convincing acoustic piano, acceptable loudness, timbral realism, or user listening acceptance. Preserve this candidate for diagnostics only.
+- Candidate source commit: `9ef51459e45b4fac89c2d570ac6a5fad2e8bd4c3` on `physics/soundboard-modal-redesign`; PR #4 remains open against `main`.
+- Windows Push #1056: [run 50556943314](https://github.com/udjd2772/Gameand/actions/runs/50556943314) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19 and artifact upload passed.
+- Windows PR #1057: [run 50556949694](https://github.com/udjd2772/Gameand/actions/runs/50556949694) — Windows x64/MSVC Standalone/VST3 build, CTest 19/19, artifact upload and candidate Release passed.
+- Stage 49 sensitivity checks matched all six modes by spatial MAC and verified +0.5 bending-rigidity and −0.5 areal-density logarithmic sensitivities on the uniform synthetic plate.
+- Push artifact SHA-256: `8269bcab8c817ed59e326628f5b1a1f235591bd5ecc9bddfaaa60066e7f83db5`; PR artifact SHA-256: `940cf97e81598333c7169e6f15c023c6ff1d72f3c0bf1d4d0fa317476b4286cc`.
+- Candidate Release: [candidate-build-1057](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1057); [Windows ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1057/Gameand-1057-Windows-x64.zip), release asset SHA-256 `f6ddd7b1e89561aac68f7462bd90c1479241363a3a909535c984cff93de37357`.
+- The active default renderer remains a generic model. No measured named-piano calibration or listening approval is claimed.
 
 
-## candidate-build-253 — Windows x64 documentation-only rebuild — NOT APPROVED — 2026-12-16
+## Previous candidate — no Stage 39 artifact
 
-- **Actions run:** [#253 / run ID 49678695241](https://github.com/udjd2772/Gameand/actions/runs/49678695241)
-- **Source commit:** [7f01147979424fae230e88b2b52dc7215bc73891](https://github.com/udjd2772/Gameand/commit/7f01147979424fae230e88b2b52dc7215bc73891)
-- **Branch:** physics/soundboard-modal-redesign
-- **Versioned release:** [candidate-build-253](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-253)
-- **Windows ZIP:** [Gameand-253-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-253/Gameand-253-Windows-x64.zip)
-- **ZIP size:** 71,064,252 bytes
-- **SHA-256:** 68fffe7f696a17bda5ace85e7783ef609b442cd87ea541208792c60fe9aa9b1b
-- **Actions artifact:** Gameand-Windows-x64, 71,067,470 bytes, SHA-256 bef9d0cedf82ead74b9d6cbfbb0616ef3203b1e438700a27514bcd27ad61142f, expires 2026-12-30.
-- Windows 2022 / MSVC Standalone/VST3 build and CTest 8/8 passed (7.70 s); diagnostics, package upload and Release publication succeeded.
-- The source commit changed README.md only; no production engine code changed relative to #247. Repeated render factors: A4 0.218744; six-note 0.732146; twelve-note 0.566781. Pressure remains an uncalibrated estimate, not SPL.
-- **Verdict:** FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE. Documentation-only rebuild; no acoustic improvement.
+- Source branch head before the correction: \`1a7ccb6a20567665f83ce8ad7dff1927a39f34b4\`.
+- Windows Push #1021: [run 50522032465](https://github.com/udjd2772/Gameand/actions/runs/50522032465) — compile passed, CTest 18/19 failed on refined sparse generalized eigen residual.
+- Windows PR #1022: [run 50522039266](https://github.com/udjd2772/Gameand/actions/runs/50522039266) — compile passed, CTest 18/19 failed on the same test.
+- No candidate artifact or release was produced by either failed run.
+- Correction: Stage 39 replaces the assumed tridiagonal Lanczos projection with the full symmetric Rayleigh–Ritz matrix and independently computed true generalized residuals. New Windows verification is pending.
+- Listening approval remains **NOT APPROVED**.
 
 
-## Unbuilt source revision — no candidate number or release assigned — 2026-12-16
+## Previous candidate — candidate-build-1020
 
-The active PR #4 source branch contains the production MIDI course integration at source SHA `9472d9dc0233f07b8715110e5e199fc4bc26ece5`. It replaces per-string bridge instances with a shared-hammer 1/2/3-string course per note, routes course bridge drive into the shared soundboard, expands the voice pool to 12, and adds rate-dependent felt and note-off damping proxies. See [the full integration audit](docs/PRODUCTION_COURSE_INTEGRATION_AUDIT.md).
+- Source commit: \`68b106c89c7bebbba86df0acfd3a87c43e1e09df\`.
+- Branch: \`physics/soundboard-modal-redesign\`; PR #4 remains open.
+- Windows PR run: [#1020 / 50519988632](https://github.com/udjd2772/Gameand/actions/runs/50519988632).
+- Result: Windows x64/MSVC configure, Standalone/VST3 build and CTest 19/19 passed; artifact upload and candidate Release publication passed.
+- Candidate Release: [candidate-build-1020](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1020).
+- ZIP: [Gameand-1020-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1020/Gameand-1020-Windows-x64.zip).
+- Actions artifact digest: \`sha256:2605567ab223593e5b93bac7c94d39b2d597ff72d7cc8c1b442cae8e91dc4166\`.
 
-No GitHub Actions run is associated with this source SHA. It has not been compiled or tested on Windows, has no candidate build number, and has no release asset. Do not create or describe a candidate-build-254 until an actual Actions run exists. The latest compiled release remains candidate-build-253 and is **FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE**.
+Stage 37's corrected residual reporting is verified by this run. The 1.8269 N value is the maximum across intermediate fixed-point trials; the maximum force residual at the converged trial is approximately 1.4e-14 N. The mechanics and tolerances were unchanged.
 
+## Next verification — Stage 38 pending
 
-## candidate-build-273 — Windows x64 diagnostic artifact — FAILED / NOT APPROVED — 2026-12-16
-
-- **Actions:** [#273 / run 49704438603](https://github.com/udjd2772/Gameand/actions/runs/49704438603)
-- **Tested source:** `5f384dd6b3fbcd1e238ef76095c62bebf6caecde`
-- **Artifact:** [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49704438603/artifacts/16957545039), 71,079,821 bytes
-- **Artifact SHA-256:** `4539a4599ba80fe1ab3d980b67698b6d5395b0a555dbc9a7a3fcd7684c3c7b86`
-- Windows Standalone/VST3 compile passed; CTest 8/8 passed; all four explicit diagnostics passed; artifact upload succeeded. This was a push event, so the PR-release step was skipped.
-- Actual JUCE A4: 440.311 Hz, periodicity 0.998856, peak 0.204131, RMS 0.0481633. Six-note factor 0.610; twelve-note factor 0.905 (explicit diagnostic rerun: 0.905382).
-- Model pressure at 1.5 m: 0.0322735 Pa peak / 0.0025969 Pa RMS; provisional geometry, not calibrated SPL.
-- **Verdict:** FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE. CI success is not acoustic acceptance.
-
-## candidate-build-275 — Windows x64 diagnostic artifact — FAILED / NOT APPROVED — 2026-12-16
-
-- **Actions:** [#275 / run 49705369389](https://github.com/udjd2772/Gameand/actions/runs/49705369389)
-- **Tested source:** `6c82dce9967bf727f32e845d5e663589a0cecd8f`
-- **Artifact:** [Gameand-Windows-x64](https://github.com/udjd2772/Gameand/actions/runs/49705369389/artifacts/16957108252), 71,087,799 bytes
-- **Artifact SHA-256:** `89dbda7eb8e2d6ff0c04c187f7ea66e62c10e3bff70130d557952994f1ca5bae`
-- Windows Standalone/VST3 compile passed; CTest 8/8 passed; coupled-course, moving-bridge, MIDI-to-board and actual processor diagnostics passed; artifact upload succeeded. This was a push event, so the PR-release step was skipped.
-- Actual JUCE A4: 440.311 Hz, periodicity 0.998856, peak 0.204131, RMS 0.0481633. Six-note factor 0.605 (explicit rerun 0.605327); twelve-note factor 0.866 (explicit rerun 0.865826). Compared with #273's explicit twelve-note factor 0.905382, the new prebuilt-course path reduced this measured factor by about 4.4%. One runner comparison is not a universal performance guarantee; retain repeated measurements.
-- Model pressure at 1.5 m: 0.0322735 Pa peak / 0.0025969 Pa RMS, provisional geometry and not calibrated SPL.
-- **Verdict:** FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE. CI success and improved timing do not establish a convincing piano tone.
-
-## Current unbuilt test change — source SHA 6a27ffc — 2026-12-16
-
-Top-register production MIDI tests for MIDI notes 105–108 were added after candidate #275. They prepare a fresh processor for each note and require finite, non-silent output. Actions #276 is the first validation of this test change. It is not a new engine build until that run completes and produces an artifact.
+A nested 16×12 element / 660-free-DOF orthotropic plate test now exercises the sparse generalized eigensolver and independently checks true K/M residuals, generalized mass normalization, mass orthogonality and min-max eigenvalue ordering against the 8×6 production grid. Windows build and CTest result pending.
 
 
-## Windows candidate #357 — FAILED — 2026-12-16
+## Previous candidate — candidate-build-1015
 
-- Actions run: https://github.com/udjd2772/Gameand/actions/runs/49808404145
-- Source: `9edc0d8e83d4050f07d487847ed7820ab0fafd6f`
-- Windows 2022/MSVC Standalone + VST3 compilation passed; CTest **7/8**.
-- The corrected half-pedal lift/re-engagement regression passed. The sole failure was twelve-note realtime processing: **1.11897×** (1118.97 ms per simulated second; required <1.0×). Six-note factor 0.770556; single-note factor 0.264567.
-- Diagnostics, packaging, artifact upload and release steps were skipped after the failed test. No binary was published.
-- No acoustic or listening acceptance is claimed.
+- Documentation-alignment base: `cec0c55ab9c0bd6f8a2b1357861052f1b0ded205`.
+- Physical engine implementation: `94e7146daf44722abb35db7279904aa2dde10017`.
+- Branch: `physics/soundboard-modal-redesign`; PR #4 remains open.
+- Windows PR run: [#1015](https://github.com/udjd2772/Gameand/actions/runs/50514053027).
+- Result: Windows x64/MSVC configure and Standalone/VST3 build passed; CTest 19/19; artifact upload and candidate Release publication passed.
+- Candidate Release: [candidate-build-1015](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1015).
+- ZIP: [Gameand-1015-Windows-x64.zip](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1015/Gameand-1015-Windows-x64.zip).
 
-## Windows candidate #359 — PENDING — 2026-12-16
+The documentation synchronization did not change physical engine equations. Stage 34's endpoint-velocity API and analytical regressions were previously validated by Windows Push #1013 and PR #1014.
 
-- Actions run: https://github.com/udjd2772/Gameand/actions/runs/49810140301
-- Source optimization: precomputed the per-mode damper damping coefficient and removed invariant multiplication from the modal evaluation loop when damper contact is zero. The physical damping equation and integration settings are unchanged.
-- Result not yet available. Do not treat this candidate as passed or as a performance improvement until the Windows run and 12-note gate complete.
+## Physical diagnostics
 
+- 48-mode plate generalized-eigenpair maximum relative residual: 3.42941e-10.
+- Maximum mass-normalization error: 3.64153e-14.
+- Maximum mass-orthogonality error: 3.02964e-15.
+- Actual JUCE MIDI source-side A4 course-bridge estimate: 440.285 Hz.
+- Single-note soundboard discrete port-work relative residual: 4.78155e-16.
+- Sixteen-note functional port-work relative residual: 1.362e-13.
 
-## Windows candidate #359 — 2026-12-16 — CI PASS / NOT LISTENING-APPROVED
-
-- Actions: https://github.com/udjd2772/Gameand/actions/runs/49810140301
-- Source commit: `fb9c59504c857926a01a88e1a290f12ef6ba2a6e`
-- Windows 2022 / MSVC: Standalone and VST3 compiled; all **8/8 CTest suites passed**.
-- Twelve-note processor gate: **0.76859×** realtime (768.59 ms per simulated second); separate post-test diagnostic: 0.773374×. Six-note gate: 0.54890×; separate diagnostic: 0.548668×.
-- Single A4 processor diagnostic: estimated 441.799 Hz, periodicity 0.998741, peak 0.292087, RMS 0.0304987. These are signal-path measurements only, not timbre or acoustic validation.
-- Artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49810140301/artifacts/17007576015), 71,512,672 bytes; SHA-256 `6011023283f419d1d3f64fe221b35821448b88cd7bedbedc148189bcc15d6851`.
-- The PR-release step was skipped for this push-triggered run. This is an Actions artifact, not a published GitHub Release.
-- **Verdict: engineering candidate only.** No acoustic validation or user listening approval. The diagnostic labels “FAILED pending … validation” in the test output denote unresolved product-validation gates, not failed CTest assertions.
+These are build and numerical-regression results. They do not constitute physical calibration or listening approval.
 
 
-## External production-port energy-ledger correction — Windows candidate #362 pending
+## Failed candidate builds — Stage 50 initial block-start (2026-12-20)
 
-Source commits:
-- `da30de867630692ee4258a27cf3d1c9b42310a66`: `CoupledPianoCourse::storedEnergyJoules()` now includes the recoverable interface-spring potential when the course uses the production external shared-board port and has no private board modal bank.
-- `0792e131ee9a18a08d5cbd53293071378ea2f851`: corrected the class-level architecture comment to describe the sample-held external board port accurately; the production coupling is reciprocal in force routing but is not a measured simultaneous mobility solve.
-- `d423b59063af05bc2d849607912dc088e91da3dc`: added a regression that holds the external board port at 1 mm displacement with the course otherwise at rest and checks the exact spring energy (E=\frac12 k_c\Delta x^2). With the current provisional (k_c=480,000\,\mathrm{N/m}), the expected stored energy is 0.24 J.
-
-This fixes an energy-accounting omission in the diagnostic API; it does not change the audio render equations or establish production-port passivity. The external board's own modal energy is still outside the course-only energy function. A full coupled energy residual and substep-convergence test remain required.
-
-**Windows Actions #362:** https://github.com/udjd2772/Gameand/actions/runs/49812807150 — pending on source head `d423b59063af05bc2d849607912dc088e91da3dc`. Do not claim the regression or build passes until CTest completes. The previous #359 remains the latest completed Windows candidate.
+- Source branch: `physics/soundboard-modal-redesign`; source SHA: `52c01519c97368c9a3577ef140e4816e42c6d8c7`.
+- Windows Push candidate #1063: [run 50560609708](https://github.com/udjd2772/Gameand/actions/runs/50560609708). Windows 2022 / MSVC Standalone and VST3 builds passed; CTest **18/19 failed** in the 660-free-DOF refined orthotropic plate eigensystem residual. No artifact/release.
+- Windows PR candidate #1064: [run 50560613328](https://github.com/udjd2772/Gameand/actions/runs/50560613328). Same source/build and same 18/19 CTest outcome. No artifact/release.
+- The 64×64 exact repeated-eigenvalue regression itself passed (threefold multiplicities at the two lowest eigenvalues, six requested modes, basis 42/64; residual, M-normalization and orthogonality checks passed). The failure was the real refined-plate sparse path: max relative residual (3.578078977645\times10^{-1}) versus unchanged (2\times10^{-6}), mass norm error (4.196643033083\times10^{-14}), mass orthogonality (2.103030607523\times10^{-8}), and max refined/coarse eigenvalue increase (1.505574872255\times10^{-1}).
+- Correction is in progress: configurable start-block width, three-vector synthetic multiplicity fixture, four-vector actual plate block, and sparse basis cap at least (10\times) requested mode count (bounded by dimension). No tolerances or physical parameters are relaxed. New validation pending.
 
 
-## Windows candidate #362 — 2026-12-16 — CI PASS / NOT LISTENING-APPROVED
+## Stage 50 follow-up failed builds (2026-12-20)
 
-- Actions: https://github.com/udjd2772/Gameand/actions/runs/49812807150
-- Source: `d423b59063af05bc2d849607912dc088e91da3dc`
-- Windows 2022 / MSVC: Standalone and VST3 compilation passed; **8/8 CTest suites passed**.
-- The new production external-port energy regression passed: 1 mm held board displacement with the course at rest produced the expected interface spring energy **0.24 J** for the provisional 480,000 N/m spring.
-- Twelve-note processor gate: **0.785525×** realtime (separate post-test diagnostic 0.790021×). Six-note gate: **0.533465×** (separate diagnostic 0.535635×). Single-note A4 processor render: 0.172415×.
-- A4 estimate 441.799 Hz, periodicity 0.998741, peak 0.292087, RMS 0.0304987. These remain signal-path diagnostics, not acoustic/timbre evidence.
-- Artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49812807150/artifacts/17006739947), 71,512,944 bytes; SHA-256 `6e453aac4e248b257a4ba5b4743353aaaac1304bfee8c8134ec63bc41bd9e21e`.
-- Release publication steps were skipped for this push-triggered run. This is an Actions artifact, not a published GitHub Release.
-- **Verdict: engineering candidate only.** No acoustic validation or user listening approval. “FAILED pending … validation” diagnostic labels are explicit product-validation gates, not failed CTest assertions.
-
-## Source changes under Windows candidate #366 — PENDING
-
-- `8791430e5ac53de32826073b68576f34fc668cc5` exposes the prepared soundboard modal mass for independent frequency-response diagnostics.
-- `52434876ca913f5bd3712b36309c6dd40e8a2fdf` fixes `Soundboard::mobilityAt()` to use each mode's prepared loss factor instead of a second hard-coded 0.02 damping value. The time-domain renderer is unchanged.
-- `c05a7691060008f2654f083f06242ec49996ae31` adds an independent full-complex mobility reconstruction using each prepared mode's frequency, modal mass, shape and loss factor. It detects future divergence between the frequency-domain diagnostic and the time-domain modal bank.
-- `dd696a1243dca4317bfa455ce2163e8f0cf6417f` corrects diagnostic line endings in the external-port energy regression.
-- Windows Actions #366: https://github.com/udjd2772/Gameand/actions/runs/49814096214 — pending. Do not claim these source changes pass until this run completes.
-
-
-
-## Windows candidate #366 — 2026-12-16 — CI PASS / NOT LISTENING-APPROVED
-
-- Actions run: [#366 / 49814096214](https://github.com/udjd2772/Gameand/actions/runs/49814096214)
-- Source commit: `dd696a1243dca4317bfa455ce2163e8f0cf6417f` on `physics/soundboard-modal-redesign`.
-- Windows 2022 / MSVC: Standalone and VST3 build succeeded; **8/8 CTest suites passed**; coupled-course, moving-bridge, MIDI/soundboard and actual JUCE processor diagnostics completed.
-- Actual JUCE A4 MIDI render: peak 0.292087, RMS 0.0304987, estimated pitch 441.799 Hz, periodicity 0.998741; single-note realtime factor 0.23895.
-- Six-note render: peak 0.204227, RMS 0.0387904, realtime factor 0.632402. Twelve-note render: peak 0.388103, RMS 0.0636844, realtime factor 0.902294.
-- MIDI → string → bridge → soundboard diagnostic at 1.5 m: pressure peak 0.0322735 Pa, RMS 0.0025969 Pa; bridge-force peak 0.72194 N; mean mobility 0.00103617 s/kg. Board geometry/radiation remain provisional.
-- External shared-board port spring-energy regression: 0.24 J for 1 mm displacement at provisional 480,000 N/m stiffness. This verifies the interface-spring term only, not complete course+board passivity.
-- Artifact: [Gameand-Windows-x64.zip](https://github.com/udjd2772/Gameand/actions/runs/49814096214/artifacts/17008126896), 71,512,876 bytes; SHA-256 `55e746cb65c0801cdf939269d52073bf4d000fc567033b011325fc67ef8a002b`; expires 2026-12-30.
-- Versioned Release publication steps were skipped for this push-triggered run. This is an Actions artifact, not a GitHub Release.
-- **Verdict: engineering candidate only.** No user acoustic listening approval. Diagnostic output itself retains “FAILED pending … validation” labels; passing CTest does not resolve the physical-model or sound-quality gates.
+- Push #1065: [run 50573691392](https://github.com/udjd2772/Gameand/actions/runs/50573691392), Windows compile passed, CTest 17/19 failed.
+- PR #1066: [run 50573695414](https://github.com/udjd2772/Gameand/actions/runs/50573695414), Windows compile passed, CTest 17/19 failed.
+- Failures: sparse analytic 10×10 generalized eigen test ("non-diagonal analytic generalized eigen solve failed") and refined 660-free-DOF plate sparse solve. The 140-free-DOF dense production plate passed with max relative residual 3.42941e-10. Processor tests passed, including 1/6/12/16-note functional diagnostics.
+- Fix: generic sparse solver default block restored to the full requested mode count; plate caller still explicitly selects 4, repeated-spectrum test explicitly selects 3. Revalidation pending; no artifact or listening approval.

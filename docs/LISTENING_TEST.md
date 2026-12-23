@@ -1,28 +1,24 @@
-# Windows listening test — physical piano prototype
+# Windows listening test — physical piano candidate
 
-> **Current status (2026-12-16): diagnostic build only.** The latest Windows artifact is run #271 on source SHA `bc66ed6e6726455dc8a7abf625a68c169c6cdd3e`: [download artifact](https://github.com/udjd2772/Gameand/actions/runs/49701838913/artifacts/16955173724). The build contains the current 12-voice course and 1,083-mode board path. It is NOT APPROVED FOR LISTENING OR MUSICAL USE as a product; use only if intentionally performing an engineering audition and report the result. A green build or test suite is not acoustic approval.
+<badge>Not yet approved for listening</badge>
 
-# Windows listening test — physical piano prototype
+The current engineering candidate is [candidate-build-1015](https://github.com/udjd2772/Gameand/releases/tag/candidate-build-1015). Its [Windows x64 ZIP](https://github.com/udjd2772/Gameand/releases/download/candidate-build-1015/Gameand-1015-Windows-x64.zip) was produced by PR run #1015 after the Standalone/VST3 build and all 19 CTests passed. This is not evidence of acoustic realism or approval for musical use. A formal listening decision has not been recorded.
 
-## Build artifact
-1. Open the latest successful [Windows Build and Test workflow](https://github.com/udjd2772/Gameand/actions/workflows/windows.yml).
-2. Open the run for the latest commit on `main`.
-3. Confirm **Configure**, **Build standalone and VST3**, **Run physics unit tests**, and **Upload Windows build** all succeeded.
-4. Download the `Gameand-Windows-x64` artifact and extract it.
+## Run the candidate
 
-## Run
-- Standalone: launch the generated Gameand standalone executable, select the audio device/output and MIDI input device in its device settings, then play from a MIDI keyboard.
-- VST3: install/copy the generated `Gameand.vst3` bundle to a VST3 scan location, rescan in the DAW, create an instrument track, and route MIDI to Gameand.
+1. Extract the ZIP on Windows x64.
+2. For Standalone, launch the Gameand executable and select the audio and MIDI devices.
+3. For VST3, install the included VST3 bundle, rescan it in the DAW, and create an instrument track.
+4. Record the sample rate, buffer size, output path and MIDI source.
 
-## Review checklist
-- Test low, middle, and high single notes.
-- Test soft, medium, and strong MIDI velocities.
-- Test short notes and held notes followed by note-off.
-- Test two-, three-, and four-note chords.
-- Listen for clicks, unstable pitches, abrupt truncation, excessive brightness, distortion, and uneven loudness.
-- Monitor CPU use and any audio underruns/dropouts.
+## Listening checklist
+
+Test A0–C8 coverage, soft and strong velocities, single notes across bass/middle/treble registers, held notes and release, repeated notes, unison beating, two-to-six-note chords and sustain operation. Note clicks, pitch instability, abrupt cut-off, metallic/plate-like ringing, excessive brightness, distortion, noise, dropped audio and uneven register balance.
+
+## Evidence to submit
+
+Record the exact release tag, Windows version, audio interface, sample rate, buffer size, DAW or Standalone path, MIDI source, notes and velocities tested, and observations. Keep recorded audio and spectrograms with test conditions. Numerical tests and subjective listening observations must remain separate.
 
 ## Interpretation
-This is an experimental six-voice string/hammer prototype. Its output is a provisionally scaled bridge-proximal string-velocity signal. It does not yet include coupled string courses, a physical bridge, soundboard, damper mechanism, sustain pedal, cabinet, or acoustic radiation model. It is intended for engineering review, not as a finished grand-piano instrument.
 
-Please include the workflow run URL, Windows version, audio interface, sample rate, buffer size, notes/velocities tested, and subjective observations in the review.
+CI validates the build and specified regressions. It does not prove a calibrated soundboard, correct room radiation or realistic piano timbre. The candidate remains **NOT APPROVED FOR LISTENING OR MUSICAL USE** until the listening assessment is completed and accepted.
