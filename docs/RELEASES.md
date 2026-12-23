@@ -1,12 +1,12 @@
-# Current validation — candidate-build-1112 pending
+# Current validation — candidate-build-1115 / 1116 pending
 
-- Source commit: `e7f5248ad727b98f0d37be2b9315c3caa50611cb`, branch `physics/soundboard-modal-redesign`, PR [#4](https://github.com/udjd2772/Gameand/pull/4).
-- Windows Push #1112: [run 50828046316](https://github.com/udjd2772/Gameand/actions/runs/50828046316) — Configure in progress at last inspection; Standalone/VST3, CTest, artifact and Release pending.
-- Source change: `PluginProcessor.cpp` now uses a full 8×8 inverse-Broyden secant update for the course/shared-soundboard port-force residual, with the previous Anderson/Picard fallback. The 32-iteration maximum, (10^{-13}) relative force residual criterion, existing trust-region bound, FP64 and fixed 256 voices are unchanged.
-- Failed preceding builds: Push #1108 ([run 50819057388](https://github.com/udjd2772/Gameand/actions/runs/50819057388)) and PR #1109 ([run 50819070190](https://github.com/udjd2772/Gameand/actions/runs/50819070190)) compiled Standalone/VST3 but failed CTest 18/19 on sustained 256-voice shared-board solve convergence. No artifact/Release.
-- Diagnostic run #1110 ([run 50827567437](https://github.com/udjd2772/Gameand/actions/runs/50827567437)) passed Configure and was cancelled during compilation after the branch advanced; no tests or artifact.
-- Candidate #1112 is pending, not successful. No download link exists until the full Windows test and artifact steps actually pass. Listening approval remains **NOT APPROVED**.
-
+- Source commit: `fe021b50d8b55230ce3b7579e8e7bba8d8927bef`, branch `physics/soundboard-modal-redesign`, PR [#4](https://github.com/udjd2772/Gameand/pull/4).
+- Windows Push #1115: [run 51252300281](https://github.com/udjd2772/Gameand/actions/runs/51252300281) — Windows x64/MSVC job is at Configure; Standalone/VST3 build, CTest, artifact upload and Release steps are pending.
+- Windows PR #1116: [run 51252308354](https://github.com/udjd2772/Gameand/actions/runs/51252308354) — Windows x64/MSVC job is at Configure; Standalone/VST3 build, CTest, artifact upload and candidate Release steps are pending.
+- Documentation policy Push #1147 ([run 51252300231](https://github.com/udjd2772/Gameand/actions/runs/51252300231)) and PR #1148 ([run 51252308356](https://github.com/udjd2772/Gameand/actions/runs/51252308356)) both passed.
+- The source retains the converged 8×8 inverse-Broyden Jacobian between samples only while the active course/contact set is unchanged. MIDI voice and damper changes, voice retirement, or a failed solve invalidate the stored approximation. No physical coefficient, FP64 precision, 32-iteration ceiling, (10^{-13}) force residual tolerance, trust bound, discrete port-work tolerance or fixed 256-voice limit changes.
+- Previous PR #1114 ([run 50828627024](https://github.com/udjd2772/Gameand/actions/runs/50828627024)) compiled Standalone/VST3 but failed CTest 18/19: the sustained 256-voice integration test recorded one non-converged sample at block 25 after the solver reached its 32-iteration limit. The other 18 tests passed. No artifact or candidate release was produced.
+- #1115 and #1116 are still pending; no artifact or release is claimed until the complete Windows test and publication steps finish. All candidates remain **NOT APPROVED FOR LISTENING OR MUSICAL USE**.
 # Superseded validation — candidate-build-1105
 
 - Source commit: `2f5b2e8d83dcf1ffdc4b77b8ec8b7a0034748248`, branch `physics/soundboard-modal-redesign`, PR [#4](https://github.com/udjd2772/Gameand/pull/4).

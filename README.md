@@ -1,12 +1,12 @@
-## Latest Windows validation — candidate-build-1112 pending
+## Latest Windows validation — candidate-build-1115 / 1116 pending
 
-- Source commit: `e7f5248ad727b98f0d37be2b9315c3caa50611cb` on `physics/soundboard-modal-redesign`; PR [#4](https://github.com/udjd2772/Gameand/pull/4) remains open.
-- Windows Push #1112: [run 50828046316](https://github.com/udjd2772/Gameand/actions/runs/50828046316) — Configure in progress at last inspection; Standalone/VST3 build, CTest, artifact and candidate Release are pending.
-- The current code replaces the scalar-only accelerator with an 8×8 inverse-Broyden secant update for the shared port-force solve. It retains the existing 32-iteration limit, force-residual tolerance, trust region, FP64 precision and fixed 256-voice ceiling.
-- Previous Windows Push #1108 ([run 50819057388](https://github.com/udjd2772/Gameand/actions/runs/50819057388)) and PR #1109 ([run 50819070190](https://github.com/udjd2772/Gameand/actions/runs/50819070190)) built Standalone/VST3 but failed CTest 18/19 on sustained 256-voice port-solve convergence. No artifact or release exists for either.
-- Diagnostic Push #1110 ([run 50827567437](https://github.com/udjd2772/Gameand/actions/runs/50827567437)) was cancelled during compilation before tests ran. No artifact exists.
-- The sustained functional regression renders 256 active voices through 64 consecutive 64-sample blocks. It is not a performance gate or acoustic approval. Listening approval remains **NOT APPROVED**.
-
+- Source commit: `fe021b50d8b55230ce3b7579e8e7bba8d8927bef` on `physics/soundboard-modal-redesign`; PR [#4](https://github.com/udjd2772/Gameand/pull/4) remains open.
+- Windows Push #1115: [run 51252300281](https://github.com/udjd2772/Gameand/actions/runs/51252300281) — Configure in progress at last inspection; Standalone/VST3 build, CTest, artifact and release are pending.
+- Windows PR #1116: [run 51252308354](https://github.com/udjd2772/Gameand/actions/runs/51252308354) — Configure in progress at last inspection; Standalone/VST3 build, CTest, artifact and candidate Release are pending.
+- Documentation-policy Push #1147 ([run](https://github.com/udjd2772/Gameand/actions/runs/51252300231)) and PR #1148 ([run](https://github.com/udjd2772/Gameand/actions/runs/51252308356)) both passed.
+- The current correction retains the converged 8×8 inverse-Broyden Jacobian between adjacent samples while the active course/contact set remains stable. Note On/retrigger/voice stealing, Note Off, CC64 changes, voice retirement and a failed solve invalidate it. The physical residual, FP64, 32-iteration cap, 1e-13 relative tolerance, trust region and exactly 256 voices are unchanged.
+- Previous PR #1114 ([run 50828627024](https://github.com/udjd2772/Gameand/actions/runs/50828627024)) built Standalone/VST3 but failed CTest 18/19: one sample in the sustained 256-voice render exhausted 32 iterations. It produced no artifact or release.
+- The new regression retains 256 active voices over 64 consecutive 64-sample blocks. It is a functional solver gate, not a performance gate or acoustic approval. Listening approval remains **NOT APPROVED**.
 ## Previous validation — candidate-build-1105 (numerical solver verification; not listening-approved)
 ## Previous Stage 50 record — refined plate convergence pending
 nding

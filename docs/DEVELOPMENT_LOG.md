@@ -6,7 +6,7 @@ The full inverse-Broyden update from commit `e7f5248ad727b98f0d37be2b9315c3caa50
 
 No physical model, string/hammer/plate coefficient, MIDI event mapping, force residual equation, FP64 precision, 32-iteration ceiling, (10^{-13}) relative residual criterion, twice-residual trust bound, discrete port-work tolerance, or 256-voice capacity is changed. There is no audio-thread allocation, lock or extra course replay. The retained matrix is an algebraic solver approximation only. The existing 256-voice/64-block functional test remains the acceptance regression; no elapsed-time criterion is introduced.
 
-New Windows x64/MSVC validation for this correction is pending. A passing compile/CTest would establish this numerical integration test only, not measured-piano calibration or piano-like acoustic quality. Listening remains **NOT APPROVED**.
+Source commit: `fe021b50d8b55230ce3b7579e8e7bba8d8927bef`. Windows Push #1115 ([run 51252300281](https://github.com/udjd2772/Gameand/actions/runs/51252300281)) and PR #1116 ([run 51252308354](https://github.com/udjd2772/Gameand/actions/runs/51252308354)) are the current exact-head validation runs; both reached Windows x64/MSVC Configure, with compilation and CTest pending. Documentation-policy Push #1147 ([run 51252300231](https://github.com/udjd2772/Gameand/actions/runs/51252300231)) and PR #1148 ([run 51252308356](https://github.com/udjd2772/Gameand/actions/runs/51252308356)) passed. No artifact or candidate Release exists yet. A passing compile/CTest would establish this numerical integration test only, not measured-piano calibration or piano-like acoustic quality. Listening remains **NOT APPROVED**.
 
 
 
